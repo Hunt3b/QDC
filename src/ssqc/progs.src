@@ -1,0 +1,19 @@
+// Server game code (SSQC) for QDC.
+// Compile from this folder with:   fteqcc64 progs.src
+// Output goes to ../../qdc/progs.dat
+
+#pragma target fte
+#pragma progs_dat "../../qdc/progs.dat"
+
+#includelist
+	../shared/fteextensions.qc
+	../shared/qdc_shared.qh
+	defs.qc
+	util.qc
+	gore.qc
+	combat.qc
+	enemy.qc
+	player.qc
+	client.qc
+	world.qc
+#endlist

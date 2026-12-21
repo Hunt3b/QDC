@@ -1,0 +1,18 @@
+// qdc_shared.qh
+// Numbers that the server code (SSQC) and the client code (CSQC) must agree on.
+// Change them in one place only: here.
+
+// Custom player stats sent from the server to that player's client.
+// Quake reserves stats below 32, so ours start at 40.
+#define STAT_QDC_HOVER     40  // entity number of the enemy under the cursor (0 = none)
+#define STAT_QDC_LOCKDEAD  41  // entity number of the locked target once it has died
+#define STAT_QDC_HITCOUNT  42  // goes up by one every time our swing lands
+#define STAT_QDC_HITPOW    43  // how hard the last hit was, 0 to 1 (drives shake + hit stop)
+#define STAT_QDC_COMBO     44  // 0, 1 or 2: which swing of the 3-hit combo comes next
+#define STAT_QDC_KILLS     45  // kills this life
+#define STAT_QDC_ALIVE     46  // enemies alive right now
+
+// How close (flat distance, in Quake units) the client walks to a locked
+// target before it stops and swings. Kept a little below the server's real
+// swing reach so swings started at this distance always connect.
+#define QDC_MELEE_RANGE    70

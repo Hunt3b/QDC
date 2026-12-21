@@ -1,0 +1,8 @@
+// QDC startup script. FTE runs this when the game starts.
+exec default.cfg
+exec config.cfg
+exec qdc_defaults.cfg
+exec autoexec.cfg
+
+maxplayers 4
+// The .bat files add "+map qdc_arena" (play/host) or "+connect <address>" (join).

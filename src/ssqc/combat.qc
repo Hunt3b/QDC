@@ -1,0 +1,93 @@
+// combat.qc
+// Damage, knockback, hit stop and death.
+
+// Deal damage. dir is the flat direction of the blow (attacker -> target).
+// knockback is speed in units per second. stop is hit stop duration.
+void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
+{
+	if (!targ.takedamage)
+		return;
+
+	targ.health = targ.health - damage;
+
+	// Flash the struck entity white so you can see what you hit.
+	targ.colormod = '6 6 6';
+	targ.flash_until = time + 0.09;
+
+	// Blood where the blow landed.
+	Blood_Spray(targ.origin + '0 0 12' - dir * 8, dir, heavy ? 30 : 14);
+
+	// Knockback: push away and a little up so it leaves the ground.
+	vector kick = dir * knockback + '0 0 1' * (knockback * 0.35);
+
+	// Freeze both sides for a moment.
+	if (stop > 0)
+	{
+		HitStop(targ, stop);
+		if (attacker != targ)
+			HitStop(attacker, stop * 0.8);
+	}
+
+	if (targ.hitstop_until > time && targ.classname != "player")
+		targ.hitstop_vel = targ.hitstop_vel + kick;
+	else
+	{
+		targ.velocity = targ.velocity + kick;
+		targ.flags = targ.flags - (targ.flags & FL_ONGROUND);
+	}
+
+	entity oself = self;
+	self = targ;
+	if (self.health <= 0)
+	{
+		float overkill = -self.health;
+		self.takedamage = DAMAGE_NO;
+		if (self.th_die)
+			self.th_die(attacker, overkill, heavy);
+	}
+	else
+	{
+		if (self.th_pain)
+			self.th_pain(attacker, damage);
+	}
+	self = oself;
+}
+
+// ---------------------------------------------------------------------------
+// Corpses: they stay on the floor and can be hacked apart.
+// ---------------------------------------------------------------------------
+
+void Corpse_Die(entity attacker, float overkill, float heavy)
+{
+	GibExplode(self, self.noise, FlatDir(attacker.origin, self.origin), heavy ? 520 : 320);
+}
+
+void Corpse_Pain(entity attacker, float damage)
+{
+	// Taking hits but not destroyed yet: just bleed.
+}
+
+void Corpse_Think()
+{
+	Flash_Update(self);
+	if (HitStop_Frozen())
+		return;
+	self.nextthink = time + 0.1;
+}
+
+// Turn a dying entity into a corpse that can still be gibbed.
+// headmodel is stored in .noise for when it bursts.
+void MakeCorpse(entity e, string headmodel)
+{
+	e.classname = "corpse";
+	e.noise = headmodel;
+	e.health = autocvar_qdc_corpse_health;
+	e.takedamage = DAMAGE_YES;
+	e.solid = SOLID_TRIGGER;        // can be hit, doesn't block movement
+	setsize(e, '-16 -16 -24', '16 16 -8');
+	e.movetype = MOVETYPE_TOSS;
+	e.th_pain = Corpse_Pain;
+	e.th_die = Corpse_Die;
+	e.think = Corpse_Think;
+	e.nextthink = time + 0.1;
+}

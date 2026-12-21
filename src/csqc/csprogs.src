@@ -1,0 +1,16 @@
+// Client game code (CSQC) for QDC: the overhead camera, mouse controls and HUD.
+// Compile from this folder with:   fteqcc64 csprogs.src
+// Output goes to ../../qdc/csprogs.dat
+
+#define CSQC
+#pragma target fte
+#pragma progs_dat "../../qdc/csprogs.dat"
+
+#includelist
+	../shared/fteextensions.qc
+	../shared/qdc_shared.qh
+	camera.qc
+	input.qc
+	hud.qc
+	main.qc
+#endlist

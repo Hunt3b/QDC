@@ -1,0 +1,59 @@
+// main.qc
+// Entry points the FTE engine calls in the client game code.
+
+void CSQC_Init(float apilevel, string enginename, float engineversion)
+{
+	// Release the mouse so it moves a cursor instead of turning the view.
+	setcursormode(TRUE);
+	registercommand("qdc_togglehelp");
+	print("QDC client code loaded\n");
+}
+
+float CSQC_ConsoleCommand(string cmd)
+{
+	tokenize(cmd);
+	if (argv(0) == "qdc_togglehelp")
+	{
+		cvar_set("qdc_help", autocvar_qdc_help ? "0" : "1");
+		return TRUE;
+	}
+	return FALSE;
+}
+
+void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
+{
+	// Black background: anything the camera sees outside the level stays dark.
+	drawfill('0 0 0', [vwidth, vheight, 0], '0 0 0', 1, 0);
+
+	clearscene();
+	Camera_Update(vwidth, vheight);
+	addentities(MASK_ENGINE);
+	// Engine hides your own player model in first person; show it from up here.
+	// This only affects entities already added, so it must come after addentities.
+	setproperty(VF_VIEWENTITY, 0);
+	renderscene();
+
+	// Where is the mouse? (Input events also update this.)
+	if (getcursormode(TRUE))
+		cursor_pos = getmousepos();
+
+	// The cursor's world point uses this frame's camera.
+	cursor_world = Camera_ScreenToWorld(cursor_pos);
+
+	makevectors(getproperty(VF_ANGLES));
+	SetListener(player_org + '0 0 22', v_forward, v_right, v_up);
+
+	Hud_Draw(vwidth, vheight);
+}
+
+float CSQC_InputEvent(float evtype, float scanx, float chary, float devid)
+{
+	return Input_Event(evtype, scanx, chary, devid);
+}
+
+void CSQC_Input_Frame()
+{
+	if (!screen_size_x)
+		return;
+	Input_Frame();
+}

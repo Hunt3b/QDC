@@ -1,0 +1,25 @@
+# Quake data: every player uses their own copy. Never commit it.
+id1/
+rerelease/
+*.pak
+*.pk3
+
+# Engine and compiler binaries (download them, see README)
+*.exe
+*.dll
+
+# Files the engine and tools write
+*.lno
+qdc/config.cfg
+qdc/fte.cfg
+qdc/screenshots/
+qdc/*.log
+qdc/fteplug_*
+privkey.pem
+fullchain.pem
+maps/*.log
+maps/*.prt
+maps/*.json
+maps/*.bsp
+maps/*.lit
+qdc/csprogsvers/

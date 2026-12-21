@@ -1,0 +1,7 @@
+FTEMANIFEST 1
+GAME qdc
+NAME "QDC - Quake Dungeon Crawler"
+BASEGAME id1
+BASEGAME qdc
+DISABLEHOMEDIR 1
+MAINCONFIG "config.cfg"
