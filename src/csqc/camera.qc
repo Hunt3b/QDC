@@ -15,12 +15,13 @@
 //   qdc_cam_cut    how far in front of you the cut-away starts; smaller cuts more
 
 var float autocvar_qdc_cam_pitch = 62;
-var float autocvar_qdc_cam_dist = 520;
+var float autocvar_qdc_cam_dist = 780;
 var float autocvar_qdc_cam_fov = 46;
 var float autocvar_qdc_cam_cut = 120;
 var float autocvar_qdc_shake = 1;
 
 vector cam_origin;
+float cam_focus_z;           // smoothed height the camera looks at
 vector cam_forward;
 vector player_org;         // feet-ish position of our player
 float cam_mindist;
@@ -30,6 +31,14 @@ float last_hitcount;
 float hitstop_until;       // local copy for freezing input during hit stop
 
 vector screen_size;
+
+// Mouse and movement state shared by several files (see input.qc)
+vector cursor_pos;          // mouse position on screen
+vector cursor_world;        // world point under the mouse
+float lock_ent;             // enemy we're attacking (entity number), 0 = none
+float pending_swing;        // a single click on an enemy still owes one swing
+vector dest;                // where we're walking to
+float has_dest;
 
 float crandom() { return 2 * (random() - 0.5); }
 
@@ -69,7 +78,13 @@ void Camera_Update(float w, float h)
 	makevectors(ang);
 	cam_forward = v_forward;
 
-	vector focus = player_org + '0 0 16';
+	// The camera follows height lazily, so a jump reads as the hero leaving
+	// the floor instead of the whole floor dropping away
+	if (fabs(player_org_z - cam_focus_z) > 160)
+		cam_focus_z = player_org_z;
+	else
+		cam_focus_z += (player_org_z - cam_focus_z) * min(1, frametime * 2.5);
+	vector focus = [player_org_x, player_org_y, cam_focus_z + 16];
 	cam_origin = focus - v_forward * autocvar_qdc_cam_dist;
 	if (shake && autocvar_qdc_shake)
 		cam_origin = cam_origin + (v_right * crandom() + v_up * crandom()) * shake * 7 * autocvar_qdc_shake;

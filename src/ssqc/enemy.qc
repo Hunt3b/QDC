@@ -244,6 +244,8 @@ void Enemy_Die(entity attacker, float overkill, float heavy)
 
 	vector dir = FlatDir(attacker.origin, self.origin);
 
+	Loot_EnemyDrop(self.origin);
+
 	if (overkill >= autocvar_qdc_gib_overkill)
 	{
 		GibExplode(self, "progs/h_knight.mdl", dir, heavy ? 560 : 380);

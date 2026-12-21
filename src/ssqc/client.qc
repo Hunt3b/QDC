@@ -1,30 +1,36 @@
 // client.qc
 // Connecting, spawning and respawning players.
 
-entity Pick_PlayerStart()
+// Pick a free spot of the given kind (info_player_start in the village,
+// qdc_dungeon_start in the crypt).
+entity Pick_Start(string kind)
 {
 	entity spot;
 	float count = 0;
-	for (spot = find(world, classname, "info_player_start"); spot; spot = find(spot, classname, "info_player_start"))
+	for (spot = find(world, classname, kind); spot; spot = find(spot, classname, kind))
 		count++;
-	for (spot = find(world, classname, "info_player_coop"); spot; spot = find(spot, classname, "info_player_coop"))
-		count++;
-
-	// Try a few random spots that nobody is standing on.
 	float tries;
 	for (tries = 0; tries < 8 && count; tries++)
 	{
 		float pick = floor(random() * count);
-		for (spot = find(world, classname, "info_player_start"); spot && pick > 0; spot = find(spot, classname, "info_player_start"))
+		for (spot = find(world, classname, kind); spot && pick > 0; spot = find(spot, classname, kind))
 			pick--;
-		if (!spot)
-			for (spot = find(world, classname, "info_player_coop"); spot && pick > 0; spot = find(spot, classname, "info_player_coop"))
-				pick--;
 		if (spot && !Spot_Occupied(spot.origin))
 			return spot;
 	}
+	return find(world, classname, kind);
+}
 
-	spot = find(world, classname, "info_player_start");
+entity Pick_PlayerStart()
+{
+	entity spot = world;
+	if (self.in_dungeon)
+		spot = Pick_Start("qdc_dungeon_start");
+	if (!spot)
+	{
+		self.in_dungeon = FALSE;
+		spot = Pick_Start("info_player_start");
+	}
 	if (!spot)
 		error("The map has no info_player_start");
 	return spot;
@@ -35,14 +41,11 @@ void Player_Respawn()
 	entity spot = Pick_PlayerStart();
 
 	self.classname = "player";
-	self.health = autocvar_qdc_player_health;
-	self.max_health = self.health;
 	self.takedamage = DAMAGE_AIM;
 	self.solid = SOLID_SLIDEBOX;
 	self.movetype = MOVETYPE_WALK;
 	self.flags = FL_CLIENT;
 	self.deadflag = DEAD_NO;
-	self.effects = EF_DIMLIGHT;     // a little light around you in dark rooms
 	self.th_pain = Player_Pain;
 	self.th_die = Player_Die;
 	self.attack_finished = 0;
@@ -51,7 +54,6 @@ void Player_Respawn()
 	self.qdc_combo = 0;
 	self.qdc_kills = 0;
 	self.hitstop_until = 0;
-	self.colormod = '0 0 0';
 	self.view_ofs = '0 0 22';
 	self.velocity = '0 0 0';
 
@@ -61,6 +63,13 @@ void Player_Respawn()
 	self.angles = spot.angles;
 	self.fixangle = TRUE;
 	self.frame = PL_AXSTND1;
+	self.qdc_invillage = !self.in_dungeon;
+	self.qdc_classstat = self.qdc_class;
+
+	Class_ApplyLook(self);
+	Player_RecalcStats(self);
+	self.health = self.max_health;
+	Inv_Send(self);
 
 	// Teleport-in flash
 	particle(self.origin, '0 0 2', 15, 60);
@@ -73,11 +82,20 @@ void PutClientInServer()
 
 void ClientConnect()
 {
+	self.qdc_class = CLASS_NONE;
+	self.in_dungeon = FALSE;
+	self.qdc_gold = 0;
+	self.qdc_potions = 2;
 	bprint(self.netname, " entered the crypt\n");
 }
 
 void ClientDisconnect()
 {
+	// Their gear goes with them.
+	entity e;
+	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+		if (e.owner == self)
+			remove(e);
 	bprint(self.netname, " fled\n");
 }
 
@@ -102,6 +120,14 @@ void ImpulseCommands()
 	{
 		Enemy_Wave(6);
 		sprint(self, "A pack of six is coming\n");
+	}
+	else if (self.impulse == 12)
+	{
+		// Testing: drop a random item at your feet.
+		entity it = Item_Create(1 + floor(random() * ITEM_COUNT), floor(random() * 3));
+		it.loot_kind = LOOT_ITEM;
+		makevectors([0, self.angles_y, 0]);
+		Loot_Place(it, self.origin + v_forward * 64);
 	}
 	else if (self.impulse == 11)
 	{

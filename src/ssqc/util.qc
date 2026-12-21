@@ -86,7 +86,7 @@ void Flash_Update(entity e)
 {
 	if (e.flash_until && time >= e.flash_until)
 	{
-		e.colormod = '0 0 0';
+		e.colormod = e.qdc_tint;
 		e.flash_until = 0;
 	}
 }

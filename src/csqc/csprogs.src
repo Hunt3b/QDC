@@ -10,6 +10,8 @@
 	../shared/fteextensions.qc
 	../shared/qdc_shared.qh
 	camera.qc
+	ents.qc
+	inventory.qc
 	input.qc
 	hud.qc
 	main.qc

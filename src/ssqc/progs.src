@@ -12,8 +12,12 @@
 	util.qc
 	gore.qc
 	combat.qc
+	classes.qc
+	items.qc
+	traps.qc
 	enemy.qc
 	player.qc
+	village.qc
 	client.qc
 	world.qc
 #endlist

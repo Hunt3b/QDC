@@ -10,22 +10,18 @@
 // Tuning knobs (console variables)
 // ---------------------------------------------------------------------------
 
-// Player
-var float autocvar_qdc_player_health = 150;
+// Movement: base walking speed in units per second (each class scales it)
+var float autocvar_qdc_movespeed = 140;
 
-// The cleaver: normal swings (hits 1 and 2 of the combo)
-var float autocvar_qdc_swing_damage = 34;      // average damage of a normal hit
-var float autocvar_qdc_swing_reach = 84;       // how far a swing reaches
-var float autocvar_qdc_swing_time = 0.42;      // seconds per normal swing
+// Swings. Damage and reach come from your weapon and class (see items.qc and
+// classes.qc). These scale the timing and knockback for everyone.
+var float autocvar_qdc_swing_time = 0.42;      // seconds per normal swing, before class and weapon speed
+var float autocvar_qdc_heavy_time = 0.6;       // seconds per heavy swing (3rd of the combo)
+var float autocvar_qdc_heavy_mult = 2.8;       // heavy swing damage = normal damage x this
 var float autocvar_qdc_swing_knockback = 260;
-
-// The cleaver: heavy swing (hit 3 of the combo)
-var float autocvar_qdc_heavy_damage = 95;
-var float autocvar_qdc_heavy_reach = 100;
-var float autocvar_qdc_heavy_time = 0.6;
 var float autocvar_qdc_heavy_knockback = 620;
 
-var float autocvar_qdc_crit_chance = 0.15;     // chance a hit does 1.75x damage
+var float autocvar_qdc_crit_chance = 0.10;     // base chance a hit does 1.75x damage (items/classes add to it)
 
 // Hit stop: how long (seconds) everyone in a hit freezes
 var float autocvar_qdc_hitstop = 0.06;
@@ -42,7 +38,7 @@ var float autocvar_qdc_corpse_health = 30;     // hit a corpse this hard and it 
 var float autocvar_qdc_enemies = 4;            // how many enemies the room keeps alive
 var float autocvar_qdc_enemy_health = 80;
 var float autocvar_qdc_enemy_damage = 9;
-var float autocvar_qdc_enemy_speed = 19;       // units per tenth of a second (player is about 28)
+var float autocvar_qdc_enemy_speed = 11;       // units per tenth of a second (players are about 14)
 var float autocvar_qdc_respawn_delay = 2.5;
 
 // ---------------------------------------------------------------------------
@@ -92,6 +88,7 @@ var float autocvar_qdc_respawn_delay = 2.5;
 .float hitstop_until;        // entity is frozen until this time
 .vector hitstop_vel;         // knockback waiting to be applied when the freeze ends
 .float flash_until;          // white flash on the struck entity ends at this time
+.vector qdc_tint;            // normal colour tint (players get one per class)
 
 // Player swing state
 .float attack_finished;      // can't start a new swing before this
@@ -125,3 +122,78 @@ var float autocvar_qdc_respawn_delay = 2.5;
 // Globals
 float enemies_alive;
 float next_spawn_check;
+
+// ---------------------------------------------------------------------------
+// Round 2: classes, loot, traps, village
+// ---------------------------------------------------------------------------
+
+#define CLASS_NONE 0
+#define CLASS_WARDEN 1
+#define CLASS_HEXBLADE 2
+#define CLASS_VOIDCALLER 3
+#define CLASS_STALKER 4
+
+.float qdc_class;            // which class this player picked (0 = not yet)
+.float in_dungeon;           // TRUE once the player went through the portal
+
+// Final player stats, worked out from class + equipped items (Player_RecalcStats)
+.float st_dmg;               // average damage of a normal swing
+.float st_swingtime;         // seconds per normal swing
+.float st_reach;             // swing reach
+.float st_armor;             // flat damage taken off every hit
+.float st_leech;             // percent of damage dealt returned as health
+.float st_crit;              // crit chance, 0..1
+.float st_move;              // walking speed
+
+// More stats networked to the client
+.float qdc_movespeed;
+.float qdc_gold;
+.float qdc_potions;
+.float qdc_maxhp;
+.float qdc_classstat;
+.float qdc_invillage;
+
+.float potion_time;          // can't drink again before this
+
+// Items (both on the ground and in inventories)
+.float it_base;              // which base item (ITEM_*)
+.float it_rarity;            // RARITY_*
+.float it_kind;              // SLOT_* type it can be equipped in
+.float it_w, it_h;           // size in the inventory grid
+.float it_gx, it_gy;         // position in the grid
+.float it_equip;             // equipped in this slot (0 = in the grid)
+.float it_dmg;               // weapon damage
+.float it_spd;               // weapon speed, percent
+.float it_reach;             // weapon reach
+.float af_dmg, af_spd, af_hp, af_armor, af_leech, af_move, af_crit;   // affix bonuses
+.string it_desc;             // tooltip lines, separated by newlines
+.float loot_kind;            // on the ground: LOOT_ITEM, LOOT_GOLD, LOOT_POTION
+.float loot_amount;          // gold amount
+
+#define LOOT_ITEM 1
+#define LOOT_GOLD 2
+#define LOOT_POTION 3
+
+#define RARITY_COMMON 0
+#define RARITY_ENCHANTED 1
+#define RARITY_ACCURSED 2
+
+#define SLOT_WEAPON 1
+#define SLOT_HEAD 2
+#define SLOT_CHEST 3
+#define SLOT_HANDS 4
+#define SLOT_FEET 5
+#define SLOT_RING 6      // equips into slot 6 or 7
+#define SLOT_RING2 7
+#define SLOT_AMULET 8
+
+#define INV_W 10
+#define INV_H 4
+
+// Map entities with custom keys
+.vector qdc_pos;             // portal destination / blade position
+.float qdc_zone;             // portal: 1 = leads into the dungeon, 0 = back to the village
+.vector qdc_size;            // spike trap: width and depth
+.float trap_hurt_time;       // a trap can't hit the same thing again before this
+.float trap_state;
+.float speed;                // blade trap: degrees per second

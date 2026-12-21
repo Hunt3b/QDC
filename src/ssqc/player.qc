@@ -21,8 +21,8 @@
 .float regen_accum;
 .float debug_time;
 
-var float autocvar_qdc_regen = 4;
-var float autocvar_qdc_debug = 0;   // health per second after 3 seconds without being hit
+var float autocvar_qdc_regen = 4;     // health per second after 3 seconds without being hit
+var float autocvar_qdc_debug = 0;     // 1 = print what the server sees of your clicks
 
 // ---------------------------------------------------------------------------
 // Swinging
@@ -55,7 +55,10 @@ void Player_StartSwing()
 	self.angles_y = vectoyaw(self.swing_dir);
 	self.swing_start = time;
 
-	float dur = heavy ? autocvar_qdc_heavy_time : autocvar_qdc_swing_time;
+	// Class and weapon speed set the normal swing time; heavy is ~1.4x slower.
+	float dur = self.st_swingtime;
+	if (heavy)
+		dur = dur * (autocvar_qdc_heavy_time / autocvar_qdc_swing_time);
 	self.swing_frametime = dur / 6;
 	self.attack_finished = time + dur;
 	// Damage lands on the 3rd frame of the 6-frame swing.
@@ -74,7 +77,7 @@ void Player_StartSwing()
 void Player_SwingHit()
 {
 	float heavy = self.swing_heavy;
-	float reach = heavy ? autocvar_qdc_heavy_reach : autocvar_qdc_swing_reach;
+	float reach = heavy ? self.st_reach + 16 : self.st_reach;
 	// Half-angle of the arc, as a cosine: 0.42 is about 65 degrees each side
 	// (a 130 degree arc); 0.09 is about 85 degrees each side.
 	float arc = heavy ? 0.09 : 0.42;
@@ -92,10 +95,10 @@ void Player_SwingHit()
 			{
 				float dmg;
 				if (heavy)
-					dmg = autocvar_qdc_heavy_damage * (0.85 + random() * 0.3);
+					dmg = self.st_dmg * autocvar_qdc_heavy_mult * (0.85 + random() * 0.3);
 				else
-					dmg = autocvar_qdc_swing_damage * (0.8 + random() * 0.4);
-				if (random() < autocvar_qdc_crit_chance)
+					dmg = self.st_dmg * (0.8 + random() * 0.4);
+				if (random() < self.st_crit)
 				{
 					dmg = dmg * 1.75;
 					anycrit = TRUE;
@@ -105,6 +108,9 @@ void Player_SwingHit()
 					heavy ? autocvar_qdc_hitstop_heavy : autocvar_qdc_hitstop,
 					heavy || anycrit);
 				hits++;
+				// Life steal (the Hexblade's blood magic, and items).
+				if (self.st_leech > 0)
+					self.health = min(self.max_health, self.health + dmg * self.st_leech / 100);
 			}
 		}
 		e = e.chain;
@@ -175,7 +181,13 @@ void Player_Die(entity attacker, float overkill, float heavy)
 	{
 		sound(self, CHAN_VOICE, (random() < 0.5) ? "player/death1.wav" : "player/death2.wav", 1, ATTN_NORM);
 	}
-	centerprint(self, "You died. Respawning...");
+	// Death costs gold, never items.
+	float lost = floor(self.qdc_gold * 0.1);
+	self.qdc_gold -= lost;
+	if (lost)
+		centerprint(self, strcat("You died and lost ", ftos(lost), " gold"));
+	else
+		centerprint(self, "You died");
 }
 
 // ---------------------------------------------------------------------------
@@ -239,8 +251,6 @@ void PlayerPreThink()
 	if (self.button0 && time >= self.attack_finished && time >= self.hitstop_until)
 		Player_StartSwing();
 
-	// No jumping in this game.
-	self.button2 = 0;
 }
 
 void PlayerPostThink()
@@ -309,8 +319,6 @@ void PlayerPostThink()
 // client can predict. That keeps movement smooth when playing online.
 void SV_RunClientCommand()
 {
-	// No jumping in this game.
-	input_buttons = input_buttons - (input_buttons & 2);
 	// Remember the attack button for PlayerPreThink.
 	self.button0 = input_buttons & 1;
 	runstandardplayerphysics(self);

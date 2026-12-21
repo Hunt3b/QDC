@@ -16,3 +16,15 @@
 // target before it stops and swings. Kept a little below the server's real
 // swing reach so swings started at this distance always connect.
 #define QDC_MELEE_RANGE    70
+
+// Round 2
+#define STAT_QDC_CLASS      47  // 0 = no class yet, 1-4 = Warden, Hexblade, Voidcaller, Stalker
+#define STAT_QDC_MOVESPEED  48  // walking speed from class and items
+#define STAT_QDC_GOLD       49
+#define STAT_QDC_POTIONS    50
+#define STAT_QDC_MAXHP      51
+#define STAT_QDC_INVILLAGE  52  // 1 while in the village
+
+// Client-side entity types sent by the server (first byte of each update)
+#define CSENT_LOOT    1
+#define CSENT_SHRINE  2

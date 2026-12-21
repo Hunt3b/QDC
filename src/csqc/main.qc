@@ -5,6 +5,10 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 {
 	// Release the mouse so it moves a cursor instead of turning the view.
 	setcursormode(TRUE);
+	precache_model("progs/lavaball.mdl");
+	precache_model("progs/backpack.mdl");
+	precache_model("progs/armor.mdl");
+	precache_model("progs/player.mdl");
 	registercommand("qdc_togglehelp");
 	print("QDC client code loaded\n");
 }
@@ -27,7 +31,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 
 	clearscene();
 	Camera_Update(vwidth, vheight);
-	addentities(MASK_ENGINE);
+	addentities(MASK_ENGINE | MASK_QDC);
 	// Engine hides your own player model in first person; show it from up here.
 	// This only affects entities already added, so it must come after addentities.
 	setproperty(VF_VIEWENTITY, 0);

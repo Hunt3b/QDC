@@ -8,6 +8,10 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	if (!targ.takedamage)
 		return;
 
+	// Armour takes a flat amount off every hit (never below 1).
+	if (targ.st_armor > 0)
+		damage = max(1, damage - targ.st_armor);
+
 	targ.health = targ.health - damage;
 
 	// Flash the struck entity white so you can see what you hit.

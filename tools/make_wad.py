@@ -25,6 +25,13 @@ TEXTURES = {
     "qdc_ceil": "lq_medieval/med_brk9_ceil1a.png",
     "qdc_trim": "lq_medieval/med_trim3_1.png",
     "qdc_dais": "lq_medieval/med_csl_flr5_1.png",
+    "qdc_cobble": "lq_terra/med_cobstn1_1.png",
+    "qdc_rock": "lq_terra/med_rock2.png",
+    "qdc_wood": "lq_wood/med_wood2_plk1.png",
+    "qdc_roof": "lq_medieval/med_roof1.png",
+    "qdc_grate": "lq_medieval/med_rmet_slat.png",
+    "qdc_metal": "lq_medieval/med_rmet.png",
+    "qdc_portal": "lq_flesh/flesh_rot1_1.png",
 }
 
 

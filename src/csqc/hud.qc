@@ -32,10 +32,58 @@ void Hud_Text(vector pos, string s, float sz, vector rgb, float alpha)
 	drawstring(pos, s, [sz, sz, 0], rgb, alpha, 0);
 }
 
+// ---------------------------------------------------------------------------
+// Class choice: four cards along the bottom until you have picked one.
+// ---------------------------------------------------------------------------
+float card_hover;
+vector card_pos(float i, float w, float h, float u)
+{
+	float cw = 112 * u, gap = 6 * u;
+	float x0 = (w - (4 * cw + 3 * gap)) / 2;
+	return [x0 + i * (cw + gap), h - 120 * u, 0];
+}
+
+void Class_Cards_Draw(float w, float h, float u)
+{
+	card_hover = 0;
+	if (getstatf(STAT_QDC_CLASS) || !getstatf(STAT_QDC_INVILLAGE))
+		return;
+	string t = "Choose your class: click a card, press 1-4, or step onto a shrine";
+	Hud_Text([(w - stringwidth(t, FALSE, [7 * u, 7 * u, 0])) / 2, h - 134 * u, 0], t, 7 * u, '1 0.85 0.6', 1);
+	float i;
+	for (i = 0; i < 4; i++)
+	{
+		vector p = card_pos(i, w, h, u);
+		vector sz = [112 * u, 70 * u, 0];
+		float c = i + 1;
+		float over = (cursor_pos_x >= p_x && cursor_pos_x < p_x + sz_x && cursor_pos_y >= p_y && cursor_pos_y < p_y + sz_y);
+		if (over)
+			card_hover = c;
+		drawfill(p, sz, over ? '0.2 0.15 0.1' : '0.08 0.06 0.05', 0.9, 0);
+		drawfill(p, [sz_x, 2 * u, 0], Class_Color(c), 1, 0);
+		Hud_Text(p + [4 * u, 6 * u, 0], strcat(ftos(c), ". ", Class_Title(c)), 8 * u, Class_Color(c), 1);
+		float n = tokenizebyseparator(Class_Blurb(c), "|");
+		float k;
+		for (k = 0; k < n; k++)
+			Hud_Text(p + [4 * u, (20 + k * 9) * u, 0], argv(k), 4.5 * u, '0.85 0.8 0.75', 1);
+	}
+}
+
+float Class_CardClick()
+{
+	if (!card_hover)
+		return FALSE;
+	localcmd(strcat("cmd qdc_class ", ftos(card_hover), "\n"));
+	return TRUE;
+}
+
 void Hud_Draw(float w, float h)
 {
 	float health = getstatf(STAT_HEALTH);
-	float maxhealth = 150;
+	float maxhealth = getstatf(STAT_QDC_MAXHP);
+	if (maxhealth <= 0)
+		maxhealth = 150;
+	float u = h / 400;
 
 	// Target rings: dim red for "under the cursor", bright for "locked on".
 	float hover = getstatf(STAT_QDC_HOVER);
@@ -55,8 +103,10 @@ void Hud_Draw(float w, float h)
 	if (health > 0 && health < 45)
 		drawfill('0 0 0', [w, h, 0], '0.6 0 0', 0.18 * (1 - health / 45) * (0.7 + 0.3 * sin(time * 6)), 0);
 
+	// Loot labels and class names over the statues.
+	Labels_Draw(u);
+
 	// Everything below is laid out in units of u so it scales with the window.
-	float u = h / 400;
 
 	// Health bar
 	vector hp_pos = [16 * u, h - 30 * u, 0];
@@ -77,11 +127,18 @@ void Hud_Draw(float w, float h)
 	if (combo == 2)
 		Hud_Text([258 * u, h - 27 * u, 0], "HEAVY READY", 7 * u, '1 0.4 0.2', pulse);
 
+	// Gold, potions and class
+	float cls = getstatf(STAT_QDC_CLASS);
+	Hud_Text([16 * u, h - 44 * u, 0], strcat(Class_Title(cls), cls ? "   " : "", "Gold ", ftos(getstatf(STAT_QDC_GOLD)), "   Potions ", ftos(getstatf(STAT_QDC_POTIONS))), 6 * u, cls ? Class_Color(cls) : '1 0.85 0.5', 1);
+
 	// Kills and enemies, top right
 	string ks = strcat("Kills: ", ftos(getstatf(STAT_QDC_KILLS)));
 	string es = strcat("Enemies: ", ftos(getstatf(STAT_QDC_ALIVE)));
-	Hud_Text([w - stringwidth(ks, FALSE, [10 * u, 10 * u, 0]) - 14 * u, 12 * u, 0], ks, 10 * u, '1 0.85 0.6', 1);
-	Hud_Text([w - stringwidth(es, FALSE, [7 * u, 7 * u, 0]) - 14 * u, 26 * u, 0], es, 7 * u, '0.8 0.7 0.6', 1);
+	if (!getstatf(STAT_QDC_INVILLAGE) && !inv_open)
+	{
+		Hud_Text([w - stringwidth(ks, FALSE, [10 * u, 10 * u, 0]) - 14 * u, 12 * u, 0], ks, 10 * u, '1 0.85 0.6', 1);
+		Hud_Text([w - stringwidth(es, FALSE, [7 * u, 7 * u, 0]) - 14 * u, 26 * u, 0], es, 7 * u, '0.8 0.7 0.6', 1);
+	}
 
 	if (autocvar_qdc_help)
 	{
@@ -89,10 +146,14 @@ void Hud_Draw(float w, float h)
 		float fs = 6 * u;
 		Hud_Text(hp, "QDC phase 1 prototype", 8 * u, '1 0.8 0.5', 1);
 		Hud_Text(hp + [0, 13 * u, 0], "Left click: move / attack (hold to repeat)", fs, '0.9 0.9 0.9', 0.85);
-		Hud_Text(hp + [0, 22 * u, 0], "Shift+click or Space: swing in place", fs, '0.9 0.9 0.9', 0.85);
+		Hud_Text(hp + [0, 22 * u, 0], "Shift+click: swing in place   Space: jump", fs, '0.9 0.9 0.9', 0.85);
 		Hud_Text(hp + [0, 31 * u, 0], "Every 3rd swing is a HEAVY chop", fs, '0.9 0.9 0.9', 0.85);
-		Hud_Text(hp + [0, 40 * u, 0], "F1: spawn a pack   F3: spawn one   R: restart   F2: hide help", fs, '0.9 0.9 0.9', 0.85);
+		Hud_Text(hp + [0, 40 * u, 0], "I: inventory   1/Q: potion   Click labels to grab loot", fs, '0.9 0.9 0.9', 0.85);
+		Hud_Text(hp + [0, 49 * u, 0], "F1: spawn a pack   F3: spawn one   R: restart   F2: hide help", fs, '0.9 0.9 0.9', 0.85);
 	}
+
+	Class_Cards_Draw(w, h, u);
+	Inv_Draw(w, h, u);
 
 	if (health <= 0)
 		Hud_Text([w / 2 - stringwidth("YOU DIED", FALSE, [20 * u, 20 * u, 0]) / 2, h / 2 - 50 * u, 0], "YOU DIED", 20 * u, '0.9 0.1 0.1', 1);
