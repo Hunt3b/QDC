@@ -1,27 +1,24 @@
 // player.qc
-// The player's cleaver: a 3-hit combo. Swings 1 and 2 are quick arcs that hit
-// everything in front of you. Swing 3 is a slow heavy chop with a wider arc,
-// huge knockback and a long hit stop. It is what makes bodies burst.
+// The hero: a 3-attack combo for every class. Attacks 1 and 2 are quick, the
+// third is a slow heavy one. What an attack does depends on the class:
+//   melee   (Warden, Hexblade)  an arc that hits everything in front of you
+//   bolts   (Stalker)           blue laser bolts; the heavy one pierces
+//   storm   (Voidcaller)        lightning that jumps between enemies
+// Right click fires the found weapon (grenades, nails or rockets).
 
-// Animation frames in progs/player.mdl
-#define PL_AXRUN1    0    // 6 frames
-#define PL_AXSTND1   17   // 12 frames
-#define PL_AXPAIN1   29   // 6 frames
-#define PL_AXDETH1   41   // 9 frames
-#define PL_AXATT1    119  // 6 frames
-#define PL_AXATTB1   125  // 6 frames
-#define PL_AXATTC1   131  // 6 frames
-#define PL_AXATTD1   137  // 6 frames
-
-#define COMBO_WINDOW 1.1  // seconds between swings before the combo resets
+#define COMBO_WINDOW 1.5  // seconds between swings before the combo resets
 
 .float last_hurt;
 .float death_time;
 .float pain_anim_end;
 .float regen_accum;
 .float debug_time;
+.float swing_frames;         // frames in the current attack animation
+.float found_face;           // keep facing the found weapon's target until this time
+void Team_LoseLife();
+void Player_SwingHit();
 
-var float autocvar_qdc_regen = 4;     // health per second after 3 seconds without being hit
+var float autocvar_qdc_regen = 1;     // health per second after 6 seconds without being hit
 var float autocvar_qdc_debug = 0;     // 1 = print what the server sees of your clicks
 
 // ---------------------------------------------------------------------------
@@ -32,7 +29,7 @@ var float autocvar_qdc_debug = 0;     // 1 = print what the server sees of your 
 vector Player_AimDir()
 {
 	entity t = self.cursor_trace_ent;
-	if (t && t.classname == "enemy" && t.health > 0)
+	if (t && t.clickable && t.health > 0)
 		return FlatDir(self.origin, t.origin);
 	if (self.cursor_trace_endpos != '0 0 0')
 		return FlatDir(self.origin, self.cursor_trace_endpos);
@@ -59,19 +56,148 @@ void Player_StartSwing()
 	float dur = self.st_swingtime;
 	if (heavy)
 		dur = dur * (autocvar_qdc_heavy_time / autocvar_qdc_swing_time);
-	self.swing_frametime = dur / 6;
+	self.swing_frames = heavy ? self.pa_attn3 : self.pa_attn;
+	self.swing_frametime = dur / self.swing_frames;
 	self.attack_finished = time + dur;
-	// Damage lands on the 3rd frame of the 6-frame swing.
-	self.swing_hit_time = time + self.swing_frametime * 2.2;
+	// Damage lands a little over a third of the way in.
+	self.swing_hit_time = time + dur * 0.37;
 
 	if (heavy)
-		self.swing_baseframe = PL_AXATTD1;
+		self.swing_baseframe = self.pa_att3;
 	else if (self.combo == 1)
-		self.swing_baseframe = PL_AXATT1;
+		self.swing_baseframe = self.pa_att1;
 	else
-		self.swing_baseframe = PL_AXATTB1;
+		self.swing_baseframe = self.pa_att2;
 
-	sound(self, CHAN_WEAPON, "weapons/ax1.wav", 1, ATTN_NORM);
+	float style = Class_Style(self.qdc_class);
+	if (style == STYLE_MELEE)
+		sound(self, CHAN_WEAPON, (self.qdc_class == CLASS_HEXBLADE) ? "hknight/slash1.wav" : "weapons/ax1.wav", 1, ATTN_NORM);
+	else if (style == STYLE_STORM && heavy)
+		sound(self, CHAN_WEAPON, "weapons/lstart.wav", 1, ATTN_NORM);
+}
+
+// Damage of one attack, with the random spread, heavy bonus and crits.
+float last_crit;
+float Player_RollDamage(float heavy, float heavymult)
+{
+	float dmg = heavy ? self.st_dmg * heavymult * (0.85 + random() * 0.3) : self.st_dmg * (0.8 + random() * 0.4);
+	last_crit = (random() < self.st_crit);
+	return last_crit ? dmg * 1.75 : dmg;
+}
+
+// Where shots should go: the locked or hovered target, else flat ahead.
+vector Player_ShotDir(vector org)
+{
+	entity t = self.cursor_trace_ent;
+	if (!t || !t.clickable || t.health <= 0)
+		t = self.qdc_hover ? edict_num(self.qdc_hover) : world;
+	if (t && t.clickable && t.health > 0)
+		return normalize((t.absmin + t.absmax) * 0.5 - org);
+	return self.swing_dir;
+}
+
+void Player_FireBolts()
+{
+	float heavy = self.swing_heavy;
+	vector org = self.origin + '0 0 10' + self.swing_dir * 14;
+	vector dir = Player_ShotDir(org);
+	float n = 1 + self.st_split;
+	float i;
+	float yaw = vectoyaw(dir);
+	sound(self, CHAN_WEAPON, "enforcer/enfire.wav", heavy ? 1 : 0.8, ATTN_NORM);
+	for (i = 0; i < n; i++)
+	{
+		float ang = (yaw + (i - (n - 1) / 2) * 9) * (M_PI / 180);
+		vector d = [cos(ang), sin(ang), dir_z];
+		float dmg = Player_RollDamage(heavy, 2.2);
+		entity m = Missile_Fire(self, org, normalize(d) * 680, "progs/qdc_bolt.mdl", dmg);
+		// Our own blue bolt model (tools/make_bolt.py), plus a blue light.
+		m.effects = EF_BLUE | EF_FULLBRIGHT;
+		m.scale = heavy ? 1.7 : 1;
+		m.count = 208;
+		m.mi_knock = heavy ? 300 : 90;
+		m.mi_heavy = heavy || last_crit;
+		m.mi_pierce = heavy ? 3 : 0;
+		m.mi_leech = self.st_leech;
+		m.nextthink = time + (self.st_reach + 160) / 680;
+		if (heavy && self.st_explode)
+		{
+			m.mi_splash = self.st_explode;
+			m.mi_radius = 130;
+		}
+	}
+}
+
+void Player_AttackHit()
+{
+	float style = Class_Style(self.qdc_class);
+	if (style == STYLE_MELEE)
+		Player_SwingHit();
+	else if (style == STYLE_BOLT)
+		Player_FireBolts();
+	else
+	{
+		float dmg = Player_RollDamage(self.swing_heavy, 2.2);
+		Storm_Cast(self, self.swing_dir, dmg, (self.swing_heavy ? 3 : 1) + self.st_chain, self.swing_heavy);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Found weapons (right click)
+// ---------------------------------------------------------------------------
+void Player_FireFound()
+{
+	entity w = Inv_Equipped(self, SLOT_FOUND);
+	if (!w || time < self.found_time)
+		return;
+	float nails = (w.it_base == ITEM_NAILGUN);
+	if ((nails && self.qdc_nails < 1) || (!nails && self.qdc_rockets < 1))
+	{
+		self.found_time = time + 1;
+		sound(self, CHAN_ITEM, "weapons/lock4.wav", 0.5, ATTN_NORM);
+		centerprint(self, nails ? "Out of nails" : "Out of rockets");
+		return;
+	}
+	vector at = self.cursor_trace_endpos;
+	entity t = self.qdc_hover ? edict_num(self.qdc_hover) : world;
+	if (t)
+		at = (t.absmin + t.absmax) * 0.5;
+	self.swing_dir = FlatDir(self.origin, at);
+	self.angles_y = vectoyaw(self.swing_dir);
+	self.found_face = time + 0.3;
+	vector org = self.origin + '0 0 12' + self.swing_dir * 16;
+	entity m;
+	if (nails)
+	{
+		self.qdc_nails -= 1;
+		self.found_time = time + 0.13;
+		sound(self, CHAN_WEAPON, "weapons/rocket1i.wav", 0.8, ATTN_NORM);
+		vector d = t ? normalize(at - org) : self.swing_dir;
+		m = Missile_Fire(self, org, normalize(d + randomvec() * 0.04) * 760, "progs/spike.mdl", w.it_dmg);
+		m.scale = 1.5;
+		return;
+	}
+	self.qdc_rockets -= 1;
+	if (w.it_base == ITEM_GRENADES)
+	{
+		self.found_time = time + 0.9;
+		sound(self, CHAN_WEAPON, "weapons/grenade.wav", 1, ATTN_NORM);
+		// Throw it no further than it can sensibly fly.
+		float far = FlatDist(org, at);
+		if (far > 460)
+			at = org + self.swing_dir * 460 - '0 0 30';
+		Grenade_Lob(self, org, at, w.it_dmg, 160, 1.5);
+	}
+	else
+	{
+		self.found_time = time + 1.1;
+		sound(self, CHAN_WEAPON, "weapons/sgun1.wav", 1, ATTN_NORM);
+		m = Missile_Fire(self, org, (t ? normalize(at - org) : self.swing_dir) * 560, "progs/missile.mdl", w.it_dmg);
+		m.mi_splash = w.it_dmg;
+		m.mi_radius = 150;
+		m.mi_heavy = TRUE;
+		m.mi_knock = 300;
+	}
 }
 
 void Player_SwingHit()
@@ -84,37 +210,38 @@ void Player_SwingHit()
 	float hits = 0;
 	float anycrit = FALSE;
 
-	entity e = findradius(self.origin, reach + 48);
+	entity e = findradius(self.origin, reach + 180);
+	entity nxt;
 	while (e)
 	{
+		nxt = e.chain;
 		if (e != self && e.takedamage && e.classname != "player")
 		{
-			vector d = FlatDir(self.origin, e.origin);
-			float dist = FlatDist(self.origin, e.origin) - 16;
-			if (dist <= reach && d * self.swing_dir >= arc && fabs(e.origin_z - self.origin_z) < 72)
+			// Measure to the nearest edge, so big things are easy to hit.
+			vector np = BoxNearest(e, self.origin);
+			vector d = FlatDir(self.origin, (FlatDist(np, self.origin) > 24) ? np : e.origin);
+			float dist = FlatDist(self.origin, np);
+			if (dist <= reach && d * self.swing_dir >= arc && fabs(np_z - self.origin_z) < 72)
 			{
-				float dmg;
-				if (heavy)
-					dmg = self.st_dmg * autocvar_qdc_heavy_mult * (0.85 + random() * 0.3);
-				else
-					dmg = self.st_dmg * (0.8 + random() * 0.4);
-				if (random() < self.st_crit)
-				{
-					dmg = dmg * 1.75;
+				float dmg = Player_RollDamage(heavy, autocvar_qdc_heavy_mult);
+				if (last_crit)
 					anycrit = TRUE;
-				}
+				float prop = e.qdc_solidprop;
 				T_Damage(e, self, dmg, d,
 					heavy ? autocvar_qdc_heavy_knockback : autocvar_qdc_swing_knockback,
 					heavy ? autocvar_qdc_hitstop_heavy : autocvar_qdc_hitstop,
 					heavy || anycrit);
 				hits++;
 				// Life steal (the Hexblade's blood magic, and items).
-				if (self.st_leech > 0)
+				if (self.st_leech > 0 && !prop)
 					self.health = min(self.max_health, self.health + dmg * self.st_leech / 100);
 			}
 		}
-		e = e.chain;
+		e = nxt;
 	}
+
+	if (heavy && self.st_explode)
+		Explode(self.origin + self.swing_dir * 60, self, self.st_explode, 130, world);
 
 	if (hits)
 	{
@@ -181,13 +308,9 @@ void Player_Die(entity attacker, float overkill, float heavy)
 	{
 		sound(self, CHAN_VOICE, (random() < 0.5) ? "player/death1.wav" : "player/death2.wav", 1, ATTN_NORM);
 	}
-	// Death costs gold, never items.
-	float lost = floor(self.qdc_gold * 0.1);
-	self.qdc_gold -= lost;
-	if (lost)
-		centerprint(self, strcat("You died and lost ", ftos(lost), " gold"));
-	else
-		centerprint(self, "You died");
+	// Death costs a quarter of your gold and one of the team's lives.
+	self.qdc_gold -= floor(self.qdc_gold * 0.25);
+	Team_LoseLife();
 }
 
 // ---------------------------------------------------------------------------
@@ -200,13 +323,14 @@ void Player_UpdateHover()
 {
 	vector p = self.cursor_trace_endpos;
 	entity best = world;
-	float bestd = 56;
-	entity e = findradius(p, 120);
+	float bestd = 52;
+	entity e = findradius(p, 220);
 	while (e)
 	{
-		if (e.classname == "enemy" && e.health > 0 && fabs(e.origin_z - p_z) < 96)
+		if (e.clickable && e.health > 0 && fabs(e.absmin_z - p_z) < 110)
 		{
-			float d = FlatDist(e.origin, p);
+			float d = FlatDist(BoxNearest(e, p), p);
+			d += e.qdc_solidprop ? 40 : 0;   // prefer monsters over crates
 			if (d < bestd)
 			{
 				best = e;
@@ -216,16 +340,19 @@ void Player_UpdateHover()
 		e = e.chain;
 	}
 	self.qdc_hover = best ? num_for_edict(best) : 0;
-	if (autocvar_qdc_debug && time > self.debug_time) { self.debug_time = time + 0.5; bprint("cursor ", vtos(p), " org ", vtos(self.origin)); bprint(" hover ", ftos(self.qdc_hover), " lock ", ftos(num_for_edict(self.cursor_trace_ent)), "\n"); }
+	if (autocvar_qdc_debug && time > self.debug_time) { self.debug_time = time + 0.5; dprint("cursor ", vtos(p), " org ", vtos(self.origin)); dprint(" hover ", ftos(self.qdc_hover), " lock ", ftos(num_for_edict(self.cursor_trace_ent)), "\n"); }
 
 	// Tell the client when its locked target has died, so it stops chasing.
 	entity t = self.cursor_trace_ent;
-	if (t && (t.classname != "enemy" || t.health <= 0))
+	entity big = t ? t : best;
+	self.qdc_lockrad = big ? max(0, big.maxs_x - 4) : 0;
+	if (t && (!t.clickable || t.health <= 0))
 		self.qdc_lockdead = num_for_edict(t);
 }
 
 void Player_Respawn();
 void ImpulseCommands();
+void Player_CheckHazard();
 
 void PlayerPreThink()
 {
@@ -250,7 +377,10 @@ void PlayerPreThink()
 	// The client presses "attack" (button0) only when it wants a swing.
 	if (self.button0 && time >= self.attack_finished && time >= self.hitstop_until)
 		Player_StartSwing();
+	if (self.fire2 && time >= self.hitstop_until)
+		Player_FireFound();
 
+	Player_CheckHazard();
 }
 
 void PlayerPostThink()
@@ -262,12 +392,12 @@ void PlayerPostThink()
 		if (self.deadflag == DEAD_DYING)
 		{
 			float df = floor((time - self.death_time) * 10);
-			if (df > 8)
+			if (df > self.pa_dien - 1)
 			{
-				df = 8;
+				df = self.pa_dien - 1;
 				self.deadflag = DEAD_DEAD;
 			}
-			self.frame = PL_AXDETH1 + df;
+			self.frame = self.pa_die + df;
 		}
 		return;
 	}
@@ -279,11 +409,11 @@ void PlayerPostThink()
 	if (self.swing_hit_time && time >= self.swing_hit_time)
 	{
 		self.swing_hit_time = 0;
-		Player_SwingHit();
+		Player_AttackHit();
 	}
 
 	// Slow regeneration so a test session keeps going.
-	if (time - self.last_hurt > 3 && self.health < self.max_health)
+	if (time - self.last_hurt > 6 && self.health < self.max_health)
 	{
 		self.regen_accum = self.regen_accum + autocvar_qdc_regen * frametime;
 		if (self.regen_accum >= 1)
@@ -298,20 +428,22 @@ void PlayerPostThink()
 	{
 		self.angles_y = vectoyaw(self.swing_dir);
 		float sf = floor((time - self.swing_start) / self.swing_frametime);
-		self.frame = self.swing_baseframe + bound(0, sf, 5);
+		self.frame = self.swing_baseframe + bound(0, sf, self.swing_frames - 1);
 	}
 	else if (time < self.pain_anim_end)
 	{
-		self.frame = PL_AXPAIN1 + bound(0, floor((0.3 - (self.pain_anim_end - time)) * 20), 5);
+		self.frame = self.pa_pain + bound(0, floor((0.3 - (self.pain_anim_end - time)) * 20), self.pa_painn - 1);
 	}
 	else
 	{
+		if (time < self.found_face)
+			self.angles_y = vectoyaw(self.swing_dir);
 		vector v = self.velocity;
 		v_z = 0;
 		if (vlen(v) > 30)
-			self.frame = PL_AXRUN1 + (floor(time * 10) % 6);
+			self.frame = self.pa_run + (floor(time * 8) % self.pa_runn);
 		else
-			self.frame = PL_AXSTND1 + (floor(time * 8) % 12);
+			self.frame = self.pa_stand + (floor(time * 7) % self.pa_standn);
 	}
 }
 
@@ -321,5 +453,17 @@ void SV_RunClientCommand()
 {
 	// Remember the attack button for PlayerPreThink.
 	self.button0 = input_buttons & 1;
+	self.fire2 = input_buttons & 4;
+	float grounded = self.flags & FL_ONGROUND;
 	runstandardplayerphysics(self);
+
+	// Jumping while you move always carries you the full distance, even from
+	// a standing start: Quake's own run-up is too fiddly seen from above.
+	if (grounded && (input_buttons & 2) && self.velocity_z > 100 && input_movevalues_x > 0)
+	{
+		makevectors([0, input_angles_y, 0]);
+		float jz = self.velocity_z;
+		self.velocity = v_forward * max(155, self.st_move);
+		self.velocity_z = jz;
+	}
 }

@@ -3,8 +3,40 @@
 
 void main() {}
 
+void Precache_All()
+{
+	float i;
+	string s;
+	// Monsters
+	for (i = 1; i <= 12; i++)
+		precache_model(Mon_Model(i));
+	string mdls = "h_guard h_dog h_zombie h_ogre h_wizard h_demon h_shal h_shams h_hellkn boss laser spike w_spike k_spike v_spike zom_gib grenade missile g_rock g_rock2 g_nail w_s_key w_g_key flame flame2 bolt bolt2 bolt3 qdc_bolt";
+	float n = tokenize(mdls);
+	for (i = 0; i < n; i++)
+	{
+		s = strcat("progs/", argv(i), ".mdl");
+		precache_model(s);
+	}
+	string snds = "soldier/sight1 soldier/pain1 soldier/death1 soldier/sattck1 enforcer/sight1 enforcer/pain1 enforcer/death1 enforcer/enfire enforcer/enfstop dog/dsight dog/dpain1 dog/ddeath dog/dattack1 zombie/z_idle zombie/z_pain zombie/z_fall zombie/z_shot1 ogre/ogwake ogre/ogpain1 ogre/ogdth ogre/ogsawatk1 wizard/wsight wizard/wpain wizard/wdeath wizard/wattack wizard/hit";
+	n = tokenize(snds);
+	for (i = 0; i < n; i++)
+		precache_sound(strcat(argv(i), ".wav"));
+	snds = "demon/sight2 demon/dpain1 demon/ddeath demon/djump demon/dhit2 blob/sight1 blob/hit1 blob/death1 shalrath/sight shalrath/pain shalrath/death shalrath/attack shalrath/attack2 shambler/ssight shambler/shurt2 shambler/sdeath shambler/melee1 shambler/smack shambler/sattck1 shambler/sboom hknight/sight1 hknight/pain1 hknight/death1 hknight/slash1 hknight/attack1";
+	n = tokenize(snds);
+	for (i = 0; i < n; i++)
+		precache_sound(strcat(argv(i), ".wav"));
+	snds = "boss1/throw boss1/sight1 boss1/out1 boss1/pain boss1/death weapons/bounce weapons/grenade weapons/sgun1 weapons/rocket1i weapons/r_exp3 weapons/lstart weapons/ric1 misc/secret misc/power misc/medkey doors/stndr1 doors/medtry doors/meduse buttons/switch21 player/lburn1 player/slimbrn2 player/land player/land2 player/plyrjmp8";
+	n = tokenize(snds);
+	for (i = 0; i < n; i++)
+		precache_sound(strcat(argv(i), ".wav"));
+}
+
 void worldspawn()
 {
+	level_num = self.qdc_zone;      // set in the map: 0 village, 1-4 levels
+	team_lives = autocvar_qdc_lives;
+	Precache_All();
+
 	// Models and sounds come from your own copy of Quake (id1/pak0.pak).
 	precache_model("progs/player.mdl");
 	precache_model("progs/h_player.mdl");
@@ -59,28 +91,39 @@ void worldspawn()
 	clientstat(STAT_QDC_MAXHP, EV_FLOAT, qdc_maxhp);
 	clientstat(STAT_QDC_INVILLAGE, EV_FLOAT, qdc_invillage);
 
+	clientstat(STAT_QDC_ROCKETS, EV_FLOAT, qdc_rockets);
+	clientstat(STAT_QDC_NAILS, EV_FLOAT, qdc_nails);
+	clientstat(STAT_QDC_FOUND, EV_FLOAT, qdc_found);
+	clientstat(STAT_QDC_RANGE, EV_FLOAT, qdc_range);
+	clientstat(STAT_QDC_KEYS, EV_FLOAT, qdc_keystat);
+	clientstat(STAT_QDC_LIVES, EV_FLOAT, qdc_lifestat);
+	clientstat(STAT_QDC_SECRETS, EV_FLOAT, qdc_secretstat);
+	clientstat(STAT_QDC_SECRETMAX, EV_FLOAT, qdc_secretmaxstat);
+	clientstat(STAT_QDC_BOSSHP, EV_FLOAT, qdc_bossstat);
+	clientstat(STAT_QDC_LOCKRAD, EV_FLOAT, qdc_lockrad);
+	clientstat(STAT_QDC_LEVEL, EV_FLOAT, qdc_levelstat);
+	clientstat(STAT_QDC_RANGED, EV_FLOAT, qdc_rangedstat);
+
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");
 	lightstyle(1, "mmnmmommommnonmmonqnmmo");
 	lightstyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
-
-	next_spawn_check = time + 1.5;
 }
 
 void StartFrame()
 {
-	// Only fill the crypt while someone is in it.
-	entity d;
-	for (d = find(world, classname, "player"); d; d = find(d, classname, "player"))
-		if (d.in_dungeon)
-			break;
-	if (d)
-		Enemy_Director();
-
-	// Share the enemy count with every player's HUD.
+	Count_Monsters();
+	// Share the team's progress with every player's HUD.
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
 		p.qdc_alive = enemies_alive;
+		p.qdc_keystat = team_keys;
+		p.qdc_lifestat = team_lives;
+		p.qdc_secretstat = secrets_found;
+		p.qdc_secretmaxstat = secrets_total;
+		p.qdc_levelstat = level_num;
+	}
 }
 
 // Player start points

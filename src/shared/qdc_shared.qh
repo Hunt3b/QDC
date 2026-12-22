@@ -12,11 +12,6 @@
 #define STAT_QDC_KILLS     45  // kills this life
 #define STAT_QDC_ALIVE     46  // enemies alive right now
 
-// How close (flat distance, in Quake units) the client walks to a locked
-// target before it stops and swings. Kept a little below the server's real
-// swing reach so swings started at this distance always connect.
-#define QDC_MELEE_RANGE    70
-
 // Round 2
 #define STAT_QDC_CLASS      47  // 0 = no class yet, 1-4 = Warden, Hexblade, Voidcaller, Stalker
 #define STAT_QDC_MOVESPEED  48  // walking speed from class and items
@@ -28,3 +23,21 @@
 // Client-side entity types sent by the server (first byte of each update)
 #define CSENT_LOOT    1
 #define CSENT_SHRINE  2
+
+// Round 3
+#define STAT_QDC_ROCKETS    53  // explosive ammo (grenade and rocket launchers)
+#define STAT_QDC_NAILS      54  // nailgun ammo
+#define STAT_QDC_FOUND      55  // equipped found weapon (item base number, 0 = none)
+#define STAT_QDC_RANGE      56  // how close to walk to a locked target before attacking
+#define STAT_QDC_KEYS       57  // team keys: 1 = silver, 2 = gold
+#define STAT_QDC_LIVES      58  // lives the team has left on this level
+#define STAT_QDC_SECRETS    59  // secret rooms found
+#define STAT_QDC_SECRETMAX  60  // secret rooms on this level
+#define STAT_QDC_BOSSHP     61  // boss health, 0 to 1 (0 = no boss awake)
+#define STAT_QDC_LOCKRAD    62  // half-width of the target under the cursor (big monsters)
+#define STAT_QDC_LEVEL      63  // 0 = village, 1-4 = campaign level
+#define STAT_QDC_RANGED     64  // 1 if this class attacks from a distance
+
+// Minimap: every level is built from square tiles of this size
+#define QDC_TILE   64
+#define QDC_GRID   64           // levels are at most this many tiles wide/deep

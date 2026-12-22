@@ -1,0 +1,278 @@
+// minimap.qc
+// A see-through map in the corner. It only shows rooms you have been in or
+// near. The level's tiles come from qdc/data/maps/<map>.txt, which is written
+// together with the map (see tools/qmap.py).
+//
+// Move, resize and fade it on the settings screen (O), or hide it with M.
+
+var float autocvar_qdc_map = 1;           // show it at all
+var float autocvar_qdc_map_x = 1;         // position: 0 = left edge, 1 = right edge
+var float autocvar_qdc_map_y = 0;         //           0 = top,       1 = bottom
+var float autocvar_qdc_map_size = 0.36;   // part of the screen's height
+var float autocvar_qdc_map_alpha = 0.6;   // 1 = solid, 0.1 = barely there
+var float autocvar_qdc_map_zoom = 30;     // how many tiles across
+
+#define MM_WALL 0
+#define MM_FLOOR 1
+#define MM_HAZARD 2
+#define MM_DOOR 3
+#define MM_SECRET 4
+#define MM_CRACK 5
+
+#define MM_MAX 4096        // 64 x 64 tiles
+#define MM_SIGHT 8         // how many tiles around you get filled in
+#define MM_MARKS 32
+
+float mm_w, mm_h, mm_ox, mm_oy;
+float mm_loaded;
+float mm_tile[MM_MAX];
+float mm_seen[MM_MAX];
+float mm_dist[MM_MAX];     // used while exploring
+float mm_queue[MM_MAX];
+float mm_lastx, mm_lasty;
+
+// Runs of same-coloured tiles, so a whole row of floor is one rectangle
+float mm_runs;
+float mm_rx[MM_MAX], mm_ry[MM_MAX], mm_rn[MM_MAX], mm_rt[MM_MAX];
+
+float mm_marks;
+float mm_markx[MM_MARKS], mm_marky[MM_MARKS], mm_markt[MM_MARKS];   // types: letters from the file
+
+vector mm_pos, mm_size;    // where it was drawn, for dragging
+
+void Map_Load()
+{
+	mm_loaded = -1;
+	float f = fopen(strcat("maps/", mapname, ".txt"), FILE_READ);
+	if (f < 0)
+		return;
+	tokenize(fgets(f));
+	mm_w = stof(argv(0));
+	mm_h = stof(argv(1));
+	mm_ox = stof(argv(2));
+	mm_oy = stof(argv(3));
+	if (mm_w * mm_h > MM_MAX || !mm_w)
+	{
+		fclose(f);
+		return;
+	}
+	float x, y, t = MM_WALL;
+	string s;
+	for (y = 0; y < mm_h; y++)
+	{
+		s = fgets(f);
+		for (x = 0; x < mm_w; x++)
+		{
+			switch (str2chr(s, x))
+			{
+			case '.': t = MM_FLOOR; break;
+			case '~': t = MM_HAZARD; break;
+			case 'D': t = MM_DOOR; break;
+			case 'S': t = MM_SECRET; break;
+			case 'X': t = MM_CRACK; break;
+			default: t = MM_WALL; break;
+			}
+			mm_tile[y * mm_w + x] = t;
+			mm_seen[y * mm_w + x] = FALSE;
+		}
+	}
+	mm_marks = 0;
+	while ((s = fgets(f)))
+	{
+		if (tokenize(s) < 3 || mm_marks >= MM_MARKS)
+			continue;
+		mm_markt[mm_marks] = str2chr(argv(0), 0);
+		mm_markx[mm_marks] = stof(argv(1));
+		mm_marky[mm_marks] = stof(argv(2));
+		mm_marks++;
+	}
+	fclose(f);
+	mm_loaded = 1;
+	mm_lastx = -99;
+}
+
+// Fill in what can be reached on foot from where we stand, up to MM_SIGHT
+// tiles away. Closed doors and cracked walls block it until you're in them.
+void Map_Explore(float px, float py)
+{
+	float i, x, y, head = 0, tail = 0, k, nx, ny, d, t;
+	for (i = 0; i < mm_w * mm_h; i++)
+		mm_dist[i] = 0;
+	if (px < 0 || py < 0 || px >= mm_w || py >= mm_h)
+		return;
+	mm_queue[tail] = py * mm_w + px;
+	tail++;
+	mm_dist[py * mm_w + px] = 1;
+	while (head < tail)
+	{
+		i = mm_queue[head];
+		head++;
+		mm_seen[i] = TRUE;
+		d = mm_dist[i];
+		x = i % mm_w;
+		y = floor(i / mm_w);
+		t = mm_tile[i];
+		if (d > MM_SIGHT || t == MM_WALL)
+			continue;
+		if ((t == MM_DOOR && d > 1) || (t == MM_CRACK && d > 1))
+			continue;
+		for (k = 0; k < 4; k++)
+		{
+			nx = x + ((k == 0) ? 1 : ((k == 1) ? -1 : 0));
+			ny = y + ((k == 2) ? 1 : ((k == 3) ? -1 : 0));
+			if (nx < 0 || ny < 0 || nx >= mm_w || ny >= mm_h)
+				continue;
+			i = ny * mm_w + nx;
+			if (mm_dist[i])
+				continue;
+			mm_dist[i] = d + 1;
+			mm_queue[tail] = i;
+			tail++;
+		}
+	}
+
+	// Rebuild the rectangles.
+	mm_runs = 0;
+	for (y = 0; y < mm_h; y++)
+	{
+		float start = 0, cur = -1;
+		for (x = 0; x <= mm_w; x++)
+		{
+			t = -1;
+			if (x < mm_w)
+			{
+				i = y * mm_w + x;
+				if (mm_seen[i])
+				{
+					t = mm_tile[i];
+					if (t == MM_CRACK)
+						t = MM_WALL;     // don't give secrets away
+				}
+			}
+			if (t != cur)
+			{
+				if (cur >= 0 && mm_runs < MM_MAX)
+				{
+					mm_rx[mm_runs] = start;
+					mm_ry[mm_runs] = y;
+					mm_rn[mm_runs] = x - start;
+					mm_rt[mm_runs] = cur;
+					mm_runs++;
+				}
+				start = x;
+				cur = t;
+			}
+		}
+	}
+}
+
+// A filled rectangle in tile units, clipped to the map window.
+float mm_cell, mm_camx, mm_camy;
+void Map_Fill(float x, float y, float w, float h, vector rgb, float alpha)
+{
+	float x1 = mm_pos_x + mm_size_x * 0.5 + (x - mm_camx) * mm_cell;
+	float y2 = mm_pos_y + mm_size_y * 0.5 - (y - mm_camy) * mm_cell;
+	float x2 = x1 + w * mm_cell, y1 = y2 - h * mm_cell;
+	x1 = floor(max(x1, mm_pos_x)); x2 = floor(min(x2, mm_pos_x + mm_size_x));
+	y1 = floor(max(y1, mm_pos_y)); y2 = floor(min(y2, mm_pos_y + mm_size_y));
+	if (x2 > x1 && y2 > y1)
+		drawfill([x1, y1, 0], [x2 - x1, y2 - y1, 0], rgb, alpha, 0);
+}
+
+void Map_Icon(float x, float y, string pic, float sz, float alpha)
+{
+	vector p = [mm_pos_x + mm_size_x * 0.5 + (x - mm_camx) * mm_cell, mm_pos_y + mm_size_y * 0.5 - (y - mm_camy) * mm_cell, 0];
+	if (p_x < mm_pos_x + sz * 0.5 || p_y < mm_pos_y + sz * 0.5 || p_x > mm_pos_x + mm_size_x - sz * 0.5 || p_y > mm_pos_y + mm_size_y - sz * 0.5)
+		return;
+	drawpic(p - [sz / 2, sz / 2, 0], Gfx(pic), [sz, sz, 0], '1 1 1', alpha, 0);
+}
+
+float Map_Seen(float x, float y)
+{
+	return mm_seen[floor(y) * mm_w + floor(x)];
+}
+
+// Is this spot in a secret room that hasn't been opened?
+float Map_Hidden(vector o)
+{
+	if (mm_loaded != 1)
+		return FALSE;
+	float x = floor((o_x - mm_ox) / QDC_TILE), y = floor((o_y - mm_oy) / QDC_TILE);
+	if (x < 0 || y < 0 || x >= mm_w || y >= mm_h)
+		return FALSE;
+	float i = y * mm_w + x;
+	return mm_tile[i] == MM_SECRET && !mm_seen[i];
+}
+
+void Map_Draw(float w, float h, float u)
+{
+	if (!mm_loaded)
+		Map_Load();
+	if (mm_loaded < 0 || !(autocvar_qdc_map || set_open))
+		return;
+
+	float px = (player_org_x - mm_ox) / QDC_TILE;
+	float py = (player_org_y - mm_oy) / QDC_TILE;
+	if (floor(px) != mm_lastx || floor(py) != mm_lasty)
+	{
+		mm_lastx = floor(px);
+		mm_lasty = floor(py);
+		Map_Explore(mm_lastx, mm_lasty);
+	}
+
+	float sz = h * bound(0.15, autocvar_qdc_map_size, 0.8);
+	float margin = 8 * u;
+	mm_size = [sz, sz, 0];
+	mm_pos = [margin + (w - sz - 2 * margin) * bound(0, autocvar_qdc_map_x, 1), margin + (h - sz - 2 * margin) * bound(0, autocvar_qdc_map_y, 1), 0];
+	// The open inventory covers the right side: step out of its way.
+	if (inv_open && !set_open && mm_pos_x + sz > inv_panel_pos_x)
+		mm_pos_x = max(margin, inv_panel_pos_x - sz - margin);
+	mm_cell = sz / bound(10, autocvar_qdc_map_zoom, 64);
+	mm_camx = px;
+	mm_camy = py;
+	float a = bound(0.1, autocvar_qdc_map_alpha, 1);
+
+	drawfill(mm_pos, mm_size, '0.02 0.02 0.03', a * 0.55, 0);
+	float i;
+	for (i = 0; i < mm_runs; i++)
+	{
+		vector col = '0.5 0.44 0.36';                       // floor
+		float ta = a * 0.75;
+		if (mm_rt[i] == MM_WALL) { col = '0.17 0.15 0.14'; ta = a * 0.8; }
+		if (mm_rt[i] == MM_HAZARD) col = (getstatf(STAT_QDC_LEVEL) == 4) ? '0.9 0.35 0.08' : ((getstatf(STAT_QDC_LEVEL) == 3) ? '0.65 0.08 0.08' : '0.2 0.5 0.15');
+		if (mm_rt[i] == MM_DOOR) col = '0.9 0.7 0.3';
+		if (mm_rt[i] == MM_SECRET) col = '0.55 0.35 0.75';
+		Map_Fill(mm_rx[i], mm_ry[i], mm_rn[i], 1, col, ta);
+	}
+
+	float isz = max(12, 9 * u), keys = getstatf(STAT_QDC_KEYS);
+	for (i = 0; i < mm_marks; i++)
+	{
+		if (!Map_Seen(mm_markx[i], mm_marky[i]))
+			continue;
+		if (mm_markt[i] == 'E')
+			Map_Fill(mm_markx[i] - 0.8, mm_marky[i] - 0.8, 1.6, 1.6, '0.7 0.4 1' * (0.8 + 0.2 * sin(time * 5)), min(1, a * 1.4));
+		else if (mm_markt[i] == 'W')
+			Map_Fill(mm_markx[i] - 0.4, mm_marky[i] - 0.4, 0.8, 0.8, '1 0.55 0.2', min(1, a * 1.4));
+		else if (mm_markt[i] == 'C')
+			Map_Fill(mm_markx[i] - 0.35, mm_marky[i] - 0.35, 0.7, 0.7, '1 0.9 0.4', min(1, a * 1.4));
+		else if (mm_markt[i] == 'S' && !(keys & 1))
+			Map_Icon(mm_markx[i], mm_marky[i], "key_s", isz * 1.3, min(1, a * 1.6));
+		else if (mm_markt[i] == 'G' && !(keys & 2))
+			Map_Icon(mm_markx[i], mm_marky[i], "key_g", isz * 1.3, min(1, a * 1.6));
+	}
+
+	// Friends, then us
+	float e;
+	for (e = 1; e <= maxclients; e++)
+	{
+		if (e == player_localentnum || !(float)getentity(e, GE_ACTIVE))
+			continue;
+		vector o = (vector)getentity(e, GE_ORIGIN);
+		Map_Fill((o_x - mm_ox) / QDC_TILE - 0.45, (o_y - mm_oy) / QDC_TILE - 0.45, 0.9, 0.9, '0.4 1 0.4', min(1, a * 1.6));
+	}
+	Map_Fill(px - 0.65, py - 0.65, 1.3, 1.3, '0 0 0', min(1, a * 1.6));
+	Map_Fill(px - 0.45, py - 0.45, 0.9, 0.9, '1 1 1', min(1, a * 1.8));
+
+	drawpic(mm_pos - [3 * u, 3 * u, 0], Gfx("mapframe"), mm_size + [6 * u, 6 * u, 0], '1 1 1', min(1, a * 1.3), 0);
+}

@@ -1,28 +1,17 @@
-# QDC: Quake Dungeon Crawler (phase 1 prototype, round 2)
+# QDC: Quake Dungeon Crawler (prototype, round 3)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-Phase 1 is a small test: a village, one crypt room and one enemy type. The
-point is to find out whether the game *feels* right before building anything bigger.
+**New in round 3:**
 
-**New in round 2:**
-
-- **A village to start in.** Pick your class there, then walk through the portal at the north end into the crypt. A portal in the crypt's south-west corner takes you back.
-- **Four classes** that look and play differently (see below). Each swings at its own speed.
-- **Loot and an inventory.** Enemies drop gold, healing potions and gear. Gear comes in three tiers and goes in a grid pack with equipment slots.
-- **Jumping** (Space) and **traps**: spike floors and spinning blades. Both can be jumped, and both hurt enemies too.
-- Walking speed halved (enemies slowed to match), and the camera pulled back 50%.
-
-**From round 1:**
-
-- **Fixed overhead camera** that follows you and never rotates (like Diablo 2).
-- **Wall cut-away**: walls and pillars between the camera and you are sliced off, so you are never hidden.
-- **Click to move, click to attack**: click an enemy to walk up and swing, hold the button to keep swinging. The cursor snaps to the nearest enemy, so clicks in a crowd land where you meant.
-- **A 3-hit combo** with every weapon: two quick arcs, then a slow heavy chop. Every swing hits everything in its arc.
-- **One enemy**, a grave knight (Quake's knight model) that rushes you and winds up a sword swing you can read from above.
-- **Big gibs**: overkill decides how a body breaks. Heavy hits burst bodies into oversized gibs you can kick around; light kills leave corpses you can hack apart.
-- **Hit stop**: attacker and target freeze for a split second on every hit, with screen shake and a white flash on the struck enemy.
-- **Online co-op from day one**: up to 4 players using Quake's normal client/server networking.
+- **A four-level campaign** with a start, an end and several routes through each level: Outpost 9 (a military base), The Sunken Dungeon, The Flesh Temple and The Molten Deep, where the boss waits. Your class, gear and gold come with you.
+- **Progression**: silver and gold keys, switches, sealed fights, jumps over acid and lava, checkpoints, three lives per level. Monsters never respawn.
+- **Twelve monsters**, each with its own attack, plus elites and a boss.
+- **Class weapons**: axe, hell knight's sword, shambler lightning, blue laser bolts.
+- **Found weapons** on the right mouse button: grenade launcher, nailgun, rocket launcher.
+- **Things to break**: crates, urns, exploding barrels, and cracked walls that hide secret rooms.
+- **Pixel-art inventory and HUD**, and a **see-through minimap** you can move, resize and fade.
+- Lower camera angle, slower pace, and much harder.
 
 ## Set it up on Windows (about 10 minutes)
 
@@ -46,7 +35,7 @@ Your folder should look like this:
 C:\QDC\
     fteqw64.exe          <- from step 2
     id1\                 <- from step 3 (never shared, never committed)
-    qdc\                 <- the game code and map (already built)
+    qdc\                 <- the game code, maps and art (already built)
     Play QDC.bat
     Host co-op.bat
     Join co-op.bat
@@ -60,95 +49,92 @@ C:\QDC\
 | Input | What it does |
 |---|---|
 | Left click on the floor | Walk there (hold to keep walking toward the cursor) |
-| Left click on an enemy | Walk up to it and swing (hold to keep swinging) |
-| Shift + left click | Swing where you stand, toward the cursor |
+| Left click on a monster, crate or barrel | Get in range and attack (hold to keep attacking) |
+| Right click | Fire your found weapon at the cursor (needs rockets or nails) |
+| Shift + left click | Attack where you stand, toward the cursor |
 | Left click on a loot label | Walk over and pick it up (walking over loot picks it up too) |
-| Space | Jump |
+| Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
-| 1 or Q | Drink a healing potion (in the village, 1 to 4 pick a class instead) |
+| 1 or Q | Drink a healing potion |
+| M | Show or hide the minimap |
+| O | Settings: minimap, camera, screen shake, help text |
 | W A S D | Walk directly (optional) |
-| F1 | Spawn a pack of six enemies |
-| F3 | Spawn one enemy right in front of you |
-| F4 | Drop a random item at your feet (for testing) |
-| R | Restart (respawn) |
-| F2 | Hide or show the help text |
+| F1 | Hide or show the help text |
 | ~ | Open the console |
 
 In the inventory: left click an item to equip it (or take it off), right click
-to drop it on the floor. Hover over an item to see its stats.
+to drop it. Hover over an item to see its stats.
 
-Every third swing in a row is the heavy chop: the third pip at the bottom
-lights up and says HEAVY READY. Wait more than a second between swings and the
-combo resets.
+**Moving the minimap:** press O, then drag the minimap anywhere with the mouse.
+The sliders change its size, how solid it is and how much it shows. Settings are
+remembered in `qdc\data\qdc_settings.txt`.
 
 ## Classes
 
 Pick one in the village: click its card, press 1 to 4, or step onto its shrine.
-You can change class as often as you like while you're in the village.
+Then walk into the gate at the north end.
 
-| Class | Looks | Starts with | Swing speed | Damage | Health | Extra |
-|---|---|---|---|---|---|---|
-| Warden | Steel blue, bigger | War Axe | Slowest (x1.3 time) | x1.3 | 200 | 3 armour, slightly slower walk |
-| Hexblade | Blood red, red glow | Longsword | Quick (x0.9 time) | x1.05 | 150 | Heals 6% of damage dealt |
-| Voidcaller | Purple, blue glow | Rune Staff | Slow (x1.15 time) | x0.9 | 110 | +12 reach |
-| Stalker | Green, smaller | Twin Daggers | Fastest (x0.7 time) | x0.75 | 120 | +15% crit, faster walk |
+| Class | Weapons | How it plays | Health | Extra |
+|---|---|---|---|---|
+| Warden | Great axe, cleaver, mace | Slow swings that hit a wide arc | 200 | 3 armour, slightly slower walk |
+| Hexblade | Longsword, Hellblade | Quick swings | 150 | Heals 6% of damage dealt, 2 armour |
+| Voidcaller | Rune Staff, Storm Rod | Lightning that jumps between enemies | 110 | Mid range |
+| Stalker | Bolt Caster, Repeater | Blue laser bolts | 120 | Long range, +10% crit, faster walk |
 
-The weapon changes speed too: daggers are 30% faster, a war axe 15% slower.
-The Voidcaller's spells and the Stalker's bow come in a later phase; for now
-everyone fights in melee.
+Every third attack in a row is a heavy one: the third pip lights up and says
+HEAVY READY.
 
 ## Loot
 
-Enemies drop gold (55% chance), healing potions (15%) and gear (30%).
-Gear comes in three tiers, shown by the colour of its label:
+- **Common** (white), **Enchanted** (blue, one or two bonuses) and **Accursed**
+  (purple, three or four strong bonuses and one curse).
+- Weapons can roll special bonuses: *of Detonation* makes every third attack
+  explode, *of Storms* makes lightning jump further, *Forked* fires more bolts.
+- Found weapons go in their own slot. Rockets feed the grenade and rocket
+  launchers, nails feed the nailgun.
+- Finishing a level makes you stronger: +15% damage and +15 health.
+- Dying costs a quarter of your gold and one of the team's three lives. Out of
+  lives, the level starts again with what you brought into it.
 
-- **Common** (white): just the base item.
-- **Enchanted** (blue): one or two bonuses, like *Cruel* (+damage) or *of the Fox* (+move speed).
-- **Accursed** (purple): three or four strong bonuses, and one curse (less health, speed or armour).
+## Exploring
 
-There are six weapons (Cleaver, Longsword, War Axe, Mace, Rune Staff, Twin
-Daggers), four armour pieces (helm, hauberk, gauntlets, greaves), rings and
-amulets. Items take up space in the 10 x 4 pack depending on their size.
-You can carry up to 6 potions; each heals 60. Dying costs 10% of your gold.
+- **Keys** are shared by the team. Silver opens the silver lock, gold the gold one.
+- **Switches**: walk up to them. A message says what opened.
+- **Sealed doors** open when every guardian in the room is dead.
+- **Checkpoints** (small braziers) light when you pass. You come back there.
+- **Cracked walls** only give way to explosions: grenades, rockets, barrels or
+  a weapon *of Detonation*. The top left corner counts the secrets.
+- **Acid and lava** cost health and put you back on solid ground.
+- **Spike floors** click before they fire, and **blades** can be jumped. Both hurt monsters too.
+- **The boss**: walk into the storm pylons to stun it, and step out of the
+  glowing rings.
 
-## Traps
+## Difficulty and feel (no coding needed)
 
-- **Spike floors** (metal grates): they click and puff dust, then spikes shoot up.
-  Step off or jump when you see the dust.
-- **Spinning blades**: a bright blade sweeping low over the floor. Jump over it or time your run.
-
-Traps hurt enemies too, so lure them across.
-
-## Tuning the feel (no coding needed)
-
-Press `~` to open the console and type a setting name and value, for example
-`qdc_hitstop_heavy 0.2`. Changes apply right away. To keep them, put the same
-lines in a new file `qdc\autoexec.cfg`, each starting with `set`
-(for example `set qdc_cam_pitch 70`).
+Press `~` and type a setting name and value, for example `qdc_enemy_damage 0.7`.
+To keep it, put the line in a new file `qdc\autoexec.cfg` starting with `set`,
+for example `set qdc_enemy_damage 0.7`.
 
 | Setting | Default | What it changes |
 |---|---|---|
-| `qdc_cam_pitch` | 62 | Camera angle in degrees (90 = straight down) |
-| `qdc_cam_dist` | 780 | Camera distance (bigger = see more, everything smaller) |
-| `qdc_cam_fov` | 46 | Field of view (smaller = flatter look) |
-| `qdc_cam_cut` | 120 | Wall cut-away distance in front of you (smaller cuts more) |
-| `qdc_shake` | 1 | Screen shake strength (0 = off) |
-| `qdc_movespeed` | 140 | Walking speed before class and items (round 1 was 280) |
-| `qdc_swing_time` / `qdc_heavy_time` | 0.42 / 0.6 | Seconds per normal / heavy swing, before class and weapon speed |
-| `qdc_heavy_mult` | 2.8 | Heavy chop damage = normal damage x this |
-| `qdc_swing_knockback` / `qdc_heavy_knockback` | 260 / 620 | How far hits push enemies |
-| `qdc_hitstop` / `qdc_hitstop_heavy` | 0.06 / 0.14 | Hit stop freeze, in seconds |
-| `qdc_crit_chance` | 0.10 | Base chance of a 1.75x critical hit (classes and items add to it) |
-| `qdc_gib_overkill` | 30 | Overkill damage needed to burst a body (lower = more gibs) |
-| `qdc_gib_count` / `qdc_gib_scale` | 12 / 1.35 | Gibs per burst / gib size |
-| `qdc_gib_time` | 60 | Seconds before gibs disappear |
-| `qdc_enemies` | 4 | Enemies the room keeps alive |
-| `qdc_enemy_health` / `qdc_enemy_damage` / `qdc_enemy_speed` | 80 / 9 / 11 | Enemy toughness, hit strength, speed |
-| `qdc_regen` | 4 | Health regained per second out of combat |
-| `qdc_spike_damage` / `qdc_blade_damage` | 28 / 32 | Trap damage |
+| `qdc_enemy_damage` | 1 | How hard everything hits you (0.7 = easier, 1.5 = brutal) |
+| `qdc_enemy_health` | 1 | Monster health (set it before entering a level) |
+| `qdc_enemy_speed` | 1 | Monster walking speed |
+| `qdc_max_shooters` | 2 | How many monsters may shoot at one player at the same moment |
+| `qdc_lives` | 3 | Lives per level |
+| `qdc_boss_health` | 6500 | Boss health |
+| `qdc_movespeed` | 115 | Your walking speed before class and items |
+| `qdc_swing_time` / `qdc_heavy_time` | 0.55 / 0.8 | Seconds per normal / heavy attack |
+| `qdc_regen` | 1 | Health regained per second out of combat |
+| `qdc_cam_pitch` / `qdc_cam_dist` | 50 / 800 | Camera angle and distance (also on the settings screen) |
+| `qdc_hitstop` / `qdc_hitstop_heavy` | 0.06 / 0.14 | Freeze on hit, in seconds |
+| `qdc_gib_overkill` / `qdc_gib_count` | 30 / 12 | How easily bodies burst, and into how many pieces |
 
-Weapon damage and reach, class numbers and loot drop chances are in the code:
-`src\ssqc\items.qc` and `src\ssqc\classes.qc`.
+**For testing**, type these in the console: `impulse 21` to `impulse 24` jump to
+levels 1 to 4 (`impulse 20` is the village), `impulse 12` drops a random item,
+`impulse 13`, `14` and
+`15` give a grenade launcher, nailgun or rocket launcher with ammo (if that slot is empty), `impulse 101` to `impulse 112`
+spawn one of each monster.
 
 ## Co-op
 
@@ -165,22 +151,17 @@ Weapon damage and reach, class numbers and loot drop chances are in the code:
 
 The game is written in QuakeC, Quake's own scripting language.
 
-- `src\ssqc\` runs on the server (or host): combat, enemies, gibs, spawning.
+- `src\ssqc\` runs on the host:
   - `defs.qc`: the main tuning numbers. Start here.
-  - `classes.qc`: the four classes: their stats and how they look.
-  - `items.qc`: items, affixes, loot drops and the inventory.
-  - `traps.qc`: spike floors and spinning blades.
-  - `village.qc`: class shrines and portals.
-  - `player.qc`: the combo, swinging and getting hurt.
-  - `enemy.qc`: the grave knight's behaviour and the enemy spawner.
-  - `combat.qc`, `gore.qc`: damage, hit stop, knockback, gibs, corpses.
-- `src\csqc\` runs on each player's PC: the camera, mouse controls and HUD.
-  - `camera.qc`: the overhead camera and wall cut-away.
-  - `input.qc`: click-to-move and click-to-attack.
-  - `hud.qc`: health bar, combo pips, target rings and the class cards.
-  - `inventory.qc`: the inventory screen.
-  - `ents.qc`: loot on the floor, its labels, and the shrine statues.
-- `src\shared\qdc_shared.qh`: numbers both sides must agree on.
+  - `classes.qc`, `player.qc`: the classes and their attacks.
+  - `items.qc`: items, bonuses, drops and the inventory.
+  - `monsters.qc`, `boss.qc`: every monster's numbers and behaviour.
+  - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
+  - `props.qc`: crates, barrels, cracked walls, doors, switches, keys.
+  - `campaign.qc`: moving between levels, lives, checkpoints, exits.
+  - `traps.qc`, `village.qc`, `combat.qc`, `gore.qc`: what they say.
+- `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
+  `inventory.qc`, `minimap.qc`, `settings.qc`, `ents.qc` (loot on the floor).
 
 To rebuild after an edit:
 
@@ -189,27 +170,29 @@ To rebuild after an edit:
 2. Double-click `Build code.bat`. It prints `Build OK` or the file and line of the error.
 3. Start the game again.
 
-## The map
+## Maps and art
 
-`maps\qdc_arena.map` holds both the village and the crypt. It is generated by
-`tools\make_map.py` and can also be opened
-in [TrenchBroom](https://trenchbroom.github.io). The built map is in `qdc\maps\`.
-Its textures come from LibreQuake (BSD licence, see `maps\LICENSE-LibreQuake-textures.txt`),
-so the repository contains no files from id Software's Quake data.
-
-To rebuild the map you need the [ericw-tools](https://github.com/ericwa/ericw-tools)
-compilers (`qbsp`, `vis`, `light`); `tools/build_map.sh` shows the steps.
+- `tools\make_levels.py` describes the village and all four levels tile by tile:
+  rooms, doors, monsters, crates. It also checks that each level can be finished.
+  `tools/build_map.sh` compiles them (needs Python and
+  [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
+  [TrenchBroom](https://trenchbroom.github.io) too.
+- `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
+- Textures come from LibreQuake (BSD licence, see
+  `maps\LICENSE-LibreQuake-textures.txt`). The repository contains no files from
+  id Software's Quake data; monsters and sounds come from your own copy.
 
 ## Notes and known limits
 
-- The wall cut-away slices through walls and pillars, so you see their hollow
-  black insides where they're cut. Good enough to test the camera; a nicer
-  fade can come later.
-- Gibs and blood are sent over the network. With big hordes online they will
-  need to move to the client side, as the design doc says.
-- `qdc_debug 1` prints the cursor and target the server sees, for debugging clicks.
+- The wall cut-away slices walls and pillars open near the camera, so you see
+  their black insides.
+- There is no save game yet: a campaign is one sitting. `impulse 21` to `24`
+  get you back to a level, but without your gear.
 
-## Licence
+## Licence and credits
 
-QDC's own code (everything in `src\`, `tools\` and `qdc\`) is MIT licensed, see `LICENSE`.
-`src\shared\fteextensions.qc` is the API definition file generated by the FTE engine.
+QDC's own code and art (`src\`, `tools\`, `qdc\`) are MIT licensed, see `LICENSE`.
+`src\shared\fteextensions.qc` is generated by the FTE engine.
+The destructible scenery was inspired by
+[Quake VR](https://github.com/vittorioromeo/quakevr). That mod is GPL licensed, so
+none of its code is used here; ours is written from scratch.

@@ -23,12 +23,18 @@ vector Loot_LabelColor(entity e)
 {
 	if (e.loot_kind == 2) return '1 0.85 0.3';   // gold
 	if (e.loot_kind == 3) return '1 0.35 0.3';   // potion
+	if (e.loot_kind == 4) return '1 0.6 0.35';   // rockets
+	if (e.loot_kind == 5) return '0.7 0.85 1';   // nails
 	return Rarity_Color(e.it_rarity);
 }
+
+float Map_Hidden(vector o);    // minimap.qc: inside a secret room nobody has opened yet
 
 // Loot spins slowly and pops up out of the body when it first drops.
 float Loot_Predraw()
 {
+	if (Map_Hidden(self.base_org))
+		return PREDRAW_NEXT;
 	float age = time - self.spawntime;
 	float pop = (age < 0.4) ? sin(age / 0.4 * M_PI) * 24 : 0;
 	self.origin = self.base_org + [0, 0, pop + 2 + sin(time * 3) * 1.5];
@@ -58,6 +64,24 @@ void Loot_Update(float isnew)
 			self.scale = (self.loot_kind == 2) ? 0.22 : 0.32;
 			self.colormod = (self.loot_kind == 2) ? '2 1.6 0.3' : '1.6 0.1 0.1';
 		}
+		else if (self.loot_kind == 4)
+		{
+			setmodel(self, "progs/missile.mdl");
+			self.scale = 1.2;
+			self.angles_x = -60;
+		}
+		else if (self.loot_kind == 5)
+		{
+			setmodel(self, "progs/spike.mdl");
+			self.scale = 2.2;
+			self.angles_x = -60;
+		}
+		else if (self.it_base >= 16)
+		{
+			// Found weapons look like what they are.
+			setmodel(self, (self.it_base == 16) ? "progs/g_rock.mdl" : ((self.it_base == 17) ? "progs/g_nail.mdl" : "progs/g_rock2.mdl"));
+			self.effects = EF_FULLBRIGHT;
+		}
 		else
 		{
 			if (self.it_base >= 7 && self.it_base <= 10)
@@ -86,10 +110,10 @@ string Class_Title(float c)
 
 string Class_Blurb(float c)
 {
-	if (c == 1) return "Heavy armour, War Axe|Slow, crushing swings|200 health, 3 armour";
-	if (c == 2) return "Blood magic, Longsword|Quick swings|Heals from every hit|150 health";
-	if (c == 3) return "Void magic, Rune Staff|Long reach, slow swings|110 health";
-	if (c == 4) return "Bow and blades, Daggers|Fastest swings and feet|More critical hits|120 health";
+	if (c == 1) return "Heavy armour and a great axe|Slow swings that hit a wide arc|200 health, 3 armour";
+	if (c == 2) return "Blood magic and a hell knight's sword|Quick swings, heals from every hit|150 health";
+	if (c == 3) return "Lightning that leaps between enemies|Strong at mid range, frail up close|110 health";
+	if (c == 4) return "Blue laser bolts from a distance|Fast on their feet, more critical hits|120 health";
 	return "";
 }
 
@@ -102,10 +126,10 @@ vector Class_Color(float c)
 	return '1 1 1';
 }
 
+.float idle_first, idle_count;
 float Shrine_Predraw()
 {
-	// Idle animation (axe stand frames 17-28 of player.mdl).
-	self.frame = 17 + (floor(time * 8) % 12);
+	self.frame = self.idle_first + (floor(time * 8) % self.idle_count);
 	return PREDRAW_AUTOADD;
 }
 
@@ -120,14 +144,15 @@ void Shrine_Update(float isnew)
 		self.classname = "shrine";
 		self.drawmask = MASK_QDC;
 		self.predraw = Shrine_Predraw;
-		setmodel(self, "progs/player.mdl");
 		self.angles = '0 270 0';   // face the camera
 		float c = self.shrine_class;
-		// Same colours the server gives players of this class.
+		// Same models and colours the server gives players of this class.
+		setmodel(self, (c == 2) ? "progs/hknight.mdl" : ((c == 4) ? "progs/enforcer.mdl" : "progs/player.mdl"));
+		self.idle_first = 17; self.idle_count = 12;
 		if (c == 1) { self.colormap = 1024 + 0 * 16 + 13; self.colormod = '0.85 0.9 1.15'; self.scale = 1.12; }
-		if (c == 2) { self.colormap = 1024 + 4 * 16 + 4;  self.colormod = '1.3 0.75 0.75'; }
-		if (c == 3) { self.colormap = 1024 + 9 * 16 + 8;  self.colormod = '0.85 0.65 1.35'; }
-		if (c == 4) { self.colormap = 1024 + 3 * 16 + 11; self.colormod = '0.75 1.15 0.75'; self.scale = 0.92; }
+		if (c == 2) { self.colormod = '1.7 0.55 0.5'; self.idle_first = 0; self.idle_count = 9; }
+		if (c == 3) { self.colormap = 1024 + 9 * 16 + 8;  self.colormod = '0.85 0.65 1.35'; self.idle_first = 12; self.idle_count = 5; }
+		if (c == 4) { self.colormod = '0.6 1.35 0.7'; self.scale = 0.95; self.idle_first = 0; self.idle_count = 7; }
 	}
 	setorigin(self, self.origin);
 }
@@ -157,6 +182,8 @@ vector label_pos;
 vector label_size;
 float Loot_LabelRect(entity e, float u)
 {
+	if (Map_Hidden(e.base_org))
+		return FALSE;
 	vector p = project(e.base_org + '0 0 22');
 	if (p_z <= 0)
 		return FALSE;
@@ -212,7 +239,7 @@ void Labels_Draw(float u)
 
 	for (e = find(world, classname, "shrine"); e; e = find(e, classname, "shrine"))
 	{
-		vector p = project(e.origin + '0 0 44');
+		vector p = project(e.origin + '0 0 50');
 		if (p_z <= 0)
 			continue;
 		string t = Class_Title(e.shrine_class);

@@ -4,9 +4,12 @@
 //   Left click on the ground   walk there (hold to keep walking toward the cursor)
 //   Left click on an enemy     walk up to it and swing (hold to keep swinging)
 //   Shift + left click         swing where you stand, toward the cursor
+//   Right click                fire your found weapon (grenade launcher etc.)
 //   Space                      jump
 //   W A S D                    walk directly (optional; overrides clicking)
 //   I or Tab                   inventory;  1 or Q  drink a potion
+//   O                          settings (minimap, camera)
+//   M                          show or hide the minimap
 //   1-4 (before picking a class)  choose a class
 //
 // The server decides which enemy is under the cursor (it snaps to the
@@ -16,13 +19,15 @@
 
 
 float mouse1_down;
+float mouse2_down;
 float mouse1_clicked;       // set on press, cleared once handled
 float shift_down;
 
 float pending_until;        // how long to hold the attack button for that swing
 float local_swing_until;    // we stand still while our own swing plays
 
-float Class_CardClick();   // hud.qc
+float Class_CardClick();       // hud.qc
+float Set_Click(float button);  // settings.qc
 
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
@@ -41,6 +46,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		{
 			float b = (scanx == K_MOUSE1) ? 1 : 2;
 			// Clicks on the inventory screen, class cards or loot labels come first.
+			if (Set_Click(b))
+				return TRUE;
 			if (Inv_Click(b))
 				return TRUE;
 			if (b == 1 && Class_CardClick())
@@ -58,13 +65,30 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				mouse1_down = TRUE;
 				mouse1_clicked = TRUE;
 			}
-			return TRUE;   // right click is saved for spells later
+			else
+				mouse2_down = TRUE;
+			return TRUE;
 		}
 		if (scanx == K_LSHIFT || scanx == K_RSHIFT)
 			shift_down = TRUE;
 		if (scanx == 'i' || scanx == K_TAB)
 		{
 			inv_open = !inv_open;
+			set_open = FALSE;
+			return TRUE;
+		}
+		if (scanx == 'o' || (scanx == K_ESCAPE && (set_open || inv_open)))
+		{
+			set_open = (scanx == 'o') ? !set_open : FALSE;
+			if (!set_open)
+				Set_Save();
+			inv_open = FALSE;
+			return TRUE;
+		}
+		if (scanx == 'm')
+		{
+			cvar_set("qdc_map", autocvar_qdc_map ? "0" : "1");
+			Set_Save();
 			return TRUE;
 		}
 		if (!getstatf(STAT_QDC_CLASS) && scanx >= '1' && scanx <= '4')
@@ -82,15 +106,36 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		if (scanx == K_MOUSE1)
 		{
 			mouse1_down = FALSE;
+			set_drag = 0;
 			return TRUE;
 		}
 		if (scanx == K_MOUSE2)
+		{
+			mouse2_down = FALSE;
 			return TRUE;
+		}
 		if (scanx == K_LSHIFT || scanx == K_RSHIFT)
 			shift_down = FALSE;
 		return FALSE;
 	}
 	return FALSE;
+}
+
+// Is there a clear shot from us to this point?
+float Input_ClearShot(vector at)
+{
+	traceline(player_org + '0 0 16', at + '0 0 8', MOVE_NOMONSTERS, world);
+	return (trace_fraction == 1 || vlen(trace_endpos - at) < 60);
+}
+
+// Would the next step in this direction land in a lava or acid pit? Walking
+// at a target stops at the edge; walking where you clicked does not (you may
+// be about to jump).
+float Input_PitAhead(vector dir)
+{
+	vector o = player_org + dir * 34;
+	traceline(o, o - '0 0 64', MOVE_NOMONSTERS, world);
+	return (trace_fraction == 1);
 }
 
 // Called once for every input packet sent to the server.
@@ -169,7 +214,13 @@ void Input_Frame()
 		to_z = 0;
 		face = tpos;
 		have_face = TRUE;
-		if (vlen(to) <= QDC_MELEE_RANGE)
+		// Big monsters are reached at their edge, not their middle.
+		float dist = vlen(to) - getstatf(STAT_QDC_LOCKRAD);
+		float range = getstatf(STAT_QDC_RANGE);
+		float ready = (dist <= range);
+		if (ready && getstatf(STAT_QDC_RANGED) && !Input_ClearShot(tpos))
+			ready = FALSE;
+		if (ready)
 		{
 			if (mouse1_down)
 				want_attack = TRUE;
@@ -188,7 +239,11 @@ void Input_Frame()
 				lock_ent = 0;
 		}
 		else if (mouse1_down || pending_swing)
+		{
 			move = normalize(to);
+			if (Input_PitAhead(move))
+				move = '0 0 0';
+		}
 		else
 			lock_ent = 0;
 	}
@@ -204,6 +259,15 @@ void Input_Frame()
 			face = dest;
 			have_face = TRUE;
 		}
+	}
+
+	// Right mouse: fire the found weapon at the cursor, standing still.
+	float want_fire = mouse2_down && getstatf(STAT_QDC_FOUND);
+	if (want_fire)
+	{
+		face = cursor_world;
+		have_face = TRUE;
+		move = '0 0 0';
 	}
 
 	if (want_attack)
@@ -235,7 +299,13 @@ void Input_Frame()
 
 	input_angles = [0, yaw, 0];
 	input_movevalues = (move != '0 0 0') ? [speed, 0, 0] : '0 0 0';
-	input_buttons = (want_attack ? 1 : 0) | jump;   // button0 = attack, button2 = jump
+	input_buttons = (want_attack ? 1 : 0) | jump | (want_fire ? 4 : 0);   // 1 attack, 2 jump, 4 found weapon
+
+	if (set_open)
+	{
+		input_movevalues = '0 0 0';
+		input_buttons = 0;
+	}
 
 	// Tell the server where the cursor is and what we're attacking.
 	input_cursor_screen = [cursor_pos_x / screen_size_x * 2 - 1, cursor_pos_y / screen_size_y * 2 - 1, 0];

@@ -1,11 +1,17 @@
 #!/bin/bash
-# Rebuild the test map on Linux/macOS (needs ericw-tools on your PATH).
+# Rebuild the maps on Linux/macOS (needs ericw-tools on your PATH).
+#   tools/build_map.sh            all of them
+#   tools/build_map.sh qdc_e2     just one
 set -e
 cd "$(dirname "$0")/.."
-python3 tools/make_map.py maps/qdc_arena.map
+python3 tools/make_levels.py "$@"
 cd maps
-qbsp qdc_arena.map
-vis qdc_arena.bsp
-light -extra4 qdc_arena.bsp
-cp qdc_arena.bsp qdc_arena.lit ../qdc/maps/
-rm -f *.log *.prt *.json
+for m in ${@:-qdc_village qdc_e1 qdc_e2 qdc_e3 qdc_e4}; do
+  qbsp -nopercent $m.map > $m.log
+  vis -nopercent $m.bsp >> $m.log
+  light -nopercent -extra4 $m.bsp >> $m.log
+  grep -iE "warning|leak" $m.log | sort | uniq -c | head -20 || true
+  mkdir -p ../qdc/maps
+  cp $m.bsp $m.lit ../qdc/maps/
+done
+rm -f *.prt *.json

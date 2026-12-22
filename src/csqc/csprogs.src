@@ -5,6 +5,8 @@
 #define CSQC
 #pragma target fte
 #pragma progs_dat "../../qdc/csprogs.dat"
+// Models are precached from a list in main.qc, which the compiler cannot see
+#pragma warning disable F210
 
 #includelist
 	../shared/fteextensions.qc
@@ -12,6 +14,8 @@
 	camera.qc
 	ents.qc
 	inventory.qc
+	minimap.qc
+	settings.qc
 	input.qc
 	hud.qc
 	main.qc

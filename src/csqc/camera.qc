@@ -12,12 +12,14 @@
 //   qdc_cam_pitch  how steeply the camera looks down, in degrees (90 = straight down)
 //   qdc_cam_dist   how far the camera is from you
 //   qdc_cam_fov    field of view; smaller = flatter, more zoomed in
-//   qdc_cam_cut    how far in front of you the cut-away starts; smaller cuts more
+//   qdc_cam_cut    how far in front of you the cut-away starts; smaller cuts
+//                  more. 0 = automatic: just far enough to keep the floor
+//                  whole down to the bottom of the screen
 
-var float autocvar_qdc_cam_pitch = 62;
-var float autocvar_qdc_cam_dist = 780;
+var float autocvar_qdc_cam_pitch = 50;
+var float autocvar_qdc_cam_dist = 800;
 var float autocvar_qdc_cam_fov = 46;
-var float autocvar_qdc_cam_cut = 120;
+var float autocvar_qdc_cam_cut = 0;
 var float autocvar_qdc_shake = 1;
 
 vector cam_origin;
@@ -39,6 +41,7 @@ float lock_ent;             // enemy we're attacking (entity number), 0 = none
 float pending_swing;        // a single click on an enemy still owes one swing
 vector dest;                // where we're walking to
 float has_dest;
+float set_open;             // the settings screen is showing (settings.qc)
 
 float crandom() { return 2 * (random() - 0.5); }
 
@@ -89,11 +92,19 @@ void Camera_Update(float w, float h)
 	if (shake && autocvar_qdc_shake)
 		cam_origin = cam_origin + (v_right * crandom() + v_up * crandom()) * shake * 7 * autocvar_qdc_shake;
 
-	cam_mindist = max(8, autocvar_qdc_cam_dist - autocvar_qdc_cam_cut);
-
 	setproperty(VF_ORIGIN, cam_origin);
 	setproperty(VF_ANGLES, ang);
 	setproperty(VF_AFOV, autocvar_qdc_cam_fov);
+	float cut = autocvar_qdc_cam_cut;
+	if (!cut)
+	{
+		// Where does the lowest line of the screen meet the floor?
+		float half = (float)getproperty(VF_FOV_Y) * 0.5;
+		float d2r = M_PI / 180;
+		float slant = autocvar_qdc_cam_dist * sin(autocvar_qdc_cam_pitch * d2r) / sin((autocvar_qdc_cam_pitch + half) * d2r);
+		cut = bound(60, autocvar_qdc_cam_dist - slant * cos(half * d2r) + 24, 200);
+	}
+	cam_mindist = max(8, autocvar_qdc_cam_dist - cut);
 	setproperty(VF_MINDIST, cam_mindist);
 	setproperty(VF_DRAWCROSSHAIR, FALSE);
 	setproperty(VF_DRAWENGINESBAR, FALSE);

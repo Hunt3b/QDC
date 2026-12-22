@@ -23,3 +23,5 @@ maps/*.json
 maps/*.bsp
 maps/*.lit
 qdc/csprogsvers/
+qdc/data/qdc_settings.txt
+__pycache__/

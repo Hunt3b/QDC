@@ -183,7 +183,7 @@ void Blade_Think()
 }
 
 // Map entity (a brush model, built around the map's origin). Keys:
-//   qdc_pos  where the blade's hub sits on the floor
+//   origin   where the blade's hub sits on the floor
 //   speed    degrees per second (default 220)
 void qdc_trap_blade()
 {
@@ -191,7 +191,6 @@ void qdc_trap_blade()
 	self.solid = SOLID_NOT;
 	self.movetype = MOVETYPE_NOCLIP;
 	setmodel(self, self.model);
-	setorigin(self, self.qdc_pos);
 	if (!self.speed)
 		self.speed = 220;
 	self.avelocity = [0, self.speed, 0];

@@ -1,44 +1,37 @@
 // client.qc
 // Connecting, spawning and respawning players.
 
-// Pick a free spot of the given kind (info_player_start in the village,
-// qdc_dungeon_start in the crypt).
-entity Pick_Start(string kind)
+// Come back at the lit checkpoint, or at the level's start.
+vector Pick_PlayerStart()
 {
 	entity spot;
-	float count = 0;
-	for (spot = find(world, classname, kind); spot; spot = find(spot, classname, kind))
-		count++;
-	float tries;
-	for (tries = 0; tries < 8 && count; tries++)
-	{
-		float pick = floor(random() * count);
-		for (spot = find(world, classname, kind); spot && pick > 0; spot = find(spot, classname, kind))
-			pick--;
-		if (spot && !Spot_Occupied(spot.origin))
-			return spot;
-	}
-	return find(world, classname, kind);
-}
-
-entity Pick_PlayerStart()
-{
-	entity spot = world;
-	if (self.in_dungeon)
-		spot = Pick_Start("qdc_dungeon_start");
-	if (!spot)
-	{
-		self.in_dungeon = FALSE;
-		spot = Pick_Start("info_player_start");
-	}
+	float i;
+	if (checkpoint)
+		for (i = 0; i < 8; i++)
+		{
+			float a = i * 0.785 + 3.93;
+			vector o = checkpoint.origin + [cos(a) * 60, sin(a) * 60, 4];
+			tracebox(o, VEC_HULL_MIN, VEC_HULL_MAX, o, FALSE, world);
+			if (!trace_startsolid && !Spot_Occupied(o))
+				return o;
+		}
+	for (spot = find(world, classname, "info_player_start"); spot; spot = find(spot, classname, "info_player_start"))
+		if (!Spot_Occupied(spot.origin))
+			return spot.origin + '0 0 1';
+	spot = find(world, classname, "info_player_start");
 	if (!spot)
 		error("The map has no info_player_start");
-	return spot;
+	return spot.origin + '0 0 1';
 }
 
 void Player_Respawn()
 {
-	entity spot = Pick_PlayerStart();
+	if (level_ending)
+	{
+		self.respawn_time = time + 1;      // wait for the level change
+		if (self.deadflag) return;
+	}
+	vector where = Pick_PlayerStart();
 
 	self.classname = "player";
 	self.takedamage = DAMAGE_AIM;
@@ -52,23 +45,22 @@ void Player_Respawn()
 	self.swing_hit_time = 0;
 	self.combo = 0;
 	self.qdc_combo = 0;
-	self.qdc_kills = 0;
 	self.hitstop_until = 0;
 	self.view_ofs = '0 0 22';
 	self.velocity = '0 0 0';
 
-	setmodel(self, "progs/player.mdl");
-	setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);
-	setorigin(self, spot.origin + '0 0 1');
-	self.angles = spot.angles;
-	self.fixangle = TRUE;
-	self.frame = PL_AXSTND1;
-	self.qdc_invillage = !self.in_dungeon;
-	self.qdc_classstat = self.qdc_class;
-
 	Class_ApplyLook(self);
+	setorigin(self, where);
+	self.safe_org = where;
+	self.angles = '0 90 0';
+	self.fixangle = TRUE;
+	self.in_dungeon = (level_num != 0);
+	self.qdc_invillage = !level_num;
+	self.qdc_classstat = self.qdc_class;
 	Player_RecalcStats(self);
 	self.health = self.max_health;
+	self.qdc_potions = max(1, self.qdc_potions);
+	self.protect_until = time + 3;      // a moment to find your feet
 	Inv_Send(self);
 
 	// Teleport-in flash
@@ -82,11 +74,8 @@ void PutClientInServer()
 
 void ClientConnect()
 {
-	self.qdc_class = CLASS_NONE;
-	self.in_dungeon = FALSE;
-	self.qdc_gold = 0;
-	self.qdc_potions = 2;
-	bprint(self.netname, " entered the crypt\n");
+	Hero_FromParms();
+	bprint(self.netname, " joined\n");
 }
 
 void ClientDisconnect()
@@ -99,7 +88,7 @@ void ClientDisconnect()
 	bprint(self.netname, " fled\n");
 }
 
-// Typing "kill" in the console (bound to R) restarts you.
+// Typing "kill" in the console restarts you (and costs a life).
 void ClientKill()
 {
 	if (self.deadflag)
@@ -107,32 +96,42 @@ void ClientKill()
 	self.health = 0;
 	self.takedamage = DAMAGE_NO;
 	Player_Die(self, 0, FALSE);
-	self.respawn_time = time + 0.5;
 }
 
-void SetNewParms() {}
-void SetChangeParms() {}
-
-// Impulse commands: small testing helpers bound in default.cfg
+// Impulse commands: small testing helpers, typed in the console (impulse 21 etc.)
 void ImpulseCommands()
 {
-	if (self.impulse == 10)
+	if (self.impulse >= 20 && self.impulse <= 24)
 	{
-		Enemy_Wave(6);
-		sprint(self, "A pack of six is coming\n");
+		// Testing: jump straight to a level (20 = village, 21-24 = levels 1-4).
+		if (!self.qdc_class)
+			Player_SetClass(self, 1);
+		Level_Goto(self.impulse - 20, FALSE, 0.1);
 	}
 	else if (self.impulse == 12)
 	{
-		// Testing: drop a random item at your feet.
-		entity it = Item_Create(1 + floor(random() * ITEM_COUNT), floor(random() * 3));
+		// Testing: drop a random item in front of you.
+		entity it = Item_Create(Item_RandomBase(), floor(random() * 3));
 		it.loot_kind = LOOT_ITEM;
-		makevectors([0, self.angles_y, 0]);
-		Loot_Place(it, self.origin + v_forward * 64);
+		Loot_Place(it, self.origin + self.swing_dir * 64);
 	}
-	else if (self.impulse == 11)
+	else if (self.impulse >= 13 && self.impulse <= 15)
 	{
-		// One enemy right in front of you (north), for quick tests.
-		Enemy_Spawn(self.origin + '0 120 0');
+		// Testing: a found weapon and plenty of ammo. 13 = grenades, 14 = nailgun, 15 = rockets.
+		float base = ITEM_GRENADES;
+		if (self.impulse == 14)
+			base = ITEM_NAILGUN;
+		else if (self.impulse == 15)
+			base = ITEM_ROCKETS;
+		if (!Inv_Equipped(self, SLOT_FOUND))
+			Inv_Give(self, Item_Create(base, 0), TRUE);
+		self.qdc_rockets = 30;
+		self.qdc_nails = 250;
+		self.qdc_potions = 6;
+		Inv_Changed(self);
 	}
+	else if (self.impulse >= 100 && self.impulse <= 112)
+		// Testing: one monster of any kind, 100 + its number (MON_* in monsters.qc).
+		Mon_Create(self.impulse - 100, self.origin + '0 170 10', 0, TRUE);
 	self.impulse = 0;
 }

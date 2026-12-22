@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build maps/qdc.wad, the texture file the test map is compiled with.
+"""Build maps/qdc.wad, the texture file the maps are compiled with.
 
 The textures come from LibreQuake (BSD licence), so nothing from id's Quake
 data ends up in this repository. They are converted to the Quake palette.
@@ -7,32 +7,138 @@ data ends up in this repository. They are converted to the Quake palette.
 Usage:
     python tools/make_wad.py <LibreQuake folder> <output.wad>
 
-You only need this if you change which textures the map uses. The ready-made
-map in qdc/maps already has its textures inside it.
+You only need this if you change which textures the maps use. The ready-made
+maps in qdc/maps already have their textures inside them.
 """
+import math
+import random
 import struct
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 # name in the wad -> file inside LibreQuake/texture-wads
+# Names starting with * are liquids, +0/+a are the two states of a switch.
 TEXTURES = {
-    "qdc_floor": "lq_medieval/med_csl_flr4_4.png",
-    "qdc_wall": "lq_medieval/med_csl_brk14.png",
-    "qdc_wall2": "lq_medieval/med_csl_brk17.png",
-    "qdc_ceil": "lq_medieval/med_brk9_ceil1a.png",
-    "qdc_trim": "lq_medieval/med_trim3_1.png",
-    "qdc_dais": "lq_medieval/med_csl_flr5_1.png",
-    "qdc_cobble": "lq_terra/med_cobstn1_1.png",
-    "qdc_rock": "lq_terra/med_rock2.png",
-    "qdc_wood": "lq_wood/med_wood2_plk1.png",
-    "qdc_roof": "lq_medieval/med_roof1.png",
+    # used everywhere
     "qdc_grate": "lq_medieval/med_rmet_slat.png",
     "qdc_metal": "lq_medieval/med_rmet.png",
-    "qdc_portal": "lq_flesh/flesh_rot1_1.png",
+    "qdc_blade": "lq_tech/aqpipe13.png",
+    "qdc_boom": "lq_health_ammo/boom.png",
+    "qdc_boomtop": "lq_health_ammo/boomammotop.png",
+    "qdc_urn": "lq_medieval/med_tmpl_trim1.png",
+    "qdc_lock_s": "lq_medieval/med_met_key2a.png",
+    "qdc_lock_g": "lq_medieval/med_met_key1a.png",
+    "qdc_pylon": "lq_metal/met_blu_hrune1.png",
+    "+0qdc_sw": "lq_medieval/+0med_but1.png",
+    "+aqdc_sw": "lq_medieval/+amed_but1.png",
+    "*qdc_gate": "lq_liquidsky/star_tele1_fbr.png",
+    "*lava_qdc": "lq_liquidsky/star_lava1_fbr.png",
+    "*slime_qdc": "lq_liquidsky/star_slime1.png",
+    "*slime_blood": "lq_liquidsky/star_blood1.png",
+    "*water_qdc": "lq_liquidsky/star_water1.png",
+    "skyqdc": "lq_liquidsky/sky5_blu.png",
+    "crate_a": "lq_wood/crate4.png",
+    "crate_b": "lq_wood/crate4b.png",
+    "crate_c": "lq_wood/may_crate3.png",
+    # village
+    "vil_grass": "lq_terra/badlawn.png",
+    "vil_moss": "lq_terra/mossygrass.png",
+    "vil_path": "lq_terra/med_cobstn1_2.png",
+    "vil_rock": "lq_terra/med_rock9.png",
+    "vil_rock2": "lq_terra/rocks07.png",
+    "vil_wall": "lq_medieval/med_tanwall1.png",
+    "vil_beam": "lq_wood/med_wood6.png",
+    "vil_door": "lq_medieval/med_dr1a.png",
+    "vil_roof": "lq_medieval/med_roof4.png",
+    "vil_roof2": "lq_medieval/med_roof2.png",
+    "vil_glass": "lq_medieval/med_glass1.png",
+    # level 1: the base
+    "tec_floor": "lq_tech/floor5_3.png",
+    "tec_floor2": "lq_tech/plat_top2.png",
+    "tec_wall": "lq_tech/t_blok04.png",
+    "tec_wall2": "lq_tech/t_blok06.png",
+    "tec_trim": "lq_tech/t_blok01.png",
+    "tec_pillar": "lq_tech/t_blok02.png",
+    "tec_metal": "lq_tech/aqpanl09.png",
+    "tec_door": "lq_tech/fddoor01.png",
+    "tec_doorx": "lq_tech/edoor01_1.png",
+    "tec_lamp": "lq_tech/spotlight_fbr.png",
+    "tec_comp": "lq_tech/comp1_7.png",
+    "tec_comp2": "lq_tech/comp1_2.png",
+    "tec_crate": "lq_tech/crate1_side.png",
+    "tec_cratet": "lq_tech/crate1_top.png",
+    "tec_crate2": "lq_tech/crate0_side.png",
+    "tec_cratet2": "lq_tech/crate0_top.png",
+    "tec_crack": ("lq_tech/t_blok04.png", "cracks"),
+    # level 2: the dungeon
+    "dun_floor": "lq_medieval/med_csl_flr5_2.png",
+    "dun_floor2": "lq_medieval/med_csl_flr4_1.png",
+    "dun_wall": "lq_medieval/med_csl_brk15.png",
+    "dun_wall2": "lq_medieval/med_csl_brk13.png",
+    "dun_trim": "lq_medieval/med_csl_flr1_1.png",
+    "dun_pillar": "lq_medieval/med_csl_brk18_t.png",
+    "dun_door": "lq_medieval/med_dr3a.png",
+    "dun_doorx": "lq_medieval/med_door3.png",
+    "dun_books": "lq_props/med_books_wood.png",
+    "dun_crack": ("lq_medieval/med_csl_brk15.png", "cracks"),
+    # level 3: the flesh temple
+    "fle_floor": "lq_medieval/med_block_2a.png",
+    "fle_floor2": "lq_flesh/may_flesh2_b.png",
+    "fle_wall": "lq_flesh/may_flesh1_b.png",
+    "fle_wall2": "lq_flesh/meat-teeth0.png",
+    "fle_trim": "lq_flesh/bone2_1.png",
+    "fle_pillar": "lq_flesh/bone1_1.png",
+    "fle_gut": "lq_flesh/flesh_gut1.png",
+    "fle_door": "lq_flesh/flesh_wod1_1.png",
+    "fle_doorx": "lq_metal/gig1_skull.png",
+    "fle_eye": "lq_flesh/may_eat_eye_fbr.png",
+    "fle_crack": ("lq_flesh/may_flesh1_b.png", "cracks"),
+    # level 4: lava
+    "lav_floor": "lq_terra/rock1_1.png",
+    "lav_floor2": "lq_terra/med_cracks1.png",
+    "lav_wall": "lq_medieval/med_csl_brk11.png",
+    "lav_wall2": "lq_terra/med_rock1.png",
+    "lav_trim": "lq_medieval/med_trim4_1.png",
+    "lav_pillar": "lq_medieval/med_ebrick13.png",
+    "lav_door": "lq_metal/met_blu_door1.png",
+    "lav_crack": ("lq_medieval/med_csl_brk11.png", "cracks"),
 }
+
+
+BRIGHTEN = {"*slime_qdc": 2.3, "*slime_blood": 1.2, "*water_qdc": 1.5, "tec_floor2": 1.5}
+
+
+def add_cracks(img: Image.Image, seed: int = 5) -> Image.Image:
+    """Draw a branching crack over a wall texture, so secrets can be spotted."""
+    rng = random.Random(seed)
+    img = img.convert("RGB")
+    if img.width < 128:
+        img = tile2(img)
+    d = ImageDraw.Draw(img)
+    w, h = img.size
+
+    def branch(x, y, ang, length, width):
+        while length > 0:
+            nx, ny = x + math.cos(ang) * 7, y + math.sin(ang) * 7
+            d.line((x + 1, y + 1, nx + 1, ny + 1), fill=(170, 150, 125), width=1)
+            d.line((x, y, nx, ny), fill=(8, 6, 5), width=width)
+            if rng.random() < 0.28 and width > 1:
+                branch(nx, ny, ang + rng.choice((-1, 1)) * rng.uniform(0.6, 1.2), length * 0.5, width - 1)
+            x, y, ang, length = nx, ny, ang + rng.uniform(-0.45, 0.45), length - 7
+    for k in range(5):
+        branch(w * 0.5, h * 0.5, k * 1.257 + rng.uniform(-0.3, 0.3), h * 0.55, 4)
+    return img
+
+
+def tile2(img: Image.Image) -> Image.Image:
+    out = Image.new("RGB", (img.width * 2, img.height * 2))
+    for x in (0, img.width):
+        for y in (0, img.height):
+            out.paste(img, (x, y))
+    return out
 
 
 def load_palette(lq_root: Path) -> np.ndarray:
@@ -40,9 +146,9 @@ def load_palette(lq_root: Path) -> np.ndarray:
     return np.frombuffer(pal, dtype=np.uint8).reshape(256, 3).astype(np.int32)
 
 
-def quantize(rgb: np.ndarray, pal: np.ndarray) -> np.ndarray:
-    # Only use the first 224 colours: the rest glow in the dark in Quake.
-    usable = pal[:224]
+def quantize(rgb: np.ndarray, pal: np.ndarray, glow: bool = False) -> np.ndarray:
+    # The last 32 colours glow in the dark in Quake: only lamps may use them.
+    usable = pal if glow else pal[:224]
     flat = rgb.reshape(-1, 3).astype(np.int32)
     out = np.empty(len(flat), dtype=np.uint8)
     step = 4096
@@ -53,13 +159,13 @@ def quantize(rgb: np.ndarray, pal: np.ndarray) -> np.ndarray:
     return out.reshape(rgb.shape[:2])
 
 
-def miptex(name: str, img: Image.Image, pal: np.ndarray) -> bytes:
+def miptex(name: str, img: Image.Image, pal: np.ndarray, glow: bool = False) -> bytes:
     img = img.convert("RGB")
     w, h = img.size
     levels = []
     for lvl in range(4):
         scaled = img.resize((w >> lvl, h >> lvl), Image.BOX) if lvl else img
-        levels.append(quantize(np.asarray(scaled), pal).tobytes())
+        levels.append(quantize(np.asarray(scaled), pal, glow).tobytes())
     header_size = 16 + 4 + 4 + 16
     offsets = []
     pos = header_size
@@ -74,10 +180,16 @@ def main():
     lq_root = Path(sys.argv[1])
     out_path = Path(sys.argv[2])
     pal = load_palette(lq_root)
-    lumps = []
+    lumps = [("skip", miptex("skip", Image.new("RGB", (16, 16)), pal)),
+             ("qdc_black", miptex("qdc_black", Image.new("RGB", (16, 16)), pal))]
     for name, rel in TEXTURES.items():
-        img = Image.open(lq_root / "texture-wads" / rel)
-        lumps.append((name, miptex(name, img, pal)))
+        crack = isinstance(rel, tuple)
+        img = Image.open(lq_root / "texture-wads" / (rel[0] if crack else rel)).convert("RGB")
+        if crack:
+            img = add_cracks(img)
+        if name in BRIGHTEN:       # liquids aren't lit, so dark ones look black
+            img = img.point(lambda v, k=BRIGHTEN[name]: min(255, int(v * k)))
+        lumps.append((name, miptex(name, img, pal, glow="_fbr" in str(rel))))
 
     body = b""
     directory = b""

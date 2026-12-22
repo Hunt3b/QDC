@@ -5,12 +5,35 @@
 // knockback is speed in units per second. stop is hit stop duration.
 void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
 {
-	if (!targ.takedamage)
+	if (!targ.takedamage || time < targ.protect_until)
 		return;
 
-	// Armour takes a flat amount off every hit (never below 1).
+	// Difficulty: scale what monsters and traps do to players.
+	if (targ.classname == "player" && attacker != targ)
+		damage = damage * autocvar_qdc_enemy_damage * (level_num ? 0.65 + level_num * 0.12 : 1);   // later levels bite harder
+
+	// Armour blocks a share of every hit: 5 blocks 20%, 10 blocks 33%, 20 blocks 50%.
 	if (targ.st_armor > 0)
-		damage = max(1, damage - targ.st_armor);
+		damage = max(1, damage * 20 / (20 + targ.st_armor));
+
+	// Crates, barrels and walls: no blood, no knockback.
+	if (targ.qdc_solidprop)
+	{
+		targ.colormod = '3 3 3';
+		targ.flash_until = time + 0.09;
+		targ.health = targ.health - damage;
+		entity os = self;
+		self = targ;
+		if (self.health <= 0)
+		{
+			self.takedamage = DAMAGE_NO;
+			self.th_die(attacker, -self.health, heavy);
+		}
+		else if (self.th_pain)
+			self.th_pain(attacker, damage);
+		self = os;
+		return;
+	}
 
 	targ.health = targ.health - damage;
 
@@ -28,9 +51,12 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	if (stop > 0)
 	{
 		HitStop(targ, stop);
-		if (attacker != targ)
+		if (attacker != targ && attacker.takedamage)
 			HitStop(attacker, stop * 0.8);
 	}
+
+	if (targ.m_heavybody)
+		kick = kick * targ.m_heavybody;     // big monsters barely budge
 
 	if (targ.hitstop_until > time && targ.classname != "player")
 		targ.hitstop_vel = targ.hitstop_vel + kick;

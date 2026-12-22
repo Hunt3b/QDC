@@ -9,6 +9,17 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	precache_model("progs/backpack.mdl");
 	precache_model("progs/armor.mdl");
 	precache_model("progs/player.mdl");
+	string mdls = "hknight enforcer missile spike g_rock g_rock2 g_nail";
+	float n = tokenize(mdls), i;
+	for (i = 0; i < n; i++)
+		precache_model(strcat("progs/", argv(i), ".mdl"));
+	string pics = "potion gold key_s key_g heart rocket nails skull inv panel slot card1 card2 card3 card4 orb_frame orb_full orb_empty bar mapframe";
+	n = tokenize(pics);
+	for (i = 0; i < n; i++)
+		precache_pic(Gfx(argv(i)));
+	for (i = 1; i <= 18; i++)
+		precache_pic(Gfx(strcat("item", ftos(i))));
+	Set_Load();
 	registercommand("qdc_togglehelp");
 	print("QDC client code loaded\n");
 }
@@ -19,6 +30,7 @@ float CSQC_ConsoleCommand(string cmd)
 	if (argv(0) == "qdc_togglehelp")
 	{
 		cvar_set("qdc_help", autocvar_qdc_help ? "0" : "1");
+		Set_Save();
 		return TRUE;
 	}
 	return FALSE;

@@ -4,6 +4,7 @@
 
 #pragma target fte
 #pragma progs_dat "../../qdc/progs.dat"
+#pragma warning disable F210    // precaches are done from lists in world.qc
 
 #includelist
 	../shared/fteextensions.qc
@@ -12,11 +13,15 @@
 	util.qc
 	gore.qc
 	combat.qc
+	missiles.qc
 	classes.qc
 	items.qc
+	monsters.qc
+	boss.qc
+	props.qc
 	traps.qc
-	enemy.qc
 	player.qc
+	campaign.qc
 	village.qc
 	client.qc
 	world.qc

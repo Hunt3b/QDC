@@ -1,0 +1,398 @@
+// props.qc
+// Things in the world you can break, open, press or pick up:
+// crates, urns, exploding barrels, cracked walls hiding secret rooms,
+// doors (locked, switched or sealed until a fight is won), switches, keys.
+//
+// The idea of destructible scenery comes from the QuakeVR mod; this is our
+// own code written for an overhead game.
+
+// ---------------------------------------------------------------------------
+// Triggering: anything with a "target" uses everything with that "targetname"
+// ---------------------------------------------------------------------------
+void Use_All(string tn, entity activator)
+{
+	entity e, nx, oself = self;
+	for (e = find(world, targetname, tn); e; e = nx)
+	{
+		nx = find(e, targetname, tn);
+		if (e.used)
+		{
+			self = e;
+			e.used(activator);
+		}
+	}
+	self = oself;
+}
+
+void SUB_UseTargets(entity from, entity activator)
+{
+	if (from.target == "")
+		return;
+	Use_All(from.target, activator);
+}
+
+void Team_Print(string s)
+{
+	entity p;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		centerprint(p, s);
+}
+
+entity Player_Near(vector org, float r)
+{
+	entity p;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.health > 0 && FlatDist(p.origin, org) < r && fabs(p.origin_z - org_z) < 110)
+			return p;
+	return world;
+}
+
+vector Ent_Center(entity e) { return (e.absmin + e.absmax) * 0.5; }
+
+// ---------------------------------------------------------------------------
+// Breakables
+// ---------------------------------------------------------------------------
+#define BRK_CRATE 0
+#define BRK_BARREL 1
+#define BRK_WALL 2
+#define BRK_URN 3
+
+// Chunks of wood, stone or clay that fly off and settle on the floor.
+void Debris_Throw(vector org, vector size, float n, vector col, vector dir, float force)
+{
+	float i;
+	for (i = 0; i < n; i++)
+	{
+		entity g = spawn();
+		g.classname = "debris";
+		setmodel(g, "progs/lavaball.mdl");
+		setsize(g, '-2 -2 -2', '2 2 2');
+		setorigin(g, org + [crandom() * size_x * 0.4, crandom() * size_y * 0.4, crandom() * size_z * 0.4]);
+		g.modelflags = 0;
+		g.effects = EF_NOMODELFLAGS;
+		g.scale = 0.18 + random() * 0.3;
+		g.colormod = col * (0.7 + random() * 0.5);
+		g.skin = 0;
+		g.movetype = MOVETYPE_BOUNCE;
+		g.solid = SOLID_NOT;
+		g.velocity = dir * force * random() + randomvec() * 160 + [0, 0, 120 + random() * 200];
+		g.avelocity = randomvec() * 600;
+		g.angles = randomvec() * 180;
+		g.think = SUB_Remove;
+		g.nextthink = time + 5 + random() * 5;
+	}
+}
+
+void Barrel_Blow()
+{
+	vector org = Ent_Center(self);
+	entity who = self.enemy;
+	Debris_Throw(org, '32 32 40', 6, '0.7 0.3 0.2', '0 0 0', 0);
+	self.solid = SOLID_NOT;
+	setmodel(self, "");
+	Explode(org, who, 120, 170, self);
+	remove(self);
+}
+
+void Break_Die(entity attacker, float overkill, float heavy)
+{
+	vector org = Ent_Center(self);
+	vector sz = self.absmax - self.absmin;
+	vector dir = FlatDir(attacker.origin, org);
+	self.clickable = FALSE;
+
+	if (self.qdc_kind == BRK_BARREL)
+	{
+		// A short fuse, so chains of barrels ripple.
+		self.enemy = attacker;
+		self.colormod = '4 1 0.5';
+		self.flash_until = 0;
+		sound(self, CHAN_VOICE, "weapons/tink1.wav", 1, ATTN_NORM);
+		self.think = Barrel_Blow;
+		Think_In(0.25);
+		return;
+	}
+	if (self.qdc_kind == BRK_WALL)
+	{
+		Debris_Throw(org, sz, 26, '0.8 0.75 0.7', dir, 260);
+		te_explosion(org);
+		sound(self, CHAN_AUTO, "weapons/r_exp3.wav", 1, ATTN_NORM);
+		secrets_found += 1;
+		SUB_UseTargets(self, attacker);
+		entity p;
+		for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+			sound(p, CHAN_ITEM, "misc/secret.wav", 1, ATTN_NORM);
+		Team_Print("You blasted open a secret room!");
+		// Tell the clients so their minimap can draw the room behind it.
+		self.qdc_kind = 100;
+		setmodel(self, "");
+		self.solid = SOLID_NOT;
+		self.takedamage = DAMAGE_NO;
+		return;
+	}
+
+	sound(self, CHAN_AUTO, (self.qdc_kind == BRK_URN) ? "weapons/tink1.wav" : "player/axhit2.wav", 1, ATTN_NORM);
+	Debris_Throw(org, sz, 9, (self.qdc_kind == BRK_URN) ? '1.1 0.7 0.45' : '0.9 0.65 0.35', dir, 200);
+	particle(org, '0 0 1', 20, 40);
+	SUB_UseTargets(self, attacker);
+	Loot_CrateDrop([org_x, org_y, self.absmin_z + 16]);
+	setmodel(self, "");
+	self.solid = SOLID_NOT;
+	self.think = SUB_Remove;
+	Think_In(0.1);
+}
+
+void Break_Pain(entity attacker, float damage)
+{
+	if (self.qdc_kind == BRK_WALL)
+	{
+		if (dmg_explosive)
+			return;
+		// Only explosions open cracked walls. Ordinary hits give it away.
+		self.health = self.max_health;
+		sound(self, CHAN_AUTO, "weapons/tink1.wav", 1, ATTN_NORM);
+		particle(Ent_Center(self), FlatDir(self.origin, attacker.origin), 6, 20);
+		if (attacker.classname == "player" && time > self.pain_finished)
+		{
+			self.pain_finished = time + 4;
+			centerprint(attacker, "The wall sounds hollow.\nSomething explosive might open it");
+		}
+		return;
+	}
+	sound(self, CHAN_AUTO, "player/axhit2.wav", 0.7, ATTN_NORM);
+}
+
+void Break_Think()
+{
+	Think_In(0.1);
+	Flash_Update(self);
+}
+
+// Map entity (brush model). qdc_kind picks the type.
+void qdc_breakable()
+{
+	setmodel(self, self.model);
+	self.solid = SOLID_BSP;
+	self.movetype = MOVETYPE_PUSH;
+	self.classname = "breakable";
+	self.qdc_solidprop = TRUE;
+	self.takedamage = DAMAGE_YES;
+	self.clickable = (self.qdc_kind != BRK_WALL);
+	self.health = 30;
+	if (self.qdc_kind == BRK_BARREL) self.health = 15;
+	if (self.qdc_kind == BRK_URN) self.health = 8;
+	if (self.qdc_kind == BRK_WALL)
+	{
+		self.health = 20;
+		secrets_total += 1;
+	}
+	self.max_health = self.health;
+	self.th_die = Break_Die;
+	self.th_pain = Break_Pain;
+	self.think = Break_Think;
+	Think_In(0.1 + random() * 0.1);
+}
+
+// Darkness filling a secret room until its wall is opened.
+void Cover_Used(entity activator) { remove(self); }
+void qdc_cover()
+{
+	setmodel(self, self.model);
+	self.solid = SOLID_NOT;
+	self.movetype = MOVETYPE_NONE;
+	self.classname = "cover";
+	self.used = Cover_Used;
+}
+
+// ---------------------------------------------------------------------------
+// Doors sink into the floor and stay open.
+// ---------------------------------------------------------------------------
+void Door_Slide()
+{
+	Think_In(0.05);
+	self.height += 7;
+	setorigin(self, self.qdc_pos - [0, 0, self.height]);
+	if (self.height >= self.size_z - 2)
+	{
+		self.solid = SOLID_NOT;
+		setmodel(self, "");
+		self.think = SUB_Remove;
+		Think_In(0.1);
+	}
+}
+
+void Door_Open(entity activator)
+{
+	if (self.trap_state)
+		return;
+	self.trap_state = 1;
+	self.qdc_pos = self.origin;
+	self.think = Door_Slide;
+	Think_In(0.05);
+	sound(self, CHAN_VOICE, "doors/stndr1.wav", 1, ATTN_NORM);
+}
+
+void Door_Think()
+{
+	Think_In(0.15);
+	entity p = Player_Near(Ent_Center(self), 100);
+	if (!p)
+		return;
+	if (self.targetname != "" || self.qdc_group)
+	{
+		if (time > self.pain_finished)
+		{
+			self.pain_finished = time + 4;
+			centerprint(p, self.qdc_group ? "Sealed while its guardians live" : "This door is opened from somewhere else");
+		}
+		return;
+	}
+	if (self.qdc_key && !(team_keys & self.qdc_key))
+	{
+		if (time > self.pain_finished)
+		{
+			self.pain_finished = time + 4;
+			centerprint(p, (self.qdc_key == 1) ? "You need the silver key" : "You need the gold key");
+			sound(self, CHAN_VOICE, "doors/medtry.wav", 1, ATTN_NORM);
+		}
+		return;
+	}
+	if (self.qdc_key)
+		sound(self, CHAN_ITEM, "doors/meduse.wav", 1, ATTN_NORM);
+	Door_Open(p);
+}
+
+// Map entity (brush model). qdc_key, targetname or qdc_group decide what opens it.
+void qdc_door()
+{
+	setmodel(self, self.model);
+	self.solid = SOLID_BSP;
+	self.movetype = MOVETYPE_PUSH;
+	self.classname = "door";
+	self.used = Door_Open;
+	self.think = Door_Think;
+	Think_In(0.5);
+}
+
+// Called when a monster with a group dies: opens doors sealed by that fight.
+void Group_Check(float group)
+{
+	entity e;
+	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
+		if (e.qdc_group == group && e.health > 0)
+			return;
+	for (e = find(world, classname, "monster_waiting"); e; e = find(e, classname, "monster_waiting"))
+		if (e.qdc_group == group)
+			return;
+	entity oself = self;
+	for (e = find(world, classname, "door"); e; e = find(e, classname, "door"))
+		if (e.qdc_group == group)
+		{
+			self = e;
+			Door_Open(oself);
+			Team_Print("A seal breaks...");
+			sound(e, CHAN_ITEM, "misc/secret.wav", 1, ATTN_NONE);
+		}
+	self = oself;
+}
+
+// ---------------------------------------------------------------------------
+// Switches: walk up to one to press it.
+// ---------------------------------------------------------------------------
+void Switch_Think()
+{
+	Think_In(0.1);
+	entity p = Player_Near(Ent_Center(self), 72);
+	if (!p)
+		return;
+	self.frame = 1;            // the pressed texture
+	self.think = SUB_Null;
+	self.nextthink = 0;
+	self.trap_state = 1;
+	sound(self, CHAN_VOICE, "buttons/switch21.wav", 1, ATTN_NORM);
+	particle(Ent_Center(self), '0 0 2', 234, 40);
+	Team_Print((self.message != "") ? self.message : "Something opens in the distance");
+	SUB_UseTargets(self, p);
+}
+
+void qdc_switch()
+{
+	setmodel(self, self.model);
+	self.solid = SOLID_BSP;
+	self.movetype = MOVETYPE_PUSH;
+	self.classname = "switch";
+	self.think = Switch_Think;
+	Think_In(0.5);
+}
+
+// ---------------------------------------------------------------------------
+// Keys are shared by the whole team.
+// ---------------------------------------------------------------------------
+void Key_Think()
+{
+	Think_In(0.1);
+	self.angles_y = anglemod(time * 90);
+	float col = (self.qdc_key == 1) ? 15 : 111;
+	particle(self.origin + [crandom() * 16, crandom() * 16, 0], '0 0 2', col, 3);
+	entity p = Player_Near(self.origin, 84);
+	if (!p)
+		return;
+	team_keys = team_keys | self.qdc_key;
+	sound(p, CHAN_ITEM, "misc/medkey.wav", 1, ATTN_NORM);
+	Team_Print((self.qdc_key == 1) ? "The silver key!\nIt opens the silver door" : "The gold key!\nIt opens the gold door");
+	SUB_UseTargets(self, p);
+	remove(self);
+}
+
+void qdc_keyitem()
+{
+	self.classname = "keyitem";
+	setmodel(self, (self.qdc_key == 1) ? "progs/w_s_key.mdl" : "progs/w_g_key.mdl");
+	setsize(self, '-16 -16 -24', '16 16 32');
+	self.solid = SOLID_NOT;
+	self.movetype = MOVETYPE_NONE;
+	self.scale = 1.4;
+	self.effects = EF_DIMLIGHT;
+	self.think = Key_Think;
+	Think_In(0.5);
+}
+
+// ---------------------------------------------------------------------------
+// Placed loot: a specific item, ammo or potion waiting to be found.
+// Keys: qdc_kind = LOOT_*, qdc_item = base item (0 = random), count = amount
+// ---------------------------------------------------------------------------
+void Pickup_Place()
+{
+	if (self.qdc_kind == LOOT_ITEM)
+	{
+		float rar = self.qdc_elite ? self.qdc_elite : RARITY_COMMON;
+		entity it = Item_Create(self.qdc_item ? self.qdc_item : Item_RandomBase(), rar);
+		it.loot_kind = LOOT_ITEM;
+		Loot_Place(it, self.origin);
+	}
+	else
+		Loot_Spawn(self.qdc_kind, self.origin, max(1, self.count));
+	remove(self);
+}
+void qdc_pickup()
+{
+	self.think = Pickup_Place;
+	Think_In(0.6);
+}
+
+// ---------------------------------------------------------------------------
+// Scenery that only needs a model: torches and the like.
+// ---------------------------------------------------------------------------
+void qdc_torch()
+{
+	setmodel(self, "progs/flame.mdl");
+	self.effects = EF_FULLBRIGHT;
+	makestatic(self);
+}
+void qdc_bigflame()
+{
+	setmodel(self, "progs/flame2.mdl");
+	self.frame = 1;
+	self.effects = EF_FULLBRIGHT;
+	makestatic(self);
+}

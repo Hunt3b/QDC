@@ -1,0 +1,343 @@
+// campaign.qc
+// The run: village, then four levels. This file handles moving between maps
+// (your class, gear and gold come with you), lives, checkpoints, exits and
+// the pits you can fall into.
+
+string Level_Map(float n)
+{
+	if (n == 1) return "qdc_e1";
+	if (n == 2) return "qdc_e2";
+	if (n == 3) return "qdc_e3";
+	if (n == 4) return "qdc_e4";
+	return "qdc_village";
+}
+
+string Level_Name(float n)
+{
+	if (n == 1) return "Outpost 9";
+	if (n == 2) return "The Sunken Dungeon";
+	if (n == 3) return "The Flesh Temple";
+	if (n == 4) return "The Molten Deep";
+	return "The Village";
+}
+
+// ---------------------------------------------------------------------------
+// Carrying a hero from map to map. Numbers travel in parm1-16, the pack as
+// text in parm_string: one item per line, its fields separated by "|".
+// ---------------------------------------------------------------------------
+
+string Bar(float a, float b, float c)
+{
+	return sprintf("%g|%g|%g|", a, b, c);
+}
+
+string Item_Save(entity e)
+{
+	string s = strcat(Bar(e.it_base, e.it_rarity, e.it_gx), Bar(e.it_gy, e.it_equip, e.it_dmg), Bar(e.it_spd, e.it_reach, e.af_dmg));
+	s = strcat(s, Bar(e.af_spd, e.af_hp, e.af_armor), Bar(e.af_leech, e.af_move, e.af_crit), Bar(e.af_explode, e.af_chain, e.af_split));
+	return strcat(s, e.netname, "|", strreplace("\n", "~", e.it_desc));
+}
+
+void Item_Load(entity p, string s)
+{
+	if (tokenizebyseparator(s, "|") < 20)
+		return;
+	entity e = spawn();
+	e.classname = "invitem";
+	e.owner = p;
+	e.it_base = stof(argv(0));
+	e.it_rarity = stof(argv(1));
+	e.it_gx = stof(argv(2));
+	e.it_gy = stof(argv(3));
+	e.it_equip = stof(argv(4));
+	e.it_dmg = stof(argv(5));
+	e.it_spd = stof(argv(6));
+	e.it_reach = stof(argv(7));
+	e.af_dmg = stof(argv(8));
+	e.af_spd = stof(argv(9));
+	e.af_hp = stof(argv(10));
+	e.af_armor = stof(argv(11));
+	e.af_leech = stof(argv(12));
+	e.af_move = stof(argv(13));
+	e.af_crit = stof(argv(14));
+	e.af_explode = stof(argv(15));
+	e.af_chain = stof(argv(16));
+	e.af_split = stof(argv(17));
+	e.netname = argv(18);
+	e.it_desc = strreplace("~", "\n", argv(19));
+	e.it_kind = Item_BaseKind(e.it_base);
+	vector sz = Item_BaseSize(e.it_base);
+	e.it_w = sz_x;
+	e.it_h = sz_y;
+}
+
+.string saved_pack;       // the hero as they entered this level, in case the
+.vector saved_stuff;      // team runs out of lives and has to start it over
+.vector saved_ammo;
+
+string Pack_Save(entity p)
+{
+	string s = "";
+	entity e;
+	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+		if (e.owner == p)
+			s = strcat(s, Item_Save(e), "\n");
+	return s;
+}
+
+void Pack_Load(entity p, string s)
+{
+	float i = 0;
+	float n = tokenizebyseparator(s, "\n");
+	for (i = 0; i < n; i++)
+	{
+		tokenizebyseparator(s, "\n");    // Item_Load tokenizes too, so redo it
+		Item_Load(p, argv(i));
+	}
+}
+
+float level_restart;      // TRUE while restarting the same level
+
+void SetNewParms()
+{
+	parm1 = CLASS_NONE;
+	parm2 = 0;            // gold
+	parm3 = 3;            // potions
+	parm4 = 0;            // rockets
+	parm5 = 0;            // nails
+	parm6 = 0;            // kills
+	parm_string = "";
+}
+
+void SetChangeParms()
+{
+	parm1 = self.qdc_class;
+	parm6 = self.qdc_kills;
+	if (level_restart)
+	{
+		parm2 = self.saved_stuff_x;
+		parm3 = max(2, self.saved_stuff_y);
+		parm4 = self.saved_ammo_x;
+		parm5 = self.saved_ammo_y;
+		parm_string = self.saved_pack;
+		return;
+	}
+	parm2 = self.qdc_gold;
+	parm3 = max(2, self.qdc_potions);
+	parm4 = self.qdc_rockets;
+	parm5 = self.qdc_nails;
+	parm_string = Pack_Save(self);
+}
+
+void Hero_FromParms()
+{
+	self.qdc_class = parm1;
+	self.qdc_gold = parm2;
+	self.qdc_potions = parm3;
+	self.qdc_rockets = parm4;
+	self.qdc_nails = parm5;
+	self.qdc_kills = parm6;
+	Pack_Load(self, parm_string);
+	self.saved_pack = parm_string;
+	self.saved_stuff = [parm2, parm3, 0];
+	self.saved_ammo = [parm4, parm5, 0];
+	// Joined a friend mid-run without a class: pick one for them to start
+	// with (they can still choose from the cards).
+}
+
+// ---------------------------------------------------------------------------
+// Changing level
+// ---------------------------------------------------------------------------
+float next_level;
+
+void Level_Change()
+{
+	changelevel(Level_Map(next_level));
+}
+
+void Level_Goto(float n, float restart, float delay)
+{
+	if (level_ending)
+		return;
+	level_ending = TRUE;
+	level_restart = restart;
+	next_level = n;
+	entity t = spawn();
+	t.think = Level_Change;
+	t.nextthink = time + delay;
+}
+
+void Team_LoseLife()
+{
+	if (!level_num)
+		return;
+	team_lives -= 1;
+	if (team_lives > 0)
+	{
+		Team_Print(strcat(self.netname, " fell. ", ftos(team_lives), (team_lives == 1) ? " life left" : " lives left"));
+		return;
+	}
+	Team_Print("No lives left\n\nThe level begins again...");
+	Level_Goto(level_num, TRUE, 4);
+}
+
+// The way out of a level. Swirling portal; everyone travels together.
+void Exit_Think()
+{
+	self.nextthink = time + 0.1;
+	if (self.targetname != "" && !self.trap_state)
+		return;      // not open yet
+	float a = time * 4, i;
+	for (i = 0; i < 3; i++)
+	{
+		float ang = a + i * 2.09;
+		particle(self.origin + [cos(ang) * 44, sin(ang) * 44, -18 + random() * 60], '0 0 1', 145, 4);
+	}
+	if (level_ending)
+		return;
+	entity p = Player_Near(self.origin, 54);
+	if (!p)
+		return;
+	if (!p.qdc_class)
+	{
+		if (time > self.pain_finished)
+		{
+			self.pain_finished = time + 3;
+			centerprint(p, "Choose a class first:\nstep onto one of the four shrines");
+		}
+		return;
+	}
+	float to = level_num + 1;
+	if (to > 4)
+	{
+		Team_Print(strcat("VICTORY\n\nThe Furnace God is dead.\nKills: ", ftos(p.qdc_kills), "\n\nReturning to the village..."));
+		to = 0;
+	}
+	else if (level_num)
+		{
+		string sum = strcat(Level_Name(level_num), " cleared\n\nSecrets ", ftos(secrets_found), " of ", ftos(secrets_total));
+		Team_Print(strcat(sum, "\nMonsters left behind: ", ftos(enemies_alive), "\nYou grow stronger: +15% damage, +15 health\n\nNext: ", Level_Name(to)));
+	}
+	else
+		Team_Print(strcat("Entering ", Level_Name(to)));
+	te_teleport(p.origin);
+	sound(p, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
+	Level_Goto(to, FALSE, level_num ? 4 : 1.2);
+}
+
+void Exit_Used(entity activator)
+{
+	self.trap_state = 1;
+	sound(self, CHAN_VOICE, "misc/r_tele1.wav", 1, ATTN_NONE);
+	Team_Print("The way out is open");
+}
+
+void qdc_exit()
+{
+	self.classname = "exit";
+	self.solid = SOLID_NOT;
+	self.used = Exit_Used;
+	self.think = Exit_Think;
+	self.nextthink = time + 1;
+}
+
+// ---------------------------------------------------------------------------
+// Checkpoints: a dead brazier that lights when you reach it.
+// ---------------------------------------------------------------------------
+void Checkpoint_Think()
+{
+	self.nextthink = time + 0.1;
+	if (checkpoint == self)
+	{
+		particle(self.origin + [crandom() * 8, crandom() * 8, 24], '0 0 4', 234, 6);
+		return;
+	}
+	entity p = Player_Near(self.origin, 90);
+	if (!p || self.trap_state)
+		return;
+	self.trap_state = 1;
+	checkpoint = self;
+	setmodel(self, "progs/flame2.mdl");
+	self.frame = 1;
+	self.effects = EF_DIMLIGHT | EF_FULLBRIGHT;
+	sound(self, CHAN_VOICE, "items/protect.wav", 1, ATTN_NORM);
+	Team_Print("Checkpoint lit");
+	// It also patches everyone up a little.
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.health > 0)
+			p.health = min(p.max_health, p.health + p.max_health * 0.35);
+}
+
+void qdc_checkpoint()
+{
+	self.classname = "checkpoint";
+	self.solid = SOLID_NOT;
+	self.think = Checkpoint_Think;
+	self.nextthink = time + 1;
+}
+
+// ---------------------------------------------------------------------------
+// Triggers: an invisible spot that sets something off when you walk in.
+// Keys: target, height = radius
+// ---------------------------------------------------------------------------
+void Spot_Think()
+{
+	self.nextthink = time + 0.1;
+	entity p = Player_Near(self.origin, self.height);
+	if (!p)
+		return;
+	if (self.message != "")
+		Team_Print(self.message);
+	SUB_UseTargets(self, p);
+	remove(self);
+}
+void qdc_trigger()
+{
+	if (!self.height)
+		self.height = 120;
+	self.think = Spot_Think;
+	self.nextthink = time + 1;
+}
+
+// ---------------------------------------------------------------------------
+// Pits of lava, acid or nothing at all: you're hurt and put back on the last
+// solid ground you stood on.
+// ---------------------------------------------------------------------------
+void Player_CheckHazard()
+{
+	float c = pointcontents(self.origin - '0 0 20');
+	float fell = (self.origin_z < -600);
+	if (c == CONTENT_LAVA || c == CONTENT_SLIME || fell)
+	{
+		if (c == CONTENT_LAVA)
+			sound(self, CHAN_BODY, "player/lburn1.wav", 1, ATTN_NORM);
+		else
+			sound(self, CHAN_BODY, "player/slimbrn2.wav", 1, ATTN_NORM);
+		particle(self.origin, '0 0 4', (c == CONTENT_LAVA) ? 234 : 56, 80);
+		self.velocity = '0 0 0';
+		T_Damage(self, world, 22, '0 0 0', 0, 0, FALSE);
+		if (self.health > 0 && self.safe_org != '0 0 0')
+		{
+			setorigin(self, self.safe_org);
+			self.velocity = '0 0 0';
+			te_teleport(self.origin);
+		}
+		return;
+	}
+	if ((self.flags & FL_ONGROUND) && time > self.safe_time)
+	{
+		self.safe_time = time + 0.2;
+		// Only remember spots with solid floor under all four corners, away
+		// from ledges.
+		float ok = TRUE, i;
+		for (i = 0; i < 4; i++)
+		{
+			vector o = self.origin + [(i & 1) ? 26 : -26, (i & 2) ? 26 : -26, 0];
+			traceline(o, o - '0 0 48', MOVE_NOMONSTERS, self);
+			if (trace_fraction == 1 || pointcontents(trace_endpos + '0 0 2') != CONTENT_EMPTY || trace_ent != world)
+				ok = FALSE;
+		}
+		if (ok)
+			self.safe_org = self.origin;
+	}
+}

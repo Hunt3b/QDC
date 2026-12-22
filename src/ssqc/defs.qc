@@ -3,7 +3,7 @@
 //
 // Every "autocvar_" below is a console variable you can change while the
 // game runs. Open the console with the ~ key and type, for example:
-//     qdc_enemy_health 120
+//     qdc_enemy_health 1.5
 // Values reset when you quit unless you put them in qdc/autoexec.cfg.
 
 // ---------------------------------------------------------------------------
@@ -11,12 +11,12 @@
 // ---------------------------------------------------------------------------
 
 // Movement: base walking speed in units per second (each class scales it)
-var float autocvar_qdc_movespeed = 140;
+var float autocvar_qdc_movespeed = 115;
 
 // Swings. Damage and reach come from your weapon and class (see items.qc and
 // classes.qc). These scale the timing and knockback for everyone.
-var float autocvar_qdc_swing_time = 0.42;      // seconds per normal swing, before class and weapon speed
-var float autocvar_qdc_heavy_time = 0.6;       // seconds per heavy swing (3rd of the combo)
+var float autocvar_qdc_swing_time = 0.55;      // seconds per normal swing, before class and weapon speed
+var float autocvar_qdc_heavy_time = 0.8;       // seconds per heavy swing (3rd of the combo)
 var float autocvar_qdc_heavy_mult = 2.8;       // heavy swing damage = normal damage x this
 var float autocvar_qdc_swing_knockback = 260;
 var float autocvar_qdc_heavy_knockback = 620;
@@ -34,11 +34,11 @@ var float autocvar_qdc_gib_scale = 1.35;        // size of gibs (1 = vanilla Qua
 var float autocvar_qdc_gib_time = 60;          // seconds before gibs fade away
 var float autocvar_qdc_corpse_health = 30;     // hit a corpse this hard and it bursts too
 
-// Enemies
-var float autocvar_qdc_enemies = 4;            // how many enemies the room keeps alive
-var float autocvar_qdc_enemy_health = 80;
-var float autocvar_qdc_enemy_damage = 9;
-var float autocvar_qdc_enemy_speed = 11;       // units per tenth of a second (players are about 14)
+// Difficulty. 1 is the intended challenge; 0.7 is relaxed, 1.5 is brutal.
+var float autocvar_qdc_enemy_health = 1;       // multiplies every monster's health
+var float autocvar_qdc_enemy_damage = 1;       // multiplies all damage monsters do
+var float autocvar_qdc_enemy_speed = 1;        // multiplies monster walking speed
+var float autocvar_qdc_lives = 3;              // team lives per level; run out and the level restarts
 var float autocvar_qdc_respawn_delay = 2.5;
 
 // ---------------------------------------------------------------------------
@@ -112,16 +112,12 @@ var float autocvar_qdc_respawn_delay = 2.5;
 
 .float respawn_time;         // dead player comes back at this time
 .float pain_finished;        // no new pain reaction before this
-.float attack_state;         // enemy: has the current attack hit yet
-.float anim_end;             // enemy: frame where the current animation ends
-.float anim_next;            // enemy: helper for animations
 
 // Gibs
 .float splat_time;
 
 // Globals
 float enemies_alive;
-float next_spawn_check;
 
 // ---------------------------------------------------------------------------
 // Round 2: classes, loot, traps, village
@@ -197,3 +193,72 @@ float next_spawn_check;
 .float trap_hurt_time;       // a trap can't hit the same thing again before this
 .float trap_state;
 .float speed;                // blade trap: degrees per second
+
+// ---------------------------------------------------------------------------
+// Round 3: ranged classes, found weapons, monsters, campaign
+// ---------------------------------------------------------------------------
+
+#define SLOT_FOUND 9         // grenade launcher, nailgun, rocket launcher (right click)
+
+#define LOOT_ROCKETS 4
+#define LOOT_NAILS 5
+
+// How a class attacks
+#define STYLE_MELEE 0
+#define STYLE_BOLT 1         // Stalker: blue laser bolts
+#define STYLE_STORM 2        // Voidcaller: shambler lightning
+
+.float st_explode;           // every third attack explodes for this much
+.float st_chain;             // extra lightning jumps
+.float st_split;             // extra bolts per shot
+.float af_explode, af_chain, af_split;   // the same, on items
+
+.float fire2;                // right mouse button held
+.float found_time;           // found weapon ready again at this time
+
+// More stats networked to the client
+.float qdc_rockets, qdc_nails, qdc_found, qdc_range, qdc_keystat, qdc_lifestat;
+.float qdc_secretstat, qdc_secretmaxstat, qdc_bossstat, qdc_lockrad, qdc_levelstat, qdc_rangedstat;
+
+// Things you can click to attack: monsters, crates, barrels
+.float clickable;
+
+// Campaign state shared by the whole team
+float level_num;             // 0 = village, 1-4
+float team_keys;             // 1 silver, 2 gold
+float team_lives;
+float secrets_found, secrets_total;
+float monsters_total;
+entity boss;                 // the boss, once awake
+entity checkpoint;           // where players come back
+float level_ending;          // someone reached the exit
+
+// Set just before T_Damage by anything that explodes. Cracked walls only
+// give way to explosions.
+float dmg_explosive;
+
+// Map keys used by the campaign entities
+.string qdc_next;
+.float qdc_group;            // monsters: which fight they belong to; doors: opens when that fight is won
+.float qdc_key;              // doors and keys: 1 silver, 2 gold
+.float qdc_mon;              // which monster (MON_*)
+.float qdc_elite;            // 1 = bigger, tougher, better loot
+.float qdc_item;             // item pickups: base item
+.float qdc_kind;             // breakables: 0 crate, 1 barrel, 2 cracked wall, 3 urn
+.float height;
+.void(entity activator) used;
+.vector safe_org;            // players: last solid ground (hazard pits put you back here)
+.float safe_time;
+.float protect_until;        // players: can't be hurt before this (just respawned)
+
+.float qdc_solidprop;        // a thing, not a creature: no blood or knockback
+.float m_heavybody;          // knockback multiplier for big monsters (0 = normal)
+.float count;
+
+
+// Think again in this many seconds. Brush models (doors, crates, switches)
+// keep their own clock, which runs a little behind the world's.
+void Think_In(float delay)
+{
+	self.nextthink = ((self.movetype == MOVETYPE_PUSH) ? self.ltime : time) + delay;
+}
