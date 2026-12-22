@@ -4,6 +4,7 @@
 
 #define CSQC
 #pragma target fte
+#pragma flag enable lo        // stop working out an "if" as soon as the answer is known
 #pragma progs_dat "../../qdc/csprogs.dat"
 // Models are precached from a list in main.qc, which the compiler cannot see
 #pragma warning disable F210
@@ -11,6 +12,7 @@
 #includelist
 	../shared/fteextensions.qc
 	../shared/qdc_shared.qh
+	../shared/grid.qc
 	camera.qc
 	ents.qc
 	shop.qc

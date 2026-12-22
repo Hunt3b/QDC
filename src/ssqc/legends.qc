@@ -3,7 +3,7 @@
 // its own that changes how you play. The boss always drops one; named
 // monsters often do.
 
-#define LEG_COUNT 16
+#define LEG_COUNT 25
 
 string Leg_Name(float l)
 {
@@ -25,6 +25,15 @@ string Leg_Name(float l)
 	case 14: return "Last Breath";
 	case 15: return "Hymn of Ruin";
 	case 16: return "The Plague Pot";
+	case 17: return "Starfall";
+	case 18: return "The Long Teeth";
+	case 19: return "Widow's Wheel";
+	case 20: return "The Hungry Dark";
+	case 21: return "Hail of Needles";
+	case 22: return "The Walking Storm";
+	case 23: return "Mother of Many";
+	case 24: return "The Seeking Choir";
+	case 25: return "Furnace Breath";
 	}
 	return "Relic";
 }
@@ -48,6 +57,14 @@ float Leg_Base(float l)
 	case 13: return ITEM_RING;
 	case 14: return ITEM_AMULET;
 	case 15: return ITEM_ROCKETS;
+	case 17: return ITEM_STAFF;
+	case 18: return ITEM_WARAXE;
+	case 19: return ITEM_LONGSWORD;
+	case 20: return ITEM_AMULET;
+	case 21: return ITEM_REPEATER;
+	case 22: return ITEM_STORMROD;
+	case 24: return ITEM_ROCKETS;
+	case 25: return ITEM_HELLBLADE;
 	}
 	return ITEM_GRENADES;
 }
@@ -70,9 +87,30 @@ float Leg_Bits(float l)
 	case 12: return LP_TRAIL;
 	case 13: return LP_ECHO;
 	case 14: return LP_REVIVE;
-	case 15: return LP_TRIPLE;
+	case 15:
+	case 16:
+	case 23:
+	case 24: return LP_TRIPLE;
 	}
-	return LP_TRIPLE;
+	return 0;
+}
+
+// Some have one of the strange attacks as well, or instead (powers.qc).
+float Leg_Pow(float l)
+{
+	switch (l)
+	{
+	case 17: return PW_METEOR;
+	case 18: return PW_SPIKES;
+	case 19: return PW_SAW;
+	case 20: return PW_VORTEX;
+	case 21: return PW_SPIRAL;
+	case 22: return PW_THUNDER;
+	case 23: return PW_CLUSTER;
+	case 24: return PW_HOMING;
+	case 25: return PW_FAN;
+	}
+	return 0;
 }
 
 string Leg_Power(float l)
@@ -99,6 +137,7 @@ entity Leg_Create(float l)
 	vector st = Item_BaseStats(it.it_base);
 	it.it_rarity = RARITY_LEGENDARY;
 	it.it_leg = l;
+	it.af_pow = Leg_Pow(l);
 	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
 	it.af_fire = it.af_cold = it.af_pois = 0;
 	it.it_dmg = rint(st_x * ((it.it_kind == SLOT_WEAPON) ? 1.25 : 1) * item_power);
@@ -122,6 +161,14 @@ entity Leg_Create(float l)
 	case 14: it.af_hp = 50; it.af_armor = 3; break;
 	case 15: it.af_fire = 20; break;
 	case 16: it.af_pois = 24; break;
+	case 17: it.af_dmg = 25; it.af_fire = 10; it.af_chain = 2; break;
+	case 18: it.af_dmg = 35; it.af_leech = 5; break;
+	case 19: it.af_spd = 15; it.af_dmg = 25; it.af_crit = 6; break;
+	case 20: it.af_hp = 30; it.af_dmg = 20; break;
+	case 21: it.af_spd = 15; it.af_split = 2; break;
+	case 22: it.af_dmg = 20; it.af_cold = 8; it.af_chain = 2; break;
+	case 24: it.af_fire = 10; break;
+	case 25: it.af_dmg = 20; it.af_fire = 18; break;
 	}
 	Item_BuildText(it, "", "");
 	return it;
@@ -189,8 +236,13 @@ entity Leg_Nearest(vector org, float range)
 	return best;
 }
 
+void Power_Heavy(entity p, float pw, vector dir);
 void Leg_Heavy(entity p, vector dir)
 {
+	if (p.st_pow)
+		Power_Heavy(p, p.st_pow, dir);
+	if (p.st_pow2 && p.st_pow2 != p.st_pow)
+		Power_Heavy(p, p.st_pow2, dir);
 	if (p.st_leg & LP_NOVA)
 		Frost_Nova(p, 200, max(10, p.st_cold));
 	if (p.st_leg & LP_SKULLS)

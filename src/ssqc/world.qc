@@ -123,6 +123,9 @@ void worldspawn()
 
 void StartFrame()
 {
+	if (level_num && !gen_done)
+		Gen_Level();
+	Riders_Frame();
 	Count_Monsters();
 	Fx_Frame();
 	// Share the team's progress with every player's HUD.
@@ -136,6 +139,11 @@ void StartFrame()
 		p.qdc_secretmaxstat = secrets_total;
 		p.qdc_levelstat = level_num;
 		p.qdc_runstat = run_num;
+		if (gd_w && time > p.light_time)
+		{
+			p.light_time = time + 0.2;
+			Light_Update(p);
+		}
 	}
 }
 

@@ -232,6 +232,39 @@ void Door_Open(entity activator)
 	sound(self, CHAN_VOICE, "doors/stndr1.wav", 1, ATTN_NORM);
 }
 
+vector Mon_FreeSpot(vector o, float r, entity ignore);
+void Mon_Alert(entity e, entity target, float spread);
+void Group_Check(float group);
+
+// Someone is waiting at a sealed door. Wake whatever guards it, and if they
+// can't come (stuck, lost, fell asleep in a corner) bring them here, so that
+// the way out can always be won.
+void Door_CallGuards(entity p)
+{
+	float group = self.qdc_group;
+	self.count += 1;
+	entity e;
+	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
+	{
+		if (e.qdc_group != group || e.health <= 0)
+			continue;
+		Mon_Alert(e, p, FALSE);
+		if (self.count < 3 || e.qdc_riding)
+			continue;
+		traceline(p.origin + '0 0 16', Ent_Center(e), MOVE_NOMONSTERS, p);
+		if (vlen(e.origin - p.origin) < 500 && (trace_fraction == 1 || trace_ent == e))
+			continue;
+		vector s = Mon_FreeSpot(p.origin, 150, e);
+		if (s == '0 0 0')
+			continue;
+		te_teleport(e.origin);
+		setorigin(e, s);
+		e.velocity = '0 0 0';
+		te_teleport(s);
+	}
+	Group_Check(group);
+}
+
 void Door_Think()
 {
 	Think_In(0.15);
@@ -244,6 +277,8 @@ void Door_Think()
 		{
 			self.pain_finished = time + 4;
 			centerprint(p, self.qdc_group ? "Sealed while its guardians live" : "This door is opened from somewhere else");
+			if (self.qdc_group)
+				Door_CallGuards(p);
 		}
 		return;
 	}

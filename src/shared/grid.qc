@@ -1,0 +1,215 @@
+// grid.qc
+// The tiles of a random level, for both the server (which places things on
+// them) and the client (minimap, clicking on the floor).
+//
+// A level is a grid of cells, each 16 x 16 tiles. The kit file
+// (qdc/data/maps/<map>.txt, written by tools/rooms.py) says what every room
+// looks like; the layout (sent as an entity, written by
+// ssqc/generate.qc) says which room is in which cell and how they connect.
+
+#define CELL 16                 // tiles along a cell's side
+#define CELL_UNITS 1024
+#define CELLS_MAX 48
+#define GRID_MAX 12288          // tiles in a level
+#define KIT_MAX 48              // rooms in a kit
+#define KIT_TILES 12288         // KIT_MAX * 16 * 16
+
+// How two neighbouring cells connect
+#define LINK_NONE 0
+#define LINK_WAY 1              // an open doorway
+#define LINK_OPEN 2             // no wall at all
+#define LINK_DOOR 3
+#define LINK_CRACK 4            // a cracked wall; blast it
+
+float kit_n;
+string kit_name[KIT_MAX];
+float kit_px[KIT_MAX], kit_py[KIT_MAX];        // the special spot, -1 = none
+float kit_tile[KIT_TILES];
+
+float cw, ch;                   // cells
+float cell_room[CELLS_MAX];     // which room, -1 = nothing here
+float cell_e[CELLS_MAX], cell_n[CELLS_MAX];    // link to the cell east / north
+float cell_secret[CELLS_MAX];
+
+float gd_w, gd_h, gd_ox, gd_oy; // tiles, and where the first one is
+float gd_t[GRID_MAX];           // a character per tile, as in rooms.py, plus D door, X cracked wall
+
+// Reads a kit's rooms. Lines this doesn't know go to Kit_Line.
+void Kit_Line(string s, float room);
+float Kit_Load(string map)
+{
+	float f = fopen(strcat("maps/", map, ".txt"), FILE_READ);
+	if (f < 0)
+		return FALSE;
+	kit_n = 0;
+	string s;
+	float x, y;
+	while ((s = fgets(f)))
+	{
+		string c = substring(s, 0, 2);
+		if (c == "R ")
+		{
+			tokenize(s);
+			kit_name[kit_n] = strzone(argv(1));
+			kit_px[kit_n] = -1;
+			for (y = 0; y < CELL; y++)
+			{
+				s = fgets(f);
+				for (x = 0; x < CELL; x++)
+					kit_tile[kit_n * 256 + y * CELL + x] = str2chr(s, x);
+			}
+			kit_n++;
+		}
+		else if (c == "P ")
+		{
+			tokenize(s);
+			kit_px[kit_n - 1] = stof(argv(1));
+			kit_py[kit_n - 1] = stof(argv(2));
+		}
+		else
+			Kit_Line(s, kit_n - 1);
+	}
+	fclose(f);
+	return TRUE;
+}
+
+float Grid_At(float x, float y)
+{
+	if (x < 0 || y < 0 || x >= gd_w || y >= gd_h)
+		return '#';
+	return gd_t[y * gd_w + x];
+}
+
+float Grid_Solid(float c) { return (c == '#' || c == 'O' || c == 'X'); }
+
+float Grid_Height(float c)
+{
+	if (c == '1') return 16;
+	if (c == '2' || c == 'm') return 32;
+	if (c == '3') return 48;
+	if (c == 'w') return -16;
+	return 0;
+}
+
+vector Grid_Pos(float x, float y)
+{
+	return [gd_ox + (x + 0.5) * QDC_TILE, gd_oy + (y + 0.5) * QDC_TILE, Grid_Height(Grid_At(floor(x), floor(y)))];
+}
+
+// The tile under a point in the world
+float Grid_AtPoint(vector o)
+{
+	return Grid_At(floor((o_x - gd_ox) / QDC_TILE), floor((o_y - gd_oy) / QDC_TILE));
+}
+
+// One tile of a side: i counts along it, 0-15.
+float Link_Tile(float link, float i)
+{
+	if (i < 3 || i > 12 || link == LINK_NONE)
+		return '#';
+	if (link == LINK_OPEN)
+		return '.';
+	if (i < 7 || i > 8)
+		return '#';
+	return (link == LINK_DOOR) ? 'D' : ((link == LINK_CRACK) ? 'X' : '.');
+}
+
+void Grid_Build()
+{
+	float cx, cy, x, y, c, r, i;
+	gd_w = cw * CELL;
+	gd_h = ch * CELL;
+	gd_ox = -cw * CELL_UNITS / 2;
+	gd_oy = -ch * CELL_UNITS / 2;
+	for (cy = 0; cy < ch; cy++)
+		for (cx = 0; cx < cw; cx++)
+		{
+			c = cy * cw + cx;
+			r = cell_room[c];
+			for (y = 0; y < CELL; y++)
+				for (x = 0; x < CELL; x++)
+					gd_t[(cy * CELL + y) * gd_w + cx * CELL + x] = (r < 0) ? '#' : kit_tile[r * 256 + y * CELL + x];
+		}
+	// The removable parts of the sides
+	for (cy = 0; cy < ch; cy++)
+		for (cx = 0; cx < cw; cx++)
+		{
+			c = cy * cw + cx;
+			r = cell_room[c];
+			if (r < 0)
+				continue;
+			for (i = 3; i < 13; i++)
+			{
+				float bx = cx * CELL, by = cy * CELL;
+				if (substring(kit_name[r], 0, 1) == "+" || kit_name[r] == "boss")
+				{
+					// The boss's hall has walls of its own; only its way in is a link.
+					continue;
+				}
+				gd_t[(by + i) * gd_w + bx + 15] = Link_Tile(cell_e[c], i);
+				gd_t[(by + i) * gd_w + bx] = Link_Tile(cx ? cell_e[c - 1] : 0, i);
+				gd_t[(by + 15) * gd_w + bx + i] = Link_Tile(cell_n[c], i);
+				gd_t[by * gd_w + bx + i] = Link_Tile(cy ? cell_n[c - cw] : 0, i);
+			}
+		}
+}
+
+// The layout as text: "w h rooms east north secret", then map marks.
+string Layout_Write()
+{
+	string a = "", e = "", n = "", s = "";
+	float i;
+	for (i = 0; i < cw * ch; i++)
+	{
+		a = strcat(a, (cell_room[i] < 0) ? "." : chr2str(48 + cell_room[i]));
+		e = strcat(e, ftos(cell_e[i]));
+		n = strcat(n, ftos(cell_n[i]));
+		s = strcat(s, ftos(cell_secret[i]));
+	}
+	return strcat(ftos(cw), " ", ftos(ch), " ", strcat(a, " ", e, " ", n, " ", s));
+}
+
+float Layout_Read(string l)
+{
+	if (tokenizebyseparator(l, " ") < 6)
+		return FALSE;
+	cw = stof(argv(0));
+	ch = stof(argv(1));
+	string a = argv(2), e = argv(3), n = argv(4), s = argv(5);
+	float i;
+	for (i = 0; i < cw * ch; i++)
+	{
+		cell_room[i] = (substring(a, i, 1) == ".") ? -1 : str2chr(a, i) - 48;
+		cell_e[i] = str2chr(e, i) - 48;
+		cell_n[i] = str2chr(n, i) - 48;
+		cell_secret[i] = str2chr(s, i) - 48;
+	}
+	Grid_Build();
+	return TRUE;
+}
+
+// Where a line going down into the level lands: on the floor, or on a wall it
+// meets from the front. Starting inside a wall it first has to come out.
+vector Grid_Ray(vector p, vector dir)
+{
+	float inside = TRUE, i, c;
+	for (i = 0; i < 400; i++)
+	{
+		c = Grid_AtPoint(p);
+		if (Grid_Solid(c))
+		{
+			if (!inside && p_z < 190)      // the walls are 192 high
+				return p - dir * 6;
+		}
+		else
+		{
+			inside = FALSE;
+			if (p_z <= Grid_Height(c))
+				return p + dir * ((Grid_Height(c) - p_z) / dir_z);
+		}
+		if (p_z < -40)
+			return p - dir * (p_z / dir_z);
+		p = p + dir * 8;
+	}
+	return p;
+}

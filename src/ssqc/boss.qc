@@ -119,7 +119,7 @@ void Boss_Pillars()
 		{
 			vector o = p.origin + [crandom() * 260, crandom() * 260, 40];
 			traceline(o, o - '0 0 300', MOVE_NOMONSTERS, p);
-			if (pointcontents(trace_endpos + '0 0 4') == CONTENT_EMPTY)
+			if (Contents_At(trace_endpos + '0 0 4') == CONTENT_EMPTY)
 				Boss_Mark(trace_endpos, 80, 1.2 + random() * 0.6, 1);
 		}
 	}

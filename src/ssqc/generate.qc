@@ -1,0 +1,1119 @@
+// generate.qc
+// Builds a new random level every time one starts.
+//
+// The map file for a level is only a kit: rooms and wall sections made by
+// tools/rooms.py, sitting in a workshop nobody sees. Gen_Level:
+//   1. grows a tree of cells from the start and picks the way out, far away
+//   2. puts two or three locked doors on the way there, and hides each key or
+//      switch in the part you can already reach, so it can always be finished
+//   3. adds shortcuts (never past a lock) and secret rooms behind cracked walls
+//   4. deals a room into every cell and copies its model there
+//   5. fills the rooms with monsters, traps, crates and treasure
+//
+// Knobs (console variables):
+//   qdc_rooms       how many rooms, 1 = normal, 0.5 = half
+//   qdc_density     how many monsters, 1 = normal, 0 = none at all
+//   qdc_seed        0 = different every time; any other number always gives
+//                   the same levels
+
+var float autocvar_qdc_rooms = 1;
+var float autocvar_qdc_density = 1;
+var float autocvar_qdc_seed = 0;
+
+float cell_used[CELLS_MAX];     // part of the level
+float cell_from[CELLS_MAX];     // the cell it was reached from, -1 = the start
+float cell_deep[CELLS_MAX];     // steps from the start
+float cell_region[CELLS_MAX];   // how many locks lie between the start and here
+float cell_kids[CELLS_MAX];
+float cell_role[CELLS_MAX];
+#define ROLE_PLAIN 0
+#define ROLE_START 1
+#define ROLE_EXIT 2
+#define ROLE_KEY 3              // holds what opens lock number cell_lock
+#define ROLE_VAULT 4            // treasure in a dead end
+#define ROLE_SECRET 5
+#define ROLE_BOSS 6
+#define ROLE_GUARD 7            // sealed fight before the way out
+float cell_lock[CELLS_MAX];
+float cell_named[CELLS_MAX];
+float tile_used[GRID_MAX];
+
+float lock_n;                   // locks on this level
+float lock_kind[6];             // 1 silver key, 2 gold key, 3 switch, 4 guardians
+float gen_start, gen_exit, gen_done;
+string gen_marks;
+
+// --- random numbers of our own, so a seed always gives the same level --------
+// (Three small generators added together, so the numbers stay small enough
+// for QuakeC's floats to hold exactly.)
+float rnd_a, rnd_b, rnd_c;
+void Rnd_Seed(float n)
+{
+	rnd_a = 1 + n % 30000;
+	rnd_b = 1 + (n * 7 + 1000) % 30000;
+	rnd_c = 1 + (n * 13 + 5000) % 30000;
+}
+float Rnd()
+{
+	rnd_a = (rnd_a * 171) % 30269;
+	rnd_b = (rnd_b * 172) % 30307;
+	rnd_c = (rnd_c * 170) % 30323;
+	return (rnd_a / 30269 + rnd_b / 30307 + rnd_c / 30323) % 1;
+}
+float RndInt(float n) { return min(n - 1, floor(Rnd() * n)); }
+
+float Cell_X(float c) { return c % cw; }
+float Cell_Y(float c) { return floor(c / cw); }
+
+// The neighbour in direction d (0 east, 1 north, 2 west, 3 south), -1 = edge
+float Cell_Next(float c, float d)
+{
+	float x = Cell_X(c), y = Cell_Y(c);
+	if (d == 0) return (x + 1 < cw) ? c + 1 : -1;
+	if (d == 1) return (y + 1 < ch) ? c + cw : -1;
+	if (d == 2) return x ? c - 1 : -1;
+	return y ? c - cw : -1;
+}
+
+float Link_Get(float a, float b)
+{
+	if (b == a + 1) return cell_e[a];
+	if (b == a - 1) return cell_e[b];
+	return (b > a) ? cell_n[a] : cell_n[b];
+}
+void Link_Set(float a, float b, float v)
+{
+	if (b == a + 1) cell_e[a] = v;
+	else if (b == a - 1) cell_e[b] = v;
+	else if (b > a) cell_n[a] = v;
+	else cell_n[b] = v;
+}
+
+// --- the plan ----------------------------------------------------------------
+float Plan_Try()
+{
+	float i, c, d, n, rows = (level_num == 4) ? ch - 2 : ch;
+	for (i = 0; i < cw * ch; i++)
+	{
+		cell_used[i] = cell_deep[i] = cell_region[i] = cell_kids[i] = cell_role[i] = cell_lock[i] = cell_named[i] = 0;
+		cell_e[i] = cell_n[i] = cell_secret[i] = 0;
+		cell_from[i] = -1;
+		cell_room[i] = -1;
+	}
+	float want = 14 + level_num;
+	if (level_num == 4) want = 14;
+	want = bound(6, rint(want * autocvar_qdc_rooms), cw * rows - 3);
+
+	gen_start = RndInt(cw);
+	cell_used[gen_start] = TRUE;
+	cell_role[gen_start] = ROLE_START;
+	float have = 1, last = gen_start, tries = 0;
+	while (have < want && tries < 4000)
+	{
+		tries++;
+		// Mostly carry on from the newest room, so there are long ways round.
+		c = last;
+		if (Rnd() < 0.42)
+			c = RndInt(cw * rows);
+		if (!cell_used[c] || (c == gen_start && cell_kids[c] > 1))
+		{
+			last = RndInt(cw * rows);
+			continue;
+		}
+		n = Cell_Next(c, RndInt(4));
+		if (n < 0 || cell_used[n] || Cell_Y(n) >= rows)
+		{
+			if (Rnd() < 0.3)
+				last = RndInt(cw * rows);
+			continue;
+		}
+		cell_used[n] = TRUE;
+		cell_from[n] = c;
+		cell_deep[n] = cell_deep[c] + 1;
+		cell_kids[c] += 1;
+		Link_Set(c, n, LINK_WAY);
+		have++;
+		last = n;
+	}
+	if (have < want)
+		return FALSE;
+
+	// The way out: a dead end as deep as possible. On the last level it has
+	// to be right below the boss's hall.
+	float best = -1;
+	for (i = 0; i < cw * rows; i++)
+	{
+		if (!cell_used[i] || cell_kids[i] || i == gen_start)
+			continue;
+		if (level_num == 4 && (Cell_Y(i) != rows - 1 || Cell_X(i) > cw - 2))
+			continue;
+		if (best < 0 || cell_deep[i] > cell_deep[best])
+			best = i;
+	}
+	lock_n = (level_num == 1) ? 2 : 3;
+	if (best < 0 || cell_deep[best] < lock_n + 2)
+		return FALSE;
+	gen_exit = best;
+	cell_role[best] = (level_num == 4) ? ROLE_PLAIN : ROLE_EXIT;
+
+	// Locks on the way there, spread out. The last door is sealed by a fight.
+	float dist = cell_deep[best], k, far = 0;
+	float order = RndInt(6);
+	lock_kind[1] = (order < 2) ? 1 : ((order < 4) ? 3 : 2);
+	lock_kind[2] = (order % 2) ? ((lock_kind[1] == 1) ? 2 : 1) : ((lock_kind[1] == 3) ? 2 : 3);
+	if (lock_n == 2 && lock_kind[1] != 3 && lock_kind[2] != 3)
+		lock_kind[2] = 3;
+	for (k = 3; k > 0; k--)
+		if (lock_kind[1] != k && lock_kind[2] != k)
+			lock_kind[3] = k;
+	for (k = lock_n; k >= 1; k--)
+	{
+		// the cell just past lock k
+		far = max(k + 1, rint(dist * k / (lock_n + 0.4)));
+		c = best;
+		while (cell_deep[c] > far)
+			c = cell_from[c];
+		cell_lock[c] = k;
+		Link_Set(c, cell_from[c], LINK_DOOR);
+	}
+	float seal = (level_num != 4 && Link_Get(best, cell_from[best]) == LINK_WAY);
+
+	// Regions: count the locks back to the start.
+	for (i = 0; i < cw * rows; i++)
+	{
+		if (!cell_used[i])
+			continue;
+		n = 0;
+		for (c = i; c >= 0; c = cell_from[c])
+			if (cell_lock[c])
+				n++;
+		cell_region[i] = n;
+	}
+
+	// A home for each key or switch: the best dead end of the region before.
+	for (k = 1; k <= lock_n; k++)
+	{
+		float top = -1, score = -1;
+		for (i = 0; i < cw * rows; i++)
+		{
+			if (!cell_used[i] || cell_region[i] != k - 1 || cell_role[i] || cell_lock[i] || i == gen_exit)
+				continue;
+			float s = Rnd() * 3 + (cell_kids[i] ? 0 : 5) + cell_deep[i] * 0.5;
+			if (s > score)
+			{
+				score = s;
+				top = i;
+			}
+		}
+		if (top < 0)
+			return FALSE;
+		cell_role[top] = ROLE_KEY;
+		// cell_lock says which door a cell is behind; keep the key's number apart
+		cell_named[top] = -k;
+	}
+	if (seal && cell_role[cell_from[best]] == ROLE_PLAIN)
+	{
+		cell_role[cell_from[best]] = ROLE_GUARD;
+		Link_Set(best, cell_from[best], LINK_DOOR);
+	}
+
+	// Shortcuts and big open halls, but never past a lock.
+	for (i = 0; i < cw * rows; i++)
+	{
+		for (d = 0; d < 2; d++)
+		{
+			n = Cell_Next(i, d);
+			if (n < 0 || !cell_used[i] || !cell_used[n] || Cell_Y(n) >= rows || cell_region[i] != cell_region[n])
+				continue;
+			if (cell_role[i] == ROLE_EXIT || cell_role[n] == ROLE_EXIT || cell_role[i] == ROLE_GUARD || cell_role[n] == ROLE_GUARD)
+				continue;
+			float l = Link_Get(i, n);
+			if (l == LINK_NONE && Rnd() < 0.3)
+				l = LINK_WAY;
+			if (l == LINK_WAY)
+			{
+				float r = Rnd();
+				if (r < 0.34 && cell_role[i] != ROLE_START && cell_role[n] != ROLE_START)
+					l = LINK_OPEN;
+				else if (r > 0.86)
+					l = LINK_DOOR;
+			}
+			Link_Set(i, n, l);
+		}
+	}
+
+	// Secret rooms in the gaps, behind cracked walls.
+	float hidden = 0;
+	for (tries = 0; tries < 200 && hidden < 2 + (level_num > 2); tries++)
+	{
+		c = RndInt(cw * rows);
+		n = Cell_Next(c, RndInt(4));
+		if (n < 0 || !cell_used[c] || cell_secret[c] || cell_used[n] || Cell_Y(n) >= rows || cell_role[c] == ROLE_EXIT)
+			continue;
+		cell_used[n] = TRUE;
+		cell_secret[n] = TRUE;
+		cell_role[n] = ROLE_SECRET;
+		cell_region[n] = cell_region[c];
+		cell_from[n] = c;
+		Link_Set(c, n, LINK_CRACK);
+		hidden++;
+	}
+
+	// Dead ends with nothing in them yet get treasure.
+	for (i = 0; i < cw * rows; i++)
+		if (cell_used[i] && !cell_kids[i] && cell_role[i] == ROLE_PLAIN && i != gen_exit)
+			cell_role[i] = ROLE_VAULT;
+
+	if (level_num == 4)
+	{
+		c = gen_exit + cw;
+		cell_role[c] = cell_role[c + 1] = cell_role[c + cw] = cell_role[c + cw + 1] = ROLE_BOSS;
+		Link_Set(gen_exit, c, LINK_DOOR);
+		cell_region[c] = lock_n;
+	}
+	return TRUE;
+}
+
+// --- dealing out the rooms -----------------------------------------------------
+float room_dealt[KIT_MAX];
+
+void Plan_Rooms()
+{
+	float i, r, t, bossr = -1, plain = 0;
+	for (r = 0; r < kit_n; r++)
+	{
+		room_dealt[r] = 0;
+		if (kit_name[r] == "boss")
+			bossr = r;
+		else if (kit_name[r] != "+")
+			plain++;
+	}
+	for (i = 0; i < cw * ch; i++)
+	{
+		if (cell_role[i] == ROLE_BOSS || !cell_used[i])
+			continue;
+		float best = 0, score = 999;
+		for (t = 0; t < 7; t++)
+		{
+			r = RndInt(plain);
+			float s = room_dealt[r] * 4 + Rnd();
+			// no two of the same drawing side by side
+			if (i % cw && cell_room[i - 1] >= 0 && kit_name[cell_room[i - 1]] == kit_name[r]) s += 5;
+			if (i >= cw && cell_room[i - cw] >= 0 && kit_name[cell_room[i - cw]] == kit_name[r]) s += 5;
+			// a clear floor to arrive on
+			if ((cell_role[i] == ROLE_START || cell_role[i] == ROLE_EXIT) && (kit_name[r] == "islands" || kit_name[r] == "pool" || kit_name[r] == "maze" || kit_name[r] == "flooded")) s += 20;
+			if (s < score)
+			{
+				score = s;
+				best = r;
+			}
+		}
+		cell_room[i] = best;
+		room_dealt[best] += 1;
+	}
+	if (level_num == 4)
+	{
+		i = gen_exit + cw;
+		cell_room[i] = bossr;
+		cell_room[i + 1] = bossr + 1;
+		cell_room[i + cw] = bossr + 2;
+		cell_room[i + cw + 1] = bossr + 3;
+	}
+}
+
+// --- copying models out of the workshop ------------------------------------------
+entity tpl_list;
+.entity tpl_next;
+void qdc_tpl()
+{
+	self.classname = "template";
+	self.solid = SOLID_NOT;
+	self.tpl_next = tpl_list;
+	tpl_list = self;
+}
+void qdc_junk() { remove(self); }
+
+entity Gen_Piece(string name, vector org)
+{
+	entity t;
+	for (t = tpl_list; t; t = t.tpl_next)
+		if (t.netname == name)
+			break;
+	entity e = spawn();
+	if (!t)
+	{
+		dprint("generate: no piece called ", name, "\n");
+		return e;
+	}
+	e.model = t.model;
+	setmodel(e, e.model);
+	setorigin(e, org);
+	return e;
+}
+
+#define ROOM_Z 2048        // rooms.py builds rooms this far above their origin
+
+entity Gen_Room(string name, vector org)
+{
+	entity e = Gen_Piece(name, org - [0, 0, ROOM_Z]);
+	e.classname = "room";
+	e.solid = SOLID_BSP;
+	e.movetype = MOVETYPE_PUSH;
+	e.pvsflags = PVSF_IGNOREPVS;
+	setorigin(e, e.origin);
+	return e;
+}
+
+// Run a map-entity function on something made here.
+void Gen_As(entity e, void() f)
+{
+	entity oself = self;
+	self = e;
+	f();
+	self = oself;
+}
+
+// Where the lights are: monsters brighten as they walk past one.
+#define GEN_LIGHTS 200
+float light_n;
+vector light_org[GEN_LIGHTS];
+void Light_Update(entity e)
+{
+	float i, v = 0;
+	for (i = 0; i < light_n; i++)
+	{
+		vector d = light_org[i] - e.origin;
+		if (fabs(d_x) < 300 && fabs(d_y) < 300)
+			v += max(0, 1 - vlen(d) / 300);
+	}
+	e.drawflags = 6;            // add this much light
+	e.abslight = min(0.4, v * 0.42);
+}
+
+void Gen_Torch(vector o)
+{
+	if (light_n < GEN_LIGHTS)
+	{
+		light_org[light_n] = o;
+		light_n++;
+	}
+	if (level_num == 1)
+		return;                  // the base has lamps
+	entity e = spawn();
+	setorigin(e, o);
+	Gen_As(e, qdc_torch);
+}
+
+float tor_n;
+float tor_room[256];
+vector tor_org[256];
+string tor_side[256];
+void Kit_Line(string s, float room)
+{
+	if (tor_n >= 256)
+		return;
+	float n = tokenize(s);
+	if (n < 4)
+		return;
+	if (argv(0) == "T")
+	{
+		tor_room[tor_n] = room;
+		tor_side[tor_n] = "";
+		tor_org[tor_n] = [stof(argv(1)), stof(argv(2)), stof(argv(3))];
+		tor_n++;
+	}
+	else if (argv(0) == "V")
+	{
+		tor_room[tor_n] = -1;
+		tor_side[tor_n] = strzone(argv(1));
+		tor_org[tor_n] = [stof(argv(2)), stof(argv(3)), stof(argv(4))];
+		tor_n++;
+	}
+}
+
+void Gen_Side(string side, float link, vector org)
+{
+	float kind = (link == LINK_NONE) ? 0 : ((link == LINK_OPEN) ? 2 : 1), i;
+	if (side == "N" && kind == 0 && Rnd() < 0.4)
+		kind = 3;
+	string name = strcat(side, ftos(kind));
+	Gen_Room(name, org);
+	for (i = 0; i < tor_n; i++)
+		if (tor_side[i] == name)
+			Gen_Torch(org + tor_org[i]);
+}
+
+vector Cell_Org(float c)
+{
+	return [gd_ox + Cell_X(c) * CELL_UNITS, gd_oy + Cell_Y(c) * CELL_UNITS, 0];
+}
+
+void Gen_Models()
+{
+	float c, i;
+	for (c = 0; c < cw * ch; c++)
+	{
+		float r = cell_room[c];
+		if (r < 0 || kit_name[r] == "+")
+			continue;
+		vector o = Cell_Org(c);
+		Gen_Room(strcat("room", ftos(r)), o);
+		for (i = 0; i < tor_n; i++)
+			if (tor_room[i] == r)
+				Gen_Torch(o + tor_org[i]);
+		if (kit_name[r] == "boss")
+		{
+			for (i = 0; i < tor_n; i++)
+				if (tor_room[i] > r)
+					Gen_Torch(o + tor_org[i] + [((tor_room[i] - r) & 1) * CELL_UNITS, ((tor_room[i] - r) & 2) * CELL_UNITS / 2, 0]);
+			continue;
+		}
+		Gen_Side("E", cell_e[c], o);
+		Gen_Side("N", cell_n[c], o);
+		Gen_Side("W", (c % cw) ? cell_e[c - 1] : 0, o);
+		Gen_Side("S", (c >= cw) ? cell_n[c - cw] : 0, o);
+	}
+}
+
+// --- finding room for things ---------------------------------------------------
+void Tile_Use(float x, float y, float r)
+{
+	float i, j;
+	for (j = y - r; j <= y + r; j++)
+		for (i = x - r; i <= x + r; i++)
+			if (i >= 0 && j >= 0 && i < gd_w && j < gd_h)
+				tile_used[j * gd_w + i] = TRUE;
+}
+
+#define SPOT_ANY 0
+#define SPOT_WALL 1         // against a wall, for crates and the like
+#define SPOT_CLEAR 2        // two clear tiles all round, for spinning blades
+
+// A free floor tile in a cell. spot_x and spot_y say which. FALSE if none was found.
+float spot_x, spot_y;
+float Gen_Spot(float c, float kind)
+{
+	float t, x, y, k, i, j;
+	for (t = 0; t < 70; t++)
+	{
+		x = 1 + RndInt(14);
+		y = 1 + RndInt(14);
+		float gx = Cell_X(c) * CELL + x, gy = Cell_Y(c) * CELL + y;
+		k = Grid_At(gx, gy);
+		if (tile_used[gy * gd_w + gx] || Grid_Solid(k) || k == '~' || k == 'm' || k == 'w')
+			continue;
+		// never in front of a doorway
+		if ((x >= 6 && x <= 9 && (y < 3 || y > 12)) || (y >= 6 && y <= 9 && (x < 3 || x > 12)))
+			continue;
+		if (kind == SPOT_WALL && !(Grid_Solid(Grid_At(gx + 1, gy)) || Grid_Solid(Grid_At(gx - 1, gy)) || Grid_Solid(Grid_At(gx, gy + 1)) || Grid_Solid(Grid_At(gx, gy - 1))))
+			continue;
+		if (kind == SPOT_CLEAR)
+		{
+			float ok = TRUE;
+			for (j = -2; j <= 2; j++)
+				for (i = -2; i <= 2; i++)
+				{
+					float q = Grid_At(gx + i, gy + j);
+					if (q == '~' || Grid_Solid(q) || q == 'm' || q == '1' || q == '2' || tile_used[(gy + j) * gd_w + gx + i])
+						ok = FALSE;
+				}
+			if (!ok)
+				continue;
+		}
+		spot_x = gx;
+		spot_y = gy;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+void Gen_Mark(string letter, float x, float y)
+{
+	gen_marks = strcat(gen_marks, letter, " ", ftos(x + 0.5), " ", strcat(ftos(y + 0.5), " "));
+}
+
+void Gen_Gate(vector o, string tn);
+void Put_Spikes(vector o);
+
+void Put_Prop(float c, string name, float kind)
+{
+	if (!Gen_Spot(c, SPOT_WALL))
+		return;
+	Tile_Use(spot_x, spot_y, 0);
+	vector o = Grid_Pos(spot_x + (Rnd() - 0.5) * 0.2, spot_y + (Rnd() - 0.5) * 0.2);
+	entity e = Gen_Piece(name, o);
+	setorigin(e, o - [0, 0, e.mins_z]);
+	e.qdc_kind = kind;
+	Gen_As(e, qdc_breakable);
+	// crates like company
+	if (kind == BRK_CRATE && Rnd() < 0.45)
+	{
+		float d = (Rnd() < 0.5) ? 1 : -1;
+		float k = Grid_At(spot_x + d, spot_y);
+		if (k != '.' || tile_used[spot_y * gd_w + spot_x + d] || (((spot_x + d) % CELL) >= 5 && ((spot_x + d) % CELL) <= 10))
+			return;
+		Tile_Use(spot_x + d, spot_y, 0);
+		o = Grid_Pos(spot_x + d, spot_y);
+		e = Gen_Piece(strcat("crate", ftos(RndInt(4))), o);
+		setorigin(e, o - [0, 0, e.mins_z]);
+		Gen_As(e, qdc_breakable);
+	}
+}
+
+void Put_Loot(float c, float kind, float item, float amount, float rare)
+{
+	if (!Gen_Spot(c, SPOT_ANY))
+		return;
+	Tile_Use(spot_x, spot_y, 0);
+	entity e = spawn();
+	setorigin(e, Grid_Pos(spot_x, spot_y) + '0 0 12');
+	e.qdc_kind = kind;
+	e.qdc_item = item;
+	e.count = amount;
+	e.qdc_elite = rare;
+	Gen_As(e, qdc_pickup);
+}
+
+// The room's special spot, as a point on the floor.
+vector Gen_Special(float c)
+{
+	float r = cell_room[c];
+	spot_x = Cell_X(c) * CELL + kit_px[r];
+	spot_y = Cell_Y(c) * CELL + kit_py[r];
+	return Grid_Pos(spot_x, spot_y);
+}
+
+entity Put_Monster(float mon, float x, float y, float lesser)
+{
+	entity e = spawn();
+	setorigin(e, Grid_Pos(x, y) + '0 0 26');
+	e.qdc_mon = mon;
+	e.qdc_lesser = lesser;
+	return e;
+}
+
+// --- monsters ----------------------------------------------------------------------
+// Each pack is a recipe. A letter is one monster, small letters are weak ones:
+//   K knight  G grunt  E enforcer  D hound  Z zombie  O ogre  S scrag
+//   F fiend  B spawn (blob)  V vore  H hell knight  X shambler
+// (GO) means the first one rides on the second. * gives the whole pack's
+// strong ones the same strange attack (see mutants.qc).
+float Pack_Kind(string l)
+{
+	return strstrofs("KGEDZOSFBVHX", strtoupper(l), 0) + 1;
+}
+
+string Pack_Pick()
+{
+	float r;
+	// Now and then something from anywhere at all.
+	float lv = level_num;
+	if (Rnd() < 0.16 + run_num * 0.08)
+		lv = 5;
+	if (lv == 1)
+	{
+		r = RndInt(12);
+		if (r == 0) return "ggggggEG";
+		if (r == 1) return "dddddddD";
+		if (r == 2) return "gggggEE*";
+		if (r == 3) return "gggddddGD";
+		if (r == 4) return "(GO)ggggg";
+		if (r == 5) return "(GD)(GD)gggg";
+		if (r == 6) return "eeeddddE*";
+		if (r == 7) return "zzzzzgggG";
+		if (r == 8) return "ggggggggG*";
+		if (r == 9) return "(EO)ddd";
+		if (r == 10) return "gggggSS";
+		return "ddddggggO*";
+	}
+	if (lv == 2)
+	{
+		r = RndInt(13);
+		if (r == 0) return "kkkkkkKK";
+		if (r == 1) return "zzzzzzzZZ*";
+		if (r == 2) return "kkkkkSSS";
+		if (r == 3) return "kkkkkddO";
+		if (r == 4) return "(SO)zzzzz";
+		if (r == 5) return "(ZO)(ZO)kkk";
+		if (r == 6) return "ssssssSS*";
+		if (r == 7) return "kkkkkkH*";
+		if (r == 8) return "zzzzzbbbb";
+		if (r == 9) return "(KD)(KD)(KD)kkk";
+		if (r == 10) return "gggggkkkkO*";
+		if (r == 11) return "zzzzkkkkF";
+		return "kkkkkkkkKK*";
+	}
+	if (lv == 3)
+	{
+		r = RndInt(13);
+		if (r == 0) return "kkkkkkFF";
+		if (r == 1) return "bbbbbbBB*";
+		if (r == 2) return "(SF)zzzzz";
+		if (r == 3) return "kkkkkkV";
+		if (r == 4) return "ssssssHH*";
+		if (r == 5) return "(VX)zzz";
+		if (r == 6) return "(BF)(BF)kkkk";
+		if (r == 7) return "zzzzzzzVS";
+		if (r == 8) return "kkkkkkkHH*";
+		if (r == 9) return "bbbbkkkkF*";
+		if (r == 10) return "(HF)kkkkk";
+		if (r == 11) return "zzzzssssO*";
+		return "fffSS";
+	}
+	if (lv == 4)
+	{
+		r = RndInt(13);
+		if (r == 0) return "kkkkkkOO*";
+		if (r == 1) return "ggggddddX";
+		if (r == 2) return "(EO)(EO)gggg";
+		if (r == 3) return "kkkkkkkHV";
+		if (r == 4) return "(HX)zzzz";
+		if (r == 5) return "fffffF*";
+		if (r == 6) return "bbbbbssssV*";
+		if (r == 7) return "(SF)(SF)kkkk";
+		if (r == 8) return "kkkkkeeeeX*";
+		if (r == 9) return "ooookkkO";
+		if (r == 10) return "(VO)bbbbb";
+		if (r == 11) return "hhhhkkkkH*";
+		return "zzzzzzzzXX";
+	}
+	r = RndInt(12);
+	if (r == 0) return "(DX)ddddd";
+	if (r == 1) return "(XX)zzz";               // it happens
+	if (r == 2) return "(BO)(BO)bbbb";
+	if (r == 3) return "gkzdsbeG*";
+	if (r == 4) return "ssssss(SS)(SS)";
+	if (r == 5) return "ddddddddddddd";
+	if (r == 6) return "(ZF)(ZF)zzzz";
+	if (r == 7) return "GKZDSE*";
+	if (r == 8) return "eeeeee(ED)(ED)";
+	if (r == 9) return "zzzzzzzzzzzzz*";
+	if (r == 10) return "OFVH*";
+	return "(OD)(OD)(OD)";
+}
+
+void Put_Pack(float c, string p, float group)
+{
+	float i, n = strlen(p), k, mutant = 0;
+	if (substring(p, n - 1, 1) == "*")
+	{
+		n--;
+		mutant = Mut_Random();
+	}
+	// Sometimes a pack is thinner or thicker than its recipe.
+	float hx = -1, hy = -1, tries;
+	for (i = 0; i < n; i++)
+	{
+		string l = substring(p, i, 1);
+		float rider = 0;
+		if (l == "(")
+		{
+			rider = Pack_Kind(substring(p, i + 1, 1));
+			l = substring(p, i + 2, 1);
+			i += 3;
+		}
+		k = Pack_Kind(l);
+		float lesser = (l != strtoupper(l));
+		if (lesser && Rnd() > autocvar_qdc_density)
+			continue;
+		// Stay near the first one, so it reads as a pack.
+		float found = FALSE;
+		for (tries = 0; tries < 6 && !found; tries++)
+			if (Gen_Spot(c, SPOT_ANY) && (hx < 0 || fabs(spot_x - hx) + fabs(spot_y - hy) < 5 + tries * 2))
+				found = TRUE;
+		if (!found)
+			continue;
+		if (hx < 0)
+		{
+			hx = spot_x;
+			hy = spot_y;
+		}
+		Tile_Use(spot_x, spot_y, (k == MON_OGRE || k == MON_FIEND || k == MON_VORE || k == MON_SHAMBLER) ? 1 : 0);
+		entity e = Put_Monster(k, spot_x, spot_y, lesser);
+		e.qdc_group = group;
+		e.qdc_rider = rider;
+		if (!lesser)
+			e.qdc_mutant = mutant ? mutant : ((Rnd() < 0.1 + level_num * 0.03 + run_num * 0.06) ? Mut_Random() : 0);
+		else if (Rnd() < 0.03 + run_num * 0.02)
+			e.qdc_mutant = Mut_Random();
+		if (!lesser && !rider && Rnd() < 0.05 + run_num * 0.03)
+			e.qdc_elite = 1;
+		Gen_As(e, qdc_monster);
+	}
+}
+
+// --- locks and doors -----------------------------------------------------------------
+void Put_Door(float a, float b, float link)
+{
+	// a is always west or south of b
+	float ns = (b != a + 1);
+	vector o = Cell_Org(b) + (ns ? [CELL_UNITS / 2, 0, 0] : [0, CELL_UNITS / 2, 0]);
+	string ax = ns ? "x" : "y";
+	entity e;
+	if (link == LINK_CRACK)
+	{
+		e = Gen_Piece(strcat("crack", ax), o);
+		setorigin(e, o - [0, 0, e.mins_z]);
+		e.qdc_kind = BRK_WALL;
+		float s = cell_secret[a] ? a : b;
+		e.target = strcat("secret", ftos(s));
+		Gen_As(e, qdc_breakable);
+		// Something to open it with, more often than not.
+		if (Rnd() < 0.6)
+			Put_Prop(cell_secret[a] ? b : a, "barrel", BRK_BARREL);
+		return;
+	}
+	float past = (cell_from[b] == a) ? b : ((cell_from[a] == b) ? a : -1);
+	float lock = 0, k = 0;
+	if (past >= 0 && cell_region[a] != cell_region[b])
+	{
+		lock = cell_lock[past];
+		k = lock_kind[lock];
+	}
+	else if (cell_role[a] == ROLE_GUARD && b == gen_exit || cell_role[b] == ROLE_GUARD && a == gen_exit)
+		k = 4;
+	e = Gen_Piece(strcat("door", (k == 1) ? "1" : ((k == 2) ? "2" : ((k > 2) ? "3" : "0")), ax), o);
+	setorigin(e, o - [0, 0, e.mins_z]);
+	if (k == 1 || k == 2)
+		e.qdc_key = k;
+	if (k == 3)
+		e.targetname = strcat("lock", ftos(lock));
+	if (k == 4)
+		e.qdc_group = 77;
+	Gen_As(e, qdc_door);
+}
+
+void Gen_Links()
+{
+	float c;
+	for (c = 0; c < cw * ch; c++)
+	{
+		if (cell_e[c] >= LINK_DOOR)
+			Put_Door(c, c + 1, cell_e[c]);
+		if (cell_n[c] >= LINK_DOOR)
+			Put_Door(c, c + cw, cell_n[c]);
+		// Spikes in some of the doorways
+		if (cell_e[c] == LINK_WAY && Rnd() < 0.14)
+			Put_Spikes(Cell_Org(c + 1) + [0, CELL_UNITS / 2, 0]);
+		if (cell_n[c] == LINK_WAY && Rnd() < 0.14)
+			Put_Spikes(Cell_Org(c + cw) + [CELL_UNITS / 2, 0, 0]);
+	}
+}
+
+void Put_Spikes(vector o)
+{
+	entity e = Gen_Piece("spikes", o + '0 0 0.5');
+	e.solid = SOLID_NOT;
+	e.pvsflags = PVSF_IGNOREPVS;
+	e = spawn();
+	setorigin(e, o + '0 0 2');
+	e.qdc_size = '118 118 0';
+	Gen_As(e, qdc_trap_spikes);
+}
+
+// --- filling one room ------------------------------------------------------------------
+float gen_grenades;        // the launcher that opens secrets has been placed
+
+void Gen_Fill(float c)
+{
+	float role = cell_role[c], i, n;
+	entity e;
+	vector o = Gen_Special(c);
+	float sx = spot_x, sy = spot_y;
+
+	if (role == ROLE_START)
+	{
+		Tile_Use(Cell_X(c) * CELL + 7, Cell_Y(c) * CELL + 2, 2);
+		i = 0;
+		for (e = find(world, classname, "info_player_start"); e; e = find(e, classname, "info_player_start"))
+		{
+			setorigin(e, Grid_Pos(Cell_X(c) * CELL + 7 + (i & 1), Cell_Y(c) * CELL + 1 + floor(i / 2)) + '0 0 25');
+			e.angles = '0 90 0';
+			i++;
+		}
+	}
+	if (role == ROLE_EXIT)
+	{
+		Tile_Use(sx, sy, 1);
+		Gen_Gate(o, "");
+	}
+	if (role == ROLE_KEY)
+	{
+		float k = -cell_named[c];
+		cell_named[c] = 0;
+		Tile_Use(sx, sy, 1);
+		if (lock_kind[k] == 3)
+		{
+			e = Gen_Piece("switch", o);
+			setorigin(e, o - [0, 0, e.mins_z]);
+			e.target = strcat("lock", ftos(k));
+			e.message = "Somewhere, a door grinds open";
+			Gen_As(e, qdc_switch);
+			Gen_Mark("W", sx, sy);
+		}
+		else
+		{
+			Gen_Piece("pedestal", o);
+			e = spawn();
+			setorigin(e, o + '0 0 28');
+			e.qdc_key = lock_kind[k];
+			Gen_As(e, qdc_keyitem);
+			Gen_Mark((e.qdc_key == 1) ? "S" : "G", sx, sy);
+		}
+	}
+	if (role == ROLE_VAULT || role == ROLE_SECRET)
+	{
+		Tile_Use(sx, sy, 0);
+		Gen_Piece("pedestal", o);
+		e = spawn();
+		setorigin(e, o + '0 0 18');
+		e.qdc_kind = LOOT_ITEM;
+		e.qdc_elite = (role == ROLE_SECRET) ? ((Rnd() < 0.12) ? RARITY_LEGENDARY : RARITY_ACCURSED) : RARITY_ENCHANTED;
+		if (Rnd() < 0.3)
+		{
+			e.qdc_item = ITEM_GRENADES + RndInt(3);
+			e.qdc_elite = min(e.qdc_elite, RARITY_ACCURSED);
+		}
+		Gen_As(e, qdc_pickup);
+	}
+	// A brazier past every lock
+	if (cell_lock[c] || (level_num == 4 && c == gen_exit))
+	{
+		if (Gen_Spot(c, SPOT_WALL))
+		{
+			Tile_Use(spot_x, spot_y, 1);
+			o = Grid_Pos(spot_x, spot_y);
+			e = Gen_Piece("brazier", o);
+			e.solid = SOLID_BSP;
+			e.movetype = MOVETYPE_PUSH;
+			setorigin(e, o);
+			e = spawn();
+			setorigin(e, o + '0 0 26');
+			Gen_As(e, qdc_checkpoint);
+			Gen_Mark("C", spot_x, spot_y);
+		}
+	}
+	if (role == ROLE_BOSS)
+		return;
+
+	// Named ones first: they need the space.
+	if (cell_named[c] > 0 && autocvar_qdc_density > 0 && Gen_Spot(c, SPOT_ANY))
+	{
+		Tile_Use(spot_x, spot_y, 1);
+		e = Put_Monster(0, spot_x, spot_y, 0);
+		e.qdc_named = cell_named[c];
+		e.qdc_mutant = (Rnd() < 0.5 + run_num * 0.2) ? Mut_Random() : 0;
+		if (role == ROLE_GUARD)
+			e.qdc_group = 77;
+		Gen_As(e, qdc_monster);
+	}
+
+	// Traps
+	if (role != ROLE_START && role != ROLE_SECRET && Rnd() < 0.05 + level_num * 0.05 && Gen_Spot(c, SPOT_CLEAR))
+	{
+		Tile_Use(spot_x, spot_y, 1);
+		e = Gen_Piece("blade", Grid_Pos(spot_x, spot_y));
+		e.speed = (150 + Rnd() * 60) * ((Rnd() < 0.5) ? 1 : -1);
+		Gen_As(e, qdc_trap_blade);
+	}
+
+	// Things to break
+	n = 3 + RndInt(5);
+	for (i = 0; i < n; i++)
+	{
+		float r = Rnd();
+		if (r < 0.5) Put_Prop(c, strcat("crate", ftos(RndInt(4))), BRK_CRATE);
+		else if (r < 0.72) Put_Prop(c, "barrel", BRK_BARREL);
+		else Put_Prop(c, "urn", BRK_URN);
+	}
+
+	// Supplies
+	if (Rnd() < 0.42 || role == ROLE_START) Put_Loot(c, LOOT_POTION, 0, 1, 0);
+	if (Rnd() < 0.4) Put_Loot(c, LOOT_ROCKETS, 0, 3 + RndInt(4), 0);
+	if (Rnd() < 0.22) Put_Loot(c, LOOT_NAILS, 0, 40 + RndInt(40), 0);
+	if (Rnd() < 0.15) Put_Loot(c, LOOT_ITEM, 0, 1, 1);
+	if (Rnd() < 0.14) Put_Loot(c, LOOT_ITEM, -1, 1, 1);
+	if (role == ROLE_SECRET)
+	{
+		Put_Loot(c, LOOT_GOLD, 0, 90 + RndInt(120), 0);
+		Put_Loot(c, LOOT_ROCKETS, 0, 6, 0);
+		Put_Loot(c, LOOT_ITEM, -1, 1, 2);
+	}
+	else if (!gen_grenades && role != ROLE_START && cell_region[c] == 0)
+	{
+		gen_grenades = TRUE;
+		Put_Loot(c, LOOT_ITEM, ITEM_GRENADES + ((level_num > 1) ? RndInt(3) : 0), 1, (level_num > 1) ? 1 : 0);
+		Put_Loot(c, LOOT_ROCKETS, 0, 6, 0);
+	}
+
+	if (role == ROLE_START || role == ROLE_EXIT || role == ROLE_SECRET || autocvar_qdc_density <= 0)
+		return;
+	Put_Pack(c, Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
+	if (role == ROLE_GUARD || (cell_named[c] <= 0 && Rnd() < 0.2 + level_num * 0.05 + run_num * 0.08))
+		Put_Pack(c, Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
+}
+
+void Gen_Gate(vector o, string tn)
+{
+	Gen_Piece("gate", o);
+	entity e = spawn();
+	setorigin(e, o + '0 0 28');
+	e.targetname = tn;
+	Gen_As(e, qdc_exit);
+	Gen_Mark("E", floor((o_x - gd_ox) / QDC_TILE), floor((o_y - gd_oy) / QDC_TILE));
+}
+
+void Gen_Ambush(vector o, float mon, string tn)
+{
+	entity e = spawn();
+	setorigin(e, o);
+	e.qdc_mon = mon;
+	e.targetname = tn;
+	Gen_As(e, qdc_monster);
+}
+
+void Gen_Boss()
+{
+	vector o = Cell_Org(gen_exit + cw);
+	vector pit = o + [16 * QDC_TILE, 17 * QDC_TILE, 0];
+	entity e = spawn();
+	setorigin(e, pit - '0 0 56');
+	e.targetname = "boss";
+	e.target = "boss_dead";
+	e.qdc_pos = pit + [0, -5 * QDC_TILE, 24];
+	Gen_As(e, qdc_boss);
+	e = spawn();
+	setorigin(e, o + [8 * QDC_TILE, 4.5 * QDC_TILE, 24]);
+	e.target = "boss";
+	e.height = 130;
+	Gen_As(e, qdc_trigger);
+	Gen_Gate(pit + [0, 8 * QDC_TILE, 0], "boss_dead");
+
+	Gen_As(Gen_Piece("pylon", pit + [-5 * QDC_TILE, -4 * QDC_TILE, 0]), qdc_pylon);
+	Gen_As(Gen_Piece("pylon", pit + [5 * QDC_TILE, -4 * QDC_TILE, 0]), qdc_pylon);
+	Gen_As(Gen_Piece("pylon", pit + [0, 5 * QDC_TILE, 0]), qdc_pylon);
+
+	Gen_Ambush(pit + [-8 * QDC_TILE, 5 * QDC_TILE, 26], MON_FIEND, "boss_wave1");
+	Gen_Ambush(pit + [8 * QDC_TILE, 5 * QDC_TILE, 26], MON_FIEND, "boss_wave1");
+	Gen_Ambush(pit + [-8 * QDC_TILE, -5 * QDC_TILE, 26], MON_FIEND, "boss_wave2");
+	Gen_Ambush(pit + [8 * QDC_TILE, -5 * QDC_TILE, 26], MON_FIEND, "boss_wave2");
+	Gen_Ambush(pit + [0, 6.5 * QDC_TILE, 26], MON_HELLKNIGHT, "boss_wave2");
+
+	// Supplies along the walls
+	float i;
+	for (i = 0; i < 5; i++)
+	{
+		e = spawn();
+		setorigin(e, pit + [(i & 1) ? 11 * QDC_TILE : -11 * QDC_TILE, (i - 2) * 3.5 * QDC_TILE, 12]);
+		e.qdc_kind = (i == 2) ? LOOT_ROCKETS : LOOT_POTION;
+		e.count = (i == 2) ? 8 : 1;
+		Gen_As(e, qdc_pickup);
+	}
+	for (i = 0; i < 10; i++)
+	{
+		string nm = (i < 4) ? "barrel" : "urn";
+		vector p = o + [(4 + ((i & 1) ? 24 : 0) + Rnd()) * QDC_TILE, (7 + i * 2) * QDC_TILE, 0];
+		e = Gen_Piece(nm, p);
+		setorigin(e, p - [0, 0, e.mins_z]);
+		e.qdc_kind = (i < 4) ? BRK_BARREL : BRK_URN;
+		Gen_As(e, qdc_breakable);
+	}
+}
+
+// Which hand-made named monsters live here
+float Gen_NamedFor(float n)
+{
+	if (level_num == 1) return 1 + (n & 1);
+	if (level_num == 2) return 3 + n % 3;
+	if (level_num == 3) return (n % 4 == 3) ? 12 : ((n % 4 == 2) ? 10 : 6 + n % 4);
+	return (n % 3 == 0) ? 8 : ((n % 3 == 1) ? 9 : 11);
+}
+
+// Everyone gets the plan as an entity of its own, including late joiners: the
+// usual serverinfo strings are cut short for players on other machines.
+.string plan_marks;
+float Plan_Send(entity to, float flags)
+{
+	WriteByte(MSG_ENTITY, CSENT_PLAN);
+	WriteString(MSG_ENTITY, self.message);
+	WriteString(MSG_ENTITY, self.plan_marks);
+	return TRUE;
+}
+
+void Plan_Share()
+{
+	entity e = spawn();
+	e.classname = "plan";
+	e.message = strzone(Layout_Write());
+	e.plan_marks = strzone(gen_marks);
+	e.pvsflags = PVSF_IGNOREPVS;
+	e.SendEntity = Plan_Send;
+	e.SendFlags = 1;
+}
+
+void Gen_Level()
+{
+	float i, tries;
+	gen_done = TRUE;
+	Rnd_Seed(autocvar_qdc_seed ? autocvar_qdc_seed * 101 + level_num * 977 + run_num * 13 : floor(random() * 500000));
+	for (i = 0; i < 9; i++)
+		Rnd();
+	if (!Kit_Load(mapname))
+		return;
+	cw = (level_num == 1) ? 5 : 6;
+	ch = (level_num == 4) ? 6 : 5;
+	for (tries = 0; tries < 400; tries++)
+		if (Plan_Try())
+			break;
+	dprint("generate: plan ", ftos(tries), "\n");
+	Plan_Rooms();
+	Grid_Build();
+	for (i = 0; i < gd_w * gd_h; i++)
+		tile_used[i] = FALSE;
+
+	// Homes for the named ones: whoever holds a key, the guards, then anywhere.
+	float n = RndInt(12), left = 3 + (level_num > 2) + min(3, run_num);
+	for (i = 0; i < cw * ch; i++)
+		if (cell_role[i] == ROLE_GUARD && left > 0)
+		{
+			cell_named[i] = Gen_NamedFor(n);
+			n++;
+			left--;
+		}
+	for (tries = 0; tries < 200 && left > 0; tries++)
+	{
+		i = RndInt(cw * ch);
+		if (!cell_used[i] || cell_named[i] > 0 || (cell_role[i] != ROLE_VAULT && cell_role[i] != ROLE_PLAIN) || cell_deep[i] < 2)
+			continue;
+		cell_named[i] = Gen_NamedFor(n);
+		n++;
+		left--;
+	}
+
+	Gen_Models();
+	gen_marks = "";
+	gen_grenades = FALSE;
+	Gen_Links();
+	for (i = 0; i < cw * ch; i++)
+	{
+		if (!cell_used[i])
+			continue;
+		Gen_Fill(i);
+		if (cell_secret[i])
+		{
+			vector o = Cell_Org(i);
+			entity e = Gen_Piece("cover0", o);
+			e.targetname = strcat("secret", ftos(i));
+			Gen_As(e, qdc_cover);
+			e = Gen_Piece("cover1", o);
+			e.targetname = strcat("secret", ftos(i));
+			Gen_As(e, qdc_cover);
+		}
+	}
+	if (level_num == 4)
+		Gen_Boss();
+
+	// Everyone who joins gets the plan, for their minimap and mouse.
+	Plan_Share();
+	dprint("generate: ", Layout_Write(), "\n");
+}

@@ -333,6 +333,43 @@ float party_size;            // players when the level started
 .entity shop;                // vendor this player is trading with
 
 
+// ---------------------------------------------------------------------------
+// Round 5: random levels, strange attacks, riders
+// ---------------------------------------------------------------------------
+// Strange attacks, for monsters and for weapons (see powers.qc)
+#define PW_TRIPLE   1      // three grenades at once
+#define PW_CLUSTER  2      // a grenade that bursts into six more
+#define PW_SPIRAL   3      // a turning spiral of nails
+#define PW_RING     4      // a ring of fire with a gap to stand in
+#define PW_METEOR   5      // rocks from above, marked on the floor
+#define PW_SPIKES   6      // spikes tear along the floor: jump
+#define PW_SKULLS   7      // three skulls that follow you
+#define PW_FROST    8      // a ring of ice rolling outwards: jump
+#define PW_PLAGUE   9      // a pot of poison that leaves pools
+#define PW_WEB      10     // lightning strung between monsters
+#define PW_SAW      11     // a saw blade that flies out and comes back
+#define PW_VORTEX   12     // drags you in, then blows up
+#define PW_MINES    13
+#define PW_LASER    14     // a beam that sweeps the room
+#define PW_CHARGE   15     // a leap that leaves fire behind
+#define PW_BROOD    16     // throws eggs with smaller monsters in them
+#define PW_POD      17     // the Vore's pods, two at a time
+#define PW_THUNDER  18     // lightning walks towards you, bolt by bolt
+#define PW_FAN      19     // fan after fan of fire
+#define PW_SIEGE    20     // a volley of rockets
+#define PW_COUNT    20
+#define PW_HOMING   21     // launchers only: shots that steer
+#define PW_BOUNCE   22     // launchers only: shots that bounce on and explode again
+
+.float qdc_mutant;           // which strange attack it has (PW_* in powers.qc)
+.float mut_next;             // ready again at this time
+.float qdc_rider;            // while waiting to be placed: who rides it (MON_*)
+.float qdc_riding;
+.entity nm_mount, nm_rider;
+.float mi_mod;               // a grenade or rocket with a twist (PW_*)
+.float af_pow;               // on items: a power (PW_*)
+.float st_pow, st_pow2;      // the power of a player's weapon, and of their other gear
+
 // Think again in this many seconds. Brush models (doors, crates, switches)
 // keep their own clock, which runs a little behind the world's.
 void Think_In(float delay)

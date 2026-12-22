@@ -137,6 +137,17 @@ void ImpulseCommands()
 		Loot_Drop(Gem_Random(0.3), self.origin + self.swing_dir * 64);
 		self.qdc_gold += 5000;
 	}
+	else if (self.impulse == 17)
+	{
+		// Testing: kill everything nearby.
+		entity ke, kn;
+		for (ke = find(world, classname, "enemy"); ke; ke = kn)
+		{
+			kn = find(ke, classname, "enemy");
+			if (vlen(ke.origin - self.origin) < 900)
+				T_Damage(ke, self, 9000, '0 0 1', 0, 0, TRUE);
+		}
+	}
 	else if (self.impulse == 25)
 	{
 		// Testing: back to the village as if the campaign were beaten.
@@ -148,6 +159,33 @@ void ImpulseCommands()
 		// Testing: a named monster (120 + its number in named.qc, 133 = random).
 		float nk = (self.impulse == 133) ? 0 : Named_Kind(self.impulse - 120);
 		Named_Make(Mon_Create(nk ? nk : 1 + floor(random() * 12), self.origin + '0 220 10', 0, TRUE), nk ? self.impulse - 120 : 99);
+	}
+	else if (self.impulse >= 141 && self.impulse <= 160)
+	{
+		// Testing: a grunt that stands still and does one strange attack
+		// (140 + its number, PW_* in defs.qc).
+		entity ge = Mon_Create(MON_GRUNT, self.origin + '0 190 10', 0, TRUE);
+		Mut_Make(ge, self.impulse - 140);
+		ge.mut_next = time + 0.4;
+		ge.m_next = time + 99;
+		ge.m_speed = 0;
+	}
+	else if (self.impulse >= 171 && self.impulse <= 195)
+	{
+		// Testing: wear one particular legendary (170 + its number in legends.qc).
+		entity li = Leg_Create(self.impulse - 170);
+		entity lo = Inv_Equipped(self, li.it_kind);
+		if (lo)
+			remove(lo);
+		Inv_Give(self, li, TRUE);
+		Inv_Changed(self);
+		self.qdc_rockets = 60;
+	}
+	else if (self.impulse >= 201 && self.impulse <= 212)
+	{
+		// Testing: a rider. 200 + the mount's number; the rider is any other.
+		entity mt = Mon_Create(self.impulse - 200, self.origin + '0 130 10', 0, TRUE);
+		Mount_Up(Mon_Create(1 + floor(random() * 3), self.origin + '0 130 90', 0, FALSE), mt);
 	}
 	else if (self.impulse >= 100 && self.impulse <= 112)
 		// Testing: one monster of any kind, 100 + its number (MON_* in monsters.qc).

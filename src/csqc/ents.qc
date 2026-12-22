@@ -210,6 +210,7 @@ void Vendor_Update(float isnew)
 	setorigin(self, self.base_org);
 }
 
+void Plan_Update();         // minimap.qc
 void CSQC_Ent_Update(float isnew)
 {
 	float type = readbyte();
@@ -219,6 +220,8 @@ void CSQC_Ent_Update(float isnew)
 		Shrine_Update(isnew);
 	else if (type == CSENT_VENDOR)
 		Vendor_Update(isnew);
+	else if (type == CSENT_PLAN)
+		Plan_Update();
 }
 
 void CSQC_Ent_Remove()

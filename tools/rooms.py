@@ -1,0 +1,691 @@
+"""The room pieces that random levels are made of.
+
+Each theme becomes one map file holding a "kit": about two dozen rooms and
+the wall sections, doors, crates and so on that go between them, all as
+separate brush models. When a level starts, src/ssqc/generate.qc deals the
+rooms out onto a grid and never the same way twice.
+
+Every room fills one 16 x 16 tile cell. Its outer ring is wall; the middle ten
+tiles of each side are separate pieces, so a side can be closed, have a
+doorway, or be open to the next room. The drawings below are the 14 x 14
+tiles inside the ring, seen from above (north at the top):
+
+  .  floor      ,  other floor    =  metal or path    #  wall      O  pillar
+  ~  acid, blood or lava          w  shallow water    m  low wall to jump over
+  1  floor 16 units up            2  32 units up      P  the spot for something special
+
+Doorways are in the middle of each side, so those tiles must stay open, and
+you must be able to walk between all four without jumping. make_levels.py
+checks that.
+"""
+from collections import deque
+
+from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, RAISED, SOLID, TILE, WATER, Level, box
+
+CELL = 16
+Z_SHIFT = 2048          # room models carry their origin this far down: the wall shader knows them by it
+
+LAYOUTS = {
+"hall": """
+..............
+..............
+..O..O..O..O..
+..............
+..............
+..O...==...O..
+......=P......
+..............
+..O...==...O..
+..............
+..............
+..O..O..O..O..
+..............
+..............""",
+"pool": """
+..............
+..............
+..............
+...~~~~~~~~...
+...~,,,,,,~...
+...~,,,,,,~...
+...~,,,P,,~...
+...~,,,,,,~...
+...~,,,,,,~...
+...~,,,,,,~...
+...~~~~~~~~...
+..............
+..............
+..............""",
+"nooks": """
+..............
+..............
+..###....###..
+..#........#..
+..#........#..
+......==......
+.....==P=.....
+.....====.....
+......==......
+..#........#..
+..#........#..
+..###....###..
+..............
+..............""",
+"altar": """
+..............
+.O..........O.
+..............
+...11111111...
+...12222221...
+...12222221...
+...122=P221...
+...12222221...
+...12222221...
+...11111111...
+..............
+..............
+.O..........O.
+..............""",
+"trenches": """
+..............
+..............
+..~~......~~..
+..~~......~~..
+..~~..==..~~..
+......==......
+...O..=P..O...
+......==......
+..~~..==..~~..
+..~~......~~..
+..~~......~~..
+..~~......~~..
+..............
+..............""",
+"maze": """
+..............
+.####....####.
+.#..........#.
+.#..##..##..#.
+.#..#....#..#.
+....#.......#.
+......P.......
+.........#....
+.#..#....#..#.
+.#..##..##..#.
+.#..........#.
+.####....####.
+..............
+..............""",
+"islands": """
+..............
+..............
+..~~~~~~~~~~..
+..~,,~,,~,,~..
+..~,,~,,~,,~..
+..~~~~~~~~~~..
+..~,,~,,~,,~..
+..~,,~P,~,,~..
+..~~~~~~~~~~..
+..~,,~,,~,,~..
+..~,,~,,~,,~..
+..~~~~~~~~~~..
+..............
+..............""",
+"cells": """
+..............
+.###......###.
+.#..........#.
+.#..........#.
+.###......###.
+..............
+......P.......
+..............
+.###......###.
+.#..........#.
+.#..........#.
+.###......###.
+..............
+..............""",
+"colonnade": """
+..............
+..O..O..O..O..
+..............
+..O..O..O..O..
+..............
+..............
+.====.=P.====.
+.====....====.
+..............
+..............
+..O..O..O..O..
+..............
+..O..O..O..O..
+..............""",
+"flooded": """
+..............
+..............
+..wwwwwwwwww..
+..wwwwwwwwww..
+..wwOwwwwOww..
+..wwwwwwwwww..
+..wwwwwPwwww..
+..wwwwwwwwww..
+..wwwwwwwwww..
+..wwOwwwwOww..
+..wwwwwwwwww..
+..wwwwwwwwww..
+..............
+..............""",
+"barricades": """
+..............
+..............
+.mmmm....mmmm.
+..............
+..............
+...mm....mm...
+......P.......
+..............
+...mm....mm...
+..............
+..............
+.mmmm....mmmm.
+..............
+..............""",
+"blocks": """
+..............
+..............
+..##......##..
+..##......##..
+..............
+.....##.......
+.....##.P.....
+..............
+..............
+..............
+..##.....##...
+..##.....##...
+..............
+..............""",
+"split": """
+..............
+..............
+......P.......
+..............
+..............
+...######.....
+...######.....
+..............
+..............
+.....######...
+.....######...
+..............
+..............
+..............""",
+"terrace": """
+..............
+..............
+..11111111....
+..12222221....
+..122222211...
+..1222P2211...
+..122222211...
+..12222221....
+..11111111....
+..............
+..........O...
+...O..........
+..............
+..............""",
+"arena": """
+##..........##
+#............#
+..............
+..............
+..............
+..............
+......P.......
+..............
+..............
+..............
+..............
+..............
+#............#
+##..........##""",
+"canal": """
+..............
+..............
+..............
+~~~~~..~~~~~~.
+..............
+..............
+......P.......
+..............
+..............
+..............
+.~~~~~~..~~~~~
+..............
+..............
+..............""",
+"keep": """
+..............
+..............
+..###.##.###..
+..#........#..
+..#........#..
+...........#..
+..#...P....#..
+..#.........#.
+..#........#..
+..#........#..
+..###....###..
+..............
+..............
+..............""",
+"spine": """
+..............
+....O....O....
+..............
+..~~......~~..
+..~~......~~..
+O............O
+......P.......
+..............
+O............O
+..~~......~~..
+..~~......~~..
+..............
+....O....O....
+..............""",
+}
+
+# The boss's hall takes four cells. Its way in is the doorway at the bottom left.
+BOSS = """
+################################
+################################
+###..........................###
+###.~~....................~~.###
+###.~~....................~~.###
+###..........................###
+###.....O...........O........###
+###..........................###
+###..........................###
+###..........................###
+###..........................###
+###..........................###
+###..........~~~~~~..........###
+###..........~~~~~~..........###
+###..........~~~~~~..........###
+###..........~~~~~~..........###
+###..........~~~~~~..........###
+###..........~~~~~~..........###
+###..........................###
+###..........................###
+###..........................###
+###..........................###
+###.....O...........O........###
+###..........................###
+###.~~....................~~.###
+###.~~....................~~.###
+###..........................###
+###..........................###
+###..........................###
+#######..#######################
+#######..#######################
+#######..#######################"""
+
+
+def parse(text):
+    rows = text.strip("\n").split("\n")[::-1]          # south row first
+    assert all(len(r) == len(rows[0]) for r in rows) and len(rows) == len(rows[0]), text
+    return rows
+
+
+def skip_faces(faces, *which):
+    """Give some faces of a box the texture that is never drawn. w s b t n e"""
+    for f in which:
+        i = "wsbtne".index(f)
+        head, tail = faces[i].rsplit(") ", 1)
+        faces[i] = head + ") skip " + tail.split(" ", 1)[1]
+    return faces
+
+
+class Piece(Level):
+    """Part of a cell, made into one brush model with its south-west corner at 0,0."""
+
+    def __init__(self, name, theme, number, rows, include, seed=1):
+        super().__init__(name, number, name, len(rows[0]), len(rows), theme, seed)
+        self.ox = self.oy = 0
+        self.include = include
+        self.g = [list(r) for r in rows]
+        self.special = None
+        for y, r in enumerate(self.g):
+            for x, c in enumerate(r):
+                if c == "P":
+                    self.special = (x, y)
+                    # whatever the floor beside it is
+                    r[x] = r[x - 1]
+                if c == "h":
+                    r[x] = FLOOR
+
+    def merge(self, keyfn):
+        return super().merge(lambda x, y: keyfn(x, y) if self.include(x, y) else None)
+
+    def edge(self, x, y):
+        return (x == 0, y == 0, x == self.w - 1, y == self.h - 1)
+
+    def build(self):
+        t, H, W = self.t, self.ceil, self.world
+        BASE, PIT, LIQUID = -112, -80, -20
+
+        def floor_key(x, y):
+            c = self.at(x, y)
+            if c in (SOLID, PILLAR):
+                return None
+            if c == HAZARD:
+                return ("pit",)
+            tex = t["floor"]
+            if c == ALT or (c == FLOOR and self.noise(x, y, 2) < t.get("patch", 0.14)):
+                tex = t["floor2"]
+            if c == METAL:
+                tex = t["metal"]
+            if c in RAISED:
+                tex = t.get("raised", t["floor2"])
+            return (self.height(x, y), tex)
+        for k, x1, y1, x2, y2 in self.merge(floor_key):
+            if k[0] == "pit":
+                W.append(skip_faces(box(x1, y1, BASE, x2, y2, PIT, t["wall"]), *"wsbne"))
+                W.append(box(x1, y1, PIT, x2, y2, LIQUID, t["hazard"]))
+            else:
+                W.append(skip_faces(box(x1, y1, BASE, x2, y2, k[0], t["side"], top=k[1]), "b"))
+        for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w",) if self.at(x, y) == WATER else None):
+            W.append(box(x1, y1, -16, x2, y2, -7, t.get("water", "*water_qdc")))
+
+        def wall_key(x, y):
+            c = self.at(x, y)
+            if c == PILLAR:
+                return ("pillar",)
+            if c != SOLID:
+                return None
+            if not any(0 <= x + dx < self.w and 0 <= y + dy < self.h and not self.solid(x + dx, y + dy)
+                       for dx in (-1, 0, 1) for dy in (-1, 0, 1)) and not any(self.edge(x, y)):
+                return None
+            return ("wall", t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"], self.edge(x, y))
+        for k, x1, y1, x2, y2 in self.merge(wall_key):
+            if k[0] == "pillar":
+                W.append(skip_faces(box(x1 + 8, y1 + 8, BASE, x2 - 8, y2 - 8, H, t["pillar"]), *"bt"))
+                W.append(skip_faces(box(x1, y1, BASE, x2, y2, 0, t["side"], top=t["floor"]), "b"))
+                W.append(box(x1 + 2, y1 + 2, 0, x2 - 2, y2 - 2, 12, t["trim"]))
+                W.append(skip_faces(box(x1 + 2, y1 + 2, H - 40, x2 - 2, y2 - 2, H, t["trim"]), "t"))
+            else:
+                # Nothing is drawn on the tops and outsides of walls, so you
+                # look over a room's near wall straight onto its floor.
+                w, s, e, n = k[2]
+                W.append(skip_faces(box(x1, y1, BASE, x2, y2, H, k[1]), "b", "t", "n",
+                                    *(["w"] if w else []), *(["s"] if s else []), *(["e"] if e else [])))
+        for y in range(self.h):             # keep dress_walls to our own tiles
+            for x in range(self.w):
+                if not self.include(x, y):
+                    self.no_torch.add((x, y))
+        self.dress_walls()
+
+    def torches(self):
+        return [o for c, o, _ in self.ents if c == "qdc_torch"]
+
+
+def walkable(g, start):
+    """Tiles you can walk to from start without a jump."""
+    h = lambda x, y: RAISED.get(g[y][x], 0)
+    seen, q = {start}, deque([start])
+    n = len(g)
+    while q:
+        x, y = q.popleft()
+        for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= a < n and 0 <= b < n and (a, b) not in seen and g[b][a] not in "#O~" and g[b][a] != "m" and h(a, b) - h(x, y) <= 18:
+                seen.add((a, b))
+                q.append((a, b))
+    return seen
+
+
+def jumpable(g, start):
+    seen, q = set(walkable(g, start)), deque(walkable(g, start))
+    n = len(g)
+    while q:
+        x, y = q.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            for s in (1, 2):
+                a, b = x + dx * s, y + dy * s
+                if not (0 <= a < n and 0 <= b < n) or (a, b) in seen or g[b][a] in "#O~":
+                    continue
+                if s == 2 and g[y + dy][x + dx] != "~":
+                    continue
+                seen.add((a, b))
+                q.append((a, b))
+    return seen
+
+
+def ring(rows):
+    """Put the outer wall round a 14 x 14 drawing. h marks the removable sections."""
+    out = [SOLID * 3 + "h" * 10 + SOLID * 3]
+    for i, r in enumerate(rows):
+        e = "h" if 2 <= i <= 11 else SOLID
+        out.append(e + r + e)
+    return out + [out[0]]
+
+
+def flip(rows, how):
+    if how == 1:
+        return [r[::-1] for r in rows]
+    if how == 2:
+        return rows[::-1]
+    if how == 3:
+        return ["".join(c) for c in zip(*rows)]
+    return rows
+
+
+def check(name, rows):
+    g = [r.replace("h", ".").replace("P", ".") for r in rows]
+    start = (7, 1)
+    seen = walkable(g, start)
+    for d in ((7, 1), (8, 1), (7, 14), (8, 14), (1, 7), (1, 8), (14, 7), (14, 8)):
+        assert d in seen, (name, "doorway cut off", d)
+    y = next(i for i, r in enumerate(rows) if "P" in r)
+    x = rows[y].index("P")
+    assert (x, y) in jumpable(g, start), (name, "special spot out of reach")
+    every = jumpable(g, start)
+    lost = [(i, j) for j in range(1, 15) for i in range(1, 15) if g[j][i] not in "#O~" and (i, j) not in every]
+    assert not lost, (name, "sealed floor", lost)
+
+
+class Kit:
+    """All the pieces of one theme, laid out in rows in a big empty box."""
+
+    def __init__(self, name, number, title, theme):
+        self.name, self.number, self.title, self.t = name, number, title, theme
+        self.out = []
+        self.data = []
+        self.slot = 0
+        self.count = 0
+
+    def place(self, size=1):
+        """The next free spot in the workshop."""
+        x, y = self.slot % 7, self.slot // 7
+        self.slot += 1
+        return (x * 1536 - 5300, y * 1536 - 5300 if size == 1 else 5300 - 1100)
+
+    def model(self, name, brushes, origin, room=False, light=None):
+        """One brush model the game can make copies of."""
+        shift = Z_SHIFT if room else 0
+        out = ["{", '"classname" "qdc_tpl"', f'"netname" "{name}"', f'"origin" "{origin[0]:g} {origin[1]:g} {origin[2] - shift:g}"',
+               f'"_minlight" "{(light or self.t.get("minlight", 26))}"', '"_shadow" "1"', '"_shadowself" "1"']
+        for faces in brushes:
+            out.append("{")
+            for f in faces:
+                if shift:
+                    pts = f.split(")")
+                    for i in range(3):
+                        a, b = pts[i].split("(")
+                        x, y, z = b.split()
+                        pts[i] = f"{a}( {x} {y} {float(z) + shift:g} "
+                    f = ")".join(pts)
+                out.append(f)
+            out.append("}")
+        out.append("}")
+        self.out += out
+
+    def light(self, o, **keys):
+        self.out += ["{", '"classname" "light"', f'"origin" "{o[0]:g} {o[1]:g} {o[2]:g}"'] + [f'"{k}" "{v}"' for k, v in keys.items()] + ["}"]
+
+    def blocker(self, x, y, w, h):
+        """Walls that only exist while the light is being worked out."""
+        o = ["{", '"classname" "qdc_junk"', f'"origin" "{x:g} {y:g} 0"', '"_shadow" "1"']
+        for b in ((-20, -20, w + 20, -4), (-20, h + 4, w + 20, h + 20), (-20, -4, -4, h + 4), (w + 4, -4, w + 20, h + 4)):
+            o += ["{", *box(b[0], b[1], -130, b[2], b[3], 260, "skip"), "}"]
+        self.out += o + ["}"]
+
+    def room(self, name, rows, flags=""):
+        w, h = len(rows[0]), len(rows)
+        loose = lambda x, y: rows[y][x] == "h"
+        p = Piece(name, self.t, self.number, rows, lambda x, y: not loose(x, y), seed=self.count + 5)
+        p.build()
+        p.light()
+        ox, oy = self.place(w // CELL)
+        self.model(f"room{self.count}", p.world + p.detail, (ox, oy, 0), room=True)
+        for c, o, keys in p.ents:
+            if c == "light":
+                self.light((o[0] + ox, o[1] + oy, o[2]), **keys)
+        # the light the torches of the removable north wall will give
+        if w == CELL:
+            for x in (4.5, 11.5):
+                self.light((ox + x * TILE, oy + 14.6 * TILE, 100), light=self.t.get("torch", 260) * 0.85, _color=self.t["torch_color"], style=1)
+        self.blocker(ox, oy, w * TILE, h * TILE)
+        # The tiles, for the generator and the minimap; big rooms as several cells.
+        for cy in range(0, h, CELL):
+            for cx in range(0, w, CELL):
+                part = name if not (cx or cy) else "+"
+                self.data.append(f"R {part} {flags}".strip())
+                for y in range(cy, cy + CELL):
+                    self.data.append("".join("." if c in "hP" else c for c in rows[y][cx:cx + CELL]))
+                if p.special and not (cx or cy):
+                    self.data.append(f"P {p.special[0]} {p.special[1]}")
+                for o in p.torches():
+                    if cx * TILE <= o[0] < (cx + CELL) * TILE and cy * TILE <= o[1] < (cy + CELL) * TILE:
+                        self.data.append(f"T {o[0] - cx * TILE:g} {o[1] - cy * TILE:g} {o[2]:g}")
+        self.count += 1
+
+    def sides(self):
+        """The removable wall sections: 0 closed, 1 doorway, 2 open, 3 closed and decorated."""
+        for side in "NSEW":
+            for kind in range(4 if side == "N" else 3):
+                rows = [["."] * CELL for _ in range(CELL)]
+                part = set()
+                for i in range(3, 13):
+                    x, y = {"N": (i, 15), "S": (i, 0), "E": (15, i), "W": (0, i)}[side]
+                    part.add((x, y))
+                    solid = kind in (0, 3) or (kind == 1 and i not in (7, 8))
+                    rows[y][x] = SOLID if solid else FLOOR
+                for i in (0, 1, 2, 13, 14, 15):
+                    x, y = {"N": (i, 15), "S": (i, 0), "E": (15, i), "W": (0, i)}[side]
+                    rows[y][x] = SOLID
+                p = Piece(f"{side}{kind}", self.t, self.number, ["".join(r) for r in rows], lambda x, y: (x, y) in part)
+                if kind == 1:
+                    p.no_torch |= {(6, 14), (7, 14), (8, 14), (9, 14)}
+                p.build()
+                if kind == 3:
+                    self.decorate(p)
+                ox, oy = self.place()
+                self.model(p.name, p.world + p.detail, (ox, oy, 0), room=True)
+                for x in range(2, 16, 4):
+                    for y in range(2, 16, 4):
+                        self.light((ox + x * TILE, oy + y * TILE, 150), light=self.t["ambient"], _color=self.t["ambient_color"])
+                for c, o, keys in p.ents:
+                    if c == "light":
+                        self.light((o[0] + ox, o[1] + oy, o[2]), **keys)
+                    if c == "qdc_torch":
+                        self.data.append(f"V {p.name} {o[0]:g} {o[1]:g} {o[2]:g}")
+                self.blocker(ox, oy, 1024, 1024)
+
+    def decorate(self, p):
+        d = self.t.get("decor")
+        if not d:
+            return
+        for x in d.get("at", (4, 6.5, 9, 11.5)):
+            cx = x * TILE
+            p.detail.append(box(cx - d["w"] / 2, 960 - d["d"], d.get("z", 0), cx + d["w"] / 2, 960, d.get("z", 0) + d["h"], d["tex"], scale=d.get("scale", 1)))
+
+    def props(self):
+        """Doors, crates, barrels and the rest, borrowed from the hand-made level tools."""
+        t = self.t
+        m = Level("props", self.number, "", 40, 40, t, 7)
+        m.room(1, 1, 38, 38)
+        names = []
+
+        def last(name):
+            names.append((name, len(m.brush_ents) - 1))
+        for i in range(4):
+            m.crate((3 + 3 * i, 3)); last(f"crate{i}")
+        m.barrel((16, 3)); last("barrel")
+        m.urn((19, 3)); last("urn")
+        for i, kind in enumerate(("plain", "silver", "gold", "x")):
+            m.door(4 + 6 * i, 8, 2, "x", kind); last(f"door{i}x")
+            m.door(4 + 6 * i, 12, 2, "y", kind); last(f"door{i}y")
+        m.switch(5, 17, "x"); last("switch")
+        m.blade(12, 18); last("blade")
+        hz = t.get("ceil", 192) / 2
+        m.brush_ent("x", 20, 18, hz, [box(-64, -30, -hz, 64, 30, hz, t["cracked"])]); last("crackx")
+        m.brush_ent("x", 26, 18, hz, [box(-30, -64, -hz, 30, 64, hz, t["cracked"])]); last("cracky")
+        m.brush_ent("x", 5, 23, 0, [box(-60, -60, 0, 60, 60, 2, "qdc_grate")]); last("spikes")
+        m.brush_ent("x", 9, 23, 0, [box(-14, -14, 0, 14, 14, 6, t["trim"])]); last("pedestal")
+        m.brush_ent("x", 13, 23, 0, [box(-14, -14, 0, 14, 14, 20, t["trim"])]); last("brazier")
+        m.brush_ent("x", 18, 23, 0, [box(-56, -56, 0, 56, 56, 4, t["trim"]), box(-46, -46, 4, 46, 46, 6, "*qdc_gate")]); last("gate")
+        m.brush_ent("x", 25, 23, 0, [box(-18, -18, 0, 18, 18, 14, "qdc_metal"), box(-9, -9, 14, 9, 9, 76, "qdc_pylon"),
+                                    box(-14, -14, 76, 14, 14, 92, "qdc_metal")]); last("pylon")
+        # Blackness that fills a secret room: a slab on the floor, and the air above it.
+        m.brush_ent("x", 2, 26, 0, [box(0, 0, 0, 1024, 1024, 8, "qdc_black")]); last("cover0")
+        m.brush_ent("x", 2, 26, 0, [box(0, 0, 8, 1024, 1024, t.get("ceil", 192), "qdc_black")]); last("cover1")
+        px, py = 2600, 3000
+        for name, i in names:
+            _, keys, brushes = m.brush_ents[i]
+            x, y, z = (float(v) for v in keys["origin"].split())
+            if name.startswith("cover"):
+                x, y = -9400, 3000
+            self.model(name, brushes, (x + px, y + py, z), light=t.get("minlight", 26) + 14)
+        for x in range(1, 40, 5):
+            for y in range(1, 26, 5):
+                self.light((px + (x - 20) * 64, py + (y - 20) * 64, 170), light=t["ambient"] * 0.9, _color=t["ambient_color"])
+
+    def write(self, path, data_path):
+        t = self.t
+        R = 8000
+        head = [f"// {self.title}: a kit of rooms. Generated by tools/make_levels.py", "{", '"classname" "worldspawn"', '"wad" "qdc.wad"',
+                f'"message" "{self.title}"', f'"qdc_zone" "{self.number}"',
+                f'"_minlight" "{t.get("monster_light", 180)}"', f'"_minlight_color" "{t["ambient_color"]}"']
+        for b in ((-R, -R, -2200, R, R, -2184), (-R, -R, 1500, R, R, 1516), (-R - 16, -R, -2200, -R, R, 1516), (R, -R, -2200, R + 16, R, 1516),
+                  (-R, -R - 16, -2200, R, -R, 1516), (-R, R, -2200, R, R + 16, 1516)):
+            # The engine lights monsters by the world's floor below them, and
+            # rooms aren't part of the world. So the world has a floor of its own,
+            # far down and black, that carries an even light.
+            head += ["{", *box(*b, "skip", top="qdc_black" if b[5] == -2184 else None, scale=8), "}"]
+        # The engine can't load a world without a single visible face.
+        head += ["{", *box(7000, 7000, -2100, 7016, 7016, -2084, self.t["trim"]), "}", "}"]
+        for i in range(4):
+            head += ["{", '"classname" "info_player_start"', f'"origin" "{i * 40} 0 0"', "}"]
+        open(path, "w").write("\n".join(head + self.out) + "\n")
+        open(data_path, "w").write("\n".join(self.data) + "\n")
+        print(f"  {self.name}: {self.count} rooms, {self.slot} pieces")
+
+
+def make_kit(name, number, title, theme):
+    kit = Kit(name, number, title, theme)
+    n = 0
+    for key, text in LAYOUTS.items():
+        rows = parse(text)
+        for how in ((n + number) % 4, (n + number + 2) % 4)[: 2 if n % 3 == 0 else 1]:
+            r = ring(flip(rows, how))
+            check((key, how), r)
+            kit.room(key, r)
+        n += 1
+    kit.sides()
+    kit.props()
+    if number == 4:
+        kit.room("boss", parse(BOSS), "boss")
+    return kit

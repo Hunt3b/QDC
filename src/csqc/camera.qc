@@ -137,6 +137,8 @@ vector Camera_ScreenToWorld(vector scr)
 	if (dir_z < -0.05)
 		t = min(t, (cam_origin_z - cam_floor - 48) / -dir_z);
 	vector start = cam_origin + dir * t;
+	if (gd_w)
+		return Grid_Ray(start, dir);
 	vector end = start + dir * 4000;
 	float i;
 	for (i = 0; i < 40; i++)

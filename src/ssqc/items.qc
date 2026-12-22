@@ -60,6 +60,8 @@
 void Team_Print(string s);
 float item_power;          // multiplies item numbers: 1 on the first run, more later
 string Leg_Name(float l);
+string Power_Text(float p, float launcher);
+string Power_Prefix(float p);
 string Leg_Power(float l);
 float Leg_Bits(float l);
 entity Leg_Create(float l);
@@ -335,6 +337,7 @@ float Item_Value(entity it)
 	else if (it.it_rarity == RARITY_ENCHANTED) v = 240;
 	else v = 60;
 	if (it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) v = v * 1.25;
+	if (it.af_pow) v += 260;
 	v += (it.af_fire + it.af_cold + it.af_pois) * 8 + it.it_sock * 60;
 	return rint(v / 5) * 5;
 }
@@ -379,7 +382,8 @@ void Item_Describe(entity it)
 	if (it.af_explode) d = strcat(d, "+Every 3rd attack explodes for ", ftos(it.af_explode), "\n");
 	if (it.af_chain) d = strcat(d, "+Lightning jumps ", ftos(it.af_chain), " more times\n");
 	if (it.af_split) d = strcat(d, "+Fires ", ftos(it.af_split), " more bolts\n");
-	if (it.it_leg)   d = strcat(d, "*", Leg_Power(it.it_leg), "\n");
+	if (it.it_leg && Leg_Bits(it.it_leg)) d = strcat(d, "*", Leg_Power(it.it_leg), "\n");
+	if (it.af_pow)   d = strcat(d, it.it_leg ? "*" : "+", Power_Text(it.af_pow, it.it_kind == SLOT_FOUND), "\n");
 	if (it.it_curse) d = strcat(d, "Curse: ", (it.it_curse == 1) ? "-25 health" : ((it.it_curse == 2) ? "-12% move speed" : "-2 armour"), "\n");
 
 	for (i = 0; i < it.it_sock; i++)
@@ -438,6 +442,36 @@ float Item_RandomBase()
 	return (r < 0.5) ? ITEM_BOLTCASTER : ITEM_REPEATER;
 }
 
+// The twists launchers can have
+float Launcher_Twist(float base)
+{
+	if (base == ITEM_NAILGUN)
+		return (random() < 0.5) ? PW_TRIPLE : PW_HOMING;
+	switch (floor(random() * 7))
+	{
+	case 0: return PW_CLUSTER;
+	case 1: return PW_HOMING;
+	case 2: return PW_VORTEX;
+	case 3: return PW_PLAGUE;
+	case 4: return PW_FROST;
+	case 5: return PW_BOUNCE;
+	}
+	return PW_TRIPLE;
+}
+string Launcher_Suffix(float p)
+{
+	switch (p)
+	{
+	case PW_CLUSTER: return "of Many Children";
+	case PW_HOMING: return "of Seeking";
+	case PW_VORTEX: return "of the Maw";
+	case PW_PLAGUE: return "of Pestilence";
+	case PW_FROST: return "of Winter";
+	case PW_BOUNCE: return "of Echoes";
+	}
+	return "of Three";
+}
+
 // Make a new item (not yet on the ground or in a pack).
 entity Item_Create(float base, float rarity)
 {
@@ -458,7 +492,7 @@ entity Item_Create(float base, float rarity)
 	if (it.it_kind == SLOT_FOUND)
 	{
 		it.it_dmg = rint(it.it_dmg * item_power);
-		it.it_rarity = rarity = min(rarity, RARITY_ENCHANTED);
+		it.it_rarity = rarity = min(rarity, RARITY_ACCURSED);
 	}
 	else if (it.it_kind == SLOT_WEAPON)
 		it.it_dmg = rint(it.it_dmg * (0.9 + random() * 0.2) * item_power);
@@ -482,13 +516,30 @@ entity Item_Create(float base, float rarity)
 	float i, used = 0, a;
 	if (it.it_kind == SLOT_FOUND)
 	{
-		n = 0;       // found weapons are plain, or carry one element
-		if (rarity == RARITY_ENCHANTED)
+		// Found weapons are plain, or carry an element, a twist, or both.
+		n = 0;
+		float twist = (rarity >= RARITY_ACCURSED || random() < ((rarity == RARITY_ENCHANTED) ? 0.65 : 0.06));
+		if (twist)
+		{
+			it.af_pow = Launcher_Twist(base);
+			suffix = Launcher_Suffix(it.af_pow);
+			if (rarity == RARITY_COMMON)
+				it.it_rarity = rarity = RARITY_ENCHANTED;
+		}
+		if (rarity >= RARITY_ACCURSED || (rarity == RARITY_ENCHANTED && (!twist || random() < 0.3)))
 		{
 			a = AFX_FIRE + floor(random() * 3);
 			Item_AddAffix(it, a, (base == ITEM_NAILGUN) ? 0.8 : 2.5);
 			prefix = (a == AFX_FIRE) ? "Hellfire" : ((a == AFX_COLD) ? "Frostbite" : "Plague");
 		}
+	}
+	// Some weapons do something terrible with every heavy attack.
+	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < ((rarity == RARITY_ACCURSED) ? 0.4 : 0.12))
+	{
+		tokenize("4 5 6 11 12 3 18 2 19");
+		it.af_pow = stof(argv(floor(random() * 9)));
+		prefix = Power_Prefix(it.af_pow);
+		n--;
 	}
 	// Many magic weapons burn, freeze or poison.
 	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < ((rarity == RARITY_ACCURSED) ? 0.75 : 0.45))
@@ -620,6 +671,7 @@ void Player_RecalcStats(entity p)
 	sdmg = sspd = shp = sarm = sleech = smove = scrit = 0;
 	sexp = schain = ssplit = sfire = scold = spois = 0;
 	p.st_leg = 0;
+	p.st_pow = p.st_pow2 = 0;
 	entity e;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 	{
@@ -646,6 +698,8 @@ void Player_RecalcStats(entity p)
 		if (e.it_curse == 1) shp -= 25;
 		if (e.it_curse == 2) smove -= 12;
 		if (e.it_curse == 3) sarm -= 2;
+		if (e.af_pow && e.it_kind == SLOT_WEAPON) p.st_pow = e.af_pow;
+		else if (e.af_pow && e.it_kind != SLOT_FOUND) p.st_pow2 = e.af_pow;
 		if (e.it_leg) p.st_leg = p.st_leg | Leg_Bits(e.it_leg);
 		Gem_Add(e.it_g1, e.it_kind == SLOT_WEAPON);
 		Gem_Add(e.it_g2, e.it_kind == SLOT_WEAPON);

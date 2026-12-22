@@ -52,8 +52,10 @@ void main()
 	vec3 rel = v_position.xyz - e_eyepos;
 	cut_depth = rel.y * cvar_qdc_cut_cos - rel.z * cvar_qdc_cut_sin;
 	cut_height = rel.z + cvar_qdc_cut_drop;
-	// Brush models (crates, switches) have an origin of their own; the world doesn't.
-	cut_limit = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0) ? 72.0 : 12.0;
+	// Brush models (crates, switches) have an origin of their own; the world
+	// doesn't. The rooms of a random level are brush models too, but
+	// tools/rooms.py puts their origins far below the floor.
+	cut_limit = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0 && m_model[3].z > -400.0) ? 72.0 : 12.0;
 	gl_Position = ftetransform();
 }
 #endif

@@ -59,9 +59,9 @@ float card_hover;
 #define CARD_H 88
 vector card_pos(float i, float w, float h, float u)
 {
-	float cw = CARD_W * u, gap = 8 * u;
-	float x0 = (w - (4 * cw + 3 * gap)) / 2;
-	return [x0 + i * (cw + gap), h - (CARD_H + 12) * u, 0];
+	float cdw = CARD_W * u, gap = 8 * u;
+	float x0 = (w - (4 * cdw + 3 * gap)) / 2;
+	return [x0 + i * (cdw + gap), h - (CARD_H + 12) * u, 0];
 }
 
 void Class_Cards_Draw(float w, float h, float u)

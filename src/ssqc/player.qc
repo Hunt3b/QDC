@@ -163,6 +163,25 @@ void Player_AttackHit()
 // ---------------------------------------------------------------------------
 // Found weapons (right click)
 // ---------------------------------------------------------------------------
+// Make a shot steer: at t, or at whatever is nearest.
+void Player_Seek(entity m, entity t, float turn, float secs)
+{
+	m.enemy = t ? t : Leg_Nearest(self.origin + self.swing_dir * 200, 420);
+	m.mi_home = turn;
+	m.attack_finished = time + secs;
+	m.think = Missile_Home;
+	m.nextthink = time + 0.12;
+}
+
+// Launchers with a twist (powers.qc)
+void Player_Twist(entity m, entity w)
+{
+	if (w.af_pow != PW_TRIPLE && w.af_pow != PW_HOMING)
+		m.mi_mod = w.af_pow;
+	if (w.af_pow == PW_BOUNCE)
+		m.pw_a = 2;
+}
+
 void Player_FireFound()
 {
 	entity w = Inv_Equipped(self, SLOT_FOUND);
@@ -191,15 +210,25 @@ void Player_FireFound()
 		self.found_time = time + 0.13;
 		sound(self, CHAN_WEAPON, "weapons/rocket1i.wav", 0.8, ATTN_NORM);
 		vector d = t ? normalize(at - org) : self.swing_dir;
-		m = Missile_Fire(self, org, normalize(d + randomvec() * 0.04) * 760, "progs/spike.mdl", w.it_dmg);
-		m.scale = 1.5;
-		m.mi_fire = w.af_fire;
-		m.mi_cold = w.af_cold;
-		m.mi_pois = w.af_pois;
+		float three = (w.af_pow == PW_TRIPLE), k;
+		for (k = three ? -1 : 0; k <= three; k++)
+		{
+			vector nd = normalize(d + [-d_y, d_x, 0] * k * 0.16 + randomvec() * 0.04);
+			m = Missile_Fire(self, org, nd * 760, "progs/spike.mdl", three ? w.it_dmg * 0.6 : w.it_dmg);
+			m.scale = 1.5;
+			m.mi_fire = w.af_fire;
+			m.mi_cold = w.af_cold;
+			m.mi_pois = w.af_pois;
+			if (w.af_pow == PW_HOMING)
+			{
+				m.velocity = nd * 560;
+				Player_Seek(m, t, 0.45, 1.6);
+			}
+		}
 		return;
 	}
 	self.qdc_rockets -= 1;
-	float i, n = (w.it_leg && (self.st_leg & LP_TRIPLE)) ? 3 : 1;
+	float i, n = (w.af_pow == PW_TRIPLE || (w.it_leg && (self.st_leg & LP_TRIPLE))) ? 3 : 1;
 	if (w.it_base == ITEM_GRENADES)
 	{
 		self.found_time = time + 0.9;
@@ -211,9 +240,19 @@ void Player_FireFound()
 		for (i = 0; i < n; i++)
 		{
 			vector to = i ? at + [crandom() * 130, crandom() * 130, 0] : at;
-			m = Grenade_Lob(self, org, to, (n > 1) ? w.it_dmg * 0.6 : w.it_dmg, 160, 1.5);
+			float gdmg = (n > 1) ? w.it_dmg * 0.6 : w.it_dmg;
+			if (w.af_pow == PW_HOMING)
+			{
+				m = Missile_Fire(self, org, FlatDir(org, to) * 400 + '0 0 40', "progs/grenade.mdl", gdmg);
+				m.mi_splash = gdmg;
+				m.mi_radius = 160;
+				Player_Seek(m, t, 0.4, 2.2);
+			}
+			else
+				m = Grenade_Lob(self, org, to, gdmg, 160, 1.5);
+			Player_Twist(m, w);
 			m.mi_fire = w.af_fire;
-			m.mi_cold = w.af_cold;
+			m.mi_cold = w.af_cold + ((w.af_pow == PW_FROST) ? 14 : 0);
 			m.mi_pois = w.af_pois;
 		}
 	}
@@ -231,8 +270,14 @@ void Player_FireFound()
 			m.mi_radius = 150;
 			m.mi_heavy = TRUE;
 			m.mi_knock = 300;
+			if (w.af_pow == PW_HOMING)
+			{
+				m.velocity = m.velocity * 0.8;
+				Player_Seek(m, t, 0.4, 2.4);
+			}
+			Player_Twist(m, w);
 			m.mi_fire = w.af_fire;
-			m.mi_cold = w.af_cold;
+			m.mi_cold = w.af_cold + ((w.af_pow == PW_FROST) ? 14 : 0);
 			m.mi_pois = w.af_pois;
 		}
 	}

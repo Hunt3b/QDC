@@ -1,16 +1,14 @@
-# QDC: Quake Dungeon Crawler (prototype, round 4)
+# QDC: Quake Dungeon Crawler (prototype, round 5)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 4:**
+**New in round 5:**
 
-- **Named monsters** with strange powers, each leading a pack of weaker followers. They drop much better loot.
-- **Bigger crowds** of weak monsters in every level.
-- **Fire, frost and poison** on weapons, **gems and sockets**, and **sixteen legendaries**.
-- **Three vendors** open shop in the village once you've beaten the boss. Then go round again: every run is harder and drops better things.
-- **Click to pick up**: only gold is automatic.
-- **Darker levels** and **original music**: a guitar in the village, something worse everywhere else.
-- Fixed: rockets now explode on walls and floors, and monsters no longer vanish near the bottom of the screen.
+- **Random levels.** Every level is put together afresh each time you enter it: rooms, route, keys, switches, secrets, monsters and loot.
+- **Two to three times larger**, with about 15 rooms and 160 monsters each.
+- **Strange attacks.** Twenty new ones, from walking lightning to meteors, handed out to ordinary monsters at random. Their names warn you.
+- **Mixed packs**, and monsters that **ride other monsters**.
+- **Launchers with a twist**: triple, cluster, seeking, vortex, plague, freezing and bouncing. Nine new legendaries that turn heavy attacks into the same sort of trouble.
 
 **The basics:** four levels (Outpost 9, The Sunken Dungeon, The Flesh Temple, The Molten Deep and its boss), four classes, keys, switches, traps, secret rooms, a pixel-art inventory and a see-through minimap.
 
@@ -91,6 +89,20 @@ HEAVY READY.
   (purple, three or four strong bonuses and one curse).
 - Weapons can roll special bonuses: *of Detonation* makes every third attack
   explode, *of Storms* makes lightning jump further, *Forked* fires more bolts.
+- Some weapons do something terrible with **every heavy attack**: a ring of fire,
+  meteors, spikes, a saw blade, a vortex, walking lightning or a cluster bomb.
+- **Launchers can have a twist**, shown in their name:
+
+  | Name | What it does |
+  |---|---|
+  | of Three | Fires three at once |
+  | of Many Children | Bursts into six more |
+  | of Seeking | Hunts down enemies |
+  | of the Maw | Drags enemies in, then explodes |
+  | of Pestilence | Leaves pools of poison |
+  | of Winter | Freezes whatever it doesn't kill |
+  | of Echoes | Bounces on and explodes three times |
+
 - **Legendary** (orange): one of a kind, with a power that changes how you play.
   For example, *Gravemaker* makes whatever it kills explode, and *Last Breath*
   cheats death once every two minutes. The boss always drops one.
@@ -116,8 +128,8 @@ HEAVY READY.
 
 ## Named monsters
 
-Twelve of them have a home, and one or two more are made up on the spot in every
-level. The bar at the top of the screen shows a monster's name and powers when
+A few of the twelve turn up in every level, somewhere different each time, and one
+or two more are made up on the spot. The bar at the top of the screen shows a monster's name and powers when
 you point at it:
 
 | Power | What it does |
@@ -131,6 +143,16 @@ you point at it:
 | Vampiric | Heals from hurting you |
 | Retaliates | Fires a ring of bolts when hit |
 | Soulbound | Hard to hurt until its followers are dead |
+
+## Strange attacks and riders
+
+Any ordinary monster can turn up with an attack that isn't its own. It glows in
+the attack's colour and its name says what to expect, like *Cluster Enforcer*.
+Deeper levels and later runs have more of them. Most show where they will land
+before they do.
+
+Some monsters ride bigger ones. Kill the mount and the rider drops off and fights
+on foot.
 
 ## Vendors and further runs
 
@@ -147,9 +169,13 @@ and items are 22% stronger.
 
 ## Exploring
 
+- **Every visit is different.** The rooms are shuffled each time a level starts,
+  including when the team runs out of lives. There is always a way through, and
+  what opens a door is always on your side of it.
 - **Keys** are shared by the team. Silver opens the silver lock, gold the gold one.
 - **Switches**: walk up to them. A message says what opened.
-- **Sealed doors** open when every guardian in the room is dead.
+- **Sealed doors** open when every guardian in the room is dead. Wait at the door
+  and any that are missing will come to you.
 - **Checkpoints** (small braziers) light when you pass. You come back there.
 - **Cracked walls** only give way to explosions: grenades, rockets, barrels or
   a weapon *of Detonation*. The top left corner counts the secrets.
@@ -170,6 +196,9 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_enemy_health` | 1 | Monster health (set it before entering a level) |
 | `qdc_enemy_speed` | 1 | Monster walking speed |
 | `qdc_max_shooters` | 2 | How many monsters may shoot at one player at the same moment |
+| `qdc_rooms` | 1 | Size of the levels (0.6 = smaller, 1.3 = larger) |
+| `qdc_density` | 1 | How many weak monsters there are (0.5 = half, 0 = no monsters at all) |
+| `qdc_seed` | 0 | 0 = a new level every time. Any other number always gives the same levels |
 | `qdc_lives` | 3 | Lives per level |
 | `qdc_boss_health` | 6500 | Boss health |
 | `qdc_movespeed` | 115 | Your walking speed before class and items |
@@ -188,6 +217,9 @@ levels 1 to 4 (`impulse 20` is the village), `impulse 12` drops a random item,
 spawn one of each monster, `impulse 121` to `impulse 132` the named ones and `133` a random one.
 `impulse 16` drops a legendary and two gems and gives you 5000 gold.
 `impulse 25` takes you to the village with the vendors open.
+`impulse 17` kills everything near you, `impulse 141` to `160` bring a monster with each
+strange attack, `impulse 171` to `195` put on each legendary, and `impulse 201` to `212`
+bring a rider on each kind of mount.
 
 ## Co-op
 
@@ -213,10 +245,13 @@ The game is written in QuakeC, Quake's own scripting language.
   - `monsters.qc`, `boss.qc`: every monster's numbers and behaviour.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
   - `props.qc`: crates, barrels, cracked walls, doors, switches, keys.
+  - `generate.qc`: puts each random level together: the route, locks, packs, loot.
+  - `powers.qc`: the strange attacks, launcher twists and riders.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
   - `traps.qc`, `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `ents.qc` (loot on the floor).
+- `src\shared\grid.qc` is the level plan that both sides read.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you.
 
 To rebuild after an edit:
@@ -228,8 +263,9 @@ To rebuild after an edit:
 
 ## Maps and art
 
-- `tools\make_levels.py` describes the village and all four levels tile by tile:
-  rooms, doors, monsters, crates. It also checks that each level can be finished.
+- `tools\rooms.py` holds the rooms that levels are made from: 24 for each of the
+  four themes, drawn as 16 by 16 grids of letters, plus the boss hall. To add a
+  room, draw another grid. `tools\make_levels.py` describes the village.
   `tools/build_map.sh` compiles them (needs Python and
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.

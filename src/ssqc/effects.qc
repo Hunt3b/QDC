@@ -151,7 +151,7 @@ void Patch_Think()
 void Patch_Leave(entity by, vector org, float fire, float pois, float life)
 {
 	traceline(org, org - '0 0 60', MOVE_NOMONSTERS, by);
-	if (trace_fraction == 1 || pointcontents(trace_endpos + '0 0 3') != CONTENT_EMPTY)
+	if (trace_fraction == 1 || Contents_At(trace_endpos + '0 0 3') != CONTENT_EMPTY)
 		return;
 	entity m = spawn();
 	m.classname = "patch";

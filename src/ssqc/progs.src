@@ -3,6 +3,7 @@
 // Output goes to ../../qdc/progs.dat
 
 #pragma target fte
+#pragma flag enable lo        // stop working out an "if" as soon as the answer is known
 #pragma progs_dat "../../qdc/progs.dat"
 #pragma warning disable F210    // precaches are done from lists in world.qc
 
@@ -11,20 +12,24 @@
 	../shared/qdc_shared.qh
 	defs.qc
 	util.qc
+	../shared/grid.qc
 	gore.qc
 	effects.qc
 	combat.qc
 	missiles.qc
 	classes.qc
 	items.qc
-	legends.qc
 	monsters.qc
 	named.qc
+	legends.qc
+	powers.qc
 	boss.qc
 	props.qc
 	traps.qc
+
 	player.qc
 	campaign.qc
+	generate.qc
 	village.qc
 	vendor.qc
 	client.qc

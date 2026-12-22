@@ -1,7 +1,8 @@
 // minimap.qc
 // A see-through map in the corner. It only shows rooms you have been in or
-// near. The level's tiles come from qdc/data/maps/<map>.txt, which is written
-// together with the map (see tools/qmap.py).
+// near. The village's tiles come from qdc/data/maps/qdc_village.txt, written
+// together with the map (see tools/qmap.py). A random level's come from its
+// kit and the layout the server sends (see shared/grid.qc).
 //
 // Move, resize and fade it on the settings screen (O), or hide it with M.
 
@@ -19,8 +20,8 @@ var float autocvar_qdc_map_zoom = 30;     // how many tiles across
 #define MM_SECRET 4
 #define MM_CRACK 5
 
-#define MM_MAX 4096        // 64 x 64 tiles
-#define MM_SIGHT 8         // how many tiles around you get filled in
+#define MM_MAX 12288       // tiles
+#define MM_SIGHT 9         // how many tiles around you get filled in
 #define MM_MARKS 32
 
 float mm_w, mm_h, mm_ox, mm_oy;
@@ -40,8 +41,63 @@ float mm_markx[MM_MARKS], mm_marky[MM_MARKS], mm_markt[MM_MARKS];   // types: le
 
 vector mm_pos, mm_size;    // where it was drawn, for dragging
 
+void Kit_Line(string s, float room) {}      // torch positions: the server's business
+
+string plan_layout, plan_marks;
+
+// The plan of a random level. FALSE if the server hasn't sent it yet.
+float Map_LoadLayout()
+{
+	string l = plan_layout;
+	if (l == "" || !Kit_Load(mapname) || !Layout_Read(l))
+		return FALSE;
+	mm_w = gd_w;
+	mm_h = gd_h;
+	mm_ox = gd_ox;
+	mm_oy = gd_oy;
+	float i, c, t;
+	for (i = 0; i < mm_w * mm_h; i++)
+	{
+		c = gd_t[i];
+		t = MM_FLOOR;
+		if (c == '#' || c == 'O') t = MM_WALL;
+		else if (c == '~') t = MM_HAZARD;
+		else if (c == 'D') t = MM_DOOR;
+		else if (c == 'X') t = MM_CRACK;
+		else if (cell_secret[floor(floor(i / mm_w) / CELL) * cw + floor((i % mm_w) / CELL)]) t = MM_SECRET;
+		mm_tile[i] = t;
+		mm_seen[i] = FALSE;
+	}
+	mm_marks = 0;
+	float n = tokenize(plan_marks);
+	for (i = 0; i + 2 < n && mm_marks < MM_MARKS; i += 3)
+	{
+		mm_markt[mm_marks] = str2chr(argv(i), 0);
+		mm_markx[mm_marks] = stof(argv(i + 1));
+		mm_marky[mm_marks] = stof(argv(i + 2));
+		mm_marks++;
+	}
+	mm_loaded = 1;
+	mm_lastx = -99;
+	return TRUE;
+}
+
+void Plan_Update()
+{
+	plan_layout = strzone(readstring());
+	plan_marks = strzone(readstring());
+	mm_loaded = 0;
+}
+
 void Map_Load()
 {
+	if (getstatf(STAT_QDC_LEVEL))
+	{
+		Map_LoadLayout();
+		return;
+	}
+	if (mapname != "qdc_village")
+		return;              // the level number hasn't arrived yet
 	mm_loaded = -1;
 	float f = fopen(strcat("maps/", mapname, ".txt"), FILE_READ);
 	if (f < 0)

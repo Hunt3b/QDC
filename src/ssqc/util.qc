@@ -92,3 +92,19 @@ void Flash_Update(entity e)
 		e.flash_until = 0;
 	}
 }
+
+// What is at this point? Like pointcontents, but random levels are built from
+// brush models, whose pits the engine's own function can't see.
+float Grid_AtPoint(vector o);
+float gd_w;
+float Contents_At(vector o)
+{
+	if (!gd_w)
+		return pointcontents(o);
+	float c = Grid_AtPoint(o);
+	if (c == '~' && o_z < -7)
+		return (level_num == 4) ? CONTENT_LAVA : CONTENT_SLIME;
+	if (c == 'w' && o_z < -2)
+		return CONTENT_WATER;
+	return CONTENT_EMPTY;
+}

@@ -49,6 +49,7 @@
 #define STAT_QDC_RUN        67  // times the team has beaten the campaign
 
 #define CSENT_VENDOR 3
+#define CSENT_PLAN 4        // the plan of a random level, for the minimap and mouse
 
 // Messages from the server to one player's client (first byte)
 #define EVT_INV_BEGIN  1     // item count, stats text; the items follow

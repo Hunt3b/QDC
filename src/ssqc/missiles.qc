@@ -2,6 +2,9 @@
 // Everything that flies or explodes, for both players and monsters:
 // bolts, spit, nails, grenades, homing pods, explosions and lightning.
 
+float Power_Burst(float mod);
+entity Leg_Nearest(vector org, float range);
+
 .float mi_damage;       // damage on a direct hit
 .float mi_pierce;       // how many more targets it can pass through
 .float mi_heavy;        // counts as a heavy hit (big knockback, gibs)
@@ -91,6 +94,11 @@ void Missile_Burst(entity direct)
 {
 	if (self.mi_splash)
 	{
+		if (self.mi_mod && Power_Burst(self.mi_mod))
+		{
+			Missile_Remove();
+			return;
+		}
 		Hit_Elements(self.mi_fire, self.mi_cold, self.mi_pois, self.mi_heavy);
 		Explode(self.origin - normalize(self.velocity) * 8, self.owner, self.mi_splash, self.mi_radius, direct);
 		Hit_Clear();
@@ -144,6 +152,13 @@ void Missile_Touch()
 void Missile_Home()
 {
 	self.nextthink = time + 0.1;
+	// A hero's shot finds somebody else if its target dies first.
+	if (self.owner.classname == "player" && (!self.enemy || self.enemy.health <= 0) && time < self.attack_finished)
+	{
+		self.enemy = Leg_Nearest(self.origin, 380);
+		if (!self.enemy)
+			return;
+	}
 	if (time > self.attack_finished || self.enemy.health <= 0)
 	{
 		Missile_Burst(world);
@@ -182,6 +197,11 @@ entity Missile_Fire(entity from, vector org, vector vel, string mdl, float damag
 // ---------------------------------------------------------------------------
 void Grenade_Explode()
 {
+	if (self.mi_mod && Power_Burst(self.mi_mod))
+	{
+		Missile_Remove();
+		return;
+	}
 	Hit_Elements(self.mi_fire, self.mi_cold, self.mi_pois, TRUE);
 	Explode(self.origin + '0 0 6', self.owner, self.mi_splash, self.mi_radius, world);
 	Hit_Clear();

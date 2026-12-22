@@ -47,7 +47,14 @@
 .float m_strafe;
 
 void Mon_Think();
+void Light_Update(entity e);
+.float light_time;
 void Named_Frame();
+float Mut_Try(float d);
+void Mut_Frame(float f);
+void Mut_Make(entity e, float p);
+float Mut_Random();
+void Mount_Up(entity rider, entity mount);
 void Named_Hurt();
 void Named_Die();
 void Named_Make(entity e, float n);
@@ -252,6 +259,16 @@ entity Mon_FindTarget(float range)
 	return best;
 }
 
+// Is any player within r?
+float Mon_Audience(float r)
+{
+	entity p;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (vlen(p.origin - self.origin) < r)
+			return TRUE;
+	return FALSE;
+}
+
 // Wake up and chase. Nearby friends in view wake up too.
 void Mon_Alert(entity e, entity target, float spread)
 {
@@ -306,7 +323,7 @@ void Mon_Hit(float reach, float damage, float knock)
 	makevectors([0, self.angles_y, 0]);
 	if (FlatDist(self.origin, BoxNearest(self.enemy, self.origin)) - self.maxs_x > reach + 14)
 		return;
-	if (fabs(self.enemy.origin_z - self.origin_z) > 70 || to * v_forward < 0.25)
+	if (fabs(self.enemy.origin_z - self.origin_z) > (self.qdc_riding ? 125 : 70) || to * v_forward < 0.25)
 		return;
 	T_Damage(self.enemy, self, Mon_Dmg(damage), to, knock, 0.04, FALSE);
 }
@@ -383,7 +400,9 @@ float Mon_MayShoot()
 float Mon_TryAttack(float d, float sees)
 {
 	float t = self.qdc_mon;
-	if (self.m_melee && d < self.m_melee && fabs(self.enemy.origin_z - self.origin_z) < 64)
+	if (sees && Mut_Try(d))
+		return TRUE;
+	if (self.m_melee && d < self.m_melee && fabs(self.enemy.origin_z - self.origin_z) < (self.qdc_riding ? 120 : 64))
 	{
 		if (t == MON_KNIGHT) Mon_StartAttack(1, 42, 11, 0.085);
 		else if (t == MON_DOG) Mon_StartAttack(1, 0, 8, 0.09);
@@ -396,7 +415,8 @@ float Mon_TryAttack(float d, float sees)
 		if (t == MON_SHAMBLER) sound(self, CHAN_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
 		return TRUE;
 	}
-	if (self.m_far && time >= self.m_next && sees && d < self.m_far && d >= self.m_near && Mon_MayShoot())
+	if (self.m_far && time >= self.m_next && sees && d < self.m_far && d >= self.m_near && Mon_MayShoot()
+		&& !(self.qdc_riding && (t == MON_FIEND || t == MON_DOG || t == MON_SPAWN)))
 	{
 		self.m_next = time + self.m_cool * (0.8 + random() * 0.5);
 		if (t == MON_GRUNT) Mon_StartAttack(2, 81, 9, 0.11);
@@ -423,6 +443,11 @@ void Mon_AttackFrame(float f)
 	entity m;
 	float i;
 
+	if (self.m_attack == 4)      // --- a strange one: powers.qc ---
+	{
+		Mut_Frame(f);
+		return;
+	}
 	if (self.m_attack == 1)      // --- melee ---
 	{
 		if (f < 5) Mon_Face();
@@ -616,7 +641,7 @@ void Mon_AttackFrame(float f)
 
 float Mon_InHazard()
 {
-	float c = pointcontents(self.origin + [0, 0, self.mins_z + 4]);
+	float c = Contents_At(self.origin + [0, 0, self.mins_z + 4]);
 	return (c == CONTENT_LAVA || c == CONTENT_SLIME);
 }
 
@@ -640,6 +665,12 @@ void Mon_Brain()
 	switch (self.m_state)
 	{
 	case MS_STAND:
+		// Nobody anywhere near: sleep.
+		if (!Mon_Audience(1500))
+		{
+			self.nextthink = time + 0.6 + random() * 0.4;
+			return;
+		}
 		self.m_f += 1;
 		self.frame = self.fr_stand + (self.m_f % self.fn_stand);
 		if (self.m_f % 3 == 0)
@@ -668,6 +699,8 @@ void Mon_Brain()
 		if (Mon_TryAttack(d, sees))
 			return;
 		Mon_Face();
+		if (self.qdc_riding)
+			return;             // its mount does the walking
 		float sp = self.m_speed * autocvar_qdc_enemy_speed * (self.qdc_elite ? 1.1 : 1);
 		// Shooters keep their distance: circle instead of walking into you.
 		if (sees && !self.m_melee && self.m_far && self.qdc_mon != MON_SPAWN && d < self.m_far * 0.5)
@@ -765,6 +798,11 @@ void Mon_Think()
 		return;
 	}
 	Mon_Brain();
+	if (gd_w && time > self.light_time)
+	{
+		self.light_time = time + 0.4;
+		Light_Update(self);
+	}
 	if (self.classname != "enemy" || self.health <= 0)
 		return;
 	if (self.nm_mods)
@@ -892,6 +930,14 @@ void Mon_Die(entity attacker, float overkill, float heavy)
 // Spawning
 // ---------------------------------------------------------------------------
 
+void Mon_Size(entity e)
+{
+	if (Mon_Big(e.qdc_mon))
+		setsize(e, '-32 -32 -24', '32 32 64');
+	else
+		setsize(e, VEC_HULL_MIN, '16 16 40');
+}
+
 entity Mon_Create(float t, vector org, float elite, float arrive)
 {
 	entity e = spawn();
@@ -902,10 +948,7 @@ entity Mon_Create(float t, vector org, float elite, float arrive)
 	Mon_Setup(e, t);
 	setmodel(e, Mon_Model(t));
 	e.scale = 1;
-	if (Mon_Big(t))
-		setsize(e, '-32 -32 -24', '32 32 64');
-	else
-		setsize(e, VEC_HULL_MIN, '16 16 40');
+	Mon_Size(e);
 	setorigin(e, org);
 
 	if (elite)
@@ -1018,6 +1061,15 @@ void Mon_Place()
 	{
 		named_left -= 1;
 		Named_Make(e, 99);
+	}
+	Mut_Make(e, self.qdc_mutant);
+	if (self.qdc_rider)
+	{
+		entity r = Mon_Create(self.qdc_rider, self.origin + '0 0 90', 0, FALSE);
+		r.qdc_group = self.qdc_group;
+		Mount_Up(r, e);
+		if (random() < 0.35)
+			Mut_Make(r, Mut_Random());
 	}
 	if (self.angles_y)
 		e.angles_y = self.angles_y;

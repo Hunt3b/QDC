@@ -2,8 +2,8 @@
 // Named monsters: tougher, stranger, and never alone. Each has two or three
 // powers and a pack of weaker followers, and drops far better loot.
 //
-// The ones below are placed by hand in tools/make_levels.py (qdc_named = 1
-// to 12). On top of those, one or two ordinary monsters per level are picked
+// generate.qc puts some of the ones below in every level (qdc_named = 1 to 12).
+// On top of those, one or two ordinary monsters per level are picked
 // at random and given a made-up name and powers, so no two runs are the same.
 
 entity Mon_Create(float t, vector org, float elite, float arrive);
@@ -125,7 +125,7 @@ vector Mon_FreeSpot(vector org, float r, entity size)
 		if (trace_fraction < 1)
 			continue;
 		traceline(o, o - '0 0 90', MOVE_NOMONSTERS, size);
-		if (trace_fraction == 1 || pointcontents(trace_endpos + '0 0 3') != CONTENT_EMPTY)
+		if (trace_fraction == 1 || Contents_At(trace_endpos + '0 0 3') != CONTENT_EMPTY)
 			continue;
 		return o;
 	}

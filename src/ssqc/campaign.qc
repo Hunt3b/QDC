@@ -36,12 +36,12 @@ string Item_Save(entity e)
 	string s = strcat(Bar(e.it_base, e.it_rarity, e.it_gx), Bar(e.it_gy, e.it_equip, e.it_dmg), Bar(e.it_spd, e.it_reach, e.af_dmg));
 	s = strcat(s, Bar(e.af_spd, e.af_hp, e.af_armor), Bar(e.af_leech, e.af_move, e.af_crit), Bar(e.af_explode, e.af_chain, e.af_split));
 	s = strcat(s, Bar(e.af_fire, e.af_cold, e.af_pois), Bar(e.it_curse, e.it_sock, e.it_leg), Bar(e.it_g1, e.it_g2, e.it_g3));
-	return strcat(s, e.netname);
+	return strcat(s, ftos(e.af_pow), "|", e.netname);
 }
 
 void Item_Load(entity p, string s)
 {
-	if (tokenizebyseparator(s, "|") < 28)
+	if (tokenizebyseparator(s, "|") < 29)
 		return;
 	entity e = spawn();
 	e.classname = "invitem";
@@ -73,7 +73,8 @@ void Item_Load(entity p, string s)
 	e.it_g1 = stof(argv(24));
 	e.it_g2 = stof(argv(25));
 	e.it_g3 = stof(argv(26));
-	e.netname = argv(27);
+	e.af_pow = stof(argv(27));
+	e.netname = argv(28);
 	e.it_kind = Item_BaseKind(e.it_base);
 	vector sz = Item_BaseSize(e.it_base);
 	e.it_w = sz_x;
@@ -342,7 +343,7 @@ void qdc_trigger()
 // ---------------------------------------------------------------------------
 void Player_CheckHazard()
 {
-	float c = pointcontents(self.origin - '0 0 20');
+	float c = Contents_At(self.origin - '0 0 20');
 	float fell = (self.origin_z < -600);
 	if (c == CONTENT_LAVA || c == CONTENT_SLIME || fell)
 	{
@@ -371,7 +372,7 @@ void Player_CheckHazard()
 		{
 			vector o = self.origin + [(i & 1) ? 26 : -26, (i & 2) ? 26 : -26, 0];
 			traceline(o, o - '0 0 48', MOVE_NOMONSTERS, self);
-			if (trace_fraction == 1 || pointcontents(trace_endpos + '0 0 2') != CONTENT_EMPTY || trace_ent != world)
+			if (trace_fraction == 1 || Contents_At(trace_endpos + '0 0 2') != CONTENT_EMPTY || (trace_ent != world && trace_ent.classname != "room"))
 				ok = FALSE;
 		}
 		if (ok)
