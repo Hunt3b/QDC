@@ -125,6 +125,15 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	else
 	{
 		targ.velocity = targ.velocity + kick;
+		// Never so hard, or from so many blasts at once, that a hero sails over a
+		// wall into a part of the level that is still locked.
+		if (targ.classname == "player")
+		{
+			vector flat = [targ.velocity_x, targ.velocity_y, 0];
+			if (vlen(flat) > 420)
+				flat = normalize(flat) * 420;
+			targ.velocity = [flat_x, flat_y, min(targ.velocity_z, 260)];
+		}
 		targ.flags = targ.flags - (targ.flags & FL_ONGROUND);
 	}
 
