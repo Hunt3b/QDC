@@ -22,6 +22,7 @@ float mouse1_down;
 float mouse2_down;
 float mouse1_clicked;       // set on press, cleared once handled
 float shift_down;
+float picking;              // on our way to loot we clicked
 
 float pending_until;        // how long to hold the attack button for that swing
 float local_swing_until;    // we stand still while our own swing plays
@@ -48,17 +49,25 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			// Clicks on the inventory screen, class cards or loot labels come first.
 			if (Set_Click(b))
 				return TRUE;
-			if (Inv_Click(b))
+			if (Inv_Click(b) || Shop_Click(b))
 				return TRUE;
 			if (b == 1 && Class_CardClick())
 				return TRUE;
 			if (b == 1 && hover_loot)
 			{
+				// Walk over; the server hands it to us when we get there.
+				localcmd(strcat("cmd qdc_pick ", ftos(hover_loot.srv_ent), "\n"));
+				picking = TRUE;
 				dest = hover_loot.base_org;
 				has_dest = TRUE;
 				lock_ent = 0;
 				pending_swing = FALSE;
 				return TRUE;
+			}
+			if (picking)
+			{
+				picking = FALSE;
+				localcmd("cmd qdc_pick 0\n");
 			}
 			if (b == 1)
 			{

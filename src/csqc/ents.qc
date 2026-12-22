@@ -8,6 +8,8 @@
 .float it_base;
 .float it_rarity;
 .string label;
+.float srv_ent;       // its number on the server, for picking it up
+.float vendor_kind;
 .float spawntime;
 .float shrine_class;
 .vector base_org;
@@ -16,6 +18,7 @@ vector Rarity_Color(float r)
 {
 	if (r == 1) return '0.45 0.6 1';     // Enchanted: blue
 	if (r == 2) return '0.85 0.35 1';    // Accursed: purple
+	if (r == 3) return '1 0.62 0.15';    // Legendary: burning gold
 	return '0.9 0.9 0.9';                // Common: white
 }
 
@@ -42,8 +45,10 @@ float Loot_Predraw()
 	return PREDRAW_AUTOADD;
 }
 
+vector Gem_Color(float g);     // shop.qc
 void Loot_Update(float isnew)
 {
+	self.srv_ent = readshort();
 	self.base_org_x = readcoord();
 	self.base_org_y = readcoord();
 	self.base_org_z = readcoord();
@@ -76,6 +81,14 @@ void Loot_Update(float isnew)
 			self.scale = 2.2;
 			self.angles_x = -60;
 		}
+		else if (self.it_base >= 19)
+		{
+			// Gems: a small glowing stone
+			setmodel(self, "progs/lavaball.mdl");
+			self.scale = 0.2;
+			self.colormod = Gem_Color(self.it_base) * 1.8;
+			self.effects = EF_FULLBRIGHT;
+		}
 		else if (self.it_base >= 16)
 		{
 			// Found weapons look like what they are.
@@ -91,6 +104,8 @@ void Loot_Update(float isnew)
 			self.scale = 0.8;
 			self.colormod = Rarity_Color(self.it_rarity) * 1.4;
 		}
+		if (self.it_rarity == 3)
+			self.effects = EF_FULLBRIGHT | EF_DIMLIGHT;
 	}
 	setorigin(self, self.base_org);
 }
@@ -157,6 +172,44 @@ void Shrine_Update(float isnew)
 	setorigin(self, self.origin);
 }
 
+// ---------------------------------------------------------------------------
+// Vendors
+// ---------------------------------------------------------------------------
+string Vendor_Title(float k)
+{
+	if (k == 1) return "Grim, the Smith";
+	if (k == 2) return "Ysolde, the Jeweller";
+	return "Old Wen, the Alchemist";
+}
+
+float Vendor_Predraw()
+{
+	self.frame = floor(time * 7 + self.vendor_kind * 3) % self.idle_count;
+	self.origin = self.base_org;
+	if (self.vendor_kind == 2)
+		self.origin_z += 14 + sin(time * 1.7) * 5;      // she floats
+	return PREDRAW_AUTOADD;
+}
+
+void Vendor_Update(float isnew)
+{
+	self.base_org_x = readcoord();
+	self.base_org_y = readcoord();
+	self.base_org_z = readcoord();
+	self.vendor_kind = readbyte();
+	if (isnew)
+	{
+		self.classname = "vendor";
+		self.drawmask = MASK_QDC;
+		self.predraw = Vendor_Predraw;
+		self.angles = '0 270 0';
+		if (self.vendor_kind == 1) { setmodel(self, "progs/ogre.mdl"); self.idle_count = 9; self.colormod = '1.2 1 0.85'; }
+		else if (self.vendor_kind == 2) { setmodel(self, "progs/wizard.mdl"); self.idle_count = 15; self.colormod = '1.2 0.8 1.6'; }
+		else { setmodel(self, "progs/zombie.mdl"); self.idle_count = 15; self.colormod = '0.8 1.35 0.8'; }
+	}
+	setorigin(self, self.base_org);
+}
+
 void CSQC_Ent_Update(float isnew)
 {
 	float type = readbyte();
@@ -164,6 +217,8 @@ void CSQC_Ent_Update(float isnew)
 		Loot_Update(isnew);
 	else if (type == CSENT_SHRINE)
 		Shrine_Update(isnew);
+	else if (type == CSENT_VENDOR)
+		Vendor_Update(isnew);
 }
 
 void CSQC_Ent_Remove()
@@ -175,6 +230,7 @@ void CSQC_Ent_Remove()
 // Labels
 // ---------------------------------------------------------------------------
 
+float shop_open;
 entity hover_loot;    // loot label under the cursor this frame
 
 // Screen rectangle of a loot label. Returns FALSE if it's off screen.
@@ -223,7 +279,7 @@ void Labels_Draw(float u)
 			if (!moved)
 				break;
 		}
-		if (n < LAB_MAX)
+		if (n < LAB_MAX)    // (more than this and the rest just overlap)
 		{
 			lab_pos[n] = label_pos;
 			lab_size[n] = label_size;
@@ -233,8 +289,35 @@ void Labels_Draw(float u)
 			&& cursor_pos_y >= label_pos_y && cursor_pos_y <= label_pos_y + label_size_y);
 		if (over)
 			hover_loot = e;
+		// Gold needs no clicking, so it gets no box.
+		if (e.loot_kind == 2)
+		{
+			hover_loot = (hover_loot == e) ? world : hover_loot;
+			drawstring(label_pos + [2 * u, 1.5 * u, 0], e.label, [5 * u, 5 * u, 0], Loot_LabelColor(e), 0.8, 0);
+			continue;
+		}
+		if (!over)
+		{
+			// Clicking the thing itself works as well as clicking its name.
+			vector tp = project(e.base_org + '0 0 6');
+			if (fabs(tp_x - cursor_pos_x) < 11 * u && fabs(tp_y - cursor_pos_y) < 11 * u && !hover_loot)
+			{
+				hover_loot = e;
+				over = TRUE;
+			}
+		}
+		if (e.it_rarity == 3)
+			drawfill(label_pos - [u, u, 0], label_size + [2 * u, 2 * u, 0], Loot_LabelColor(e), 0.5 + 0.3 * sin(time * 6), 0);
 		drawfill(label_pos, label_size, over ? '0.3 0.25 0.1' : '0 0 0', over ? 0.85 : 0.55, 0);
 		drawstring(label_pos + [2 * u, 1.5 * u, 0], e.label, [6 * u, 6 * u, 0], Loot_LabelColor(e), 1, 0);
+	}
+
+	for (e = find(world, classname, "vendor"); e; e = find(e, classname, "vendor"))
+	{
+		vector vp = project(e.base_org + '0 0 84');
+		string vt = Vendor_Title(e.vendor_kind);
+		if (vp_z > 0 && !shop_open)
+			drawstring([vp_x - stringwidth(vt, FALSE, [7 * u, 7 * u, 0]) / 2, vp_y - 7 * u, 0], vt, [7 * u, 7 * u, 0], '1 0.85 0.5', 1, 0);
 	}
 
 	for (e = find(world, classname, "shrine"); e; e = find(e, classname, "shrine"))

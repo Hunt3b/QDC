@@ -1,0 +1,282 @@
+// vendor.qc
+// Three traders set up in the village once somebody in the team has beaten
+// the campaign. Walk up to one to trade. Their stock is better than what
+// monsters drop, and changes every time you come back.
+//
+//   Grim, the smith      weapons and armour, and cuts new sockets
+//   Ysolde, the jeweller gems, rings and amulets
+//   Old Wen, the alchemist  potions, ammunition, odd weapons, mystery parcels
+
+#define SHOP_MAX 10
+
+string Vendor_Name(float k)
+{
+	if (k == 1) return "Grim, the Smith";
+	if (k == 2) return "Ysolde, the Jeweller";
+	return "Old Wen, the Alchemist";
+}
+
+string Vendor_Greeting(float k)
+{
+	if (k == 1) return "Good steel. Mostly not haunted.";
+	if (k == 2) return "They were eyes, once. Now they are pretty.";
+	return "Drink it. Don't smell it first.";
+}
+
+void Shop_Add(entity it, float price)
+{
+	it.classname = "shopitem";
+	it.owner = self;
+	it.it_price = price;
+	it.count = self.count;       // its place on the shelf
+	it.solid = SOLID_NOT;
+	self.count += 1;
+}
+
+// Potions, ammunition and services: never sold out.
+void Shop_AddKind(float kind, string n, string d, float price)
+{
+	entity it = spawn();
+	it.it_base = kind;
+	it.netname = n;
+	it.it_desc = d;
+	Shop_Add(it, price);
+}
+
+void Vendor_Stock()
+{
+	float i, old = item_power, r;
+	entity it;
+	// Shelves carry better goods than corpses do.
+	item_power = item_power * 1.25;
+	self.count = 0;
+	if (self.qdc_kind == 1)
+	{
+		for (i = 0; i < 8; i++)
+		{
+			r = random();
+			do
+			{
+				it = Item_Create(Item_RandomBase(), (r < 0.45) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+				// First four shelves are weapons, the rest armour.
+				if ((i < 4) == (it.it_kind == SLOT_WEAPON) && it.it_kind != SLOT_RING && it.it_kind != SLOT_AMULET)
+					break;
+				remove(it);
+			} while (1);
+			Shop_Add(it, Item_Value(it));
+		}
+		if (random() < 0.5)
+		{
+			it = Leg_Random();
+			Shop_Add(it, Item_Value(it));
+		}
+		Shop_AddKind(SHOP_SOCKET, "Cut a Socket", "Adds one socket to the weapon\nyou are holding (3 at most)", 450);
+	}
+	else if (self.qdc_kind == 2)
+	{
+		for (i = 0; i < 6; i++)
+		{
+			it = Gem_Create(ITEM_RUBY + i, (random() < 0.4) ? 3 : 2);
+			Shop_Add(it, Item_Value(it));
+		}
+		for (i = 0; i < 4; i++)
+		{
+			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 2) ? RARITY_ENCHANTED : RARITY_ACCURSED);
+			Shop_Add(it, Item_Value(it));
+		}
+	}
+	else
+	{
+		Shop_AddKind(SHOP_POTION, "Healing Potion", "Restores 60 health", 35);
+		Shop_AddKind(SHOP_ROCKETS, "5 Rockets", "For grenade and rocket launchers", 50);
+		Shop_AddKind(SHOP_NAILS, "50 Nails", "For the nailgun", 40);
+		for (i = 0; i < 3; i++)
+		{
+			it = Item_Create(ITEM_GRENADES + i, RARITY_ENCHANTED);
+			Shop_Add(it, Item_Value(it));
+		}
+		Shop_AddKind(SHOP_MYSTERY, "Mystery Parcel", "It is warm, and it moves.\nCould be anything. Even a legendary.", 320);
+	}
+	item_power = old;
+}
+
+entity Shop_Find(entity v, float n)
+{
+	entity e;
+	for (e = find(world, classname, "shopitem"); e; e = find(e, classname, "shopitem"))
+		if (e.owner == v && e.count == n)
+			return e;
+	return world;
+}
+
+void Shop_Send(entity p, entity v)
+{
+	if (clienttype(p) != CLIENTTYPE_REAL)
+		return;
+	float i;
+	Evt_Begin(EVT_SHOP_BEGIN);
+	WriteByte(MSG_MULTICAST, v.qdc_kind);
+	WriteByte(MSG_MULTICAST, SHOP_MAX);
+	WriteString(MSG_MULTICAST, Vendor_Name(v.qdc_kind));
+	WriteString(MSG_MULTICAST, Vendor_Greeting(v.qdc_kind));
+	Evt_End(p);
+	for (i = 0; i < SHOP_MAX; i++)
+	{
+		entity e = Shop_Find(v, i);
+		if (!e)
+			continue;
+		Evt_Begin(EVT_SHOP_ITEM);
+		WriteByte(MSG_MULTICAST, i);
+		WriteByte(MSG_MULTICAST, e.it_base);
+		WriteByte(MSG_MULTICAST, e.it_rarity);
+		WriteShort(MSG_MULTICAST, e.it_price);
+		WriteString(MSG_MULTICAST, e.netname);
+		WriteString(MSG_MULTICAST, e.it_desc);
+		Evt_End(p);
+	}
+}
+
+void Shop_Close(entity p)
+{
+	p.shop = world;
+	Evt_Begin(EVT_SHOP_BEGIN);
+	WriteByte(MSG_MULTICAST, 0);
+	WriteByte(MSG_MULTICAST, 255);
+	WriteString(MSG_MULTICAST, "");
+	WriteString(MSG_MULTICAST, "");
+	Evt_End(p);
+}
+
+void Shop_Buy(entity p, float n)
+{
+	entity v = p.shop;
+	if (!v)
+		return;
+	entity e = Shop_Find(v, n);
+	if (!e)
+		return;
+	if (p.qdc_gold < e.it_price)
+	{
+		centerprint(p, "Not enough gold");
+		return;
+	}
+	float k = e.it_base;
+	if (k == SHOP_POTION)
+	{
+		if (p.qdc_potions >= 6) { centerprint(p, "You can't carry more potions"); return; }
+		p.qdc_potions += 1;
+	}
+	else if (k == SHOP_ROCKETS)
+	{
+		if (p.qdc_rockets >= 30) { centerprint(p, "You can't carry more rockets"); return; }
+		p.qdc_rockets = min(30, p.qdc_rockets + 5);
+	}
+	else if (k == SHOP_NAILS)
+	{
+		if (p.qdc_nails >= 250) { centerprint(p, "You can't carry more nails"); return; }
+		p.qdc_nails = min(250, p.qdc_nails + 50);
+	}
+	else if (k == SHOP_SOCKET)
+	{
+		entity w = Inv_Equipped(p, SLOT_WEAPON);
+		if (!w || w.it_sock >= 3) { centerprint(p, "Your weapon can't take another socket"); return; }
+		w.it_sock += 1;
+		Item_Describe(w);
+	}
+	else if (k == SHOP_MYSTERY)
+	{
+		float r = random();
+		entity it = (r < 0.07) ? Leg_Random() : ((r < 0.25) ? Gem_Random(0.4) : Item_Create(Item_RandomBase(), (r < 0.6) ? RARITY_ACCURSED : RARITY_ENCHANTED));
+		if (!Inv_Give(p, it, FALSE))
+		{
+			remove(it);
+			centerprint(p, "Your pack is full");
+			return;
+		}
+		centerprint(p, strcat("The parcel held\n", it.netname));
+	}
+	else
+	{
+		if (!Inv_Give(p, e, FALSE))
+		{
+			e.classname = "shopitem";
+			e.owner = v;
+			centerprint(p, "Your pack is full");
+			return;
+		}
+	}
+	p.qdc_gold -= e.it_price;
+	sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
+	Inv_Changed(p);
+	// Everyone at this counter sees the shelf change.
+	entity q;
+	for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
+		if (q.shop == v)
+			Shop_Send(q, v);
+}
+
+void Shop_Sell(entity p, float n)
+{
+	entity it = edict_num(n);
+	if (!p.shop || it.classname != "invitem" || it.owner != p)
+		return;
+	if (it.it_equip == SLOT_WEAPON)
+	{
+		centerprint(p, "You're holding that");
+		return;
+	}
+	p.qdc_gold += floor(Item_Value(it) / 5);
+	sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
+	remove(it);
+	Inv_Changed(p);
+}
+
+float Vendor_Send(entity to, float sendflags)
+{
+	WriteByte(MSG_ENTITY, CSENT_VENDOR);
+	WriteCoord(MSG_ENTITY, self.origin_x);
+	WriteCoord(MSG_ENTITY, self.origin_y);
+	WriteCoord(MSG_ENTITY, self.origin_z);
+	WriteByte(MSG_ENTITY, self.qdc_kind);
+	return TRUE;
+}
+
+void Vendor_Think()
+{
+	self.nextthink = time + 0.15;
+	entity p;
+	if (!self.trap_state)
+	{
+		// The stalls stand empty until someone has beaten the campaign.
+		if (!run_num)
+			return;
+		self.trap_state = 1;
+		setmodel(self, "progs/player.mdl");      // a size to cull with
+		setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);
+		self.SendEntity = Vendor_Send;
+		self.SendFlags = 1;
+		self.pvsflags = PVSF_IGNOREPVS;
+		Vendor_Stock();
+	}
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		float d = FlatDist(p.origin, self.origin);
+		if (p.shop == self && (d > 150 || p.health <= 0))
+			Shop_Close(p);
+		else if (!p.shop && d < 96 && p.health > 0 && p.qdc_class)
+		{
+			p.shop = self;
+			Shop_Send(p, self);
+		}
+	}
+}
+
+// Map entity. Key: qdc_kind 1 smith, 2 jeweller, 3 alchemist.
+void qdc_vendor()
+{
+	self.classname = "vendor";
+	self.solid = SOLID_NOT;
+	self.movetype = MOVETYPE_NONE;
+	self.think = Vendor_Think;
+	self.nextthink = time + 1;
+}

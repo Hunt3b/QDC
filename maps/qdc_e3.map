@@ -4,7 +4,7 @@
 "wad" "qdc.wad"
 "message" "The Flesh Temple"
 "qdc_zone" "3"
-"_minlight" "36"
+"_minlight" "28"
 {
 ( -766 -414 0 ) ( -766 -413 0 ) ( -766 -414 1 ) qdc_grate 0 0 0 1 1
 ( -766 -414 0 ) ( -766 -414 1 ) ( -765 -414 0 ) qdc_grate 0 0 0 1 1
@@ -4691,6 +4691,7 @@
 }
 {
 "classname" "qdc_door"
+"_minlight" "38"
 "origin" "256 192 96"
 "targetname" "gate_w"
 {
@@ -4704,6 +4705,7 @@
 }
 {
 "classname" "qdc_door"
+"_minlight" "38"
 "origin" "256 320 96"
 "targetname" "gate_e"
 {
@@ -4717,6 +4719,7 @@
 }
 {
 "classname" "qdc_door"
+"_minlight" "38"
 "origin" "256 448 96"
 "targetname" "gate_n"
 {
@@ -4730,6 +4733,7 @@
 }
 {
 "classname" "qdc_door"
+"_minlight" "38"
 "origin" "1120 992 96"
 "qdc_group" "7"
 {
@@ -4743,6 +4747,7 @@
 }
 {
 "classname" "qdc_switch"
+"_minlight" "38"
 "origin" "-1376 -384 20"
 "target" "gate_w"
 "message" "The first gate of flesh parts"
@@ -4773,6 +4778,7 @@
 }
 {
 "classname" "qdc_switch"
+"_minlight" "38"
 "origin" "1216 32 20"
 "target" "gate_e"
 "message" "The gate of blood parts"
@@ -4803,6 +4809,7 @@
 }
 {
 "classname" "qdc_switch"
+"_minlight" "38"
 "origin" "-928 896 20"
 "target" "gate_n"
 "message" "The gate of bone parts"
@@ -4833,6 +4840,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-800 -576 96"
 "qdc_kind" "2"
 "target" "secret0"
@@ -4847,6 +4855,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-864 1024 96"
 "qdc_kind" "2"
 "target" "secret1"
@@ -4861,6 +4870,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-288 -1216 96"
 "qdc_kind" "2"
 "target" "secret2"
@@ -4875,6 +4885,7 @@
 }
 {
 "classname" "qdc_trap_blade"
+"_minlight" "38"
 "origin" "-928 704 0"
 "speed" "170"
 {
@@ -4896,6 +4907,7 @@
 }
 {
 "classname" "qdc_trap_blade"
+"_minlight" "38"
 "origin" "-608 704 0"
 "speed" "-170"
 {
@@ -4917,6 +4929,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-32.3231 -1338.16 22"
 "qdc_kind" "0"
 {
@@ -4930,6 +4943,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "39.1608 -1343.57 22"
 "qdc_kind" "0"
 {
@@ -4943,6 +4957,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "92.9479 -1346.93 18.7"
 "qdc_kind" "0"
 {
@@ -4956,6 +4971,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-96 -1344 24"
 "qdc_kind" "1"
 {
@@ -4969,6 +4985,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-293.392 -773.842 18.7"
 "qdc_kind" "0"
 {
@@ -4982,6 +4999,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-227.45 -772.564 24.2"
 "qdc_kind" "0"
 {
@@ -4995,6 +5013,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-352.648 -64.4073 24.2"
 "qdc_kind" "0"
 {
@@ -5008,6 +5027,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "548.38 -578.949 24.2"
 "qdc_kind" "0"
 {
@@ -5021,6 +5041,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "542.144 -635.691 24.2"
 "qdc_kind" "0"
 {
@@ -5034,6 +5055,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-352 -192 24"
 "qdc_kind" "1"
 {
@@ -5047,6 +5069,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-416 -576 24"
 "qdc_kind" "1"
 {
@@ -5060,6 +5083,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "352 -768 18"
 "qdc_kind" "3"
 {
@@ -5089,6 +5113,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "480 64 18"
 "qdc_kind" "3"
 {
@@ -5118,6 +5143,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-416 -768 18"
 "qdc_kind" "3"
 {
@@ -5147,6 +5173,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "544 -768 18"
 "qdc_kind" "3"
 {
@@ -5176,6 +5203,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "480 -768 18"
 "qdc_kind" "3"
 {
@@ -5205,6 +5233,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "288 -768 18"
 "qdc_kind" "3"
 {
@@ -5234,6 +5263,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-922.62 1.92101 18.7"
 "qdc_kind" "0"
 {
@@ -5247,6 +5277,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-987.438 5.34312 18.7"
 "qdc_kind" "0"
 {
@@ -5260,6 +5291,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1380.63 -580.783 18.7"
 "qdc_kind" "0"
 {
@@ -5273,6 +5305,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1504 -768 24"
 "qdc_kind" "1"
 {
@@ -5286,6 +5319,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1312 -128 24"
 "qdc_kind" "1"
 {
@@ -5299,6 +5333,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1504 -192 18"
 "qdc_kind" "3"
 {
@@ -5328,6 +5363,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1312 -512 18"
 "qdc_kind" "3"
 {
@@ -5357,6 +5393,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1504 -704 18"
 "qdc_kind" "3"
 {
@@ -5386,6 +5423,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1120 -192 18"
 "qdc_kind" "3"
 {
@@ -5415,6 +5453,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-293.015 896.455 18.7"
 "qdc_kind" "0"
 {
@@ -5428,6 +5467,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-352.613 962.138 24.2"
 "qdc_kind" "0"
 {
@@ -5441,6 +5481,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-422.472 957.499 18.7"
 "qdc_kind" "0"
 {
@@ -5454,6 +5495,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-996.033 385.755 22"
 "qdc_kind" "0"
 {
@@ -5467,6 +5509,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-926.885 391.027 24.2"
 "qdc_kind" "0"
 {
@@ -5480,6 +5523,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-736 832 24"
 "qdc_kind" "1"
 {
@@ -5493,6 +5537,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1376 768 24"
 "qdc_kind" "1"
 {
@@ -5506,6 +5551,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-1184 832 24"
 "qdc_kind" "1"
 {
@@ -5519,6 +5565,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-288 960 18"
 "qdc_kind" "3"
 {
@@ -5548,6 +5595,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-480 640 18"
 "qdc_kind" "3"
 {
@@ -5577,6 +5625,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-800 512 18"
 "qdc_kind" "3"
 {
@@ -5606,6 +5655,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-288 704 18"
 "qdc_kind" "3"
 {
@@ -5635,6 +5685,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "1060.56 710.861 18.7"
 "qdc_kind" "0"
 {
@@ -5648,6 +5699,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "352 1280 24"
 "qdc_kind" "1"
 {
@@ -5661,6 +5713,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "32 640 24"
 "qdc_kind" "1"
 {
@@ -5674,6 +5727,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "1056 768 24"
 "qdc_kind" "1"
 {
@@ -5687,6 +5741,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "928 640 24"
 "qdc_kind" "1"
 {
@@ -5700,6 +5755,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "160 896 18"
 "qdc_kind" "3"
 {
@@ -5729,6 +5785,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "-32 640 18"
 "qdc_kind" "3"
 {
@@ -5758,6 +5815,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "736 832 18"
 "qdc_kind" "3"
 {
@@ -5787,6 +5845,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "608 640 18"
 "qdc_kind" "3"
 {
@@ -5816,6 +5875,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "736 640 18"
 "qdc_kind" "3"
 {
@@ -5845,6 +5905,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "1505.48 1222.44 22"
 "qdc_kind" "0"
 {
@@ -5858,6 +5919,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "1565 1221.51 18.7"
 "qdc_kind" "0"
 {
@@ -5871,6 +5933,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "1376 768 18"
 "qdc_kind" "3"
 {
@@ -5900,6 +5963,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "1248 1216 18"
 "qdc_kind" "3"
 {
@@ -5929,6 +5993,7 @@
 }
 {
 "classname" "qdc_breakable"
+"_minlight" "38"
 "origin" "1312 768 18"
 "qdc_kind" "3"
 {
@@ -5958,6 +6023,7 @@
 }
 {
 "classname" "qdc_cover"
+"_minlight" "38"
 "origin" "-800 -704 0"
 "targetname" "secret0"
 {
@@ -5971,6 +6037,7 @@
 }
 {
 "classname" "qdc_cover"
+"_minlight" "38"
 "origin" "-800 -704 0"
 "targetname" "secret0"
 {
@@ -5984,6 +6051,7 @@
 }
 {
 "classname" "qdc_cover"
+"_minlight" "38"
 "origin" "-1056 1024 0"
 "targetname" "secret1"
 {
@@ -5997,6 +6065,7 @@
 }
 {
 "classname" "qdc_cover"
+"_minlight" "38"
 "origin" "-1056 1024 0"
 "targetname" "secret1"
 {
@@ -6010,6 +6079,7 @@
 }
 {
 "classname" "qdc_cover"
+"_minlight" "38"
 "origin" "-672 -1344 0"
 "targetname" "secret2"
 {
@@ -6023,6 +6093,7 @@
 }
 {
 "classname" "qdc_cover"
+"_minlight" "38"
 "origin" "-672 -1344 0"
 "targetname" "secret2"
 {
@@ -6250,9 +6321,9 @@
 {
 "classname" "qdc_monster"
 "origin" "544 1152 26"
-"qdc_mon" "11"
+"qdc_mon" "0"
+"qdc_named" "10"
 "qdc_group" "7"
-"qdc_elite" "1"
 }
 {
 "classname" "qdc_monster"
@@ -6451,13 +6522,249 @@
 "qdc_elite" "0"
 }
 {
+"classname" "qdc_monster"
+"origin" "-160 -768 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-160 -704 26"
+"qdc_mon" "9"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-224 -704 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-96 -704 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "416 -256 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "416 -320 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "352 -256 26"
+"qdc_mon" "9"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "224 -256 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "224 -320 26"
+"qdc_mon" "9"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-1120 -704 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-1120 -768 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-1184 -704 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-1120 -576 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-1120 -640 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-1184 -576 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-1120 -512 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-672 640 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-672 576 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-736 640 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-800 384 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-864 384 26"
+"qdc_mon" "7"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-736 384 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-800 448 26"
+"qdc_mon" "7"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-736 704 26"
+"qdc_mon" "7"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-800 704 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-32 1280 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-32 1216 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-96 1280 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "32 1280 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-96 1216 26"
+"qdc_mon" "5"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "-96 1152 26"
+"qdc_mon" "1"
+"qdc_lesser" "1"
+}
+{
+"classname" "qdc_monster"
+"origin" "32 -32 26"
+"qdc_mon" "0"
+"qdc_named" "6"
+}
+{
+"classname" "qdc_monster"
+"origin" "-1184 -96 26"
+"qdc_mon" "0"
+"qdc_named" "12"
+}
+{
+"classname" "qdc_monster"
+"origin" "-640 800 26"
+"qdc_mon" "0"
+"qdc_named" "7"
+}
+{
+"classname" "qdc_pickup"
+"origin" "-704 -640 12"
+"qdc_kind" "1"
+"qdc_item" "-1"
+"count" "1"
+"qdc_elite" "0"
+}
+{
+"classname" "qdc_pickup"
+"origin" "-992 1216 12"
+"qdc_kind" "1"
+"qdc_item" "-1"
+"count" "1"
+"qdc_elite" "0"
+}
+{
+"classname" "qdc_pickup"
+"origin" "-480 -1152 12"
+"qdc_kind" "1"
+"qdc_item" "-1"
+"count" "1"
+"qdc_elite" "0"
+}
+{
+"classname" "qdc_pickup"
+"origin" "1120 64 12"
+"qdc_kind" "1"
+"qdc_item" "-1"
+"count" "1"
+"qdc_elite" "0"
+}
+{
 "classname" "qdc_torch"
 "origin" "416 -1128 72"
 }
 {
 "classname" "light"
 "origin" "416 -1148 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6468,7 +6775,7 @@
 {
 "classname" "light"
 "origin" "672 -1148 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6479,7 +6786,7 @@
 {
 "classname" "light"
 "origin" "928 -1148 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6490,7 +6797,7 @@
 {
 "classname" "light"
 "origin" "-544 -1084 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6501,7 +6808,7 @@
 {
 "classname" "light"
 "origin" "-96 -1020 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6512,7 +6819,7 @@
 {
 "classname" "light"
 "origin" "224 -1020 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6523,7 +6830,7 @@
 {
 "classname" "light"
 "origin" "-672 -316 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6534,7 +6841,7 @@
 {
 "classname" "light"
 "origin" "736 -316 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6545,7 +6852,7 @@
 {
 "classname" "light"
 "origin" "-1376 4 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6556,7 +6863,7 @@
 {
 "classname" "light"
 "origin" "-992 4 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6567,7 +6874,7 @@
 {
 "classname" "light"
 "origin" "-160 68 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6578,7 +6885,7 @@
 {
 "classname" "light"
 "origin" "96 68 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6589,7 +6896,7 @@
 {
 "classname" "light"
 "origin" "480 68 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6600,7 +6907,7 @@
 {
 "classname" "light"
 "origin" "1248 68 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6611,7 +6918,7 @@
 {
 "classname" "light"
 "origin" "-1248 964 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6622,7 +6929,7 @@
 {
 "classname" "light"
 "origin" "-992 964 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6633,7 +6940,7 @@
 {
 "classname" "light"
 "origin" "-672 964 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6644,7 +6951,7 @@
 {
 "classname" "light"
 "origin" "-416 964 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6655,7 +6962,7 @@
 {
 "classname" "light"
 "origin" "1376 1220 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6666,7 +6973,7 @@
 {
 "classname" "light"
 "origin" "32 1284 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6677,7 +6984,7 @@
 {
 "classname" "light"
 "origin" "288 1284 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6688,7 +6995,7 @@
 {
 "classname" "light"
 "origin" "544 1284 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6699,7 +7006,7 @@
 {
 "classname" "light"
 "origin" "800 1284 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6710,7 +7017,7 @@
 {
 "classname" "light"
 "origin" "1056 1284 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6721,7 +7028,7 @@
 {
 "classname" "light"
 "origin" "-928 1348 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
@@ -6732,651 +7039,651 @@
 {
 "classname" "light"
 "origin" "-672 1348 96"
-"light" "330"
+"light" "310"
 "_color" "1 0.45 0.3"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "-672 -1344 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 -1344 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-224 -1344 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 -1344 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "224 -1344 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 -1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "800 -1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1056 -1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-672 -1088 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 -1088 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-224 -1088 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 -1088 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 -1152 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 -1152 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "800 -1152 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1120 -1088 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1504 -768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1248 -768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-992 -768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-736 -704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 -768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-224 -768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 -832 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 -768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 -768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1056 -832 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1248 -832 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1504 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1248 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-992 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-736 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-224 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "864 -448 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1120 -576 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1504 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1248 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-992 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-736 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-224 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "800 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1056 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1312 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1504 -320 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1504 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1248 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-992 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-224 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1056 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1312 -64 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1248 192 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-416 192 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 192 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1376 448 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1248 448 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-992 448 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-736 448 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 448 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-288 448 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 448 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1376 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1248 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-992 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-736 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-288 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "800 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1056 704 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1312 768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1568 768 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1376 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-1248 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-992 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-736 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-480 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-288 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "800 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1056 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1312 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1568 960 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-992 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-736 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "-96 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "32 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "288 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "544 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "800 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1056 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1312 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"
 "origin" "1568 1216 152"
-"light" "310"
-"_color" "1 0.65 0.7"
+"light" "290"
+"_color" "1 0.55 0.6"
 }
 {
 "classname" "light"

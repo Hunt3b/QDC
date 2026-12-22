@@ -173,6 +173,7 @@ float enemies_alive;
 #define RARITY_COMMON 0
 #define RARITY_ENCHANTED 1
 #define RARITY_ACCURSED 2
+#define RARITY_LEGENDARY 3
 
 #define SLOT_WEAPON 1
 #define SLOT_HEAD 2
@@ -198,6 +199,7 @@ float enemies_alive;
 // Round 3: ranged classes, found weapons, monsters, campaign
 // ---------------------------------------------------------------------------
 
+#define SLOT_GEM 10          // gems never go in a slot of their own, only into sockets
 #define SLOT_FOUND 9         // grenade launcher, nailgun, rocket launcher (right click)
 
 #define LOOT_ROCKETS 4
@@ -254,6 +256,81 @@ float dmg_explosive;
 .float qdc_solidprop;        // a thing, not a creature: no blood or knockback
 .float m_heavybody;          // knockback multiplier for big monsters (0 = normal)
 .float count;
+
+
+// ---------------------------------------------------------------------------
+// Round 4: elements, sockets, legendaries, named monsters, vendors
+// ---------------------------------------------------------------------------
+
+// Set these just before T_Damage (Hit_Elements in effects.qc) and clear them
+// after: whatever is hit catches the effect.
+float hit_fire, hit_cold, hit_pois;
+float hit_heavy;             // a heavy blow: cold freezes solid
+float dmg_dot;               // this damage is a burn or poison ticking, not a blow
+
+.float fx_burn, fx_burn_until, fx_pois, fx_pois_until, fx_cold_until, fx_frozen_until;
+.entity fx_by;               // who set it on fire / poisoned it
+.float mi_fire, mi_cold, mi_pois;    // elements a missile carries
+.float mi_splash;            // its explosion damage (0 = doesn't explode)
+.float mi_radius;            // explosion size
+.float mi_home;              // turning speed of a homing missile
+
+.float af_fire, af_cold, af_pois;    // on items
+.float st_fire, st_cold, st_pois;    // totals on a player
+.float it_curse;             // Accursed items: 1 health, 2 speed, 3 armour
+.float it_sock;              // number of sockets
+.float it_g1, it_g2, it_g3;  // what is in them: gem type x 10 + quality
+.float it_leg;               // which legendary (LEG_*), 0 = not one
+.float it_price;             // on a vendor's shelf
+
+// Legendary powers, added together in st_leg
+#define LP_CORPSE  1         // kills explode
+#define LP_NOVA    2         // heavy attacks release a ring of frost
+#define LP_ECHO    4         // attacks sometimes strike twice
+#define LP_SKULLS  8         // heavy attacks loose homing skulls
+#define LP_STORM   16        // lightning strikes enemies near you
+#define LP_THORNS  32        // attackers burn
+#define LP_FRENZY  64        // kills make you faster
+#define LP_TRAIL   128       // you leave fire where you walk
+#define LP_REVIVE  256       // cheat death
+#define LP_PIERCE  512       // bolts fly through bodies
+#define LP_TRIPLE  1024      // launchers fire three at once
+.float st_leg;
+.float leg_ready;            // storm: next strike
+.float leg_revive;           // cheat death works again at this time
+.float leg_echo;             // the swing in progress is already an echo
+.float trail_time;
+.float frenzy, frenzy_until;
+
+// Named monsters. Powers are added together in nm_mods.
+#define NM_FIRE   1
+#define NM_COLD   2
+#define NM_POIS   4
+#define NM_SWIFT  8
+#define NM_SPLIT  16
+#define NM_SUMMON 32
+#define NM_BLINK  64
+#define NM_STORM  128
+#define NM_SOUL   256
+#define NM_VAMP   512
+#define NM_COUNT  10
+.float qdc_named;            // map key: which named monster (0 = none, 99 = random)
+.float qdc_lesser;           // a weak one that comes in numbers
+.float nm_mods;
+.entity nm_boss;             // minions: their leader
+.float nm_next, nm_blink, nm_patch, nm_seen;
+.string nm_title;            // "Pack Father: Burning, Summoner"
+
+.float qdc_runs;             // times this hero has beaten the campaign
+float run_num;               // the same for the team: monsters and loot scale with it
+float party_size;            // players when the level started
+.float qdc_tgthp, qdc_tgtrank, qdc_runstat;
+.entity tgt_last;
+.float tgt_time;
+
+.entity pick_target;         // loot this player clicked on
+.float pick_until;
+.entity shop;                // vendor this player is trading with
 
 
 // Think again in this many seconds. Brush models (doors, crates, switches)

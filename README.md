@@ -1,17 +1,18 @@
-# QDC: Quake Dungeon Crawler (prototype, round 3)
+# QDC: Quake Dungeon Crawler (prototype, round 4)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 3:**
+**New in round 4:**
 
-- **A four-level campaign** with a start, an end and several routes through each level: Outpost 9 (a military base), The Sunken Dungeon, The Flesh Temple and The Molten Deep, where the boss waits. Your class, gear and gold come with you.
-- **Progression**: silver and gold keys, switches, sealed fights, jumps over acid and lava, checkpoints, three lives per level. Monsters never respawn.
-- **Twelve monsters**, each with its own attack, plus elites and a boss.
-- **Class weapons**: axe, hell knight's sword, shambler lightning, blue laser bolts.
-- **Found weapons** on the right mouse button: grenade launcher, nailgun, rocket launcher.
-- **Things to break**: crates, urns, exploding barrels, and cracked walls that hide secret rooms.
-- **Pixel-art inventory and HUD**, and a **see-through minimap** you can move, resize and fade.
-- Lower camera angle, slower pace, and much harder.
+- **Named monsters** with strange powers, each leading a pack of weaker followers. They drop much better loot.
+- **Bigger crowds** of weak monsters in every level.
+- **Fire, frost and poison** on weapons, **gems and sockets**, and **sixteen legendaries**.
+- **Three vendors** open shop in the village once you've beaten the boss. Then go round again: every run is harder and drops better things.
+- **Click to pick up**: only gold is automatic.
+- **Darker levels** and **original music**: a guitar in the village, something worse everywhere else.
+- Fixed: rockets now explode on walls and floors, and monsters no longer vanish near the bottom of the screen.
+
+**The basics:** four levels (Outpost 9, The Sunken Dungeon, The Flesh Temple, The Molten Deep and its boss), four classes, keys, switches, traps, secret rooms, a pixel-art inventory and a see-through minimap.
 
 ## Set it up on Windows (about 10 minutes)
 
@@ -52,18 +53,18 @@ C:\QDC\
 | Left click on a monster, crate or barrel | Get in range and attack (hold to keep attacking) |
 | Right click | Fire your found weapon at the cursor (needs rockets or nails) |
 | Shift + left click | Attack where you stand, toward the cursor |
-| Left click on a loot label | Walk over and pick it up (walking over loot picks it up too) |
+| Left click on a loot label | Walk over and pick it up. Gold is picked up just by walking over it |
 | Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
 | 1 or Q | Drink a healing potion |
 | M | Show or hide the minimap |
-| O | Settings: minimap, camera, screen shake, help text |
+| O | Settings: minimap, camera, screen shake, music, darkness, help text |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
 | ~ | Open the console |
 
 In the inventory: left click an item to equip it (or take it off), right click
-to drop it. Hover over an item to see its stats.
+to drop it (or sell it, at a vendor). Hover over an item to see its stats.
 
 **Moving the minimap:** press O, then drag the minimap anywhere with the mouse.
 The sliders change its size, how solid it is and how much it shows. Settings are
@@ -90,11 +91,59 @@ HEAVY READY.
   (purple, three or four strong bonuses and one curse).
 - Weapons can roll special bonuses: *of Detonation* makes every third attack
   explode, *of Storms* makes lightning jump further, *Forked* fires more bolts.
+- **Legendary** (orange): one of a kind, with a power that changes how you play.
+  For example, *Gravemaker* makes whatever it kills explode, and *Last Breath*
+  cheats death once every two minutes. The boss always drops one.
+- **Fire** burns over time, **frost** slows and then freezes solid, and
+  **poison** eats away slowly and weakens. Monsters can do the same to you.
+- **Gems** go into sockets on weapons, helmets and armour. Click the gem, then
+  the item. A gem can't be taken out again. Gems come in three qualities:
+
+  | Gem | In a weapon | In armour |
+  |---|---|---|
+  | Ruby | Fire damage | Health |
+  | Sapphire | Cold damage | Armour |
+  | Emerald | Poison damage | Move speed |
+  | Topaz | Attack speed | Critical chance |
+  | Amethyst | Life steal | Damage |
+  | Diamond | Damage | Attack speed |
+
 - Found weapons go in their own slot. Rockets feed the grenade and rocket
   launchers, nails feed the nailgun.
 - Finishing a level makes you stronger: +15% damage and +15 health.
 - Dying costs a quarter of your gold and one of the team's three lives. Out of
   lives, the level starts again with what you brought into it.
+
+## Named monsters
+
+Twelve of them have a home, and one or two more are made up on the spot in every
+level. The bar at the top of the screen shows a monster's name and powers when
+you point at it:
+
+| Power | What it does |
+|---|---|
+| Burning / Plagued | Leaves fire or poison where it walks |
+| Freezing | The air around it slows you |
+| Swift | Moves and attacks faster |
+| Splits | Breaks into smaller ones when it dies |
+| Summoner | Keeps calling more followers |
+| Flickering | Teleports next to you |
+| Vampiric | Heals from hurting you |
+| Retaliates | Fires a ring of bolts when hit |
+| Soulbound | Hard to hurt until its followers are dead |
+
+## Vendors and further runs
+
+Beat the boss and the gate takes you back to the village, where the stalls are
+now open. Walk up to one to trade:
+
+- **Grim, the Smith**: weapons and armour, and he can cut another socket into the weapon you're holding.
+- **Ysolde, the Jeweller**: gems, rings and amulets.
+- **Old Wen, the Alchemist**: potions, ammunition, launchers with an element, and mystery parcels.
+
+Right click your own things to sell them while a shop is open. Then walk into the
+gate again. On each new run monsters have 55% more health and hit 22% harder,
+and items are 22% stronger.
 
 ## Exploring
 
@@ -127,6 +176,8 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_swing_time` / `qdc_heavy_time` | 0.55 / 0.8 | Seconds per normal / heavy attack |
 | `qdc_regen` | 1 | Health regained per second out of combat |
 | `qdc_cam_pitch` / `qdc_cam_dist` | 50 / 800 | Camera angle and distance (also on the settings screen) |
+| `qdc_dark` | 1 | How dark the edges of the screen are (0 = off; also on the settings screen) |
+| `qdc_music` | 0.7 | Music volume, 0 to 1 (also on the settings screen) |
 | `qdc_hitstop` / `qdc_hitstop_heavy` | 0.06 / 0.14 | Freeze on hit, in seconds |
 | `qdc_gib_overkill` / `qdc_gib_count` | 30 / 12 | How easily bodies burst, and into how many pieces |
 
@@ -134,7 +185,9 @@ for example `set qdc_enemy_damage 0.7`.
 levels 1 to 4 (`impulse 20` is the village), `impulse 12` drops a random item,
 `impulse 13`, `14` and
 `15` give a grenade launcher, nailgun or rocket launcher with ammo (if that slot is empty), `impulse 101` to `impulse 112`
-spawn one of each monster.
+spawn one of each monster, `impulse 121` to `impulse 132` the named ones and `133` a random one.
+`impulse 16` drops a legendary and two gems and gives you 5000 gold.
+`impulse 25` takes you to the village with the vendors open.
 
 ## Co-op
 
@@ -155,13 +208,16 @@ The game is written in QuakeC, Quake's own scripting language.
   - `defs.qc`: the main tuning numbers. Start here.
   - `classes.qc`, `player.qc`: the classes and their attacks.
   - `items.qc`: items, bonuses, drops and the inventory.
+  - `legends.qc`: the legendaries. `named.qc`: the named monsters. `vendor.qc`: the shops.
+  - `effects.qc`: burning, freezing and poison.
   - `monsters.qc`, `boss.qc`: every monster's numbers and behaviour.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
   - `props.qc`: crates, barrels, cracked walls, doors, switches, keys.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
   - `traps.qc`, `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
-  `inventory.qc`, `minimap.qc`, `settings.qc`, `ents.qc` (loot on the floor).
+  `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `ents.qc` (loot on the floor).
+- `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you.
 
 To rebuild after an edit:
 
@@ -178,6 +234,8 @@ To rebuild after an edit:
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
+- `tools\make_music.py` composes and renders all the music from nothing (needs
+  Python with numpy, and ffmpeg). To use your own, replace the files in `qdc\music`.
 - Textures come from LibreQuake (BSD licence, see
   `maps\LICENSE-LibreQuake-textures.txt`). The repository contains no files from
   id Software's Quake data; monsters and sounds come from your own copy.
@@ -191,7 +249,7 @@ To rebuild after an edit:
 
 ## Licence and credits
 
-QDC's own code and art (`src\`, `tools\`, `qdc\`) are MIT licensed, see `LICENSE`.
+QDC's own code, art and music (`src\`, `tools\`, `qdc\`) are MIT licensed, see `LICENSE`.
 `src\shared\fteextensions.qc` is generated by the FTE engine.
 The destructible scenery was inspired by
 [Quake VR](https://github.com/vittorioromeo/quakevr). That mod is GPL licensed, so

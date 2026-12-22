@@ -21,6 +21,10 @@ float inv_equip[INV_MAX];
 string inv_name[INV_MAX];
 string inv_desc[INV_MAX];
 string inv_stats;
+float inv_sock[INV_MAX], inv_g1[INV_MAX], inv_g2[INV_MAX], inv_g3[INV_MAX], inv_value[INV_MAX];
+float inv_held;         // entity number of the gem in hand, waiting for a socket
+float inv_heldbase;
+string tgt_name, tgt_title;    // monster under the cursor (hud.qc)
 
 float inv_open;
 float inv_hover;        // index of the item under the cursor, -1 = none
@@ -31,33 +35,61 @@ float inv_cell;
 // Server -> client messages
 void CSQC_Parse_Event()
 {
-	float type = readbyte();
-	if (type == 1)
+	float type = readbyte(), i, j;
+	if (type == EVT_INV_BEGIN)
 	{
-		inv_count = readbyte();
-		float i;
-		for (i = 0; i < inv_count; i++)
-		{
-			float n = readshort();
-			float b = readbyte();
-			float r = readbyte();
-			float gx = readbyte();
-			float gy = readbyte();
-			float w = readbyte();
-			float h = readbyte();
-			float eq = readbyte();
-			string nm = readstring();
-			string ds = readstring();
-			if (i < INV_MAX)
-			{
-				inv_ent[i] = n; inv_base[i] = b; inv_rarity[i] = r;
-				inv_gx[i] = gx; inv_gy[i] = gy; inv_w[i] = w; inv_h[i] = h;
-				inv_equip[i] = eq; inv_name[i] = nm; inv_desc[i] = ds;
-			}
-		}
-		if (inv_count > INV_MAX)
-			inv_count = INV_MAX;
+		inv_count = 0;
+		readbyte();
 		inv_stats = readstring();
+	}
+	else if (type == EVT_INV_ITEM)
+	{
+		i = min(inv_count, INV_MAX - 1);
+		inv_ent[i] = readshort();
+		inv_base[i] = readbyte();
+		inv_rarity[i] = readbyte();
+		inv_gx[i] = readbyte();
+		inv_gy[i] = readbyte();
+		inv_w[i] = readbyte();
+		inv_h[i] = readbyte();
+		inv_equip[i] = readbyte();
+		inv_sock[i] = readbyte();
+		inv_g1[i] = readbyte();
+		inv_g2[i] = readbyte();
+		inv_g3[i] = readbyte();
+		inv_value[i] = readshort();
+		inv_name[i] = readstring();
+		inv_desc[i] = readstring();
+		inv_count = i + 1;
+	}
+	else if (type == EVT_TARGET)
+	{
+		tgt_name = readstring();
+		tgt_title = readstring();
+	}
+	else if (type == EVT_SHOP_BEGIN)
+	{
+		i = readbyte();
+		j = readbyte();
+		shop_name = readstring();
+		shop_greeting = readstring();
+		if (i && !shop_open)
+			inv_open = TRUE;
+		if (!i && shop_open)
+			inv_open = FALSE;
+		shop_open = i;
+		for (j = 0; j < SHOP_MAX; j++)
+			shop_used[j] = 0;
+	}
+	else if (type == EVT_SHOP_ITEM)
+	{
+		i = readbyte();
+		shop_used[i] = 1;
+		shop_base[i] = readbyte();
+		shop_rarity[i] = readbyte();
+		shop_price[i] = readshort();
+		shop_item[i] = readstring();
+		shop_desc[i] = readstring();
 	}
 }
 
@@ -118,6 +150,7 @@ string Gfx(string n) { return strcat("gfx/qdc/", n, ".tga"); }
 // How big each item's picture is, in cells (matches Item_BaseSize on the server).
 vector Item_ArtSize(float b)
 {
+	if (b >= 19) return '1 1 0';
 	switch (b)
 	{
 	case 3: case 8: return '2 3 0';
@@ -170,7 +203,7 @@ void Inv_Draw(float w, float h, float u)
 	float ms = c * 0.8;
 	float fs = 7 * u;
 	drawpic(mp, Gfx("gold"), [ms, ms, 0], '1 1 1', 1, 0);
-	Inv_Text(mp + [ms + u, ms * 0.3, 0], ftos(getstatf(STAT_QDC_GOLD)), fs, '1 0.85 0.4');
+	Inv_Text(mp + [ms + u, ms * 0.3, 0], ftos(getstatf(STAT_QDC_GOLD)), (getstatf(STAT_QDC_GOLD) > 999) ? fs * 0.72 : fs, '1 0.85 0.4');
 	drawpic(mp + [2.05 * c, 0, 0], Gfx("potion"), [ms, ms, 0], '1 1 1', 1, 0);
 	Inv_Text(mp + [2.05 * c + ms + u, ms * 0.3, 0], ftos(getstatf(STAT_QDC_POTIONS)), fs, '1 0.5 0.45');
 	mp = o + [5.9 * c, 4.5 * c, 0];
@@ -198,54 +231,82 @@ void Inv_Draw(float w, float h, float u)
 			drawfill(ip, [u, is_y, 0], col, 0.7, 0);
 			drawfill(ip + [is_x - u, 0, 0], [u, is_y, 0], col, 0.7, 0);
 		}
-		Item_Art(inv_base[i], inv_rect_pos, inv_rect_size, c, 1);
+		Item_Art(inv_base[i], inv_rect_pos, inv_rect_size, c, (inv_ent[i] == inv_held) ? 0.35 : 1);
+		// Sockets, along the bottom of the item
+		float k, sz = c * 0.36;
+		vector sp = inv_rect_pos + [(inv_rect_size_x - inv_sock[i] * sz) / 2, inv_rect_size_y - sz - 1.5 * u, 0];
+		for (k = 0; k < inv_sock[i]; k++)
+		{
+			float g = (k == 0) ? inv_g1[i] : ((k == 1) ? inv_g2[i] : inv_g3[i]);
+			drawpic(sp, Gfx("socket"), [sz, sz, 0], '1 1 1', 0.95, 0);
+			if (g)
+				drawpic(sp + [sz * 0.12, sz * 0.12, 0], Gfx(strcat("item", ftos(18 + floor(g / 10)))), [sz * 0.76, sz * 0.76, 0], '1 1 1', 1, 0);
+			sp_x += sz;
+		}
+		// With a gem in hand, show where it can go.
+		if (inv_held && inv_sock[i] && !(inv_sock[i] == 1 ? inv_g1[i] : (inv_sock[i] == 2 ? inv_g2[i] : inv_g3[i])))
+			drawfill(ip, is, Gem_Color(inv_heldbase), 0.14 + 0.1 * sin(time * 6), 0);
 	}
 
 	// Stats
 	vector tp = go + [c * 0.1, (INV_H + 0.4) * c, 0];
 	n = tokenizebyseparator(inv_stats, "\n");
 	for (i = 0; i < n; i++)
-		Inv_Text(tp + [0, i * 9 * u, 0], argv(i), i ? 6.5 * u : 8 * u, i ? '0.9 0.85 0.75' : Class_Color(getstatf(STAT_QDC_CLASS)));
+	{
+		float ss = i ? 6.5 * u : 8 * u;
+		while (ss > 4 * u && stringwidth(argv(i), FALSE, [ss, ss, 0]) > INV_W * c)
+			ss -= 0.25 * u;
+		Inv_Text(tp + [0, i * 9 * u, 0], argv(i), ss, i ? '0.9 0.85 0.75' : Class_Color(getstatf(STAT_QDC_CLASS)));
+	}
 
 	// Tooltip
-	if (inv_hover >= 0)
+	if (inv_hover >= 0 && !inv_held)
 	{
 		i = inv_hover;
-		float lines = tokenizebyseparator(inv_desc[i], "\n");
-		fs = 6.5 * u;
-		float tw = stringwidth(inv_name[i], FALSE, [fs + u, fs + u, 0]);
-		float k;
-		for (k = 0; k < lines; k++)
-			tw = max(tw, stringwidth(argv(k), FALSE, [fs, fs, 0]));
-		vector tsz = [max(tw + 10 * u, 130 * u), (lines + 1) * (fs + 2 * u) + 18 * u, 0];
-		vector tpos = cursor_pos - [tsz_x + 6 * u, 0, 0];
-		if (tpos_x < 0) tpos_x = cursor_pos_x + 10 * u;
-		if (tpos_y + tsz_y > h) tpos_y = h - tsz_y;
-		vector rc = Rarity_Color(inv_rarity[i]);
-		drawfill(tpos - [u, u, 0], tsz + [2 * u, 2 * u, 0], rc * 0.6, 1, 0);
-		drawfill(tpos, tsz, '0.05 0.04 0.05', 1, 0);
-		drawfill(tpos, [tsz_x, fs + 6 * u, 0], rc, 0.18, 0);
-		drawstring(tpos + [5 * u, 3 * u, 0], inv_name[i], [fs + u, fs + u, 0], Rarity_Color(inv_rarity[i]), 1, 0);
-		for (k = 0; k < lines; k++)
-		{
-			string line = argv(k);
-			vector lc = '0.85 0.85 0.85';
-			if (substring(line, 0, 1) == "+") lc = '0.5 0.7 1';
-			if (substring(line, 0, 1) == "-" || substring(line, 0, 5) == "Curse") lc = '1 0.35 0.3';
-			drawstring(tpos + [5 * u, 4 * u + (k + 1) * (fs + 2 * u) + 3 * u, 0], line, [fs, fs, 0], lc, 1, 0);
-		}
-		drawstring(tpos + [5 * u, tsz_y - 8 * u, 0], inv_equip[i] ? "Click: unequip   Right click: drop" : "Click: equip   Right click: drop", [4.5 * u, 4.5 * u, 0], '0.6 0.55 0.5', 1, 0);
+		string foot = inv_equip[i] ? "Click: take off" : "Click: equip";
+		if (inv_base[i] >= 19)
+			foot = "Click: pick up to socket";
+		if (shop_open)
+			foot = strcat(foot, "   Right click: sell for ", ftos(inv_value[i]));
+		else
+			foot = strcat(foot, "   Right click: drop");
+		Tip_Draw(cursor_pos - [6 * u, 0, 0], -1, inv_name[i], inv_desc[i], inv_rarity[i], foot, w, h, u);
+	}
+	if (inv_held)
+	{
+		drawpic(cursor_pos - [c * 0.5, c * 0.5, 0], Gfx(strcat("item", ftos(inv_heldbase))), [c, c, 0], '1 1 1', 1, 0);
+		string hs = "Now click an item with a socket";
+		Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(hs, FALSE, [6 * u, 6 * u, 0])) / 2, inv_panel_size_y - 21 * u, 0], hs, 6 * u, '1 0.9 0.6');
 	}
 }
 
 // Mouse clicks while the screen is open. Returns TRUE if the click was ours.
 float Inv_Click(float button)
 {
+	if (!inv_open)
+		inv_held = 0;
 	if (!inv_open || !Inv_CursorIn(inv_panel_pos, inv_panel_size))
+	{
+		inv_held = 0;
 		return FALSE;
+	}
+	if (inv_held)
+	{
+		if (button == 1 && inv_hover >= 0 && inv_ent[inv_hover] != inv_held)
+			localcmd(strcat("cmd qdc_socket ", ftos(inv_held), " ", ftos(inv_ent[inv_hover]), "\n"));
+		inv_held = 0;
+		return TRUE;
+	}
 	if (inv_hover >= 0)
 	{
-		if (button == 1)
+		if (button == 1 && inv_base[inv_hover] >= 19)
+		{
+			inv_held = inv_ent[inv_hover];
+			inv_heldbase = inv_base[inv_hover];
+		}
+		else if (button != 1 && shop_open)
+			localcmd(strcat("cmd qdc_sell ", ftos(inv_ent[inv_hover]), "\n"));
+		else if (button == 1)
 			localcmd(strcat("cmd qdc_use ", ftos(inv_ent[inv_hover]), "\n"));
 		else
 			localcmd(strcat("cmd qdc_drop ", ftos(inv_ent[inv_hover]), "\n"));

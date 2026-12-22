@@ -13,7 +13,9 @@
 	../shared/qdc_shared.qh
 	camera.qc
 	ents.qc
+	shop.qc
 	inventory.qc
+	music.qc
 	minimap.qc
 	settings.qc
 	input.qc

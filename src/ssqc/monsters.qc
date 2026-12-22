@@ -47,6 +47,12 @@
 .float m_strafe;
 
 void Mon_Think();
+void Named_Frame();
+void Named_Hurt();
+void Named_Die();
+void Named_Make(entity e, float n);
+float Named_Kind(float n);
+void Mon_Lesser(entity e);
 void Group_Check(float group);
 
 void Mon_Frames(entity e, float sf, float sn, float rf, float rn, float pf, float pn)
@@ -204,7 +210,7 @@ void Mon_Setup(entity e, float t)
 // Damage helper: base damage with a little spread; elites hit 30% harder.
 float Mon_Dmg(float base)
 {
-	return base * (0.85 + random() * 0.3) * (self.qdc_elite ? 1.3 : 1);
+	return base * (0.85 + random() * 0.3) * (self.qdc_elite ? 1.3 : (self.qdc_lesser ? 0.6 : 1));
 }
 
 void Mon_Set(float state, float frames_from)
@@ -614,7 +620,7 @@ float Mon_InHazard()
 	return (c == CONTENT_LAVA || c == CONTENT_SLIME);
 }
 
-void Mon_Think()
+void Mon_Brain()
 {
 	float d, sees;
 	Flash_Update(self);
@@ -748,6 +754,26 @@ void Mon_Think()
 	}
 }
 
+void Mon_Think()
+{
+	// Frozen solid
+	if (time < self.fx_frozen_until && self.classname == "enemy")
+	{
+		Flash_Update(self);
+		self.velocity = [0, 0, self.velocity_z];
+		self.nextthink = time + 0.1;
+		return;
+	}
+	Mon_Brain();
+	if (self.classname != "enemy" || self.health <= 0)
+		return;
+	if (self.nm_mods)
+		Named_Frame();
+	// Chilled: everything takes longer
+	if (time < self.fx_cold_until && self.nextthink > time)
+		self.nextthink = time + (self.nextthink - time) * (self.qdc_elite ? 1.35 : 1.9);
+}
+
 // ---------------------------------------------------------------------------
 // Pain and death
 // ---------------------------------------------------------------------------
@@ -764,7 +790,9 @@ void Mon_Pain(entity attacker, float damage)
 			self.goalentity = attacker;
 		}
 	}
-	if (self.m_state == MS_DOWN || self.m_state == MS_LEAP)
+	if (self.nm_mods)
+		Named_Hurt();
+	if (self.m_state == MS_DOWN || self.m_state == MS_LEAP || time < self.fx_frozen_until)
 		return;
 	if (time < self.pain_finished)
 		return;
@@ -791,6 +819,13 @@ void Mon_Die(entity attacker, float overkill, float heavy)
 		dir = '0 0 0';
 	float gib = (overkill >= autocvar_qdc_gib_overkill || dmg_explosive || (heavy && overkill >= autocvar_qdc_gib_overkill * 0.5));
 
+	if (time < self.fx_frozen_until)
+	{
+		// Shatter
+		gib = TRUE;
+		particle(self.origin, dir * 6, 44, 120);
+	}
+
 	// Zombies that aren't blown apart only fall over.
 	if (self.qdc_mon == MON_ZOMBIE && self.m_state != MS_DOWN && !gib && self.m_revives > 0)
 	{
@@ -806,7 +841,14 @@ void Mon_Die(entity attacker, float overkill, float heavy)
 	}
 
 	if (attacker.classname == "player")
+	{
 		attacker.qdc_kills = attacker.qdc_kills + 1;
+		Leg_Kill(attacker, self);
+	}
+	if (self.nm_mods)
+		Named_Die();
+	Fx_Clear(self);
+	self.colormod = self.qdc_tint;
 
 	self.flags = self.flags - (self.flags & (FL_FLY | FL_ONGROUND));
 	self.effects = 0;
@@ -815,7 +857,7 @@ void Mon_Die(entity attacker, float overkill, float heavy)
 	if (Mon_InHazard())
 		dir = '0 0 1';
 	else
-		Loot_EnemyDrop(self.origin, self.qdc_elite, self.qdc_mon);
+		Loot_EnemyDrop(self.origin, self.qdc_lesser ? -1 : self.qdc_elite, self.qdc_mon);
 
 	float group = self.qdc_group;
 	float t = self.qdc_mon;
@@ -874,16 +916,13 @@ entity Mon_Create(float t, vector org, float elite, float arrive)
 		e.qdc_tint = '1.6 1.25 0.5';
 		e.m_flinch = e.m_flinch * 0.4;
 	}
-	// More players, tougher monsters.
-	float players = 0;
-	entity p;
-	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
-		players++;
-	e.health = e.health * autocvar_qdc_enemy_health * (1 + 0.4 * max(0, players - 1));
+	// More players and later runs, tougher monsters.
+	e.health = e.health * autocvar_qdc_enemy_health * (1 + 0.4 * max(0, party_size - 1)) * (1 + run_num * 0.55);
 	e.max_health = e.health;
 	e.netname = Mon_Name(t);
 
 	e.colormod = e.qdc_tint;
+	e.pvsflags = PVSF_IGNOREPVS;     // the camera sees over walls, so never hide one
 	e.takedamage = DAMAGE_AIM;
 	e.clickable = TRUE;
 	e.solid = SOLID_SLIDEBOX;
@@ -947,6 +986,8 @@ void Mon_Arrive()
 	}
 	entity e = Mon_Create(self.qdc_mon, self.origin, self.qdc_elite, TRUE);
 	e.qdc_group = self.qdc_group;
+	if (self.qdc_lesser)
+		Mon_Lesser(e);
 	remove(self);
 }
 
@@ -957,10 +998,27 @@ void Mon_Used(entity activator)
 	self.nextthink = time + 0.2 + random() * 0.7;
 }
 
+// One or two ordinary monsters per level turn out to have a name.
+float named_left;
+float Far_FromStart(vector org)
+{
+	entity s = find(world, classname, "info_player_start");
+	return (s && vlen(s.origin - org) > 900);
+}
+
 void Mon_Place()
 {
-	entity e = Mon_Create(self.qdc_mon, self.origin, self.qdc_elite, FALSE);
+	entity e = Mon_Create(self.qdc_named ? Named_Kind(self.qdc_named) : self.qdc_mon, self.origin, self.qdc_elite, FALSE);
 	e.qdc_group = self.qdc_group;
+	if (self.qdc_lesser)
+		Mon_Lesser(e);
+	if (self.qdc_named)
+		Named_Make(e, self.qdc_named);
+	else if (named_left > 0 && !self.qdc_lesser && !self.qdc_elite && !self.qdc_group && random() < 0.07 && Far_FromStart(self.origin))
+	{
+		named_left -= 1;
+		Named_Make(e, 99);
+	}
 	if (self.angles_y)
 		e.angles_y = self.angles_y;
 	remove(self);
@@ -977,7 +1035,8 @@ void qdc_monster()
 	else
 	{
 		self.think = Mon_Place;
-		self.nextthink = time + 0.3 + random() * 0.2;
+		// Named ones come last, so their followers find free floor.
+		self.nextthink = time + (self.qdc_named ? 1 : 0.3 + random() * 0.4);
 	}
 }
 

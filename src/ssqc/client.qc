@@ -49,6 +49,7 @@ void Player_Respawn()
 	self.view_ofs = '0 0 22';
 	self.velocity = '0 0 0';
 
+	Fx_Clear(self);
 	Class_ApplyLook(self);
 	setorigin(self, where);
 	self.safe_org = where;
@@ -111,9 +112,7 @@ void ImpulseCommands()
 	else if (self.impulse == 12)
 	{
 		// Testing: drop a random item in front of you.
-		entity it = Item_Create(Item_RandomBase(), floor(random() * 3));
-		it.loot_kind = LOOT_ITEM;
-		Loot_Place(it, self.origin + self.swing_dir * 64);
+		Loot_Item(self.origin + self.swing_dir * 64, floor(random() * 3));
 	}
 	else if (self.impulse >= 13 && self.impulse <= 15)
 	{
@@ -129,6 +128,26 @@ void ImpulseCommands()
 		self.qdc_nails = 250;
 		self.qdc_potions = 6;
 		Inv_Changed(self);
+	}
+	else if (self.impulse == 16)
+	{
+		// Testing: a legendary, two gems and a lot of gold.
+		Loot_Item(self.origin + self.swing_dir * 64, RARITY_LEGENDARY);
+		Loot_Drop(Gem_Random(0.3), self.origin + self.swing_dir * 64);
+		Loot_Drop(Gem_Random(0.3), self.origin + self.swing_dir * 64);
+		self.qdc_gold += 5000;
+	}
+	else if (self.impulse == 25)
+	{
+		// Testing: back to the village as if the campaign were beaten.
+		self.qdc_runs = run_num + 1;
+		Level_Goto(0, FALSE, 0.1);
+	}
+	else if (self.impulse >= 121 && self.impulse <= 133)
+	{
+		// Testing: a named monster (120 + its number in named.qc, 133 = random).
+		float nk = (self.impulse == 133) ? 0 : Named_Kind(self.impulse - 120);
+		Named_Make(Mon_Create(nk ? nk : 1 + floor(random() * 12), self.origin + '0 220 10', 0, TRUE), nk ? self.impulse - 120 : 99);
 	}
 	else if (self.impulse >= 100 && self.impulse <= 112)
 		// Testing: one monster of any kind, 100 + its number (MON_* in monsters.qc).

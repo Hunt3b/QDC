@@ -6,12 +6,15 @@ set -e
 cd "$(dirname "$0")/.."
 python3 tools/make_levels.py "$@"
 cd maps
-for m in ${@:-qdc_village qdc_e1 qdc_e2 qdc_e3 qdc_e4}; do
+build() {
+  m=$1
   qbsp -nopercent $m.map > $m.log
   vis -nopercent $m.bsp >> $m.log
   light -nopercent -extra4 $m.bsp >> $m.log
   grep -iE "warning|leak" $m.log | sort | uniq -c | head -20 || true
   mkdir -p ../qdc/maps
   cp $m.bsp $m.lit ../qdc/maps/
-done
+}
+for m in ${@:-qdc_village qdc_e1 qdc_e2 qdc_e3 qdc_e4}; do build $m & pids="$pids $!"; done
+for p in $pids; do wait $p; done
 rm -f *.prt *.json

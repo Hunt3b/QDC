@@ -110,6 +110,46 @@ string Level_Title(float n)
 	return "The Molten Deep";
 }
 
+// Darkness closes in away from the hero. The picture is a soft hole in black;
+// it breathes slightly, and tightens when you are badly hurt.
+var float autocvar_qdc_dark = 1;
+void Hud_Darkness(float w, float h)
+{
+	float d = autocvar_qdc_dark;
+	if (d <= 0)
+		return;
+	float lv = getstatf(STAT_QDC_LEVEL);
+	vector c = project(player_org);
+	float hurt = bound(0, 1 - getstatf(STAT_HEALTH) / max(1, getstatf(STAT_QDC_MAXHP)) * 2.2, 1);
+	float s = h * (lv ? 2.5 : 3.1) * (1 + 0.012 * sin(time * 1.3) + 0.008 * sin(time * 7.1)) * (1 - 0.15 * hurt);
+	vector p = [c_x - s / 2, c_y - s / 2, 0];
+	float a = bound(0, d * (lv ? 0.8 : 0.6), 1);
+	drawpic(p, Gfx("dark"), [s, s, 0], '0 0 0', a, 0);
+	// Fill whatever the picture doesn't reach.
+	if (p_x > 0) drawfill('0 0 0', [p_x, h, 0], '0 0 0', a, 0);
+	if (p_x + s < w) drawfill([p_x + s, 0, 0], [w - p_x - s, h, 0], '0 0 0', a, 0);
+}
+
+// Name, powers and health of whatever is under the cursor.
+void Hud_Target(float w, float u, float y)
+{
+	float hp = getstatf(STAT_QDC_TGTHP), rank = getstatf(STAT_QDC_TGTRANK);
+	if (hp <= 0)
+		return;
+	float bw = (rank == 2) ? 190 * u : 120 * u, bh = (rank == 2) ? 9 * u : 7 * u;
+	vector p = [(w - bw) / 2, y, 0];
+	vector col = (rank == 2) ? '1 0.72 0.3' : (rank ? '0.6 0.75 1' : '0.95 0.92 0.88');
+	float fs = (rank == 2) ? 9 * u : 7 * u;
+	Inv_Text([(w - stringwidth(tgt_name, FALSE, [fs, fs, 0])) / 2, p_y, 0], tgt_name, fs, col);
+	p_y += fs + 3 * u;
+	drawfill(p - [u, u, 0], [bw + 2 * u, bh + 2 * u, 0], '0.35 0.27 0.14', 0.9, 0);
+	drawfill(p, [bw, bh, 0], '0.08 0.02 0.02', 0.95, 0);
+	drawfill(p, [bw * hp, bh, 0], (rank == 2) ? '0.8 0.12 0.08' : '0.6 0.1 0.08', 1, 0);
+	drawfill(p, [bw * hp, bh * 0.3, 0], '1 0.5 0.4', 0.35, 0);
+	if (tgt_title != "")
+		Inv_Text([(w - stringwidth(tgt_title, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 3 * u, 0], tgt_title, 6 * u, '0.85 0.75 0.65');
+}
+
 void Hud_Draw(float w, float h)
 {
 	float health = getstatf(STAT_HEALTH);
@@ -117,6 +157,8 @@ void Hud_Draw(float w, float h)
 	if (maxhealth <= 0)
 		maxhealth = 150;
 	float u = h / 400;
+
+	Hud_Darkness(w, h);
 
 	// Target rings: dim red for "under the cursor", bright for "locked on".
 	float hover = getstatf(STAT_QDC_HOVER);
@@ -221,31 +263,35 @@ void Hud_Draw(float w, float h)
 		Inv_Text([(w - stringwidth(bn, FALSE, [9 * u, 9 * u, 0])) / 2, 9 * u, 0], bn, 9 * u, '1 0.65 0.35');
 	}
 
+	Hud_Target(w, u, (bh > 0) ? 50 * u : 24 * u);
+
 	// Minimap, then the level's name and what's left beneath the top edge
 	Map_Draw(w, h, u);
 	float lv = getstatf(STAT_QDC_LEVEL);
 	if (lv && !set_open)
 	{
 		vector ti = [12 * u, 10 * u, 0];
-		Inv_Text(ti, strcat("Level ", ftos(lv), ": ", Level_Title(lv)), 9 * u, '1 0.8 0.5');
+		Inv_Text(ti, strcat("Level ", ftos(lv), ": ", Level_Title(lv), getstatf(STAT_QDC_RUN) ? strcat("  (run ", ftos(getstatf(STAT_QDC_RUN) + 1), ")") : ""), 9 * u, '1 0.8 0.5');
 		drawpic(ti + [0, 11 * u, 0], Gfx("skull"), [12 * u, 12 * u, 0], '1 1 1', 0.9, 0);
 		Inv_Text(ti + [14 * u, 14 * u, 0], strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))), 6.5 * u, '0.85 0.78 0.68');
 	}
 
-	if (autocvar_qdc_help && !inv_open && !set_open)
+	if (autocvar_qdc_help && !inv_open && !set_open && !shop_open)
 	{
-		vector hp = [12 * u, lv ? 42 * u : 12 * u, 0];
+		vector hp = [12 * u, lv ? 42 * u : 150 * u, 0];     // clear of the class statues in the village
 		float fs = 6 * u;
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '1 0.8 0.5');
-		string help = "Left click: move / attack (hold to repeat)|Right click: found weapon|Shift+click: attack in place|Space: jump|I: inventory    Q: potion|O: settings    M: minimap|F1: hide this";
+		string help = "Left click: move / attack / pick up|Right click: found weapon|Shift+click: attack in place|Space: jump|I: inventory    Q: potion|O: settings    M: minimap|F1: hide this";
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.8 0.77 0.72');
 	}
 
 	Class_Cards_Draw(w, h, u);
+	Shop_Draw(w, h, u);
 	Inv_Draw(w, h, u);
+	Shop_Tip(w, h, u);
 	Set_Draw(w, h, u);
 
 	if (health <= 0)

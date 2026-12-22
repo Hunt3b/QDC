@@ -1,0 +1,241 @@
+// legends.qc
+// The legendary items. Each is one of a kind: fixed bonuses, and a power of
+// its own that changes how you play. The boss always drops one; named
+// monsters often do.
+
+#define LEG_COUNT 16
+
+string Leg_Name(float l)
+{
+	switch (l)
+	{
+	case 1: return "Gravemaker";
+	case 2: return "The Bell of Thorn Hollow";
+	case 3: return "Weeping Edge";
+	case 4: return "Kindred of Ash";
+	case 5: return "Choir of the Drowned";
+	case 6: return "The Shambler's Spine";
+	case 7: return "Mother of Nails";
+	case 8: return "Whisper in the Walls";
+	case 9: return "Crown of the Nameless";
+	case 10: return "Skin of the Furnace";
+	case 11: return "The Butcher's Hands";
+	case 12: return "Cinder Treads";
+	case 13: return "Eye of the Deep";
+	case 14: return "Last Breath";
+	case 15: return "Hymn of Ruin";
+	case 16: return "The Plague Pot";
+	}
+	return "Relic";
+}
+
+float Leg_Base(float l)
+{
+	switch (l)
+	{
+	case 1: return ITEM_WARAXE;
+	case 2: return ITEM_MACE;
+	case 3: return ITEM_LONGSWORD;
+	case 4: return ITEM_HELLBLADE;
+	case 5: return ITEM_STAFF;
+	case 6: return ITEM_STORMROD;
+	case 7: return ITEM_BOLTCASTER;
+	case 8: return ITEM_REPEATER;
+	case 9: return ITEM_HELM;
+	case 10: return ITEM_HAUBERK;
+	case 11: return ITEM_GAUNTLETS;
+	case 12: return ITEM_GREAVES;
+	case 13: return ITEM_RING;
+	case 14: return ITEM_AMULET;
+	case 15: return ITEM_ROCKETS;
+	}
+	return ITEM_GRENADES;
+}
+
+float Leg_Bits(float l)
+{
+	switch (l)
+	{
+	case 1: return LP_CORPSE;
+	case 2: return LP_NOVA;
+	case 3: return LP_ECHO;
+	case 4: return LP_SKULLS;
+	case 5: return LP_CORPSE;
+	case 6: return LP_STORM;
+	case 7: return LP_PIERCE;
+	case 8: return LP_FRENZY;
+	case 9: return LP_STORM;
+	case 10: return LP_THORNS;
+	case 11: return LP_FRENZY;
+	case 12: return LP_TRAIL;
+	case 13: return LP_ECHO;
+	case 14: return LP_REVIVE;
+	case 15: return LP_TRIPLE;
+	}
+	return LP_TRIPLE;
+}
+
+string Leg_Power(float l)
+{
+	switch (Leg_Bits(l))
+	{
+	case LP_CORPSE: return "Whatever you kill explodes";
+	case LP_NOVA: return "Every heavy attack rings out a wave of frost";
+	case LP_ECHO: return "One attack in four strikes twice";
+	case LP_SKULLS: return "Every heavy attack looses three burning skulls";
+	case LP_STORM: return "Lightning seeks out enemies near you";
+	case LP_THORNS: return "Anything that hits you burns";
+	case LP_FRENZY: return "Each kill speeds up your attacks for 6 seconds";
+	case LP_TRAIL: return "You leave fire where you walk";
+	case LP_REVIVE: return "Cheat death once every two minutes";
+	case LP_PIERCE: return "Your bolts fly through three more bodies";
+	}
+	return "Fires three at once";
+}
+
+entity Leg_Create(float l)
+{
+	entity it = Item_Create(Leg_Base(l), RARITY_COMMON);
+	vector st = Item_BaseStats(it.it_base);
+	it.it_rarity = RARITY_LEGENDARY;
+	it.it_leg = l;
+	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
+	it.af_fire = it.af_cold = it.af_pois = 0;
+	it.it_dmg = rint(st_x * ((it.it_kind == SLOT_WEAPON) ? 1.25 : 1) * item_power);
+	if (Item_CanSocket(it))
+		it.it_sock = 2;
+	switch (l)
+	{
+	case 1: it.af_dmg = 40; it.af_hp = 25; break;
+	case 2: it.af_dmg = 30; it.af_cold = 14; it.af_armor = 3; break;
+	case 3: it.af_spd = 20; it.af_leech = 8; it.af_crit = 8; break;
+	case 4: it.af_dmg = 30; it.af_fire = 16; break;
+	case 5: it.af_pois = 18; it.af_chain = 3; break;
+	case 6: it.af_spd = 25; it.af_chain = 3; it.af_crit = 8; break;
+	case 7: it.af_split = 4; it.af_dmg = 10; break;
+	case 8: it.af_split = 2; it.af_cold = 9; it.af_crit = 10; break;
+	case 9: it.it_dmg += 2; it.af_hp = 35; it.af_crit = 6; break;
+	case 10: it.it_dmg += 4; it.af_hp = 60; break;
+	case 11: it.it_dmg += 2; it.af_dmg = 25; it.af_leech = 4; break;
+	case 12: it.it_dmg += 1; it.af_move = 14; it.af_fire = 6; break;
+	case 13: it.af_crit = 14; it.af_dmg = 15; break;
+	case 14: it.af_hp = 50; it.af_armor = 3; break;
+	case 15: it.af_fire = 20; break;
+	case 16: it.af_pois = 24; break;
+	}
+	Item_BuildText(it, "", "");
+	return it;
+}
+
+// A legendary somebody in the party can use, and doesn't already carry.
+entity Leg_Random()
+{
+	float l = 1, i;
+	entity e;
+	for (i = 0; i < 40; i++)
+	{
+		l = 1 + floor(random() * LEG_COUNT);
+		float ok = TRUE, c = Item_ForClass(Leg_Base(l));
+		if (c)
+		{
+			ok = FALSE;
+			for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+				if (e.qdc_class == c) ok = TRUE;
+		}
+		for (e = findfloat(world, it_leg, l); e; e = findfloat(e, it_leg, l))
+			ok = FALSE;
+		if (ok)
+			break;
+	}
+	return Leg_Create(l);
+}
+
+// ---------------------------------------------------------------------------
+// What the powers do
+// ---------------------------------------------------------------------------
+
+// Something this player just hit or killed counts towards their powers.
+void Leg_Kill(entity p, entity victim)
+{
+	if (p.st_leg & LP_FRENZY)
+	{
+		p.frenzy = (time < p.frenzy_until) ? min(8, p.frenzy + 1) : 1;
+		p.frenzy_until = time + 6;
+	}
+	if (p.st_leg & LP_CORPSE)
+		Boom_Later(victim.origin, p, 20 + p.st_dmg * 0.7, 120, 0.15, FALSE);
+}
+
+entity Leg_Nearest(vector org, float range)
+{
+	entity best = world, e = findradius(org, range);
+	while (e)
+	{
+		if (e.classname == "enemy" && e.health > 0 && e.takedamage)
+		{
+			float d = vlen(e.origin - org);
+			if (d < range)
+			{
+				traceline(org, (e.absmin + e.absmax) * 0.5, MOVE_NOMONSTERS, e);
+				if (trace_fraction == 1 || trace_ent == e)
+				{
+					best = e;
+					range = d;
+				}
+			}
+		}
+		e = e.chain;
+	}
+	return best;
+}
+
+void Leg_Heavy(entity p, vector dir)
+{
+	if (p.st_leg & LP_NOVA)
+		Frost_Nova(p, 200, max(10, p.st_cold));
+	if (p.st_leg & LP_SKULLS)
+	{
+		float i, yaw = vectoyaw(dir);
+		sound(p, CHAN_BODY, "hknight/attack1.wav", 1, ATTN_NORM);
+		for (i = -1; i <= 1; i++)
+		{
+			float a = (yaw + i * 40) * M_PI / 180;
+			entity m = Missile_Fire(p, p.origin + '0 0 16', [cos(a) * 330, sin(a) * 330, 0], "progs/lavaball.mdl", p.st_dmg * 0.8);
+			m.scale = 0.45;
+			m.effects = EF_DIMLIGHT;
+			m.mi_fire = 10;
+			m.mi_home = 0.35;
+			m.count = 234;
+			m.enemy = Leg_Nearest(p.origin + '0 0 10' + dir * 120, 420);
+			if (m.enemy)
+			{
+				m.attack_finished = time + 2.5;
+				m.think = Missile_Home;
+				m.nextthink = time + 0.15;
+			}
+			else
+				m.nextthink = time + 1.5;
+		}
+	}
+}
+
+// Every frame, for powers that work by themselves.
+void Leg_Frame()
+{
+	if ((self.st_leg & LP_STORM) && time > self.leg_ready)
+	{
+		entity t = Leg_Nearest(self.origin + '0 0 10', 280);
+		self.leg_ready = time + (t ? 1.8 : 0.4);
+		if (t)
+		{
+			te_lightning1(t, t.origin + '0 0 190', t.origin);
+			sound(t, CHAN_BODY, "weapons/lstart.wav", 0.7, ATTN_NORM);
+			T_Damage(t, self, 15 + self.st_dmg * 0.8, FlatDir(self.origin, t.origin), 60, 0, FALSE);
+		}
+	}
+	if ((self.st_leg & LP_TRAIL) && time > self.trail_time && vlen(self.velocity) > 60 && (self.flags & FL_ONGROUND))
+	{
+		self.trail_time = time + 0.3;
+		Patch_Leave(self, self.origin, 12 * item_power, 0, 2.6);
+	}
+}

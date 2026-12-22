@@ -206,6 +206,8 @@ float Map_Hidden(vector o)
 
 void Map_Draw(float w, float h, float u)
 {
+	if (shop_open)
+		return;          // it would cover the shopkeeper
 	if (!mm_loaded)
 		Map_Load();
 	if (mm_loaded < 0 || !(autocvar_qdc_map || set_open))

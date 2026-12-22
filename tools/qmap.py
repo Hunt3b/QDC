@@ -114,6 +114,25 @@ class Level:
             self.ent("qdc_monster", t[0], t[1], 26, qdc_mon=kind, **keys)
             self.spots.append(t)
 
+    def named(self, n, x, y, **keys):
+        """A named monster (see src/ssqc/named.qc). Its followers appear with it."""
+        self.monsters(0, (x, y), qdc_named=n, **keys)
+
+    def swarm(self, x, y, w, h, n, *kinds, **keys):
+        """n weak monsters in loose clumps on the free floor of an area."""
+        free = [(i, j) for j in range(y, y + h) for i in range(x, x + w)
+                if not self.solid(i, j) and self.at(i, j) not in (HAZARD, PILLAR, WATER)]
+        # not on top of anybody already there, nor right beside the start
+        used = {(int(round(a)), int(round(b))) for a, b in self.spots}
+        free = [t for t in free if t not in used and abs(t[0] - self.start[0]) + abs(t[1] - self.start[1]) > 9]
+        assert len(free) >= n, (self.name, "no room for swarm", x, y, len(free))
+        while n > 0 and free:
+            hub = self.rng.choice(free)
+            for t in sorted(free, key=lambda t: (t[0] - hub[0]) ** 2 + (t[1] - hub[1]) ** 2)[:min(n, self.rng.randint(3, 4))]:
+                free.remove(t)
+                self.monsters(self.rng.choice(kinds), t, qdc_lesser=1, **keys)
+                n -= 1
+
     def brush_ent(self, classname, x, y, z, brushes, **keys):
         """A movable/breakable brush model built around its own centre."""
         px, py, _ = self.pos(x, y)
@@ -192,6 +211,7 @@ class Level:
     def pedestal(self, x, y):
         px, py, _ = self.pos(x, y)
         z = self.height(x, y)
+        self.spots.append((x, y))
         self.world.append(box(px - 14, py - 14, z, px + 14, py + 14, z + 6, self.t["trim"]))
         self.ents.append(("light", (px, py, z + 80), dict(light=220, _color="1 0.9 0.6")))
 
@@ -481,7 +501,7 @@ class Level:
                     else:
                         self.ents.append(("qdc_torch", (x1 + 32, y1 - 8, z + 72), {}))
                     self.ents.append(("light", (x1 + 32, y1 - 28, z + 96),
-                                      dict(light=t.get("torch", 260), _color=t["torch_color"], style=0 if t.get("lamp") else 1)))
+                                      dict(light=t.get("torch", 260), _color=t["torch_color"], style=self.rng.choice((0, 0, 10)) if t.get("lamp") else 1)))
 
     def light(self):
         t = self.t
@@ -523,7 +543,7 @@ class Level:
                 out += ["{", *faces, "}"]
             out.append("}")
         for classname, keys, bl in self.brush_ents:
-            out += ["{", f'"classname" "{classname}"']
+            out += ["{", f'"classname" "{classname}"', f'"_minlight" "{t.get("minlight", 34) + 10}"']
             out += [f'"{k}" "{v}"' for k, v in keys.items()]
             for faces in bl:
                 out += ["{", *faces, "}"]

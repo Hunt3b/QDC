@@ -5,11 +5,13 @@
 //   - equipment slots: weapon, head, chest, hands, feet, two rings, amulet
 //   - gold and healing potions (drink with 1 or Q)
 //   - found weapons (grenade launcher and friends) in their own slot, right click to fire
-//   - drops are shared: one item on the floor, first to grab it gets it
+//   - drops are shared: one item on the floor, first to click it gets it.
+//     Only gold is picked up by walking over it
+//   - gems go into sockets for good
 //
-// Rarity tiers so far: Common (white), Enchanted (blue, 1-2 affixes) and
-// Accursed (purple, 3-4 strong affixes plus one drawback). Relics, sets,
-// sockets and unidentified items from the design doc come later.
+// Rarity tiers: Common (white), Enchanted (blue, 1-2 affixes), Accursed
+// (purple, 3-4 strong affixes plus one drawback) and Legendary (gold: one of
+// a kind, each with a power of its own, see legends.qc).
 
 // Base items
 #define ITEM_CLEAVER   1
@@ -30,7 +32,14 @@
 #define ITEM_GRENADES  16
 #define ITEM_NAILGUN   17
 #define ITEM_ROCKETS   18
-#define ITEM_COUNT     18
+// Gems, in the same order as Gem_Text below
+#define ITEM_RUBY      19
+#define ITEM_SAPPHIRE  20
+#define ITEM_EMERALD   21
+#define ITEM_TOPAZ     22
+#define ITEM_AMETHYST  23
+#define ITEM_DIAMOND   24
+#define ITEM_COUNT     24
 
 // Affixes
 #define AFX_DMG   1
@@ -44,6 +53,18 @@
 #define AFX_EXPLODE 8      // weapons only: every third attack explodes
 #define AFX_CHAIN 9        // Voidcaller weapons: lightning jumps further
 #define AFX_SPLIT 10       // Stalker weapons: more bolts per shot
+#define AFX_FIRE  11       // weapons only: burning, freezing, poison
+#define AFX_COLD  12
+#define AFX_POIS  13
+
+void Team_Print(string s);
+float item_power;          // multiplies item numbers: 1 on the first run, more later
+string Leg_Name(float l);
+string Leg_Power(float l);
+float Leg_Bits(float l);
+entity Leg_Create(float l);
+entity Leg_Random();
+void Item_BuildText(entity it, string prefix, string suffix);
 
 string Item_BaseName(float b)
 {
@@ -67,6 +88,12 @@ string Item_BaseName(float b)
 	case ITEM_GRENADES: return "Grenade Launcher";
 	case ITEM_NAILGUN: return "Nailgun";
 	case ITEM_ROCKETS: return "Rocket Launcher";
+	case ITEM_RUBY: return "Ruby";
+	case ITEM_SAPPHIRE: return "Sapphire";
+	case ITEM_EMERALD: return "Emerald";
+	case ITEM_TOPAZ: return "Topaz";
+	case ITEM_AMETHYST: return "Amethyst";
+	case ITEM_DIAMOND: return "Diamond";
 	}
 	return "Thing";
 }
@@ -91,6 +118,7 @@ float Item_ForClass(float b)
 
 float Item_BaseKind(float b)
 {
+	if (b >= ITEM_RUBY) return SLOT_GEM;
 	if (b >= ITEM_GRENADES) return SLOT_FOUND;
 	if (b <= ITEM_BOLTCASTER || b >= ITEM_HELLBLADE) return SLOT_WEAPON;
 	if (b == ITEM_HELM) return SLOT_HEAD;
@@ -104,6 +132,8 @@ float Item_BaseKind(float b)
 // Grid size: [width, height]
 vector Item_BaseSize(float b)
 {
+	if (b >= ITEM_RUBY)
+		return '1 1 0';
 	switch (b)
 	{
 	case ITEM_WARAXE: return '2 3 0';
@@ -172,6 +202,9 @@ string Affix_Prefix(float a)
 	if (a == AFX_SPD) return "Swift";
 	if (a == AFX_ARMOR) return "Sturdy";
 	if (a == AFX_SPLIT) return "Forked";
+	if (a == AFX_FIRE) return "Burning";
+	if (a == AFX_COLD) return "Frozen";
+	if (a == AFX_POIS) return "Venomous";
 	return "";
 }
 
@@ -190,6 +223,10 @@ string Affix_Suffix(float a)
 void Item_AddAffix(entity it, float a, float mult)
 {
 	float r = random();
+	mult = mult * item_power;
+	if (a == AFX_FIRE)  it.af_fire  += rint((5 + r * 5) * mult);
+	if (a == AFX_COLD)  it.af_cold  += rint((4 + r * 4) * mult);
+	if (a == AFX_POIS)  it.af_pois  += rint((5 + r * 6) * mult);
 	if (a == AFX_DMG)   it.af_dmg   += rint((10 + r * 20) * mult);
 	if (a == AFX_SPD)   it.af_spd   += rint((8 + r * 12) * mult);
 	if (a == AFX_ARMOR) it.af_armor += rint((1 + r * 2) * mult);
@@ -207,16 +244,113 @@ string Signed(float v)
 	return (v >= 0) ? strcat("+", ftos(v)) : ftos(v);
 }
 
-// Builds the item's name and tooltip text from its stats.
-void Item_BuildText(entity it, string prefix, string suffix, string curse)
-{
-	string n = Item_BaseName(it.it_base);
-	if (prefix != "") n = strcat(prefix, " ", n);
-	if (suffix != "") n = strcat(n, " ", suffix);
-	if (it.it_rarity == RARITY_ACCURSED) n = strcat("Accursed ", n);
-	it.netname = n;
+// ---------------------------------------------------------------------------
+// Gems. The same gem does something different in a weapon and in armour.
+// ---------------------------------------------------------------------------
 
+string Gem_Quality(float q) { return (q >= 3) ? "Flawless " : ((q <= 1) ? "Chipped " : ""); }
+
+// What a gem adds. The three numbers are chipped / plain / flawless.
+float Gem_Value(float g, float q, float weapon)
+{
+	vector v = '0 0 0';
+	if (weapon)
+	{
+		if (g == ITEM_RUBY) v = '5 9 15';
+		if (g == ITEM_SAPPHIRE) v = '4 7 12';
+		if (g == ITEM_EMERALD) v = '5 10 16';
+		if (g == ITEM_TOPAZ) v = '7 11 17';
+		if (g == ITEM_AMETHYST) v = '2 4 6';
+		if (g == ITEM_DIAMOND) v = '10 17 28';
+	}
+	else
+	{
+		if (g == ITEM_RUBY) v = '12 22 38';
+		if (g == ITEM_SAPPHIRE) v = '1 2 4';
+		if (g == ITEM_EMERALD) v = '3 5 8';
+		if (g == ITEM_TOPAZ) v = '3 5 8';
+		if (g == ITEM_AMETHYST) v = '6 10 16';
+		if (g == ITEM_DIAMOND) v = '5 8 13';
+	}
+	return (q <= 1) ? v_x : ((q == 2) ? v_y : v_z);
+}
+
+string Gem_Text(float g, float q, float weapon)
+{
+	string v = strcat("+", ftos(Gem_Value(g, q, weapon)));
+	if (weapon)
+	{
+		if (g == ITEM_RUBY) return strcat(v, " fire damage, burns");
+		if (g == ITEM_SAPPHIRE) return strcat(v, " cold damage, slows");
+		if (g == ITEM_EMERALD) return strcat(v, " poison damage");
+		if (g == ITEM_TOPAZ) return strcat(v, "% attack speed");
+		if (g == ITEM_AMETHYST) return strcat(v, "% life steal");
+		return strcat(v, "% damage");
+	}
+	if (g == ITEM_RUBY) return strcat(v, " health");
+	if (g == ITEM_SAPPHIRE) return strcat(v, " armour");
+	if (g == ITEM_EMERALD) return strcat(v, "% move speed");
+	if (g == ITEM_TOPAZ) return strcat(v, "% critical chance");
+	if (g == ITEM_AMETHYST) return strcat(v, "% damage");
+	return strcat(v, "% attack speed");
+}
+
+float Item_CanSocket(entity it)
+{
+	return (it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_HEAD || it.it_kind == SLOT_CHEST);
+}
+
+float Item_GemCount(entity it) { return (it.it_g1 ? 1 : 0) + (it.it_g2 ? 1 : 0) + (it.it_g3 ? 1 : 0); }
+
+entity Gem_Create(float g, float q)
+{
+	entity it = spawn();
+	it.classname = "newitem";
+	it.it_base = g;
+	it.it_kind = SLOT_GEM;
+	it.it_w = it.it_h = 1;
+	it.it_dmg = q;
+	it.it_rarity = (q >= 3) ? RARITY_ENCHANTED : RARITY_COMMON;
+	it.loot_kind = LOOT_ITEM;
+	Item_BuildText(it, "", "");
+	return it;
+}
+
+entity Gem_Random(float luck)
+{
+	float r = random() + luck + run_num * 0.1;
+	return Gem_Create(ITEM_RUBY + floor(random() * 6), (r > 1.15) ? 3 : ((r > 0.72) ? 2 : 1));
+}
+
+// ---------------------------------------------------------------------------
+
+// What it would cost to buy. Vendors pay a fifth of this.
+float Item_Value(entity it)
+{
+	float v;
+	if (it.it_kind == SLOT_GEM)
+		return (it.it_dmg >= 3) ? 480 : ((it.it_dmg == 2) ? 190 : 70);
+	if (it.it_rarity == RARITY_LEGENDARY) v = 2200;
+	else if (it.it_rarity == RARITY_ACCURSED) v = 620;
+	else if (it.it_rarity == RARITY_ENCHANTED) v = 240;
+	else v = 60;
+	if (it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) v = v * 1.25;
+	v += (it.af_fire + it.af_cold + it.af_pois) * 8 + it.it_sock * 60;
+	return rint(v / 5) * 5;
+}
+
+// Writes the item's tooltip from its numbers.
+void Item_Describe(entity it)
+{
 	string d = "";
+	float i, g;
+	if (it.it_kind == SLOT_GEM)
+	{
+		d = strcat("In a weapon: ", Gem_Text(it.it_base, it.it_dmg, TRUE), "\n");
+		d = strcat(d, "In armour: ", Gem_Text(it.it_base, it.it_dmg, FALSE), "\n");
+		it.it_desc = strcat(d, "Click it, then click an item with an empty socket");
+		return;
+	}
 	if (it.it_kind == SLOT_WEAPON)
 	{
 		d = strcat("Damage ", ftos(it.it_dmg), "\n");
@@ -232,6 +366,9 @@ void Item_BuildText(entity it, string prefix, string suffix, string curse)
 	else if (it.it_dmg)
 		d = strcat("Armour ", ftos(it.it_dmg), "\n");
 
+	if (it.af_fire)  d = strcat(d, Signed(it.af_fire), " fire damage, burns\n");
+	if (it.af_cold)  d = strcat(d, Signed(it.af_cold), " cold damage, slows and freezes\n");
+	if (it.af_pois)  d = strcat(d, Signed(it.af_pois), " poison damage, weakens\n");
 	if (it.af_dmg)   d = strcat(d, Signed(it.af_dmg), "% damage\n");
 	if (it.af_spd)   d = strcat(d, Signed(it.af_spd), "% attack speed\n");
 	if (it.af_armor) d = strcat(d, Signed(it.af_armor), " armour\n");
@@ -242,7 +379,17 @@ void Item_BuildText(entity it, string prefix, string suffix, string curse)
 	if (it.af_explode) d = strcat(d, "+Every 3rd attack explodes for ", ftos(it.af_explode), "\n");
 	if (it.af_chain) d = strcat(d, "+Lightning jumps ", ftos(it.af_chain), " more times\n");
 	if (it.af_split) d = strcat(d, "+Fires ", ftos(it.af_split), " more bolts\n");
-	if (curse != "") d = strcat(d, "Curse: ", curse, "\n");
+	if (it.it_leg)   d = strcat(d, "*", Leg_Power(it.it_leg), "\n");
+	if (it.it_curse) d = strcat(d, "Curse: ", (it.it_curse == 1) ? "-25 health" : ((it.it_curse == 2) ? "-12% move speed" : "-2 armour"), "\n");
+
+	for (i = 0; i < it.it_sock; i++)
+	{
+		g = (i == 0) ? it.it_g1 : ((i == 1) ? it.it_g2 : it.it_g3);
+		if (g)
+			d = strcat(d, "o ", Item_BaseName(18 + floor(g / 10)), ": ", Gem_Text(18 + floor(g / 10), g % 10, it.it_kind == SLOT_WEAPON), "\n");
+		else
+			d = strcat(d, "o Empty socket\n");
+	}
 
 	if (it.it_kind == SLOT_WEAPON) d = strcat(d, Class_Name(Item_ForClass(it.it_base)), " weapon");
 	else if (it.it_kind == SLOT_FOUND) d = strcat(d, "Found weapon: right click to fire");
@@ -250,6 +397,19 @@ void Item_BuildText(entity it, string prefix, string suffix, string curse)
 	else if (it.it_kind == SLOT_AMULET) d = strcat(d, "Amulet");
 	else d = strcat(d, "Armour");
 	it.it_desc = d;
+}
+
+// Builds the item's name and tooltip text from its stats.
+void Item_BuildText(entity it, string prefix, string suffix)
+{
+	string n = Item_BaseName(it.it_base);
+	if (it.it_kind == SLOT_GEM) n = strcat(Gem_Quality(it.it_dmg), n);
+	if (it.it_leg) n = Leg_Name(it.it_leg);
+	if (prefix != "") n = strcat(prefix, " ", n);
+	if (suffix != "") n = strcat(n, " ", suffix);
+	if (it.it_rarity == RARITY_ACCURSED) n = strcat("Accursed ", n);
+	it.netname = n;
+	Item_Describe(it);
 }
 
 // A random base item. Weapons usually suit a class somebody is playing.
@@ -296,9 +456,12 @@ entity Item_Create(float base, float rarity)
 
 	// Common weapons and armour vary a little.
 	if (it.it_kind == SLOT_FOUND)
-		it.it_rarity = rarity = RARITY_COMMON;
+	{
+		it.it_dmg = rint(it.it_dmg * item_power);
+		it.it_rarity = rarity = min(rarity, RARITY_ENCHANTED);
+	}
 	else if (it.it_kind == SLOT_WEAPON)
-		it.it_dmg = rint(it.it_dmg * (0.9 + random() * 0.2));
+		it.it_dmg = rint(it.it_dmg * (0.9 + random() * 0.2) * item_power);
 	else if (it.it_dmg && random() < 0.3)
 		it.it_dmg = it.it_dmg + 1;
 
@@ -306,7 +469,7 @@ entity Item_Create(float base, float rarity)
 	if ((it.it_kind == SLOT_RING || it.it_kind == SLOT_AMULET) && rarity == RARITY_COMMON)
 		it.it_rarity = rarity = RARITY_ENCHANTED;
 
-	string prefix = "", suffix = "", curse = "";
+	string prefix = "", suffix = "";
 	float n = 0, mult = 1;
 	if (rarity == RARITY_ENCHANTED)
 		n = (random() < 0.5) ? 1 : 2;
@@ -318,7 +481,23 @@ entity Item_Create(float base, float rarity)
 
 	float i, used = 0, a;
 	if (it.it_kind == SLOT_FOUND)
-		n = 0;       // found weapons are always plain
+	{
+		n = 0;       // found weapons are plain, or carry one element
+		if (rarity == RARITY_ENCHANTED)
+		{
+			a = AFX_FIRE + floor(random() * 3);
+			Item_AddAffix(it, a, (base == ITEM_NAILGUN) ? 0.8 : 2.5);
+			prefix = (a == AFX_FIRE) ? "Hellfire" : ((a == AFX_COLD) ? "Frostbite" : "Plague");
+		}
+	}
+	// Many magic weapons burn, freeze or poison.
+	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < ((rarity == RARITY_ACCURSED) ? 0.75 : 0.45))
+	{
+		a = AFX_FIRE + floor(random() * 3);
+		Item_AddAffix(it, a, mult);
+		prefix = Affix_Prefix(a);
+		n--;
+	}
 	// Weapons often roll one of the special effects.
 	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < ((rarity == RARITY_ACCURSED) ? 0.9 : 0.5))
 	{
@@ -329,7 +508,7 @@ entity Item_Create(float base, float rarity)
 			if (Item_ForClass(base) == CLASS_STALKER) a = AFX_SPLIT;
 		}
 		Item_AddAffix(it, a, mult);
-		prefix = Affix_Prefix(a);
+		if (Affix_Prefix(a) != "") prefix = Affix_Prefix(a);
 		suffix = Affix_Suffix(a);
 		n--;
 	}
@@ -349,22 +528,18 @@ entity Item_Create(float base, float rarity)
 	}
 
 	// The Accursed tier is the eldritch twist: the best gear corrupts you.
-	// The tooltip lists the boons first and the curse on its own line, so the
-	// text is built before the curse is taken off the stats.
-	float c = random();
 	if (rarity == RARITY_ACCURSED)
+		it.it_curse = 1 + floor(random() * 3);
+
+	// Sockets
+	if (Item_CanSocket(it))
 	{
-		if (c < 0.34)      curse = "-25 health";
-		else if (c < 0.67) curse = "-12% move speed";
-		else               curse = "-2 armour";
+		float r = random();
+		if (r < 0.10) it.it_sock = (it.it_kind == SLOT_WEAPON) ? 3 : 2;
+		else if (r < 0.28) it.it_sock = 2;
+		else if (r < 0.62) it.it_sock = 1;
 	}
-	Item_BuildText(it, prefix, suffix, curse);
-	if (rarity == RARITY_ACCURSED)
-	{
-		if (c < 0.34)      it.af_hp -= 25;
-		else if (c < 0.67) it.af_move -= 12;
-		else               it.af_armor -= 2;
-	}
+	Item_BuildText(it, prefix, suffix);
 	return it;
 }
 
@@ -411,12 +586,40 @@ float Inv_Place(entity p, entity it)
 	return FALSE;
 }
 
+// Running totals while adding up a player's gear.
+float sdmg, sspd, shp, sarm, sleech, smove, scrit, sexp, schain, ssplit, sfire, scold, spois;
+
+void Gem_Add(float code, float weapon)
+{
+	if (!code)
+		return;
+	float g = 18 + floor(code / 10);
+	float v = Gem_Value(g, code % 10, weapon);
+	if (weapon)
+	{
+		if (g == ITEM_RUBY) sfire += v;
+		if (g == ITEM_SAPPHIRE) scold += v;
+		if (g == ITEM_EMERALD) spois += v;
+		if (g == ITEM_TOPAZ) sspd += v;
+		if (g == ITEM_AMETHYST) sleech += v;
+		if (g == ITEM_DIAMOND) sdmg += v;
+		return;
+	}
+	if (g == ITEM_RUBY) shp += v;
+	if (g == ITEM_SAPPHIRE) sarm += v;
+	if (g == ITEM_EMERALD) smove += v;
+	if (g == ITEM_TOPAZ) scrit += v;
+	if (g == ITEM_AMETHYST) sdmg += v;
+	if (g == ITEM_DIAMOND) sspd += v;
+}
+
 // Work out the player's real stats from class + everything equipped.
 void Player_RecalcStats(entity p)
 {
 	float c = p.qdc_class;
-	float sdmg = 0, sspd = 0, shp = 0, sarm = 0, sleech = 0, smove = 0, scrit = 0;
-	float sexp = 0, schain = 0, ssplit = 0;
+	sdmg = sspd = shp = sarm = sleech = smove = scrit = 0;
+	sexp = schain = ssplit = sfire = scold = spois = 0;
+	p.st_leg = 0;
 	entity e;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 	{
@@ -434,15 +637,32 @@ void Player_RecalcStats(entity p)
 		sleech += e.af_leech;
 		smove += e.af_move;
 		scrit += e.af_crit;
+		if (e.it_kind != SLOT_FOUND)    // a found weapon's element is only its own
+		{
+			sfire += e.af_fire;
+			scold += e.af_cold;
+			spois += e.af_pois;
+		}
+		if (e.it_curse == 1) shp -= 25;
+		if (e.it_curse == 2) smove -= 12;
+		if (e.it_curse == 3) sarm -= 2;
+		if (e.it_leg) p.st_leg = p.st_leg | Leg_Bits(e.it_leg);
+		Gem_Add(e.it_g1, e.it_kind == SLOT_WEAPON);
+		Gem_Add(e.it_g2, e.it_kind == SLOT_WEAPON);
+		Gem_Add(e.it_g3, e.it_kind == SLOT_WEAPON);
 	}
+	p.st_fire = sfire;
+	p.st_cold = scold;
+	p.st_pois = spois;
 
 	entity w = Inv_Equipped(p, SLOT_WEAPON);
 	float wdmg = w ? w.it_dmg : 12;       // bare fists
 	float wspd = w ? w.it_spd : 0;
 	float wreach = w ? w.it_reach : 70;
 
-	// Every level you finish leaves you harder: +15% damage, +15 health.
-	float grown = max(0, level_num - 1);
+	// Every level you finish leaves you harder: +15% damage, +15 health. Half
+	// of that stays with you when you start the campaign over.
+	float grown = max(0, level_num - 1) + run_num * 2;
 	p.st_dmg = wdmg * Class_Damage(c) * (1 + sdmg / 100) * (1 + grown * 0.15);
 	p.st_swingtime = max(0.18, autocvar_qdc_swing_time * Class_SwingTime(c) / (1 + (wspd + sspd) / 100));
 	p.st_reach = wreach;
@@ -468,6 +688,18 @@ void Player_RecalcStats(entity p)
 	p.qdc_movespeed = p.st_move;
 }
 
+void Evt_Begin(float type)
+{
+	WriteByte(MSG_MULTICAST, SVC_CGAMEPACKET);
+	WriteByte(MSG_MULTICAST, type);
+}
+
+void Evt_End(entity p)
+{
+	msg_entity = p;
+	multicast('0 0 0', MULTICAST_ONE_R);
+}
+
 // Send this player's whole inventory to their screen (only when it changes).
 void Inv_Send(entity p)
 {
@@ -479,13 +711,30 @@ void Inv_Send(entity p)
 		if (e.owner == p)
 			count++;
 
-	WriteByte(MSG_MULTICAST, SVC_CGAMEPACKET);
-	WriteByte(MSG_MULTICAST, 1);   // event 1: inventory
+	string s = strcat(Class_Name(p.qdc_class), "\n");
+	s = strcat(s, "Damage ", ftos(rint(p.st_dmg * 0.8)), "-", ftos(rint(p.st_dmg * 1.2)));
+	s = strcat(s, "  (heavy x", sprintf("%.1f", autocvar_qdc_heavy_mult), ")\n");
+	s = strcat(s, "Attacks every ", sprintf("%.2f", p.st_swingtime), "s   Range ", ftos(rint(p.st_reach)), "\n");
+	if (p.st_fire || p.st_cold || p.st_pois)
+	{
+		s = strcat(s, "Fire ", ftos(p.st_fire), "   Cold ", ftos(p.st_cold));
+		s = strcat(s, "   Poison ", ftos(p.st_pois), "\n");
+	}
+	s = strcat(s, "Armour ", ftos(p.st_armor));
+	s = strcat(s, " (", ftos(rint(100 - 2000 / (20 + p.st_armor))), "%)");
+	s = strcat(s, "   Health ", ftos(p.max_health), "   Speed ", ftos(rint(p.st_move)), "\n");
+	s = strcat(s, "Life steal ", ftos(p.st_leech), "%   Crit ", ftos(rint(p.st_crit * 100)), "%");
+
+	Evt_Begin(EVT_INV_BEGIN);
 	WriteByte(MSG_MULTICAST, count);
+	WriteString(MSG_MULTICAST, s);
+	Evt_End(p);
+
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 	{
 		if (e.owner != p)
 			continue;
+		Evt_Begin(EVT_INV_ITEM);
 		WriteShort(MSG_MULTICAST, num_for_edict(e));
 		WriteByte(MSG_MULTICAST, e.it_base);
 		WriteByte(MSG_MULTICAST, e.it_rarity);
@@ -494,22 +743,15 @@ void Inv_Send(entity p)
 		WriteByte(MSG_MULTICAST, e.it_w);
 		WriteByte(MSG_MULTICAST, e.it_h);
 		WriteByte(MSG_MULTICAST, e.it_equip);
+		WriteByte(MSG_MULTICAST, e.it_sock);
+		WriteByte(MSG_MULTICAST, e.it_g1);
+		WriteByte(MSG_MULTICAST, e.it_g2);
+		WriteByte(MSG_MULTICAST, e.it_g3);
+		WriteShort(MSG_MULTICAST, floor(Item_Value(e) / 5));
 		WriteString(MSG_MULTICAST, e.netname);
 		WriteString(MSG_MULTICAST, e.it_desc);
+		Evt_End(p);
 	}
-
-	string s = strcat(Class_Name(p.qdc_class), "\n");
-	s = strcat(s, "Damage ", ftos(rint(p.st_dmg * 0.8)), "-", ftos(rint(p.st_dmg * 1.2)));
-	s = strcat(s, "  (heavy x", sprintf("%.1f", autocvar_qdc_heavy_mult), ")\n");
-	s = strcat(s, "Attacks every ", sprintf("%.2f", p.st_swingtime), "s\n");
-	s = strcat(s, "Range ", ftos(rint(p.st_reach)), "   Armour ", ftos(p.st_armor));
-	s = strcat(s, " (", ftos(rint(100 - 2000 / (20 + p.st_armor))), "%)\n");
-	s = strcat(s, "Health ", ftos(p.max_health), "   Speed ", ftos(rint(p.st_move)), "\n");
-	s = strcat(s, "Life steal ", ftos(p.st_leech), "%   Crit ", ftos(rint(p.st_crit * 100)), "%");
-	WriteString(MSG_MULTICAST, s);
-
-	msg_entity = p;
-	multicast('0 0 0', MULTICAST_ONE_R);
 }
 
 void Inv_Changed(entity p)
@@ -554,7 +796,8 @@ float Loot_Send(entity to, float sendflags)
 {
 	if (self.classname != "loot")
 		return FALSE;
-	WriteByte(MSG_ENTITY, 1);   // entity type 1: loot
+	WriteByte(MSG_ENTITY, CSENT_LOOT);
+	WriteShort(MSG_ENTITY, num_for_edict(self));
 	WriteCoord(MSG_ENTITY, self.origin_x);
 	WriteCoord(MSG_ENTITY, self.origin_y);
 	WriteCoord(MSG_ENTITY, self.origin_z);
@@ -574,58 +817,82 @@ float Loot_Send(entity to, float sendflags)
 	return TRUE;
 }
 
-void Loot_Touch()
+// A player takes something off the floor.
+void Loot_Take(entity p, entity l)
 {
-	if (other.classname != "player" || other.health <= 0)
-		return;
-	if (other == self.owner && time < self.attack_finished)
-		return;   // you just dropped it
-
-	if (self.loot_kind == LOOT_GOLD)
+	if (l.loot_kind == LOOT_GOLD)
 	{
-		other.qdc_gold += self.loot_amount;
-		sound(other, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
-		remove(self);
+		p.qdc_gold += l.loot_amount;
+		sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
+		remove(l);
 		return;
 	}
-	if (self.loot_kind == LOOT_ROCKETS || self.loot_kind == LOOT_NAILS)
+	if (l.loot_kind == LOOT_ROCKETS || l.loot_kind == LOOT_NAILS)
 	{
-		if (self.loot_kind == LOOT_ROCKETS) other.qdc_rockets = min(30, other.qdc_rockets + self.loot_amount);
-		else other.qdc_nails = min(250, other.qdc_nails + self.loot_amount);
-		sound(other, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
-		remove(self);
+		if (l.loot_kind == LOOT_ROCKETS) p.qdc_rockets = min(30, p.qdc_rockets + l.loot_amount);
+		else p.qdc_nails = min(250, p.qdc_nails + l.loot_amount);
+		sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
+		remove(l);
 		return;
 	}
-	if (self.loot_kind == LOOT_POTION)
+	if (l.loot_kind == LOOT_POTION)
 	{
-		if (other.qdc_potions >= 6)
+		if (p.qdc_potions >= 6)
+		{
+			centerprint(p, "You can't carry more potions");
 			return;
-		other.qdc_potions += 1;
-		sound(other, CHAN_ITEM, "items/itembk2.wav", 1, ATTN_NORM);
-		remove(self);
+		}
+		p.qdc_potions += 1;
+		sound(p, CHAN_ITEM, "items/itembk2.wav", 1, ATTN_NORM);
+		remove(l);
 		return;
 	}
 
-	entity p = other;
 	// The first found weapon goes straight into its slot, ready to fire.
-	float ready = (self.it_kind == SLOT_FOUND && !Inv_Equipped(p, SLOT_FOUND));
+	float ready = (l.it_kind == SLOT_FOUND && !Inv_Equipped(p, SLOT_FOUND));
 	if (ready)
 	{
-		if (self.it_base == ITEM_NAILGUN) p.qdc_nails = min(250, p.qdc_nails + 50);
+		if (l.it_base == ITEM_NAILGUN) p.qdc_nails = min(250, p.qdc_nails + 50);
 		else p.qdc_rockets = min(30, p.qdc_rockets + 6);
-		centerprint(p, strcat("You found the ", self.netname, "\nRight click to fire it at the cursor"));
+		centerprint(p, strcat("You found the ", l.netname, "\nRight click to fire it at the cursor"));
 	}
-	if (!Inv_Give(p, self, ready))
+	if (!Inv_Give(p, l, ready))
 	{
-		if (time > p.pain_finished + 1)
-			centerprint(p, "Your pack is full\n(press I to open it)");
+		centerprint(p, "Your pack is full\n(press I to open it)");
 		return;
 	}
 	sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
-	if (self.it_rarity == RARITY_ACCURSED)
+	if (l.it_rarity == RARITY_ACCURSED)
 		sound(p, CHAN_AUTO, "items/protect.wav", 0.6, ATTN_NORM);
-	sprint(p, strcat("Picked up ", self.netname, "\n"));
+	if (l.it_rarity == RARITY_LEGENDARY)
+		sound(p, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
+	sprint(p, strcat("Picked up ", l.netname, "\n"));
 	Inv_Changed(p);
+}
+
+// Walking over loot only picks up gold.
+void Loot_Touch()
+{
+	if (other.classname == "player" && other.health > 0 && self.loot_kind == LOOT_GOLD)
+		Loot_Take(other, self);
+}
+
+// The player clicked some loot and is on their way to it (see PlayerPreThink).
+void Player_CheckPick()
+{
+	entity l = self.pick_target;
+	if (!l)
+		return;
+	if (l.classname != "loot" || time > self.pick_until)
+	{
+		self.pick_target = world;
+		return;
+	}
+	if (FlatDist(self.origin, l.origin) < 52 && fabs(self.origin_z - l.origin_z) < 80)
+	{
+		self.pick_target = world;
+		Loot_Take(self, l);
+	}
 }
 
 // Put an entity on the floor as loot.
@@ -649,6 +916,7 @@ void Loot_Place(entity l, vector org)
 	droptofloor();
 	self = oself;
 	l.SendFlags = 1;
+	l.pvsflags = PVSF_IGNOREPVS;
 }
 
 void Loot_Spawn(float kind, vector org, float amount)
@@ -659,37 +927,74 @@ void Loot_Spawn(float kind, vector org, float amount)
 	Loot_Place(l, org);
 }
 
+void Loot_Drop(entity it, vector org)
+{
+	it.loot_kind = LOOT_ITEM;
+	Loot_Place(it, org + [crandom() * 24, crandom() * 24, 8]);
+	if (it.it_rarity == RARITY_ACCURSED)
+		particle(it.origin, '0 0 4', 145, 60);   // a purple puff for the good stuff
+	if (it.it_rarity == RARITY_LEGENDARY)
+	{
+		particle(it.origin, '0 0 5', 111, 200);
+		sound(it, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
+		Team_Print(strcat("A legendary falls\n\n", it.netname));
+	}
+}
+
 void Loot_Item(vector org, float rarity)
 {
-	entity it = Item_Create(Item_RandomBase(), rarity);
-	it.loot_kind = LOOT_ITEM;
-	Loot_Place(it, org + [crandom() * 20, crandom() * 20, 8]);
-	if (rarity == RARITY_ACCURSED)
-		particle(it.origin, '0 0 4', 145, 60);   // a purple puff for the good stuff
+	Loot_Drop((rarity >= RARITY_LEGENDARY) ? Leg_Random() : Item_Create(Item_RandomBase(), rarity), org);
 }
 
 // Roll what an enemy drops when it dies. Tougher ones drop more.
-void Loot_EnemyDrop(vector org, float elite, float mon)
+//   rank: -1 a lesser one, 0 ordinary, 1 elite, 2 named
+void Loot_EnemyDrop(vector org, float rank, float mon)
 {
-	vector j = [crandom() * 28, crandom() * 28, 8];
-	float r = random();
-	if (random() < 0.4 || elite)
-		Loot_Spawn(LOOT_GOLD, org + j, (5 + floor(random() * 16)) * (elite ? 4 : 1));
-	j = [crandom() * 28, crandom() * 28, 8];
-	if (random() < 0.09 || elite)
-		Loot_Spawn(LOOT_POTION, org + j, 1);
-	j = [crandom() * 28, crandom() * 28, 8];
+	float r = random(), i;
+#define JITTER [crandom() * 28, crandom() * 28, 8]
+	float coins = (5 + floor(random() * 16)) * (1 + run_num * 0.35);
+	if (rank < 0)
+	{
+		// They come in numbers, so each one carries little.
+		if (random() < 0.28) Loot_Spawn(LOOT_GOLD, org + JITTER, ceil(coins * 0.6));
+		if (r < 0.035) Loot_Spawn(LOOT_POTION, org + JITTER, 1);
+		else if (r < 0.06) Loot_Spawn(LOOT_NAILS, org + JITTER, 20);
+		else if (r < 0.10) Loot_Item(org, (random() < 0.3) ? RARITY_ENCHANTED : RARITY_COMMON);
+		else if (r < 0.112) Loot_Drop(Gem_Random(-0.3), org);
+		return;
+	}
+	if (random() < 0.45 || rank)
+		Loot_Spawn(LOOT_GOLD, org + JITTER, ceil(coins * ((rank == 2) ? 9 : (rank ? 4 : 1))));
+	if (random() < 0.09 || rank)
+		Loot_Spawn(LOOT_POTION, org + JITTER, 1);
 	if (r < 0.05)
-		Loot_Spawn(LOOT_ROCKETS, org + j, 2);
+		Loot_Spawn(LOOT_ROCKETS, org + JITTER, 2);
 	else if (r < 0.12)
-		Loot_Spawn(LOOT_NAILS, org + j, 25);
-	if (elite)
-		Loot_Item(org, (random() < 0.4) ? RARITY_ACCURSED : RARITY_ENCHANTED);
-	else if (random() < 0.16)
+		Loot_Spawn(LOOT_NAILS, org + JITTER, 25);
+
+	if (rank == 2)
+	{
+		// Named monsters are what you came for.
+		for (i = 0; i < 3; i++)
+			Loot_Item(org, (random() < 0.5) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+		Loot_Drop(Gem_Random(0.3), org);
+		if (random() < 0.5) Loot_Drop(Gem_Random(0.1), org);
+		if (random() < 0.16) Loot_Item(org, RARITY_LEGENDARY);
+		return;
+	}
+	if (rank)
+	{
+		Loot_Item(org, (random() < 0.03) ? RARITY_LEGENDARY : ((random() < 0.4) ? RARITY_ACCURSED : RARITY_ENCHANTED));
+		if (random() < 0.4) Loot_Drop(Gem_Random(0), org);
+		return;
+	}
+	if (random() < 0.13)
 	{
 		r = random();
-		Loot_Item(org, (r < 0.08) ? RARITY_ACCURSED : ((r < 0.45) ? RARITY_ENCHANTED : RARITY_COMMON));
+		Loot_Item(org, (r < 0.015) ? RARITY_LEGENDARY : ((r < 0.10) ? RARITY_ACCURSED : ((r < 0.45) ? RARITY_ENCHANTED : RARITY_COMMON)));
 	}
+	if (random() < 0.025)
+		Loot_Drop(Gem_Random(-0.1), org);
 }
 
 // Crates and urns.
@@ -701,14 +1006,43 @@ void Loot_CrateDrop(vector org)
 	else if (r < 0.42) Loot_Spawn(LOOT_ROCKETS, org, 2);
 	else if (r < 0.52) Loot_Spawn(LOOT_NAILS, org, 20);
 	else if (r < 0.55) Loot_Item(org, (random() < 0.3) ? RARITY_ENCHANTED : RARITY_COMMON);
+	else if (r < 0.57) Loot_Drop(Gem_Random(-0.1), org);
 }
 
 // ---------------------------------------------------------------------------
 // Things the player asks for from the inventory screen
 // ---------------------------------------------------------------------------
 
+// Set a gem into an item. It can't be taken out again.
+void Inv_Socket(entity p, entity gem, entity it)
+{
+	if (gem.it_kind != SLOT_GEM)
+		return;
+	if (!Item_CanSocket(it) || !it.it_sock)
+	{
+		centerprint(p, "That has no sockets");
+		return;
+	}
+	if (Item_GemCount(it) >= it.it_sock)
+	{
+		centerprint(p, "Its sockets are full");
+		return;
+	}
+	float code = (gem.it_base - 18) * 10 + gem.it_dmg;
+	if (!it.it_g1) it.it_g1 = code;
+	else if (!it.it_g2) it.it_g2 = code;
+	else it.it_g3 = code;
+	remove(gem);
+	Item_Describe(it);
+	sound(p, CHAN_ITEM, "misc/medkey.wav", 1, ATTN_NORM);
+	particle(p.origin, '0 0 3', 111, 40);
+	Inv_Changed(p);
+}
+
 void Inv_Use(entity p, entity it)
 {
+	if (it.it_kind == SLOT_GEM)
+		return;
 	if (it.it_equip)
 	{
 		// Unequip into the grid.
@@ -761,10 +1095,8 @@ void Inv_Use(entity p, entity it)
 void Inv_Drop(entity p, entity it)
 {
 	makevectors([0, p.angles_y, 0]);
-	it.attack_finished = time + 1.5;   // don't instantly pick it back up
 	it.loot_kind = LOOT_ITEM;
 	Loot_Place(it, p.origin + v_forward * 40 + '0 0 8');
-	it.owner = p;
 	Inv_Changed(p);
 }
 
@@ -803,7 +1135,8 @@ void Class_GiveStarter(entity p)
 	entity it = Item_Create(b, RARITY_COMMON);
 	vector st = Item_BaseStats(b);
 	it.it_dmg = st_x;   // starters always have the plain base damage
-	Item_BuildText(it, "", "", "");
+	it.it_sock = 1;     // and one socket, so the first gem has a home
+	Item_BuildText(it, "", "");
 	Inv_Give(p, it, TRUE);
 }
 
@@ -830,6 +1163,9 @@ void Player_SetClass(entity p, float c)
 	centerprint(p, strcat("You are a ", Class_Name(c), level_num ? "" : "\nStep into the gate to begin"));
 }
 
+void Shop_Buy(entity p, float n);
+void Shop_Sell(entity p, float n);
+
 // Client console commands ("cmd ...") sent by the client code.
 void SV_ParseClientCommand(string cmd)
 {
@@ -844,6 +1180,29 @@ void SV_ParseClientCommand(string cmd)
 			Inv_Use(self, it);
 		else
 			Inv_Drop(self, it);
+		return;
+	}
+	if (c == "qdc_pick")
+	{
+		entity l = edict_num(stof(argv(1)));
+		self.pick_target = (l && l.classname == "loot" && self.health > 0) ? l : world;
+		self.pick_until = time + 12;
+		return;
+	}
+	if (c == "qdc_socket")
+	{
+		entity g = edict_num(stof(argv(1)));
+		entity t = edict_num(stof(argv(2)));
+		if (g.classname == "invitem" && g.owner == self && t.classname == "invitem" && t.owner == self)
+			Inv_Socket(self, g, t);
+		return;
+	}
+	if (c == "qdc_buy" || c == "qdc_sell")
+	{
+		if (c == "qdc_buy")
+			Shop_Buy(self, stof(argv(1)));
+		else
+			Shop_Sell(self, stof(argv(1)));
 		return;
 	}
 	if (c == "qdc_class")

@@ -35,12 +35,13 @@ string Item_Save(entity e)
 {
 	string s = strcat(Bar(e.it_base, e.it_rarity, e.it_gx), Bar(e.it_gy, e.it_equip, e.it_dmg), Bar(e.it_spd, e.it_reach, e.af_dmg));
 	s = strcat(s, Bar(e.af_spd, e.af_hp, e.af_armor), Bar(e.af_leech, e.af_move, e.af_crit), Bar(e.af_explode, e.af_chain, e.af_split));
-	return strcat(s, e.netname, "|", strreplace("\n", "~", e.it_desc));
+	s = strcat(s, Bar(e.af_fire, e.af_cold, e.af_pois), Bar(e.it_curse, e.it_sock, e.it_leg), Bar(e.it_g1, e.it_g2, e.it_g3));
+	return strcat(s, e.netname);
 }
 
 void Item_Load(entity p, string s)
 {
-	if (tokenizebyseparator(s, "|") < 20)
+	if (tokenizebyseparator(s, "|") < 28)
 		return;
 	entity e = spawn();
 	e.classname = "invitem";
@@ -63,12 +64,21 @@ void Item_Load(entity p, string s)
 	e.af_explode = stof(argv(15));
 	e.af_chain = stof(argv(16));
 	e.af_split = stof(argv(17));
-	e.netname = argv(18);
-	e.it_desc = strreplace("~", "\n", argv(19));
+	e.af_fire = stof(argv(18));
+	e.af_cold = stof(argv(19));
+	e.af_pois = stof(argv(20));
+	e.it_curse = stof(argv(21));
+	e.it_sock = stof(argv(22));
+	e.it_leg = stof(argv(23));
+	e.it_g1 = stof(argv(24));
+	e.it_g2 = stof(argv(25));
+	e.it_g3 = stof(argv(26));
+	e.netname = argv(27);
 	e.it_kind = Item_BaseKind(e.it_base);
 	vector sz = Item_BaseSize(e.it_base);
 	e.it_w = sz_x;
 	e.it_h = sz_y;
+	Item_Describe(e);
 }
 
 .string saved_pack;       // the hero as they entered this level, in case the
@@ -106,6 +116,7 @@ void SetNewParms()
 	parm4 = 0;            // rockets
 	parm5 = 0;            // nails
 	parm6 = 0;            // kills
+	parm7 = 0;            // times the campaign has been beaten
 	parm_string = "";
 }
 
@@ -113,6 +124,7 @@ void SetChangeParms()
 {
 	parm1 = self.qdc_class;
 	parm6 = self.qdc_kills;
+	parm7 = self.qdc_runs;
 	if (level_restart)
 	{
 		parm2 = self.saved_stuff_x;
@@ -129,6 +141,14 @@ void SetChangeParms()
 	parm_string = Pack_Save(self);
 }
 
+// How many times the team has beaten the campaign: monsters, loot and prices
+// all scale with it.
+void Run_Set(float n)
+{
+	run_num = n;
+	item_power = 1 + n * 0.22;
+}
+
 void Hero_FromParms()
 {
 	self.qdc_class = parm1;
@@ -137,6 +157,9 @@ void Hero_FromParms()
 	self.qdc_rockets = parm4;
 	self.qdc_nails = parm5;
 	self.qdc_kills = parm6;
+	self.qdc_runs = parm7;
+	if (!level_num)
+		Run_Set(max(run_num, self.qdc_runs));
 	Pack_Load(self, parm_string);
 	self.saved_pack = parm_string;
 	self.saved_stuff = [parm2, parm3, 0];
@@ -152,6 +175,17 @@ float next_level;
 
 void Level_Change()
 {
+	// Monsters are placed before anyone has joined the new level, so leave
+	// word of how hard to make it.
+	entity p;
+	float n = 0, r = 0;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		n++;
+		r = max(r, p.qdc_runs);
+	}
+	cvar_set("qdc_party", ftos(n));
+	cvar_set("qdc_run", ftos(r));
 	changelevel(Level_Map(next_level));
 }
 
@@ -210,7 +244,10 @@ void Exit_Think()
 	float to = level_num + 1;
 	if (to > 4)
 	{
-		Team_Print(strcat("VICTORY\n\nThe Furnace God is dead.\nKills: ", ftos(p.qdc_kills), "\n\nReturning to the village..."));
+		Team_Print(strcat("VICTORY\n\nThe Furnace God is dead.\nKills: ", ftos(p.qdc_kills), "\n\nTraders have come to the village.\nThe dark below is already stirring again..."));
+		entity q;
+		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
+			q.qdc_runs = run_num + 1;
 		to = 0;
 	}
 	else if (level_num)

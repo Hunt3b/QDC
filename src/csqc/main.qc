@@ -5,19 +5,20 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 {
 	// Release the mouse so it moves a cursor instead of turning the view.
 	setcursormode(TRUE);
+	Camera_Init();
 	precache_model("progs/lavaball.mdl");
 	precache_model("progs/backpack.mdl");
 	precache_model("progs/armor.mdl");
 	precache_model("progs/player.mdl");
-	string mdls = "hknight enforcer missile spike g_rock g_rock2 g_nail";
+	string mdls = "hknight enforcer ogre wizard zombie missile spike g_rock g_rock2 g_nail";
 	float n = tokenize(mdls), i;
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));
-	string pics = "potion gold key_s key_g heart rocket nails skull inv panel slot card1 card2 card3 card4 orb_frame orb_full orb_empty bar mapframe";
+	string pics = "potion gold key_s key_g heart rocket nails skull inv panel slot card1 card2 card3 card4 orb_frame orb_full orb_empty bar mapframe parcel socket dark";
 	n = tokenize(pics);
 	for (i = 0; i < n; i++)
 		precache_pic(Gfx(argv(i)));
-	for (i = 1; i <= 18; i++)
+	for (i = 1; i <= 24; i++)
 		precache_pic(Gfx(strcat("item", ftos(i))));
 	Set_Load();
 	registercommand("qdc_togglehelp");
@@ -59,6 +60,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	makevectors(getproperty(VF_ANGLES));
 	SetListener(player_org + '0 0 22', v_forward, v_right, v_up);
 
+	Music_Update();
 	Hud_Draw(vwidth, vheight);
 }
 

@@ -282,6 +282,8 @@ void Boss_Die(entity attacker, float overkill, float heavy)
 	float i;
 	for (i = 0; i < 6; i++)
 		Loot_EnemyDrop(self.qdc_pos + [crandom() * 120, crandom() * 60, 16], 1, 0);
+	Loot_Item(self.qdc_pos + '0 0 16', RARITY_LEGENDARY);
+	Loot_Drop(Gem_Random(0.6), self.qdc_pos + '0 0 16');
 }
 
 void Boss_Wake(entity activator)
@@ -299,7 +301,7 @@ void Boss_Wake(entity activator)
 	self.solid = SOLID_SLIDEBOX;
 	self.movetype = MOVETYPE_NONE;
 	self.flags = FL_MONSTER;
-	self.health = autocvar_qdc_boss_health * autocvar_qdc_enemy_health * (1 + 0.6 * max(0, n - 1));
+	self.health = autocvar_qdc_boss_health * autocvar_qdc_enemy_health * (1 + 0.6 * max(0, n - 1)) * (1 + run_num * 0.55);
 	self.max_health = self.health;
 	self.m_heavybody = 0.001;
 	self.takedamage = DAMAGE_NO;

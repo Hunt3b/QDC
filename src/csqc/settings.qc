@@ -2,7 +2,7 @@
 // The settings screen (O). While it's open you can also drag the minimap
 // anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 8
+#define SET_COUNT 10
 #define SET_FILE "qdc_settings.txt"
 
 float set_drag;          // what the mouse is holding: 0 nothing, 1..n a slider, 100 the minimap
@@ -22,6 +22,8 @@ string Set_Name(float i)
 	case 6: return "Camera distance";
 	case 7: return "Screen shake";
 	case 8: return "Show help text";
+	case 9: return "Music volume";
+	case 10: return "Darkness";
 	}
 	return "";
 }
@@ -37,8 +39,10 @@ string Set_Cvar(float i)
 	case 6: return "qdc_cam_dist";
 	case 7: return "qdc_shake";
 	case 8: return "qdc_help";
+	case 9: return "qdc_music";
+	case 10: return "qdc_dark";
 	}
-	return (i == 9) ? "qdc_map_x" : "qdc_map_y";     // 9 and 10 have no slider
+	return (i == 11) ? "qdc_map_x" : "qdc_map_y";     // 11 and 12 have no slider
 }
 // Lowest value, highest value, 1 if it's an on/off switch
 vector Set_Range(float i)
@@ -51,6 +55,8 @@ vector Set_Range(float i)
 	case 5: return '38 75 0';
 	case 6: return '500 1200 0';
 	case 7: return '0 1.5 0';
+	case 9: return '0 1 0';
+	case 10: return '0 1.3 0';
 	}
 	return '0 1 1';
 }
@@ -102,6 +108,8 @@ void Set_Reset()
 	cvar_set("qdc_cam_dist", "800");
 	cvar_set("qdc_shake", "1");
 	cvar_set("qdc_help", "1");
+	cvar_set("qdc_music", "0.7");
+	cvar_set("qdc_dark", "1");
 }
 
 vector Set_BarPos(float i) { return set_pos + [set_size_x * 0.46, (i + 0.75) * set_row, 0]; }

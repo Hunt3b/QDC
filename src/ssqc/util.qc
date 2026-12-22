@@ -81,12 +81,14 @@ float HitStop_Frozen()
 	return FALSE;
 }
 
+vector Fx_Tint(entity e);
+
 // Turns the white hit flash off once its time is up.
 void Flash_Update(entity e)
 {
 	if (e.flash_until && time >= e.flash_until)
 	{
-		e.colormod = e.qdc_tint;
+		e.colormod = Fx_Tint(e);
 		e.flash_until = 0;
 	}
 }

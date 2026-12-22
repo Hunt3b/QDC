@@ -452,6 +452,50 @@ def skull():
     return a
 
 
+def gem(mat, shape):
+    """A cut stone: outline, lit upper facets, dark lower ones."""
+    a = Art(C, C, 3)
+    pts = {"round": [(8, 3), (16, 3), (21, 8), (21, 15), (16, 21), (8, 21), (3, 15), (3, 8)],
+           "tall": [(12, 1), (19, 7), (19, 16), (12, 23), (5, 16), (5, 7)],
+           "brilliant": [(6, 4), (18, 4), (23, 10), (12, 22), (1, 10)]}[shape]
+    a.poly(pts, mat, 5, bright=0.1)
+    cx, cy = 12, 11
+    inner = [(cx + (x - cx) * 0.5, cy + (y - cy) * 0.5) for x, y in pts]
+    a.poly(inner, mat, 2, bright=0.32, outline=False)
+    for x, y in pts:
+        a.line([(cx + (x - cx) * 0.5, cy + (y - cy) * 0.5), (cx + (x - cx) * 0.88, cy + (y - cy) * 0.88)], 0.7, mat, 1, bright=0.5, outline=False)
+    a.glint(9, 7)
+    return a
+
+
+def socket():
+    a = Art(C, C)
+    a.oval(1, 1, 23, 23, "steel", 4)
+    a.oval(5, 5, 19, 19, "dark", 1, bright=-0.35)
+    return a
+
+
+def parcel():
+    a = Art(C, C)
+    a.poly([(3, 9), (8, 6), (17, 6), (21, 10), (22, 20), (17, 23), (6, 23), (2, 19)], "cloth", 6)
+    a.poly([(9, 6), (7, 1), (12, 3), (17, 1), (15, 6)], "cloth", 3, bright=0.1)
+    a.line([(8, 6), (16, 6)], 1.6, "gold", 1)
+    a.oval(9, 11, 15, 17, "blood", 2, bright=0.3)
+    a.dot(12, 14, (10, 0, 0)); a.dot(12, 13, (10, 0, 0)); a.dot(12, 15, (10, 0, 0))
+    return a
+
+
+def darkness(n=256):
+    """Black with a soft clear hole in the middle, laid over the whole view."""
+    y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1
+    ang = np.arctan2(y, x)
+    r = np.hypot(x, y * 1.12) * (1 + 0.03 * np.sin(ang * 5 + 1) + 0.025 * np.sin(ang * 9))
+    t = np.clip((r - 0.10) / (0.62 - 0.10), 0, 1)
+    out = np.zeros((n, n, 4), np.uint8)
+    out[..., 3] = np.clip((t * t * (3 - 2 * t)) * 255 + np.random.default_rng(1).normal(0, 1.5, r.shape), 0, 255)
+    return Image.fromarray(out, "RGBA")
+
+
 # ---------------------------------------------------------------------------
 # Panels
 # ---------------------------------------------------------------------------
@@ -614,9 +658,12 @@ def main():
     pics.update(potion=potion(), gold=gold(), key_s=key("steel"), key_g=key("gold"), heart=heart(), rocket=rocket(),
                 nails=nails(), skull=skull(), inv=inventory_panel(), panel=plain_panel(300, 260), slot=slot_back(),
                 card1=card("blue"), card2=card("blood"), card3=card("violet"), card4=card("green"),
-                orb_frame=orb_frame(), bar=bar_frame(), mapframe=map_frame())
+                orb_frame=orb_frame(), bar=bar_frame(), mapframe=map_frame(), socket=socket(), parcel=parcel(),
+                item19=gem("blood", "round"), item20=gem("blue", "tall"), item21=gem("green", "round"),
+                item22=gem("gold", "brilliant"), item23=gem("violet", "tall"), item24=gem("steel", "brilliant"))
     pics = {k: v.image() for k, v in pics.items()}
     pics["orb_full"], pics["orb_empty"] = orb_fill(), orb_fill(True)
+    pics["dark"] = darkness()
     for k, im in pics.items():
         im.save(os.path.join(OUT, k + ".tga"))
     print(f"wrote {len(pics)} pictures to {os.path.normpath(OUT)}")

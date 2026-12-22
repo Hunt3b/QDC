@@ -12,17 +12,21 @@
 	defs.qc
 	util.qc
 	gore.qc
+	effects.qc
 	combat.qc
 	missiles.qc
 	classes.qc
 	items.qc
+	legends.qc
 	monsters.qc
+	named.qc
 	boss.qc
 	props.qc
 	traps.qc
 	player.qc
 	campaign.qc
 	village.qc
+	vendor.qc
 	client.qc
 	world.qc
 #endlist

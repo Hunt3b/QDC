@@ -366,7 +366,13 @@ void Pickup_Place()
 	if (self.qdc_kind == LOOT_ITEM)
 	{
 		float rar = self.qdc_elite ? self.qdc_elite : RARITY_COMMON;
-		entity it = Item_Create(self.qdc_item ? self.qdc_item : Item_RandomBase(), rar);
+		entity it;
+		if (self.qdc_item >= ITEM_RUBY || self.qdc_item == -1)      // -1 = any gem
+			it = (self.qdc_item == -1) ? Gem_Random(0.2) : Gem_Create(self.qdc_item, max(1, rar));
+		else if (rar >= RARITY_LEGENDARY)
+			it = Leg_Random();
+		else
+			it = Item_Create(self.qdc_item ? self.qdc_item : Item_RandomBase(), rar);
 		it.loot_kind = LOOT_ITEM;
 		Loot_Place(it, self.origin);
 	}

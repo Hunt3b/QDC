@@ -8,7 +8,6 @@
 
 #define COMBO_WINDOW 1.5  // seconds between swings before the combo resets
 
-.float last_hurt;
 .float death_time;
 .float pain_anim_end;
 .float regen_accum;
@@ -54,6 +53,11 @@ void Player_StartSwing()
 
 	// Class and weapon speed set the normal swing time; heavy is ~1.4x slower.
 	float dur = self.st_swingtime;
+	if (time < self.frenzy_until)
+		dur = dur / (1 + self.frenzy * 0.07);
+	if (time < self.fx_cold_until)
+		dur = dur * 1.25;
+	self.leg_echo = FALSE;
 	if (heavy)
 		dur = dur * (autocvar_qdc_heavy_time / autocvar_qdc_swing_time);
 	self.swing_frames = heavy ? self.pa_attn3 : self.pa_attn;
@@ -117,7 +121,10 @@ void Player_FireBolts()
 		m.count = 208;
 		m.mi_knock = heavy ? 300 : 90;
 		m.mi_heavy = heavy || last_crit;
-		m.mi_pierce = heavy ? 3 : 0;
+		m.mi_pierce = (heavy ? 3 : 0) + ((self.st_leg & LP_PIERCE) ? 3 : 0);
+		m.mi_fire = self.st_fire;
+		m.mi_cold = self.st_cold;
+		m.mi_pois = self.st_pois;
 		m.mi_leech = self.st_leech;
 		m.nextthink = time + (self.st_reach + 160) / 680;
 		if (heavy && self.st_explode)
@@ -139,6 +146,17 @@ void Player_AttackHit()
 	{
 		float dmg = Player_RollDamage(self.swing_heavy, 2.2);
 		Storm_Cast(self, self.swing_dir, dmg, (self.swing_heavy ? 3 : 1) + self.st_chain, self.swing_heavy);
+	}
+	Hit_Clear();
+	if (self.leg_echo)
+		return;
+	if (self.swing_heavy)
+		Leg_Heavy(self, self.swing_dir);
+	// Weeping Edge, Eye of the Deep: now and then the attack happens twice.
+	if ((self.st_leg & LP_ECHO) && random() < 0.25)
+	{
+		self.leg_echo = TRUE;
+		self.swing_hit_time = time + 0.13;
 	}
 }
 
@@ -175,9 +193,13 @@ void Player_FireFound()
 		vector d = t ? normalize(at - org) : self.swing_dir;
 		m = Missile_Fire(self, org, normalize(d + randomvec() * 0.04) * 760, "progs/spike.mdl", w.it_dmg);
 		m.scale = 1.5;
+		m.mi_fire = w.af_fire;
+		m.mi_cold = w.af_cold;
+		m.mi_pois = w.af_pois;
 		return;
 	}
 	self.qdc_rockets -= 1;
+	float i, n = (w.it_leg && (self.st_leg & LP_TRIPLE)) ? 3 : 1;
 	if (w.it_base == ITEM_GRENADES)
 	{
 		self.found_time = time + 0.9;
@@ -186,17 +208,33 @@ void Player_FireFound()
 		float far = FlatDist(org, at);
 		if (far > 460)
 			at = org + self.swing_dir * 460 - '0 0 30';
-		Grenade_Lob(self, org, at, w.it_dmg, 160, 1.5);
+		for (i = 0; i < n; i++)
+		{
+			vector to = i ? at + [crandom() * 130, crandom() * 130, 0] : at;
+			m = Grenade_Lob(self, org, to, (n > 1) ? w.it_dmg * 0.6 : w.it_dmg, 160, 1.5);
+			m.mi_fire = w.af_fire;
+			m.mi_cold = w.af_cold;
+			m.mi_pois = w.af_pois;
+		}
 	}
 	else
 	{
 		self.found_time = time + 1.1;
 		sound(self, CHAN_WEAPON, "weapons/sgun1.wav", 1, ATTN_NORM);
-		m = Missile_Fire(self, org, (t ? normalize(at - org) : self.swing_dir) * 560, "progs/missile.mdl", w.it_dmg);
-		m.mi_splash = w.it_dmg;
-		m.mi_radius = 150;
-		m.mi_heavy = TRUE;
-		m.mi_knock = 300;
+		vector rd = t ? normalize(at - org) : self.swing_dir;
+		for (i = 0; i < n; i++)
+		{
+			float ry = (vectoyaw(rd) + (i - (n - 1) / 2) * 13) * M_PI / 180;
+			float rdmg = (n > 1) ? w.it_dmg * 0.6 : w.it_dmg;
+			m = Missile_Fire(self, org, normalize([cos(ry), sin(ry), rd_z]) * 560, "progs/missile.mdl", rdmg);
+			m.mi_splash = rdmg;
+			m.mi_radius = 150;
+			m.mi_heavy = TRUE;
+			m.mi_knock = 300;
+			m.mi_fire = w.af_fire;
+			m.mi_cold = w.af_cold;
+			m.mi_pois = w.af_pois;
+		}
 	}
 }
 
@@ -210,6 +248,7 @@ void Player_SwingHit()
 	float hits = 0;
 	float anycrit = FALSE;
 
+	Hit_Elements(self.st_fire, self.st_cold, self.st_pois, heavy);
 	entity e = findradius(self.origin, reach + 180);
 	entity nxt;
 	while (e)
@@ -240,6 +279,7 @@ void Player_SwingHit()
 		e = nxt;
 	}
 
+	Hit_Clear();
 	if (heavy && self.st_explode)
 		Explode(self.origin + self.swing_dir * 60, self, self.st_explode, 130, world);
 
@@ -289,6 +329,8 @@ void Player_Die(entity attacker, float overkill, float heavy)
 	self.respawn_time = time + autocvar_qdc_respawn_delay;
 	self.swing_hit_time = 0;
 	self.qdc_hover = 0;
+	self.pick_target = world;
+	Fx_Clear(self);
 
 	if (overkill >= autocvar_qdc_gib_overkill)
 	{
@@ -367,6 +409,10 @@ void PlayerPreThink()
 	}
 
 	Player_UpdateHover();
+	Player_UpdateTarget();
+	Player_CheckPick();
+	if (self.st_leg)
+		Leg_Frame();
 
 	if (self.combo && time - self.last_swing > COMBO_WINDOW)
 	{

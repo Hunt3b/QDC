@@ -2,31 +2,39 @@
 // Fixed-angle overhead camera, like Diablo 2: it never rotates and stays
 // centred on your character.
 //
-// Wall cut-away: the camera sits well above the room and its near clipping
-// plane is pushed forward so that it slices through anything between the
-// camera and you. Ceilings and walls on the camera's side are cut off, and
-// the room's far walls stay. Quake only draws the inside faces of a room, so
-// ceilings seen from above are invisible anyway.
+// Wall cut-away: walls between the camera and you are sliced off just above
+// the floor by QDC's wall shader (qdc/glsl/defaultwall.glsl). Floors, crates
+// and monsters are never cut. Quake only draws the inside faces of a room,
+// so ceilings seen from above are invisible anyway.
 //
 // Console variables (type them in the ~ console to try other values):
 //   qdc_cam_pitch  how steeply the camera looks down, in degrees (90 = straight down)
 //   qdc_cam_dist   how far the camera is from you
 //   qdc_cam_fov    field of view; smaller = flatter, more zoomed in
-//   qdc_cam_cut    how far in front of you the cut-away starts; smaller cuts
-//                  more. 0 = automatic: just far enough to keep the floor
-//                  whole down to the bottom of the screen
+//   qdc_cam_cut    how far in front of you the wall cut-away starts; smaller cuts more
 
 var float autocvar_qdc_cam_pitch = 50;
 var float autocvar_qdc_cam_dist = 800;
 var float autocvar_qdc_cam_fov = 46;
-var float autocvar_qdc_cam_cut = 0;
+var float autocvar_qdc_cam_cut = 60;
 var float autocvar_qdc_shake = 1;
 
 vector cam_origin;
 float cam_focus_z;           // smoothed height the camera looks at
 vector cam_forward;
 vector player_org;         // feet-ish position of our player
-float cam_mindist;
+float cam_mindist;           // walls nearer the camera than this are cut
+float cam_floor;             // height of the floor the hero stands on
+float cut_sent;              // last settings given to the wall shader
+
+void Camera_Init()
+{
+	// The wall shader reads these. They have to exist before the first map loads.
+	registercvar("qdc_cut_depth", "740");
+	registercvar("qdc_cut_drop", "653");
+	registercvar("qdc_cut_sin", "0.766");
+	registercvar("qdc_cut_cos", "0.643");
+}
 float shake;               // current shake strength, 0..1, decays quickly
 float flash_alpha;         // full-screen hit flash
 float last_hitcount;
@@ -95,17 +103,19 @@ void Camera_Update(float w, float h)
 	setproperty(VF_ORIGIN, cam_origin);
 	setproperty(VF_ANGLES, ang);
 	setproperty(VF_AFOV, autocvar_qdc_cam_fov);
-	float cut = autocvar_qdc_cam_cut;
-	if (!cut)
+	setproperty(VF_MINDIST, 100);
+	cam_mindist = autocvar_qdc_cam_dist - autocvar_qdc_cam_cut;
+	cam_floor = cam_focus_z - 40;
+	float key = autocvar_qdc_cam_pitch * 7919 + autocvar_qdc_cam_dist * 31 + autocvar_qdc_cam_cut;
+	if (key != cut_sent)
 	{
-		// Where does the lowest line of the screen meet the floor?
-		float half = (float)getproperty(VF_FOV_Y) * 0.5;
-		float d2r = M_PI / 180;
-		float slant = autocvar_qdc_cam_dist * sin(autocvar_qdc_cam_pitch * d2r) / sin((autocvar_qdc_cam_pitch + half) * d2r);
-		cut = bound(60, autocvar_qdc_cam_dist - slant * cos(half * d2r) + 24, 200);
+		cut_sent = key;
+		float sp = sin(autocvar_qdc_cam_pitch * M_PI / 180), cp = cos(autocvar_qdc_cam_pitch * M_PI / 180);
+		cvar_set("qdc_cut_depth", ftos(cam_mindist));
+		cvar_set("qdc_cut_drop", ftos(autocvar_qdc_cam_dist * sp + 40));
+		cvar_set("qdc_cut_sin", ftos(sp));
+		cvar_set("qdc_cut_cos", ftos(cp));
 	}
-	cam_mindist = max(8, autocvar_qdc_cam_dist - cut);
-	setproperty(VF_MINDIST, cam_mindist);
 	setproperty(VF_DRAWCROSSHAIR, FALSE);
 	setproperty(VF_DRAWENGINESBAR, FALSE);
 }
@@ -120,12 +130,13 @@ vector Camera_ScreenToWorld(vector scr)
 	// 1 = infinitely far). Two points give the direction of the ray.
 	vector near = unproject([scr_x, scr_y, 0]);
 	vector dir = normalize(unproject([scr_x, scr_y, 0.9]) - near);
-	// Start where the ray crosses the cut-away plane: everything closer
-	// to the camera than that isn't drawn.
-	float along = dir * cam_forward;
-	if (along < 0.1)
-		along = 0.1;
-	vector start = cam_origin + dir * (cam_mindist / along);
+	// Start where the ray enters what is drawn: at the cut-away plane, or
+	// just above the floor if it gets that low first.
+	float along = max(0.1, dir * cam_forward);
+	float t = cam_mindist / along;
+	if (dir_z < -0.05)
+		t = min(t, (cam_origin_z - cam_floor - 48) / -dir_z);
+	vector start = cam_origin + dir * t;
 	vector end = start + dir * 4000;
 	float i;
 	for (i = 0; i < 40; i++)

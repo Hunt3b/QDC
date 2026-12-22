@@ -18,34 +18,38 @@ KNIGHT, GRUNT, ENFORCER, DOG, ZOMBIE, OGRE, SCRAG, FIEND, SPAWN, VORE, SHAMBLER,
 # Pickups and found weapons (see src/ssqc/items.qc)
 ITEM, GOLD, POTION, ROCKETS, NAILS = 1, 2, 3, 4, 5
 GRENADE_LAUNCHER, NAILGUN, ROCKET_LAUNCHER = 16, 17, 18
+GEM = -1                 # any gem
 RING, AMULET = 11, 12
+# Named monsters (see src/ssqc/named.qc)
+(SERGEANT_MAW, OLD_RATTLER, BROTHER_ASH, SISTER_HOLLOW, DROWNED_KING, VEXETH, WEEPING_WIDOW, LORD_CINDER,
+ GASH, THRICE_CROWNED, CHOIRMASTER, PALE_THIRST) = range(1, 13)
 
 VILLAGE = dict(
     floor="vil_grass", floor2="vil_moss", metal="vil_path", side="vil_rock", wall="vil_rock", wall2="vil_rock2",
     trim="vil_rock2", pillar="vil_rock", door="vil_door", cracked="vil_rock", crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")],
-    hazard="*water_qdc", torch_color="1 0.6 0.25", torch=340, ambient=130, ambient_color="0.6 0.65 1", sky="skyqdc",
-    ceil=320, minlight=26, buttress=6, patch=0.3,
-    world=dict(_sunlight=260, _sun_mangle="-60 -55 0", _sunlight_color="0.75 0.8 1", _sunlight2=170, _sunlight2_color="0.55 0.6 1"))
+    hazard="*water_qdc", torch_color="1 0.6 0.25", torch=300, ambient=70, ambient_color="0.55 0.6 1", sky="skyqdc",
+    ceil=320, minlight=14, buttress=6, patch=0.3,
+    world=dict(_sunlight=125, _sun_mangle="-60 -55 0", _sunlight_color="0.75 0.8 1", _sunlight2=85, _sunlight2_color="0.55 0.6 1"))
 BASE = dict(
     floor="tec_floor", floor2="tec_floor2", metal="tec_metal", side="tec_trim", wall="tec_wall", wall2="tec_wall2",
     trim="tec_trim", pillar="tec_pillar", door="tec_door", door_x="tec_doorx", cracked="tec_crack", lamp="tec_lamp",
     crate=[("tec_crate", "tec_cratet"), ("tec_crate2", "tec_cratet2")], hazard="*slime_qdc", hazard_light=150,
-    hazard_color="0.4 1 0.3", torch_color="1 0.9 0.7", torch=300, ambient=320, ambient_color="0.8 0.9 1", minlight=38, patch=0.1)
+    hazard_color="0.4 1 0.3", torch_color="1 0.9 0.7", torch=280, ambient=270, ambient_color="0.7 0.85 1", minlight=26, patch=0.1)
 DUNGEON = dict(
     floor="dun_floor", floor2="dun_floor2", metal="dun_floor2", side="dun_wall", wall="dun_wall", wall2="dun_wall2",
     trim="dun_trim", pillar="dun_pillar", door="dun_door", door_x="dun_doorx", cracked="dun_crack",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_qdc", hazard_light=140, hazard_color="0.4 0.9 0.4",
-    torch_color="1 0.62 0.28", torch=330, ambient=290, ambient_color="0.6 0.75 1", minlight=34)
+    torch_color="1 0.62 0.28", torch=310, ambient=265, ambient_color="0.5 0.7 1", minlight=26)
 FLESH = dict(
     floor="fle_floor", floor2="fle_floor2", metal="fle_gut", side="fle_wall", wall="fle_wall", wall2="fle_wall2",
     trim="fle_trim", pillar="fle_pillar", door="fle_door", door_x="fle_doorx", cracked="fle_crack",
     crate=[("fle_door", "crate_c")], hazard="*slime_blood", hazard_light=170, hazard_color="1 0.2 0.15",
-    torch_color="1 0.45 0.3", torch=330, ambient=310, ambient_color="1 0.65 0.7", minlight=36, wall_mix=0.2)
+    torch_color="1 0.45 0.3", torch=310, ambient=290, ambient_color="1 0.55 0.6", minlight=28, wall_mix=0.2)
 LAVA = dict(
     floor="lav_floor", floor2="lav_floor2", metal="lav_trim", side="lav_wall", wall="lav_wall", wall2="lav_wall2",
     trim="lav_trim", pillar="lav_pillar", door="lav_door", cracked="lav_crack",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_qdc", hazard_light=260, hazard_color="1 0.45 0.12",
-    torch_color="1 0.55 0.25", torch=300, ambient=290, ambient_color="0.85 0.7 0.9", minlight=36)
+    torch_color="1 0.55 0.25", torch=290, ambient=285, ambient_color="0.8 0.65 0.95", minlight=28)
 
 
 # ---------------------------------------------------------------------------
@@ -67,6 +71,23 @@ def house(m, x, y, w, d, roof_tex="vil_roof"):
         m.ents.append(("light", (wx, y1 - 30, 50), dict(light=190, _color="1 0.75 0.35")))
     W.append(roof(x1 - 14, y1 - 16, x2 + 14, y2 + 14, 96, (y2 - y1) * 0.42, roof_tex, "vil_wall"))
     W.append(box(x2 - 46, (y1 + y2) / 2 - 12, 100, x2 - 22, (y1 + y2) / 2 + 12, 96 + (y2 - y1) * 0.42 + 26, "vil_rock"))
+
+
+def stall(m, x, y, kind, cloth, light):
+    """A vendor's stall: counter in front, cloth behind, a lamp above."""
+    px, py, _ = m.pos(x, y)
+    W = m.detail
+    W.append(box(px - 58, py - 44, 0, px + 58, py - 28, 24, "crate_a", scale=0.75))
+    W.append(box(px - 62, py - 47, 24, px + 62, py - 25, 28, "vil_beam"))
+    for s in (-1, 1):
+        W.append(box(px + s * 58 - 4, py + 34, 0, px + s * 58 + 4, py + 42, 104, "vil_beam"))
+    W.append(box(px - 58, py + 38, 14, px + 58, py + 41, 100, cloth))
+    W.append(box(px - 64, py + 32, 100, px + 64, py + 44, 107, "vil_beam"))
+    for i, dx in enumerate((-40, -14, 18, 42)):          # wares on the counter
+        h = (8, 13, 6, 10)[(i + kind) % 4]
+        W.append(box(px + dx - 6, py - 41, 28, px + dx + 6, py - 31, 28 + h, ("qdc_metal", "crate_c", "vil_rock2")[(i + kind) % 3], scale=0.4))
+    m.ent("qdc_vendor", x, y, 26, qdc_kind=kind)
+    m.ents.append(("light", (px, py - 50, 90), dict(light=320, _color=light, style=1)))
 
 
 def village():
@@ -103,7 +124,10 @@ def village():
     m.detail.append(box(fx - 4, fy - 18, 0, fx + 4, fy + 18, 7, "vil_beam"))
     m.ents.append(("qdc_bigflame", (fx, fy, 20), {}))
     m.ents.append(("light", (fx, fy, 50), dict(light=380, _color="1 0.55 0.2", style=1)))
-    m.crate((10, 17), (10, 18), (20, 17), (8, 6), (22, 7), (26, 10))
+    stall(m, 11.4, 18.6, 1, "fle_door", "1 0.6 0.25")
+    stall(m, 18.6, 18.6, 2, "vil_roof2", "0.75 0.55 1")
+    stall(m, 7.4, 15.4, 3, "vil_moss", "0.5 1 0.5")
+    m.crate((20, 15), (8, 6), (22, 7), (26, 10))
     m.barrel((11, 4), (18, 4))
     m.urn((7, 9), (22, 15), (3, 10))
     return m
@@ -193,6 +217,16 @@ def e1():
     m.scatter(28, 24, 8, 7, 4, 2)
     m.scatter(17, 33, 18, 10, 5, 4)
     m.scatter(37, 34, 8, 8, 4, 1)
+    # crowds
+    m.swarm(17, 11, 16, 10, 9, GRUNT, GRUNT, DOG)
+    m.swarm(3, 10, 10, 11, 7, GRUNT, DOG)
+    m.swarm(3, 24, 10, 8, 6, GRUNT)
+    m.swarm(17, 24, 6, 8, 4, GRUNT, DOG)
+    m.swarm(28, 24, 8, 7, 5, DOG, GRUNT)
+    m.swarm(17, 33, 18, 10, 7, GRUNT, DOG)
+    m.named(SERGEANT_MAW, 8, 28.6)
+    m.named(OLD_RATTLER, 31.5, 27.5)
+    m.pickup(ITEM, 40, 29, GEM); m.pickup(ITEM, 45, 10, GEM)
     # banks of computers along the control room's far wall
     for x in (4, 5, 9.5, 10.5):
         px, py, _ = m.pos(x, 31.5)
@@ -303,6 +337,17 @@ def e2():
     m.scatter(37, 31, 12, 11, 3, 2, 4)
     m.scatter(18, 43, 14, 7, 2, 3, 2)
     m.scatter(35, 43, 8, 7, 2, 0, 3)
+    m.swarm(15, 3, 12, 10, 6, ZOMBIE, KNIGHT)
+    m.swarm(3, 15, 11, 10, 7, KNIGHT, KNIGHT, DOG)
+    m.swarm(17, 17, 16, 12, 9, KNIGHT, ZOMBIE)
+    m.swarm(31, 3, 12, 9, 4, KNIGHT)
+    m.swarm(17, 31, 16, 10, 6, KNIGHT, ZOMBIE)
+    m.swarm(3, 30, 10, 12, 6, ZOMBIE)
+    m.swarm(37, 31, 12, 11, 5, KNIGHT)
+    m.named(BROTHER_ASH, 8, 23)
+    m.named(SISTER_HOLLOW, 9.5, 36)
+    m.named(DROWNED_KING, 43, 38)
+    m.pickup(ITEM, 7, 28, GEM); m.pickup(ITEM, 47, 9, GEM); m.pickup(ITEM, 48, 38, GEM)
     for x in (18, 20, 22, 27, 29, 31):               # bookshelves
         px, py, _ = m.pos(x, 40.5)
         m.detail.append(box(px - 56, py - 22, 0, px + 56, py, 112, "dun_books"))
@@ -369,7 +414,7 @@ def e3():
     m.monsters(HELLKNIGHT, (6, 34), (20, 34))
     m.monsters(SCRAG, (6, 37), (16, 37), (20, 30))
     m.monsters(FIEND, (15, 30))
-    m.monsters(SHAMBLER, (34, 41), qdc_group=7, qdc_elite=1)
+    m.named(THRICE_CROWNED, 34, 41, qdc_group=7)
     m.monsters(VORE, (26, 42), (41, 42), qdc_group=7)
     m.monsters(HELLKNIGHT, (31, 39), (37, 39), qdc_group=7)
     m.monsters(SPAWN, (26, 37), (41, 36), qdc_group=7)
@@ -387,6 +432,14 @@ def e3():
     m.scatter(4, 29, 18, 10, 3, 3, 4)
     m.scatter(24, 33, 19, 11, 1, 4, 5)
     m.scatter(45, 35, 6, 8, 1, 0, 3)
+    m.swarm(17, 11, 18, 14, 9, KNIGHT, ZOMBIE, SPAWN)
+    m.swarm(2, 11, 11, 13, 7, KNIGHT, ZOMBIE)
+    m.swarm(4, 29, 18, 10, 9, KNIGHT, SCRAG, ZOMBIE)
+    m.swarm(24, 33, 19, 11, 6, KNIGHT, ZOMBIE)
+    m.named(VEXETH, 26, 22.5)
+    m.named(PALE_THIRST, 7, 21.5)
+    m.named(WEEPING_WIDOW, 15.5, 35.5)
+    m.pickup(ITEM, 14.5, 13, GEM); m.pickup(ITEM, 10, 42, GEM); m.pickup(ITEM, 18, 5, GEM); m.pickup(ITEM, 43, 24, GEM)
     for x, y in ((21.5, 25), (26, 25), (7, 24.4), (33, 44)):   # watching eyes
         if m.solid(int(x), int(y)):
             px, py, _ = m.pos(x, y - 0.5)
@@ -479,6 +532,15 @@ def e4():
     m.scatter(3, 31, 12, 8, 2, 3, 3)
     m.scatter(19, 31, 8, 8, 3, 0, 3)
     m.scatter(30, 25, 19, 20, 0, 4, 6)
+    m.swarm(15, 3, 14, 11, 9, KNIGHT, GRUNT, DOG)
+    m.swarm(18, 17, 11, 10, 7, KNIGHT, SPAWN)
+    m.swarm(5, 24, 10, 4, 4, KNIGHT)
+    m.swarm(3, 31, 12, 8, 7, KNIGHT, ZOMBIE)
+    m.swarm(30, 25, 19, 6, 6, KNIGHT, ZOMBIE)
+    m.named(LORD_CINDER, 25, 5.5)
+    m.named(GASH, 21, 24.6)
+    m.named(CHOIRMASTER, 8.5, 34.6)
+    m.pickup(ITEM, 33, 9, GEM); m.pickup(ITEM, 24, 41, GEM)
     return m
 
 

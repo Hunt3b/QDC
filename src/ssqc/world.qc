@@ -25,7 +25,7 @@ void Precache_All()
 	n = tokenize(snds);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat(argv(i), ".wav"));
-	snds = "boss1/throw boss1/sight1 boss1/out1 boss1/pain boss1/death weapons/bounce weapons/grenade weapons/sgun1 weapons/rocket1i weapons/r_exp3 weapons/lstart weapons/ric1 misc/secret misc/power misc/medkey doors/stndr1 doors/medtry doors/meduse buttons/switch21 player/lburn1 player/slimbrn2 player/land player/land2 player/plyrjmp8";
+	snds = "boss1/throw boss1/sight1 boss1/out1 boss1/pain boss1/death weapons/bounce weapons/grenade weapons/sgun1 weapons/rocket1i weapons/r_exp3 weapons/lstart weapons/ric1 misc/secret misc/power misc/medkey doors/stndr1 doors/medtry doors/meduse buttons/switch21 player/lburn1 player/slimbrn2 player/land player/land2 player/plyrjmp8 hknight/hit ambience/thunder1";
 	n = tokenize(snds);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat(argv(i), ".wav"));
@@ -35,6 +35,11 @@ void worldspawn()
 {
 	level_num = self.qdc_zone;      // set in the map: 0 village, 1-4 levels
 	team_lives = autocvar_qdc_lives;
+	registercvar("qdc_party", "1");
+	registercvar("qdc_run", "0");
+	Run_Set(level_num ? cvar("qdc_run") : 0);
+	party_size = max(1, cvar("qdc_party"));
+	named_left = 1 + (random() < 0.5);
 	Precache_All();
 
 	// Models and sounds come from your own copy of Quake (id1/pak0.pak).
@@ -70,6 +75,7 @@ void worldspawn()
 	precache_sound("items/itembk2.wav");
 	precache_sound("items/health1.wav");
 	precache_sound("items/protect.wav");
+	precache_sound("misc/h2ohit1.wav");
 	precache_sound("misc/r_tele1.wav");
 	precache_model("progs/backpack.mdl");
 	precache_model("progs/armor.mdl");
@@ -104,15 +110,21 @@ void worldspawn()
 	clientstat(STAT_QDC_LEVEL, EV_FLOAT, qdc_levelstat);
 	clientstat(STAT_QDC_RANGED, EV_FLOAT, qdc_rangedstat);
 
+	clientstat(STAT_QDC_TGTHP, EV_FLOAT, qdc_tgthp);
+	clientstat(STAT_QDC_TGTRANK, EV_FLOAT, qdc_tgtrank);
+	clientstat(STAT_QDC_RUN, EV_FLOAT, qdc_runstat);
+
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");
 	lightstyle(1, "mmnmmommommnonmmonqnmmo");
+	lightstyle(10, "mmmmammmmmmaamamammmmmmmmmmmmmamaaammmmmmmmm");   // a dying lamp
 	lightstyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
 }
 
 void StartFrame()
 {
 	Count_Monsters();
+	Fx_Frame();
 	// Share the team's progress with every player's HUD.
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
@@ -123,6 +135,7 @@ void StartFrame()
 		p.qdc_secretstat = secrets_found;
 		p.qdc_secretmaxstat = secrets_total;
 		p.qdc_levelstat = level_num;
+		p.qdc_runstat = run_num;
 	}
 }
 

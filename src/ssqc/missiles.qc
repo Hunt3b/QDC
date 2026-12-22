@@ -3,13 +3,10 @@
 // bolts, spit, nails, grenades, homing pods, explosions and lightning.
 
 .float mi_damage;       // damage on a direct hit
-.float mi_splash;       // explosion damage (0 = doesn't explode)
-.float mi_radius;       // explosion size
 .float mi_pierce;       // how many more targets it can pass through
 .float mi_heavy;        // counts as a heavy hit (big knockback, gibs)
 .float mi_knock;
 .float mi_leech;        // percent of damage returned to the shooter
-.float mi_home;         // turning speed of a homing missile
 .entity mi_last;        // last thing a piercing missile hit
 
 float IsAlly(entity a, entity b)
@@ -33,7 +30,9 @@ float CanSee(vector from, entity e)
 	return (trace_fraction == 1 || trace_ent == e);
 }
 
-// Explosion damage. Falls off to half at the edge. Players take a third of
+// Explosion damage. Elements set with Hit_Elements reach everything it hits.
+// (T_Damage keeps them set until Hit_Clear.)
+// Falls off to half at the edge. Players take a third of
 // their own blasts and none from a friend's.
 void T_RadiusDamage(vector org, entity attacker, float damage, float radius, entity ignore)
 {
@@ -91,13 +90,17 @@ void Missile_Remove()
 void Missile_Burst(entity direct)
 {
 	if (self.mi_splash)
+	{
+		Hit_Elements(self.mi_fire, self.mi_cold, self.mi_pois, self.mi_heavy);
 		Explode(self.origin - normalize(self.velocity) * 8, self.owner, self.mi_splash, self.mi_radius, direct);
+		Hit_Clear();
+	}
 	Missile_Remove();
 }
 
 void Missile_Touch()
 {
-	if (other == self.owner || other == self.mi_last || other.solid == SOLID_TRIGGER)
+	if (other == self.owner || (self.mi_last && other == self.mi_last) || other.solid == SOLID_TRIGGER)
 		return;
 	if (pointcontents(self.origin) == CONTENT_SKY)
 	{
@@ -108,7 +111,9 @@ void Missile_Touch()
 	if (other.takedamage && !IsAlly(self.owner, other))
 	{
 		vector flat = FlatDir('0 0 0', dir);
+		Hit_Elements(self.mi_fire, self.mi_cold, self.mi_pois, self.mi_heavy);
 		T_Damage(other, self.owner, self.mi_damage, flat, self.mi_knock, self.mi_heavy ? 0.05 : 0, self.mi_heavy);
+		Hit_Clear();
 		if (self.owner.classname == "player")
 		{
 			self.owner.qdc_hitcount += 1;
@@ -177,7 +182,9 @@ entity Missile_Fire(entity from, vector org, vector vel, string mdl, float damag
 // ---------------------------------------------------------------------------
 void Grenade_Explode()
 {
+	Hit_Elements(self.mi_fire, self.mi_cold, self.mi_pois, TRUE);
 	Explode(self.origin + '0 0 6', self.owner, self.mi_splash, self.mi_radius, world);
+	Hit_Clear();
 	Missile_Remove();
 }
 
@@ -312,7 +319,9 @@ void Storm_Cast(entity p, vector dir, float damage, float jumps, float heavy)
 				e = e.chain;
 			}
 		}
+		Hit_Elements(p.st_fire, p.st_cold, p.st_pois, heavy);
 		T_Damage(hit, p, damage, push, heavy ? 260 : 70, heavy ? 0.06 : 0, heavy);
+		Hit_Clear();
 		dealt += damage;
 		if (heavy && p.st_explode)
 			Explode(at, p, p.st_explode, 120, world);

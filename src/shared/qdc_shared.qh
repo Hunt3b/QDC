@@ -41,3 +41,25 @@
 // Minimap: every level is built from square tiles of this size
 #define QDC_TILE   64
 #define QDC_GRID   64           // levels are at most this many tiles wide/deep
+
+
+// Round 4
+#define STAT_QDC_TGTHP      65  // health of the monster under the cursor, 0 to 1 (0 = none)
+#define STAT_QDC_TGTRANK    66  // 0 ordinary, 1 elite, 2 named
+#define STAT_QDC_RUN        67  // times the team has beaten the campaign
+
+#define CSENT_VENDOR 3
+
+// Messages from the server to one player's client (first byte)
+#define EVT_INV_BEGIN  1     // item count, stats text; the items follow
+#define EVT_INV_ITEM   2
+#define EVT_TARGET     3     // name and powers of the monster under the cursor
+#define EVT_SHOP_BEGIN 4     // vendor, item count (255 = the shop closed)
+#define EVT_SHOP_ITEM  5
+
+// Things on a vendor's shelf that aren't ordinary items
+#define SHOP_POTION  30
+#define SHOP_ROCKETS 31
+#define SHOP_NAILS   32
+#define SHOP_MYSTERY 33
+#define SHOP_SOCKET  34

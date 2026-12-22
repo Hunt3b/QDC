@@ -1,6 +1,12 @@
 // combat.qc
 // Damage, knockback, hit stop and death.
 
+.float last_hurt;
+float item_power;           // see items.qc
+
+float Named_Guarded(entity e);
+void Leg_Kill(entity p, entity victim);
+
 // Deal damage. dir is the flat direction of the blow (attacker -> target).
 // knockback is speed in units per second. stop is hit stop duration.
 void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
@@ -8,9 +14,51 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	if (!targ.takedamage || time < targ.protect_until)
 		return;
 
+	// A burn or poison ticking: no blow, just health draining away.
+	if (dmg_dot)
+	{
+		targ.health = targ.health - damage;
+		if (targ.classname == "player")
+			targ.last_hurt = time;
+		if (targ.health <= 0)
+		{
+			dmg_dot = FALSE;
+			targ.takedamage = DAMAGE_NO;
+			entity ds = self;
+			self = targ;
+			self.th_die(attacker, 0, FALSE);
+			self = ds;
+			dmg_dot = TRUE;
+		}
+		return;
+	}
+
+	// Elements. Put the globals away first: whatever dies may set off others.
+	float fire = hit_fire, cold = hit_cold, pois = hit_pois, hv = hit_heavy;
+	vector carried = [fire, cold, pois];
+	Hit_Clear();
+	if (attacker == targ || (attacker.classname == "player" && targ.classname == "player"))
+		fire = cold = pois = 0;
+	damage += fire + cold;
+	if (attacker.classname == "enemy")
+	{
+		if (time < attacker.fx_pois_until)
+			damage = damage * 0.75;          // poisoned: weaker blows
+		if (attacker.nm_mods && targ.classname == "player")
+		{
+			if (attacker.nm_mods & NM_FIRE) fire = 6;
+			if (attacker.nm_mods & NM_COLD) cold = 1;
+			if (attacker.nm_mods & NM_POIS) pois = 6;
+			if (attacker.nm_mods & NM_VAMP)
+				attacker.health = min(attacker.max_health, attacker.health + damage * 4);
+		}
+	}
+	if (targ.nm_mods && Named_Guarded(targ))
+		damage = damage * 0.2;
+
 	// Difficulty: scale what monsters and traps do to players.
 	if (targ.classname == "player" && attacker != targ)
-		damage = damage * autocvar_qdc_enemy_damage * (level_num ? 0.65 + level_num * 0.12 : 1);   // later levels bite harder
+		damage = damage * autocvar_qdc_enemy_damage * (level_num ? (0.65 + level_num * 0.12) * (1 + run_num * 0.22) : 1);   // later levels bite harder
 
 	// Armour blocks a share of every hit: 5 blocks 20%, 10 blocks 33%, 20 blocks 50%.
 	if (targ.st_armor > 0)
@@ -32,10 +80,24 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		else if (self.th_pain)
 			self.th_pain(attacker, damage);
 		self = os;
+		Hit_Elements(carried_x, carried_y, carried_z, hv);
 		return;
 	}
 
 	targ.health = targ.health - damage;
+
+	// Last Breath: a killing blow doesn't, once in a while.
+	if (targ.health <= 0 && (targ.st_leg & LP_REVIVE) && time > targ.leg_revive && targ.classname == "player")
+	{
+		targ.leg_revive = time + 120;
+		targ.health = ceil(targ.max_health * 0.4);
+		targ.protect_until = time + 2;
+		centerprint(targ, "You cheat death");
+		sound(targ, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
+		particle(targ.origin, '0 0 4', 111, 150);
+	}
+	if (targ.health > 0 && (fire || cold || pois))
+		Fx_Apply(targ, attacker, fire, cold, pois, hv);
 
 	// Flash the struck entity white so you can see what you hit.
 	targ.colormod = '6 6 6';
@@ -81,6 +143,11 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 			self.th_pain(attacker, damage);
 	}
 	self = oself;
+
+	// Skin of the Furnace: attackers burn.
+	if (targ.classname == "player" && (targ.st_leg & LP_THORNS) && attacker.classname == "enemy" && attacker.health > 0)
+		Fx_Apply(attacker, targ, 14 * item_power, 0, 0, FALSE);
+	Hit_Elements(carried_x, carried_y, carried_z, hv);
 }
 
 // ---------------------------------------------------------------------------
