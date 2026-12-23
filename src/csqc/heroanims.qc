@@ -27,8 +27,8 @@
 #define HA_LEGRUNN 12
 #define HA_FRAMES 365
 
-// Hips come down this much in the wide stances (right foot forward, left foot forward, low), robed or not
-float ha_drop[8] = {0.75, 0.75, 1.89, -1.01, -0.95, -0.95, -0.5, -0.7};
+// Hips come down this much in the wide stances (right foot forward, left foot forward, low), robed or not; then the same for the ranger
+float ha_drop[16] = {0.75, 0.75, 1.89, -1.01, -0.95, -0.95, -0.5, -0.7, 0.49, 0.4, 2.51, -1.11, -0.96, -1.24, -0.68, -0.63};
 vector ha_org[730] = {
 	'8 -11 7', '8 11 7', '1.52 -14.7 11.63', '3.37 14.7 11.63', '2.39 -14.21 10.81', '3.99 14.21 10.81',
 	'5.96 -12.17 7.75', '6.54 12.17 7.75', '8 -11 6', '8 11 6', '6 -13 10', '6 13 10',

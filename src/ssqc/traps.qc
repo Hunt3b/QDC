@@ -536,6 +536,7 @@ void qdc_trap_crush()
 #define VENT_GAP 62
 
 .entity vent_part[VENT_N];
+.float vent_n;
 
 void Vents_Think()
 {
@@ -547,9 +548,9 @@ void Vents_Think()
 		return;
 	}
 	self.count += 0.1;
-	float i, period = 3.6;
+	float i, period = 1.4 + self.vent_n * 0.55;
 	float t = self.count % period;
-	for (i = 0; i < VENT_N; i++)
+	for (i = 0; i < self.vent_n; i++)
 	{
 		entity v = self.vent_part[i];
 		float on = t - i * 0.55;
@@ -584,15 +585,16 @@ void Vents_Think()
 	}
 }
 
-// angles_y: 0 for a row along x, 90 along y
+// angles_y: 0 for a row along x, 90 along y; height: how many
 void qdc_trap_vents()
 {
 	self.classname = "trap_vents";
 	vector d = self.angles_y ? '0 1 0' : '1 0 0';
 	self.angles = '0 0 0';
 	float i;
-	for (i = 0; i < VENT_N; i++)
-		self.vent_part[i] = Trap_Model("progs/qdc_vent.mdl", self.origin + d * ((i - (VENT_N - 1) / 2) * VENT_GAP), 0);
+	self.vent_n = self.height ? min(self.height, VENT_N) : VENT_N;
+	for (i = 0; i < self.vent_n; i++)
+		self.vent_part[i] = Trap_Model("progs/qdc_vent.mdl", self.origin + d * ((i - (self.vent_n - 1) / 2) * VENT_GAP), 0);
 	self.think = Vents_Think;
 	Think_In(1 + random() * 2);
 }

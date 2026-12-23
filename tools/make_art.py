@@ -668,6 +668,64 @@ def status_bar():
     return a
 
 
+LIFE_W, LIFE_H = 130, 68          # LIFE_W and LIFE_H in src/csqc/hud.qc, two pixels to a unit
+
+
+def life_back():
+    """The empty jaw: gum and dark."""
+    a = Art(LIFE_W, LIFE_H, 61)
+    y, x = np.mgrid[0:LIFE_H, 0:LIFE_W]
+    n = a.rng.random((LIFE_H, LIFE_W))
+    v = 0.5 + 0.25 * np.sin(x * .21 + 2 * np.sin(y * .3)) + .25 * n
+    a.rgb[:] = np.array([26, 7, 6]) + v[..., None] * np.array([22, 7, 6]) * (1 - np.abs(y - 34)[..., None] / 60)
+    a.a[:] = True
+    well(a.rgb, 0, 0, LIFE_W, LIFE_H, 0.3)
+    return a
+
+
+def life_blood():
+    """What fills it: thick, darker towards the bottom, clots in it."""
+    a = Art(128, 40, 62)
+    y, x = np.mgrid[0:40, 0:128]
+    v = np.sin(x * .11 + 1.7 * np.sin(y * .16 + x * .03)) * .5 + np.sin(x * .29 - y * .21) * .3 + a.rng.random((40, 128)) * .35
+    k = np.clip(.62 - y / 40 * .42 + v * .13, .08, 1)[..., None]
+    a.rgb[:] = k * np.array([214, 26, 16]) + (1 - k) * np.array([44, 2, 3])
+    a.rgb[1:4] += np.array([70, 34, 26]) * (a.rng.random((3, 128, 1)) * .5 + .5)
+    a.a[:] = True
+    return a
+
+
+def life_jaw():
+    """Two rows of teeth in rotten gums, bolted to the bar."""
+    a = Art(LIFE_W, LIFE_H, 63)
+    r = random.Random(12)
+    for up in (1, 0):
+        x = 5.0
+        i = 0
+        while x < LIFE_W - 9:                               # teeth first, gums over their roots
+            w = r.uniform(7.5, 11)
+            big = i % 5 == (1 if up else 3)
+            tip = (29 if big else r.uniform(17, 22)) if up else (LIFE_H - (29 if big else r.uniform(17, 22)))
+            root = 6 if up else LIFE_H - 6
+            lean = r.uniform(-2, 2)
+            if not (up and i == 8) and not (not up and i == 4):      # two are missing
+                a.poly([(x, root), (x + w * .92, root), (x + w * .74 + lean, (root + tip) / 2), (x + w / 2 + lean, tip), (x + w * .16 + lean, (root + tip) / 2)], "bone", 2.6, bright=.02)
+            x += w
+            i += 1
+        pts = []
+        for q in range(0, 14):
+            gx = q * LIFE_W / 13
+            d = 9.5 + r.uniform(-2.0, 2.2)
+            pts.append((gx, d if up else LIFE_H - d))
+        base = 0 if up else LIFE_H
+        a.poly([(0, base)] + pts + [(LIFE_W, base)], "blood", 4.2, bright=-.42)
+    for x1 in (0, LIFE_W - 8):                              # iron at both ends
+        a.rect(x1, 0, x1 + 8, LIFE_H, "iron", 2.6)
+        for by in (9, 34, 59):
+            bolt_head(a, x1 + 4, by, 2.3)
+    return a
+
+
 STROKES = {     # the numerals, as thick bars on a 10 x 14 grid
     "0": [(0, 0, 10, 3), (0, 11, 10, 14), (0, 0, 3.4, 14), (6.6, 0, 10, 14)], "1": [(3.3, 0, 6.7, 14), (1, 0, 5, 3), (1, 11, 9, 14)],
     "2": [(0, 0, 10, 3), (6.6, 0, 10, 8), (0, 5.5, 10, 8.5), (0, 6, 3.4, 14), (0, 11, 10, 14)], "3": [(0, 0, 10, 3), (6.6, 0, 10, 14), (2.5, 5.5, 10, 8.5), (0, 11, 10, 14)],
@@ -782,7 +840,7 @@ def main():
     pics.update(potion=potion(), gold=gold(), key_s=key("steel"), key_g=key("gold"), heart=heart(), rocket=rocket(),
                 nails=nails(), skull=skull(), inv=inventory_panel(), panel=plain_panel(300, 260), slot=slot_back(),
                 card1=card("blue"), card2=card("blood"), card3=card("violet"), card4=card("green"),
-                sbar=status_bar(), bar=bar_frame(), mapframe=map_frame(), socket=socket(), parcel=parcel())
+                sbar=status_bar(), lifeback=life_back(), lifeblood=life_blood(), lifejaw=life_jaw(), bar=bar_frame(), mapframe=map_frame(), socket=socket(), parcel=parcel())
     pics.update({f"item{19 + i}": rune(i, m) for i, m in enumerate(("blood", "blue", "green", "gold", "violet", "steel"))})
     pics.update({f"num{c}": numeral(c, "bone") for c in STROKES})
     pics.update({f"numr{c}": numeral(c, "blood") for c in STROKES})

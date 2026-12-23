@@ -28,3 +28,9 @@ qdc/csprogsvers/
 qdc/data/qdc_settings.txt
 __pycache__/
 maps/*.pts
+
+# What the game makes out of the player's own copy of Quake (src/csqc/ranger.qc).
+# There are pieces of id Software's model in these. Never commit them.
+qdc/data/qdc_*.iqm
+qdc/data/qdc_*.tga
+qdc/data/qdc_ranger.txt

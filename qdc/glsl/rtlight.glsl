@@ -1,0 +1,272 @@
+!!ver 100 300
+!!permu BUMP
+!!permu FRAMEBLEND
+!!permu SKELETAL
+!!permu UPPERLOWER
+!!permu FOG
+!!permu REFLECTCUBEMASK
+!!cvarf r_glsl_offsetmapping_scale
+!!cvardf r_glsl_pcf
+!!cvarf qdc_cut_ahead
+!!cvarf qdc_cut_drop
+!!samps diffuse normalmap specular upper lower reflectcube reflectmask
+!!samps =PCF shadowmap
+!!samps =CUBE projectionmap
+
+#if defined(ORM) || defined(SG)
+	#define PBR
+#endif
+
+#include "sys/defs.h"
+
+// The engine's own shader for moving lights (FTEQW, GPL 2), plus one thing: walls
+// that have faded out of the way take no light, or a lamp near them paints
+// them back in as a coloured ghost. The sums are those of defaultwall.glsl.
+uniform float cvar_qdc_cut_ahead;
+uniform float cvar_qdc_cut_drop;
+varying vec4 cut;            // north, height, limit, east
+varying float cut_floor;
+
+//this is the main shader responsible for realtime dlights.
+
+//texture units:
+//s0=diffuse, s1=normal, s2=specular, s3=shadowmap
+//custom modifiers:
+//PCF(shadowmap)
+//CUBEPROJ(projected cubemap)
+//SPOT(projected circle
+//CUBESHADOW
+
+#if 0 && defined(GL_ARB_texture_gather) && defined(PCF) 
+#extension GL_ARB_texture_gather : enable
+#endif
+
+#ifdef UPPERLOWER
+#define UPPER
+#define LOWER
+#endif
+
+//if there's no vertex normals known, disable some stuff.
+//FIXME: this results in dupe permutations.
+#ifdef NOBUMP
+#undef SPECULAR
+#undef BUMP
+#undef OFFSETMAPPING
+#endif
+
+#if 1
+	varying vec2 tcbase;
+	varying vec3 lightvector;
+	#if defined(VERTEXCOLOURS)
+		varying vec4 vc;
+	#endif
+	#if defined(SPECULAR) || defined(OFFSETMAPPING) || defined(REFLECTCUBEMASK) || defined(PBR)
+		varying vec3 eyevector;
+	#endif
+	#ifdef REFLECTCUBEMASK
+		varying mat3 invsurface;
+	#endif
+	#if defined(PCF) || defined(CUBE) || defined(SPOT) || defined(ORTHO)
+		varying vec4 vtexprojcoord;
+	#endif
+#endif
+
+
+#ifdef VERTEX_SHADER
+#include "sys/skeletal.h"
+void main ()
+{
+	vec3 n, s, t, w;
+	gl_Position = skeletaltransform_wnst(w,n,s,t);
+n = normalize(n);
+s = normalize(s);
+t = normalize(t);
+	tcbase = v_texcoord;	//pass the texture coords straight through
+#ifdef ORTHO
+	vec3 lightminusvertex = -l_lightdirection;
+	lightvector.x = dot(lightminusvertex, s.xyz);
+	lightvector.y = dot(lightminusvertex, t.xyz);
+	lightvector.z = dot(lightminusvertex, n.xyz);
+#else
+	vec3 lightminusvertex = l_lightposition - w.xyz;
+	#ifdef NOBUMP
+		//the only important thing is distance
+		lightvector = lightminusvertex;
+	#else
+		//the light direction relative to the surface normal, for bumpmapping.
+		lightvector.x = dot(lightminusvertex, s.xyz);
+		lightvector.y = dot(lightminusvertex, t.xyz);
+		lightvector.z = dot(lightminusvertex, n.xyz);
+	#endif
+#endif
+#if defined(VERTEXCOLOURS)
+	vc = v_colour;
+#endif
+#if defined(SPECULAR)||defined(OFFSETMAPPING) || defined(REFLECTCUBEMASK) || defined(PBR)
+	vec3 eyeminusvertex = e_eyepos - w.xyz;
+	eyevector.x = dot(eyeminusvertex, s.xyz);
+	eyevector.y = dot(eyeminusvertex, t.xyz);
+	eyevector.z = dot(eyeminusvertex, n.xyz);
+#endif
+#ifdef REFLECTCUBEMASK
+	invsurface = mat3(v_svector, v_tvector, v_normal);
+#endif
+#if defined(PCF) || defined(SPOT) || defined(CUBE) || defined(ORTHO)
+	//for texture projections/shadowmapping on dlights
+	vtexprojcoord = (l_cubematrix*vec4(w.xyz, 1.0));
+#endif
+
+	vec3 rel = v_position.xyz - e_eyepos;
+	cut.x = (cvar_qdc_cut_ahead > 0.0) ? rel.y - cvar_qdc_cut_ahead : 9999.0;
+	cut.y = rel.z + cvar_qdc_cut_drop;
+	cut.z = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0 && m_model[3].z > -400.0) ? 72.0 : 12.0;
+	cut.w = rel.x;
+	cut_floor = (v_normal.z > 0.7 || m_model[3].z < -2100.0) ? 1.0 : 0.0;
+}
+#endif
+
+#ifdef FRAGMENT_SHADER
+
+#include "sys/fog.h"
+#include "sys/pcf.h"
+#ifdef OFFSETMAPPING
+#include "sys/offsetmapping.h"
+#endif
+
+#include "sys/pbr.h"
+
+void main ()
+{
+	if (cut.y > cut.z && cvar_qdc_cut_ahead > 0.0)
+	{
+		float seen = smoothstep(-48.0, 26.0, cut.x);
+		seen *= seen;
+		if (cut_floor > 0.5)
+			seen = (cut.x > 40.0) ? 1.0 : mix(0.3, 1.0, smoothstep(42.0, 88.0, length(vec2(cut.w, (cut.y - 24.0 + cut.x * 1.19) * 0.7))));
+		if (seen < 1.0 && seen <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))))
+			discard;
+	}
+#ifdef ORTHO
+	float colorscale = 1.0;
+#else
+	float colorscale = max(1.0 - (dot(lightvector, lightvector)/(l_lightradius*l_lightradius)), 0.0);
+#endif
+#ifdef PCF
+	/*filter the light by the shadowmap. logically a boolean, but we allow fractions for softer shadows*/
+	colorscale *= ShadowmapFilter(s_shadowmap, vtexprojcoord);
+#endif
+#if defined(SPOT)
+	/*filter the colour by the spotlight. discard anything behind the light so we don't get a mirror image*/
+	if (vtexprojcoord.w < 0.0) discard;
+	vec2 spot = ((vtexprojcoord.st)/vtexprojcoord.w);
+	colorscale*=1.0-(dot(spot,spot));
+#endif
+
+//read raw texture samples (offsetmapping munges the tex coords first)
+#ifdef OFFSETMAPPING
+	vec2 tcoffsetmap = offsetmap(s_normalmap, tcbase, eyevector);
+#define tcbase tcoffsetmap
+#endif
+#if defined(FLAT)
+	vec4 bases = vec4(FLAT, FLAT, FLAT, 1.0);
+#else
+	vec4 bases = texture2D(s_diffuse, tcbase);
+	#ifdef VERTEXCOLOURS
+		bases.rgb *= bases.a;
+	#endif
+#endif
+#ifdef UPPER
+	vec4 uc = texture2D(s_upper, tcbase);
+	bases.rgb += uc.rgb*e_uppercolour*uc.a;
+#endif
+#ifdef LOWER
+	vec4 lc = texture2D(s_lower, tcbase);
+	bases.rgb += lc.rgb*e_lowercolour*lc.a;
+#endif
+#if defined(BUMP) || defined(SPECULAR) || defined(REFLECTCUBEMASK) || defined(PBR)
+	vec3 bumps = normalize(vec3(texture2D(s_normalmap, tcbase)) - 0.5);
+#elif defined(REFLECTCUBEMASK)
+	vec3 bumps = vec3(0.0,0.0,1.0);
+#endif
+#ifdef SPECULAR
+	vec4 specs = texture2D(s_specular, tcbase);
+#endif
+
+	#define dielectricSpecular 0.04
+	#ifdef SPECULAR
+		#ifdef ORM	//pbr-style occlusion+roughness+metalness
+			#define occlusion specs.r
+			#define roughness clamp(specs.g, 0.04, 1.0)
+			#define metalness specs.b
+			#define gloss 1.0 //sqrt(1.0-roughness)
+			#define ambientrgb (specrgb+col.rgb)
+			vec3 specrgb = mix(vec3(dielectricSpecular), bases.rgb, metalness);
+			bases.rgb = bases.rgb * (1.0 - dielectricSpecular) * (1.0-metalness);
+		#elif defined(SG) //pbr-style specular+glossiness
+			//occlusion needs to be baked in. :(
+			#define roughness (1.0-specs.a)
+			#define gloss specs.a
+			#define specrgb specs.rgb
+			#define ambientrgb (specs.rgb+col.rgb)
+		#else   //blinn-phong
+			#define roughness (1.0-specs.a)
+			#define gloss specs.a
+			#define specrgb specs.rgb
+			#define ambientrgb col.rgb
+		#endif
+	#else
+		#define roughness 0.3
+		#define specrgb bases.rgb //vec3(dielectricSpecular)
+	#endif
+
+#ifdef PBR
+	vec3 diff = DoPBR(bumps, normalize(eyevector), normalize(lightvector), roughness, bases.rgb, specrgb, l_lightcolourscale);
+#else
+	vec3 diff;
+	#ifdef NOBUMP
+		//surface can only support ambient lighting, even for lights that try to avoid it.
+		diff = bases.rgb * (l_lightcolourscale.x+l_lightcolourscale.y);
+	#else
+		vec3 nl = normalize(lightvector);
+		#ifdef BUMP
+			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(bumps, nl), 0.0));
+		#else
+			//we still do bumpmapping even without bumps to ensure colours are always sane. light.exe does it too.
+			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(vec3(0.0, 0.0, 1.0), nl), 0.0));
+		#endif
+	#endif
+	#ifdef SPECULAR
+		vec3 halfdir = normalize(normalize(eyevector) + nl);
+		float spec = pow(max(dot(halfdir, bumps), 0.0), FTE_SPECULAR_EXPONENT * gloss)*float(SPECMUL);
+		diff += l_lightcolourscale.z * spec * specrgb;
+	#endif
+#endif
+
+#ifdef REFLECTCUBEMASK
+	vec3 rtc = reflect(-eyevector, bumps);
+	rtc = rtc.x*invsurface[0] + rtc.y*invsurface[1] + rtc.z*invsurface[2];
+	rtc = (m_model * vec4(rtc.xyz,0.0)).xyz;
+	diff += texture2D(s_reflectmask, tcbase).rgb * textureCube(s_reflectcube, rtc).rgb;
+#endif
+
+#ifdef CUBE
+	/*filter the colour by the cubemap projection*/
+	diff *= textureCube(s_projectionmap, vtexprojcoord.xyz).rgb;
+#endif
+
+#if defined(PROJECTION)
+	/*2d projection, not used*/
+//	diff *= texture2d(s_projectionmap, shadowcoord);
+#endif
+#if defined(occlusion) && !defined(NOOCCLUDE)
+	diff *= occlusion;
+#endif
+#if defined(VERTEXCOLOURS)
+	diff *= vc.rgb * vc.a;
+#endif
+
+	diff *= colorscale*l_lightcolour;
+	gl_FragColor = vec4(fog3additive(diff), 1.0);
+}
+#endif
+

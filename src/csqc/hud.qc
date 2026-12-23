@@ -198,6 +198,55 @@ void Hud_Face(vector p, float sz, float health, float frac, float u)
 	drawsubpic(p, [sz, sz, 0], Gfx(strcat("face", ftos(getstatf(STAT_QDC_CLASS)), "_", ftos(hurt))), [face_look / 3, 0, 0], [1 / 3, 1, 0], tint, 1, 0);
 }
 
+// Life: a jaw with blood in it. What you have just lost drains away slowly,
+// the surface slops about when you're hit, and it beats when there isn't much.
+var float autocvar_qdc_lifenum = 0;
+#define LIFE_W 65
+#define LIFE_H 34
+float life_was, life_slop, life_last;
+void Hud_Life(vector o, float health, float frac, float u)
+{
+	float i, n = 11, x1 = 4, x2 = 61, top = 4, h = 26;
+	if (life_last > time || time > life_last + 1)
+		life_was = frac;
+	if (health < face_health || frac < life_was - 0.01)
+		life_slop = max(life_slop, 0.5);
+	life_was = max(frac, life_was - frametime * 0.35);
+	life_slop = max(0, life_slop - frametime * 0.7);
+	life_last = time;
+	float beat = (frac <= 0.3 && health > 0) ? pow(max(0, sin(time * (6 + 5 * (0.3 - frac)))), 4) : 0;
+	drawpic(o, Gfx("lifeback"), [LIFE_W * u, LIFE_H * u, 0], '1 1 1', 1, 0);
+	float full = (x2 - x1) * frac, lost = (x2 - x1) * life_was;
+	// the end of it is a slope that moves, one thin row at a time
+	for (i = 0; i < n; i++)
+	{
+		float slant = (i / (n - 1) - 0.5) * 2 + sin(time * 2.1 + i * 0.6) * (0.5 + life_slop * 3);
+		float a = bound(0, full + slant, x2 - x1), b = bound(0, lost + slant, x2 - x1);
+		if (frac <= 0)
+			a = 0;
+		if (frac >= 0.995)
+			a = x2 - x1;
+		vector p = o + [x1 * u, (top + i * h / n) * u, 0];
+		float rh = h / n * u + 0.5;
+		if (b > a)
+			drawfill(p + [a * u, 0, 0], [(b - a) * u, rh, 0], '0.85 0.62 0.4', 0.55, 0);
+		if (a > 0)
+			drawsubpic(p, [a * u, rh, 0], Gfx("lifeblood"), [0.02 * sin(time * 0.9 + i * 0.3) + 0.02, i / n, 0], [a / (x2 - x1) * 0.94, 1 / n, 0], '1 1 1' * (1 + beat * 0.7), 1, 0);
+	}
+	for (i = 0; i < 4; i++)              // bubbles
+	{
+		float t = (time * 0.35 + i * 0.27) % 1, bx = x1 + ((i * 17 + floor(time * 0.35 + i * 0.27) * 11) % 53) + 2;
+		if (bx < x1 + full - 3)
+			drawfill(o + [bx * u, (top + h - 2 - t * (h - 3)) * u, 0], [1.3 * u, 1.3 * u, 0], '0.95 0.4 0.3', 0.5 * (1 - t), 0);
+	}
+	drawpic(o, Gfx("lifejaw"), [LIFE_W * u, LIFE_H * u, 0], (frac <= 0.3) ? [1 + beat * 0.5, 0.86, 0.8] : '1 1 1', 1, 0);
+	if (autocvar_qdc_lifenum)
+	{
+		string s = ftos(ceil(max(0, health)));
+		Inv_Text(o + [LIFE_W * u / 2 - stringwidth(s, FALSE, [9 * u, 9 * u, 0]) / 2, 12.5 * u, 0], s, 9 * u, '1 0.95 0.85');
+	}
+}
+
 void Hud_Bar(float w, float h, float u)
 {
 	float health = getstatf(STAT_HEALTH), maxhealth = getstatf(STAT_QDC_MAXHP), i, n;
@@ -211,10 +260,7 @@ void Hud_Bar(float w, float h, float u)
 
 	Hud_Face(o + [5 * u, 0, 0], 34 * u, health, frac, u);
 
-	// Health, in red when there isn't much left
-	Hud_Num(o + [44 * u, u, 0], ceil(health), 3, 20 * u, (frac <= 0.25) ? "numr" : "num");
-	drawfill(o + [44 * u, 30 * u, 0], [61 * u, 2.5 * u, 0], '0.1 0.02 0.01', 1, 0);
-	drawfill(o + [44 * u, 30 * u, 0], [61 * u * frac, 2.5 * u, 0], '0.55 0.09 0.05', 1, 0);
+	Hud_Life(o + [42 * u, 0, 0], health, frac, u);
 
 	// Lives
 	if (getstatf(STAT_QDC_LEVEL))

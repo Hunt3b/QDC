@@ -554,7 +554,7 @@ void Gen_Models()
 			Gen_Room(strcat("up", ftos(r)), o);
 		Gen_Lifts(c);
 		for (i = 0; i < tor_n; i++)
-			if (tor_room[i] == r)
+			if (tor_room[i] == r && Grid_AtPoint(o + tor_org[i]) != '#')
 				Gen_Torch(o + tor_org[i]);
 		if (kit_name[r] == "boss" || kit_name[r] == "boss2")
 		{
@@ -566,10 +566,12 @@ void Gen_Models()
 		if (kit_mask[r])
 		{
 			float shut = kit_mask[r] - (kit_mask[r] & Cell_Links(c));
-			if (shut & 1) Gen_Room("PE", o);
-			if (shut & 2) Gen_Room("PN", o);
-			if (shut & 4) Gen_Room("PW", o);
-			if (shut & 8) Gen_Room("PS", o);
+			float d, n;
+			for (d = 0; d < 4; d++)
+				if (shut & pow(2, d))
+					for (n = Grid_Plug(c, d) - 1; n >= 0; n--)
+						Gen_Room((d == 0) ? "PE" : ((d == 1) ? "PN" : ((d == 2) ? "PW" : "PS")),
+							o + [(d == 0) ? -n : ((d == 2) ? n : 0), (d == 1) ? -n : ((d == 3) ? n : 0), 0] * QDC_TILE);
 			continue;
 		}
 		Gen_Side("E", cell_e[c], o);
@@ -617,6 +619,8 @@ float Tile_Past(float x, float y, vector wall)
 	return TRUE;
 }
 
+float Grid_Bridge(float k) { return (k == 'n' || k == 'u' || k == 'v'); }
+
 #define SPOT_ANY 0
 #define SPOT_WALL 1         // against a wall, for crates and the like
 #define SPOT_CLEAR 2        // two clear tiles all round, for spinning blades
@@ -632,7 +636,7 @@ float Gen_Spot(float c, float kind)
 		y = 1 + RndInt(14);
 		float gx = Cell_X(c) * CELL + x, gy = Cell_Y(c) * CELL + y;
 		k = Grid_At(gx, gy);
-		if (tile_used[gy * gd_w + gx] || Grid_Solid(k) || k == '~' || k == 'm' || k == 'w' || k == 'L' || k == 'l')
+		if (tile_used[gy * gd_w + gx] || Grid_Solid(k) || k == '~' || k == 'm' || k == 'w' || k == 'L' || k == 'l' || Grid_Bridge(k))
 			continue;
 		// never in front of a doorway
 		if ((x >= 6 && x <= 9 && (y < 3 || y > 12)) || (y >= 6 && y <= 9 && (x < 3 || x > 12)))
@@ -1005,22 +1009,107 @@ void Put_Spikes(vector o)
 	Gen_As(e, qdc_trap_spikes);
 }
 
-// Two spiked slabs in the sides of a doorway, or spikes in its floor.
-// yaw: 0 when the way through runs north-south.
-void Put_DoorTrap(vector o, float yaw, float start)
+// Traps belong where you have to go: in doorways, between two walls, along a
+// bridge, or in front of something worth having. Gen_Choke finds the narrow
+// places. A gap w tiles wide with something on both sides of it; choke is its
+// middle and choke_yaw is 0 if you walk through it north-south.
+vector choke;
+float choke_yaw;
+float Choke_Side(float x, float y, float hard)
+{
+	float k = Grid_At(x, y);
+	if (hard)
+		return (k == '#');
+	return (Grid_Solid(k) || k == '~');
+}
+float Choke_Walk(float x, float y, float h)
+{
+	float k = Grid_At(x, y);
+	return !(Grid_Solid(k) || k == '~' || k == 'm' || k == 'w' || k == 'D' || k == 'L' || k == 'l') && fabs(Grid_Height(k) - h) <= 16;
+}
+float Gen_Choke(float c, float w, float hard)
+{
+	float x, y, i, d, n = 0, bx = Cell_X(c) * CELL, by = Cell_Y(c) * CELL;
+	for (d = 0; d < 2; d++)              // 0: a gap along x, walked north-south
+	for (y = by + 1; y < by + 15; y++)
+	for (x = bx + 1; x < bx + 15; x++)
+	{
+		float ax = !d, ay = d;
+		if (!Choke_Side(x - ax, y - ay, hard) || !Choke_Side(x + ax * w, y + ay * w, hard))
+			continue;
+		float h = Grid_Height(Grid_At(x, y)), ok = (h >= 0 && h != 80 && Grid_At(x, y) != 'v');
+		for (i = 0; i < w && ok; i++)
+		{
+			float gx = x + ax * i, gy = y + ay * i;
+			if (!Choke_Walk(gx, gy, h) || Grid_Height(Grid_At(gx, gy)) != h || tile_used[gy * gd_w + gx]
+				|| !Choke_Walk(gx + ay, gy + ax, h) || !Choke_Walk(gx - ay, gy - ax, h))
+				ok = FALSE;
+		}
+		if (!ok)
+			continue;
+		n++;
+		if (Rnd() * n >= 1)
+			continue;
+		choke = [gd_ox + (x + (ax ? w / 2 : 0.5)) * QDC_TILE, gd_oy + (y + (ay ? w / 2 : 0.5)) * QDC_TILE, h];
+		choke_yaw = d ? 90 : 0;
+		spot_x = x;
+		spot_y = y;
+	}
+	if (!n)
+		return FALSE;
+	for (i = 0; i < w; i++)
+		Tile_Use(spot_x + (choke_yaw ? 0 : i), spot_y + (choke_yaw ? i : 0), 0);
+	return TRUE;
+}
+
+void Put_Inset(vector o)
+{
+	entity e = Gen_Piece("inset", o + '0 0 0.2');
+	e.solid = SOLID_NOT;
+	e.pvsflags = PVSF_IGNOREPVS;
+}
+
+// Something across a gap two tiles wide. yaw: 0 when the way through runs
+// north-south. walls: there's rock on both sides for slabs to come out of.
+void Put_GapTrap(vector o, float yaw, float walls)
 {
 	float r = Rnd();
-	if (start || r > 0.32)
+	entity e;
+	if (level_num == 3 && r < 0.3)
+	{
+		Put_Inset(o);
+		e = spawn();
+		setorigin(e, o + '0 0 1');
+		Gen_As(e, qdc_trap_snap);
 		return;
-	if (r > 0.19)
+	}
+	if (r < 0.34 || (!walls && r < 0.5))
 	{
 		Put_Spikes(o);
 		return;
 	}
-	entity e = spawn();
+	e = spawn();
 	setorigin(e, o);
 	e.angles = [0, yaw, 0];
-	Gen_As(e, qdc_trap_crush);
+	if (walls && r < 0.66)
+	{
+		Gen_As(e, qdc_trap_crush);
+		return;
+	}
+	if (level_num == 1 || (level_num == 2 && Rnd() < 0.3))
+	{
+		e.height = 57;           // the coils stand against the sides
+		Gen_As(e, qdc_trap_fence);
+		return;
+	}
+	e.height = 2;
+	Gen_As(e, qdc_trap_vents);
+}
+
+void Put_DoorTrap(vector o, float yaw, float start)
+{
+	if (!start && Rnd() < 0.4)
+		Put_GapTrap(o, yaw, TRUE);
 }
 
 // A face in the wall with a clear line across the room. FALSE if there's no place.
@@ -1042,6 +1131,17 @@ float Put_Spitter(float c, float corridor)
 				break;
 		}
 		if (run < 6 || Grid_At(x, y) != '.')
+			continue;
+		// Best of all it rakes a bridge, or the way in and out.
+		float good = corridor;
+		for (n = 1; n < run && !good; n++)
+		{
+			float hx = x - wall_dir_x * n, hy = y - wall_dir_y * n;
+			good = Grid_Bridge(Grid_At(hx, hy));
+		}
+		if (wall_dir_x ? ((y % CELL) >= 6 && (y % CELL) <= 9) : ((x % CELL) >= 6 && (x % CELL) <= 9))
+			good = TRUE;
+		if (!good && t < 9)
 			continue;
 		// By a plate somewhere along its line, or by the clock
 		entity plate = world, e;
@@ -1083,44 +1183,100 @@ float Put_Spitter(float c, float corridor)
 	return FALSE;
 }
 
-// One trap, of a sort that suits the place.
+// A tentacle that has come up out of a pit beside a path or a bridge
+float Put_Lash(float c)
+{
+	float x, y, d, n = 0;
+	vector at = '0 0 0';
+	for (y = Cell_Y(c) * CELL + 1; y < Cell_Y(c) * CELL + 15; y++)
+	for (x = Cell_X(c) * CELL + 1; x < Cell_X(c) * CELL + 15; x++)
+	{
+		if (Grid_At(x, y) != '~' || tile_used[y * gd_w + x])
+			continue;
+		float near = 0;
+		for (d = 0; d < 4; d++)
+		{
+			float k = Grid_At(x + ((d == 0) ? 1 : ((d == 2) ? -1 : 0)), y + ((d == 1) ? 1 : ((d == 3) ? -1 : 0)));
+			if (k == 'n')
+				near = 3;
+			else if (k == '.' || k == ',' || k == '=')
+				near = max(near, 1);
+		}
+		n += near;
+		if (near && Rnd() * n < near)
+		{
+			at = [gd_ox + (x + 0.5) * QDC_TILE, gd_oy + (y + 0.5) * QDC_TILE, -22];
+			spot_x = x;
+			spot_y = y;
+		}
+	}
+	if (!n)
+		return FALSE;
+	tile_used[spot_y * gd_w + spot_x] = TRUE;
+	entity e = spawn();
+	setorigin(e, at);
+	Gen_As(e, qdc_trap_lash);
+	return TRUE;
+}
+
+// One trap, built into the room.
 void Put_Trap(float c, float corridor)
 {
-	float r = Rnd(), kind;
+	float r = Rnd(), w;
 	entity e;
-	// 1 fireballs, 2 blade, 3 vents, 4 fence, 5 mouth, 6 tentacle
-	if (level_num == 1) kind = (r < 0.34) ? 4 : ((r < 0.62) ? 3 : ((r < 0.9) ? 1 : 2));
-	else if (level_num == 2) kind = (r < 0.55) ? 1 : ((r < 0.85) ? 2 : 3);
-	else if (level_num == 3) kind = (r < 0.38) ? 5 : ((r < 0.68) ? 6 : ((r < 0.92) ? 1 : 2));
-	else kind = (r < 0.38) ? 3 : ((r < 0.75) ? 1 : ((r < 0.92) ? 2 : 5));
-	if (corridor && kind != 1)
-		kind = (level_num == 3) ? 6 : 1;
-	if (kind == 1)
+	if ((level_num == 3 || level_num == 1) && r < ((level_num == 3) ? 0.35 : 0.12) && Put_Lash(c))
+		return;
+	if (r < 0.62)
 	{
-		if (Put_Spitter(c, corridor) || corridor)
+		if (Gen_Choke(c, 2, TRUE))
+		{
+			Put_GapTrap(choke, choke_yaw, TRUE);
 			return;
-		kind = 2;
+		}
+		if (Gen_Choke(c, 2, FALSE))
+		{
+			Put_GapTrap(choke, choke_yaw, FALSE);
+			return;
+		}
 	}
-	if (!Gen_Spot(c, (kind == 6) ? SPOT_ANY : SPOT_CLEAR))
+	if (!corridor && r > 0.3)
+		for (w = 4; w > 2; w--)          // a blade needs a wider gap to fill
+			if (Gen_Choke(c, w, FALSE))
+			{
+				Put_Inset(choke);
+				e = Gen_Piece("blade", choke);
+				e.speed = (150 + Rnd() * 60) * ((Rnd() < 0.5) ? 1 : -1);
+				Gen_As(e, qdc_trap_blade);
+				return;
+			}
+	if (Put_Spitter(c, corridor))
 		return;
-	vector o = Grid_Pos(spot_x, spot_y);
-	if (kind == 2)
+	if (level_num == 3)
+		Put_Lash(c);
+}
+
+// The floor in front of a chest gives way to spikes, or bites.
+void Put_Guard(entity chest, vector from)
+{
+	vector o = chest.origin - from * 96;
+	float x = floor((o_x - gd_ox) / QDC_TILE + 0.5), y = floor((o_y - gd_oy) / QDC_TILE + 0.5), i, j;
+	for (j = y - 1; j <= y; j++)
+		for (i = x - 1; i <= x; i++)
+			if (Grid_At(i, j) != '.' && Grid_At(i, j) != ',' && Grid_At(i, j) != '=' || tile_used[j * gd_w + i])
+				return;
+	for (j = y - 1; j <= y; j++)
+		for (i = x - 1; i <= x; i++)
+			tile_used[j * gd_w + i] = TRUE;
+	o = [gd_ox + x * QDC_TILE, gd_oy + y * QDC_TILE, 0];
+	if (level_num < 3)
 	{
-		Tile_Use(spot_x, spot_y, 1);
-		e = Gen_Piece("blade", o);
-		e.speed = (150 + Rnd() * 60) * ((Rnd() < 0.5) ? 1 : -1);
-		Gen_As(e, qdc_trap_blade);
+		Put_Spikes(o);
 		return;
 	}
-	Tile_Use(spot_x, spot_y, (kind == 6) ? 0 : 1);
-	e = spawn();
-	setorigin(e, o);
-	e.angles = [0, (Rnd() < 0.5) ? 90 : 0, 0];
-	e.height = 118;
-	if (kind == 3) Gen_As(e, qdc_trap_vents);
-	else if (kind == 4) Gen_As(e, qdc_trap_fence);
-	else if (kind == 5) Gen_As(e, qdc_trap_snap);
-	else Gen_As(e, qdc_trap_lash);
+	Put_Inset(o);
+	entity e = spawn();
+	setorigin(e, o + '0 0 1');
+	Gen_As(e, qdc_trap_snap);
 }
 
 // Scenery. The Flesh Temple gets the most.
@@ -1274,11 +1430,12 @@ void Gen_Fill(float c)
 
 	if (role == ROLE_START)
 	{
-		Tile_Use(Cell_X(c) * CELL + 7, Cell_Y(c) * CELL + 2, 2);
+		n = Cell_Y(c) * CELL + max(1, Grid_Plug(c, 3));      // just inside the closed way out behind them
+		Tile_Use(Cell_X(c) * CELL + 7, n + 1, 2);
 		i = 0;
 		for (e = find(world, classname, "info_player_start"); e; e = find(e, classname, "info_player_start"))
 		{
-			setorigin(e, Grid_Pos(Cell_X(c) * CELL + 7 + (i & 1), Cell_Y(c) * CELL + 1 + floor(i / 2)) + '0 0 25');
+			setorigin(e, Grid_Pos(Cell_X(c) * CELL + 7 + (i & 1), n + floor(i / 2)) + '0 0 25');
 			e.angles = '0 90 0';
 			i++;
 		}
@@ -1414,6 +1571,8 @@ void Gen_Fill(float c)
 			e.ch_gear = (Rnd() < 0.3);
 			e.ch_gems = (Rnd() < 0.24);
 			e.ch_gold = 10 + RndInt(30);
+			if (role != ROLE_START && !corridor && Rnd() < 0.16 + level_num * 0.05)
+				Put_Guard(e, wall_dir);
 			e.ch_rigged = (role != ROLE_START && Rnd() < 0.04 + level_num * 0.02);
 			Gen_As(e, qdc_chest);
 		}

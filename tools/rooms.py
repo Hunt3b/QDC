@@ -15,6 +15,7 @@ tiles inside the ring, seen from above (north at the top):
   1 to 5  steps, 16 units each; 5 is an upper floor, 80 up
   a to d  steps going down; d is a sunken floor, 64 down
   L  lift from the floor to an upper floor (2 x 2 tiles)      l  from a sunken floor up to the floor
+  n  bridge over a pit    v  bridge over a sunken floor    u  bridge at 80 up, over a pit
   P  the spot for something special
 
 Doorways are in the middle of each side, so those tiles must stay open, and
@@ -408,8 +409,84 @@ abcddddPdddcba
 ..O...==...O..
 ..............
 ..............""",
+# Rooms with bridges
+"span": """
+..............
+..............
+..~~~~nn~~~~..
+..~~~~nn~~~~..
+..~~~~nn~~~~..
+..~~~,,,,~~~..
+..nnn,,,,nnn..
+..nnn,P,,nnn..
+..~~~,,,,~~~..
+..~~~~nn~~~~..
+..~~~~nn~~~~..
+..~~~~nn~~~~..
+..............
+..............""",
+"river": """
+..............
+..O........O..
+..............
+~~nn~~~~~~nn~~
+~~nn~~~~~~nn~~
+~~nn~~~~~~nn~~
+..............
+......P.......
+..............
+~~~~~~nn~~~~~~
+~~~~~~nn~~~~~~
+..............
+..O........O..
+..............""",
+"highway": """
+..............
+..............
+.5555~~~~5555.
+.5555uuuu5555.
+.5P55uuuu5555.
+.5555~~~~5555.
+.LL..~~~~..44.
+.LL..~~~~..33.
+.....nnnn..22.
+.....nnnn..11.
+..............
+..............
+..O........O..
+..............""",
+"catwalk": """
+..............
+..12345555LL..
+..12345555LL..
+..~~~~uu~~~~..
+..~~~~uu~~~~..
+..~~~~uu~~~~..
+..~~~5555~~~..
+..~~~55P5~~~..
+..~~~5555~~~..
+..~~~~uu~~~~..
+..~~~~uu~~~~..
+..LL55554321..
+..LL55554321..
+..............""",
+"gorge": """
+..............
+..............
+.dddddvvddddd.
+.dddddvvddddd.
+.dOdddvvdddOd.
+.dddddvvccccc.
+.llddd..bbbbb.
+.llddd..aaaaa.
+.......P......
+..............
+..............
+..O...==...O..
+..............
+..............""",
 }
-TALL = ("towers", "arenapit", "ziggurat", "gantry", "perches", "quarry", "causeway")
+TALL = ("towers", "arenapit", "ziggurat", "gantry", "perches", "quarry", "causeway", "highway", "catwalk", "gorge")
 
 # The boss's hall takes four cells. Its way in is the doorway at the bottom left.
 BOSS = """
@@ -502,6 +579,12 @@ def skip_faces(faces, *which):
     return faces
 
 
+def span(brush):
+    """x1, y1, x2, y2 of a box that goes all the way down, or None."""
+    n = [[float(v) for v in f.replace("(", " ").replace(")", " ").split()[:3]] for f in brush]
+    return (n[0][0], n[0][1], n[3][0], n[3][1]) if n[0][2] == -112 and n[3][2] > 100 else None
+
+
 class Piece(Level):
     """Part of a cell, made into one brush model with its south-west corner at 0,0."""
 
@@ -536,8 +619,10 @@ class Piece(Level):
             c = self.at(x, y)
             if c in (SOLID, PILLAR):
                 return None
-            if c == HAZARD:
+            if c in "~nu":
                 return ("pit",)
+            if c == "v":
+                return (-64, t.get("raised", t["floor2"]))
             if c in "Ll":
                 return (self.height(x, y), t["trim"])
             tex = t["floor"]
@@ -556,6 +641,7 @@ class Piece(Level):
                 # Raised floors make a second model: walls fade out as you pass
                 # them, but these only where they hide you (defaultwall.glsl).
                 (self.upper if k[0] > 0 else W).append(skip_faces(box(x1, y1, BASE, x2, y2, k[0], t["side"], top=k[1]), "b"))
+        self.decks()
         self.lips()
         self.posts()
         for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w",) if self.at(x, y) == WATER else None):
@@ -596,18 +682,49 @@ class Piece(Level):
         self.dress_walls()
         self.dress_sides()
 
+    def decks(self):
+        """Bridges: planks or grating on two beams, with a kerb and posts along the drops."""
+        t = self.t
+        top, beam = t.get("deck", ("qdc_grate", t["trim"]))
+        for k, x1, y1, x2, y2 in self.merge(lambda x, y: self.at(x, y) if self.at(x, y) in "nuv" else None):
+            z = RAISED[k[0]] if isinstance(k, tuple) else RAISED[k]
+            into = self.upper if z > 0 else self.world
+            into.append(skip_faces(box(x1, y1, z - 7, x2, y2, z, t["side"], top=top), "b"))
+        for y in range(self.h):
+            for x in range(self.w):
+                c = self.at(x, y)
+                if c not in "nuv":
+                    continue
+                z = RAISED[c]
+                into = self.upper if z > 0 else self.world
+                x1, y1, _ = self.pos(x - 0.5, y - 0.5)
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    if not (0 <= x + dx < self.w and 0 <= y + dy < self.h) or self.at(x + dx, y + dy) not in "~d":
+                        continue
+                    if dx:
+                        e = x1 + (TILE if dx > 0 else 0)
+                        b = (e - 4, y1, e + 4, y1 + TILE)
+                        px, py = e, y1 + TILE / 2
+                    else:
+                        e = y1 + (TILE if dy > 0 else 0)
+                        b = (x1, e - 4, x1 + TILE, e + 4)
+                        px, py = x1 + TILE / 2, e
+                    into.append(box(b[0], b[1], z - 14, b[2], b[3], z + 5, beam))
+                    if (x + y) % 2 == 0:                     # a leg down into it, and a stump of railing
+                        into.append(box(px - 6, py - 6, -80 if c != "v" else -64, px + 6, py + 6, z + 18, beam, scale=.5))
+
     def lips(self):
         """A kerb along the drops, so they read from above."""
         t = self.t
         for y in range(self.h):
             for x in range(self.w):
                 c = self.at(x, y)
-                if not self.include(x, y) or c in "#O~Llmw":
+                if not self.include(x, y) or c in "#O~Llmwnuv":
                     continue
                 z = self.height(x, y)
                 x1, y1, _ = self.pos(x - 0.5, y - 0.5)
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    if not (0 <= x + dx < self.w and 0 <= y + dy < self.h) or self.solid(x + dx, y + dy) or self.at(x + dx, y + dy) in "~w":
+                    if not (0 <= x + dx < self.w and 0 <= y + dy < self.h) or self.solid(x + dx, y + dy) or self.at(x + dx, y + dy) in "wnuv" or (self.at(x + dx, y + dy) == "~" and z <= 0):
                         continue
                     if z - self.height(x + dx, y + dy) < 40 and not (self.at(x + dx, y + dy) in "Ll" and z > self.height(x + dx, y + dy)):
                         continue
@@ -631,7 +748,7 @@ class Piece(Level):
                     continue
                 for dx in (-1, 1):
                     for dy in (-1, 1):
-                        if any(self.at(a, b) in "5#LP" for a, b in ((x + dx, y), (x, y + dy))) or self.height(x + dx, y) > 0 or self.height(x, y + dy) > 0:
+                        if any(self.at(a, b) in "5#LPu" for a, b in ((x + dx, y), (x, y + dy))) or self.height(x + dx, y) > 0 or self.height(x, y + dy) > 0:
                             continue
                         px, py, _ = self.pos(x + dx * 0.4, y + dy * 0.4)
                         z = self.height(x, y)
@@ -748,8 +865,8 @@ class Kit:
             return (self.big * 2600 - 6800, 4600)
         x, y = self.slot % 8, self.slot // 8
         self.slot += 1
-        if y >= 8:                              # a ninth column, past the props
-            x, y = 8, (0, 1, 4, 5, 6, 7)[self.slot - 65]
+        if y >= 8:                              # two more columns, past the props
+            x, y = 8 + (self.slot - 65) // 6, (0, 1, 4, 5, 6, 7)[(self.slot - 65) % 6]
         return (x * 1536 - 7700, y * 1536 - 7700)
 
     def model(self, name, brushes, origin, room=False, light=None, shift=None):
@@ -870,6 +987,23 @@ class Kit:
             p = Piece(f"P{side}", self.t, self.number, ["".join(r) for r in rows], lambda i, j: (i, j) in part)
             p.no_torch |= {(i, j) for i in range(16) for j in range(16)}
             p.build()
+            # The room has floor under here, and a wall is left out when it is
+            # in your way (defaultwall.glsl): all of it above 12, bar what faces
+            # up. So there is blackness inside, or you'd look down on a niche that
+            # isn't one. Twice: at 11, which always stays, and at 15, above the
+            # skirting boards of the walls beside it (dress_walls: 14).
+            x1, y1 = x * TILE, y * TILE
+            x2, y2 = x1 + TILE * (2 if side in "NS" else 1), y1 + TILE * (1 if side in "NS" else 2)
+            whole = [i for i, b in enumerate(p.world) if " ".join(b).count("( ") >= 12 and span(b) == (x1, y1, x2, y2)]
+            assert len(whole) == 1, (side, len(whole))
+            H = p.ceil
+            face = {"S": "n", "N": "s", "E": "w", "W": "e"}[side]            # the only side anybody sees
+            unseen = [f for f in "wsbne" if f != face]
+            wall = self.t["wall"]
+            p.world[whole[0]:whole[0] + 1] = [
+                skip_faces(box(x1, y1, -112, x2, y2, 11, wall, top="qdc_black"), *unseen),
+                skip_faces(box(x1, y1, 12, x2, y2, 15, wall, top="qdc_black"), *unseen),
+                skip_faces(box(x1, y1, 16, x2, y2, H, wall), "t", *unseen)]
             ox, oy = self.place()
             self.model(p.name, p.world, (ox, oy, 0), room=True)
             self.light((ox + 512, oy + 512, 150), light=self.t["ambient"], _color=self.t["ambient_color"])
@@ -901,6 +1035,9 @@ class Kit:
         m.brush_ent("x", 18, 23, 0, [box(-56, -56, 0, 56, 56, 4, t["trim"]), box(-46, -46, 4, 46, 46, 6, "*qdc_gate")]); last("gate")
         m.brush_ent("x", 25, 23, 0, [box(-18, -18, 0, 18, 18, 14, "qdc_metal"), box(-9, -9, 14, 9, 9, 76, "qdc_pylon"),
                                     box(-14, -14, 76, 14, 14, 92, "qdc_metal")]); last("pylon")
+        # What a trap sits in, so it's part of the floor
+        m.brush_ent("x", 25, 28, 0, [box(-60, -60, 0, 60, 60, 1.5, "qdc_grate"), box(-64, -64, 0, 64, -56, 3, t["trim"]), box(-64, 56, 0, 64, 64, 3, t["trim"]),
+                                     box(-64, -56, 0, -56, 56, 3, t["trim"]), box(56, -56, 0, 64, 56, 3, t["trim"])]); last("inset")
         # Lifts: the top is at 0 and the rest hangs below it. 0 goes up to an upper floor, 1 comes up from a sunken one.
         for i, deep in enumerate((86, 70)):
             m.brush_ent("x", 31, 23, 0, [box(-62, -62, -deep, 62, 62, -8, t["side"], scale=0.5), box(-63, -63, -8, 63, 63, 0, t["trim"], top="qdc_grate"),

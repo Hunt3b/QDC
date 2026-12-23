@@ -11,7 +11,7 @@ drawing can connect to; an unused one is plugged with a bit of wall.
 import random
 
 E, N, W, S = 1, 2, 4, 8
-OPEN = ".,=~w123P"
+OPEN = ".,=~w123Pn"
 
 
 def blank():
@@ -74,6 +74,10 @@ def bridge():
     path(g, SS, NN)
     carve(g, 2, 4, 12, 8, "~")
     path(g, (7, 3), (7, 5), (4, 5), (4, 9), (7, 9), (7, 12), c="=")
+    for j in range(4, 12):
+        for i in range(2, 14):
+            if g[j][i] == "=":
+                g[j][i] = "n"
     put(g, "P", (4, 7))
     return g, N | S
 

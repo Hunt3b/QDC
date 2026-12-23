@@ -20,7 +20,8 @@ PIT = -80            # bottom of lava/acid pits
 LIQUID = -20         # surface of lava/acid
 SOLID, FLOOR, ALT, METAL, HAZARD, WATER, PILLAR, HOUSE = "#", ".", ",", "=", "~", "w", "O", "H"
 RAISED = {"1": 16, "2": 32, "3": 48, "4": 64, "5": 80, "m": 32,   # floor heights; m = low wall to jump on
-          "a": -16, "b": -32, "c": -48, "d": -64, "L": 0, "l": -64}   # sunken floors; L and l = lifts (rooms.py)
+          "a": -16, "b": -32, "c": -48, "d": -64, "L": 0, "l": -64,    # sunken floors; L and l = lifts (rooms.py)
+          "n": 0, "v": 0, "u": 80}   # bridges: over a pit, over a sunken floor, and up high over a pit
 
 
 def plane(p):

@@ -16,7 +16,9 @@
 	../shared/skills.qc
 	camera.qc
 	heroanims.qc
+	rangerfit.qc
 	heroes.qc
+	ranger.qc
 	ents.qc
 	shop.qc
 	speech.qc

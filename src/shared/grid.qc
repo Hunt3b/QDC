@@ -11,8 +11,8 @@
 #define CELL_UNITS 1024
 #define CELLS_MAX 48
 #define GRID_MAX 12288          // tiles in a level
-#define KIT_MAX 64              // rooms in a kit
-#define KIT_TILES 16384         // KIT_MAX * 16 * 16
+#define KIT_MAX 72              // rooms in a kit
+#define KIT_TILES 18432         // KIT_MAX * 16 * 16
 
 // How two neighbouring cells connect
 #define LINK_NONE 0
@@ -105,6 +105,7 @@ float Grid_Height(float c)
 	if (c >= '1' && c <= '5') return (c - '0') * 16;
 	if (c == 'w') return -16;
 	if (c >= 'a' && c <= 'd') return ('a' - 1 - c) * 16;
+	if (c == 'u') return 80;       // a high bridge; n and v are bridges at floor level
 	if (c == 'l') return -64;      // lifts wait at the bottom
 	return 0;
 }
@@ -139,6 +140,31 @@ void Grid_Mouth(float x, float y, float dx, float dy, float link)
 	float i, t = (link == LINK_NONE) ? '#' : ((link == LINK_DOOR) ? 'D' : ((link == LINK_CRACK) ? 'X' : '.'));
 	for (i = 7; i < 9; i++)
 		gd_t[(y + dy * i) * gd_w + x + dx * i] = t;
+	if (link != LINK_NONE)
+		return;
+	// Closed: fill the way up to it as well, or it's a niche that looks like a passage.
+	float n, ix = dy ? (x % CELL ? -1 : 1) : 0, iy = dx ? (y % CELL ? -1 : 1) : 0;
+	for (n = 1; n < 7; n++)
+	{
+		float a = x + ix * n, b = y + iy * n;
+		if (Grid_Solid(gd_t[(b + dy * 7) * gd_w + a + dx * 7]) || Grid_Solid(gd_t[(b + dy * 8) * gd_w + a + dx * 8])
+			|| gd_t[(b + dy * 6) * gd_w + a + dx * 6] != '#' || gd_t[(b + dy * 9) * gd_w + a + dx * 9] != '#')
+			return;
+		gd_t[(b + dy * 7) * gd_w + a + dx * 7] = gd_t[(b + dy * 8) * gd_w + a + dx * 8] = '#';
+	}
+}
+
+// How many tiles deep a closed way out of this cell is filled. d: 0 east, 1 north, 2 west, 3 south.
+float Grid_Plug(float c, float d)
+{
+	float bx = (c % cw) * CELL, by = floor(c / cw) * CELL, n;
+	for (n = 0; n < 7; n++)
+	{
+		float a = (d == 0) ? 15 - n : ((d == 2) ? n : 7), b = (d == 1) ? 15 - n : ((d == 3) ? n : 7);
+		if (gd_t[(by + b) * gd_w + bx + a] != '#')
+			return n;
+	}
+	return n;
 }
 
 void Grid_Build()

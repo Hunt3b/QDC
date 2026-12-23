@@ -250,6 +250,8 @@ def along(d, n):
 
 
 worst = {}
+NATURAL, LOWERED = (-.55, .75, -.75), (-.75, .12, -1.0)      # which way elbows go: out, down and back
+POLE = list(NATURAL)
 
 
 def arm(m, f, s, target, C, Ct, tag):
@@ -266,7 +268,7 @@ def arm(m, f, s, target, C, Ct, tag):
         worst[tag] = max(worst.get(tag, 0), far - (a + b - .2))
         d = d * (a + b - .2) / far
         far = a + b - .2
-    pole = C @ np.array([-.55, y * .75, -.75])          # elbows go out, down and back
+    pole = C @ np.array([POLE[0], y * POLE[1], POLE[2]])
     e = d / far
     p = pole - e * (pole @ e)
     p /= np.linalg.norm(p) + 1e-9
@@ -347,6 +349,20 @@ def stance_drop(m, i, robe):
             low = min(low, q[base:base + len(verts), 2].min())
         base += len(verts)
     return low + 24
+
+
+def ranger_drop(m, i, robe):
+    """The same for the original ranger's legs, going by the soles of his boots."""
+    import ranger
+    f, lowest = legs(i, robe), 1e9
+    hips = rot(*f.get("hips", (0, 0, 0)))
+    for x, y, z in ranger.RIG["soles"]:
+        s = "l" if y > 0 else "r"
+        hp, kn = m.bones["leg" + s][1], m.bones["shin" + s][1]
+        p = rot(*f["shin" + s]) @ (np.array([x, y, z]) - kn) + kn
+        p = hips @ (rot(*f["leg" + s]) @ (p - hp) + hp)
+        lowest = min(lowest, p[2])
+    return lowest + 24
 
 
 # ---------------------------------------------------------------------------
@@ -717,8 +733,8 @@ def write_table(frames, drops):
         L.append(f"#define HA_{name.upper()} {FIRST + i * PER_SET}")
     L += [f"#define HA_SET {PER_SET}    // frames in a set: stand, run, quick, quick, heavy", f"#define HA_STANDN {STAND}", f"#define HA_RUNN {RUN}", f"#define HA_QUICKN {QUICK}", f"#define HA_HEAVYN {HEAVY}",
           f"#define HA_LEGRUNN 12", f"#define HA_FRAMES {len(frames)}", "",
-          "// Hips come down this much in the wide stances (right foot forward, left foot forward, low), robed or not", ]
-    L.append("float ha_drop[8] = {" + ", ".join(num(x) for x in drops) + "};")
+          "// Hips come down this much in the wide stances (right foot forward, left foot forward, low), robed or not; then the same for the ranger", ]
+    L.append("float ha_drop[16] = {" + ", ".join(num(x) for x in drops) + "};")
     for nm, arr in (("ha_org", org), ("ha_fwd", fwd), ("ha_left", left)):
         L.append(f"vector {nm}[{len(arr)}] = {{")
         for i in range(0, len(arr), 6):
@@ -730,7 +746,7 @@ def write_table(frames, drops):
 def main():
     pic = sys.argv[2] if sys.argv[1:2] == ["-p"] else None
     frames = all_frames()
-    drops, shots = [0] * 8, []
+    drops, shots = [0] * 16, []
     for name, (fn, sets) in HEROES.items():
         m = Model("qdc_" + name)
         robe = fn(m)
@@ -752,6 +768,32 @@ def main():
             print(f"qdc_{name}{tail}: {v} points, {t} triangles, {f} frames, {size // 1024} KB")
         if pic:
             shots.append((name, m, up, low, sets, use))
+    # The same heroes with the original ranger inside, for anyone with the original game.
+    import ranger
+    os.makedirs(ranger.OUT, exist_ok=True)
+    for name, (fn, sets) in HEROES.items():
+        m = Model("qdc_" + name)
+        ranger.skeleton(m)
+        ranger.GEAR[name](m)
+        size = ranger.atlas(m, name)
+        robe = name == "voidcaller"
+        use = list(range(FIRST))
+        for s in sets:
+            a = FIRST + SETS.index(s) * PER_SET
+            use += range(a, a + PER_SET)
+        up = [torso(m, frames[i][0], frames[i][1], frames[i][2], f"ranger {i}") for i in use]
+        POLE[:] = LOWERED                                    # first person: elbows down, out of sight
+        eyes = [torso(m, frames[i][0], frames[i][1], frames[i][2], "eyes") for i in use]
+        POLE[:] = NATURAL
+        low = [legs(i, robe) for i in range(LEGS)]
+        for mm2, tail, fr in ((half(m, False), "", up), (half(m, True), "_l", low), (forearms(half(m, False)), "_a", eyes)):
+            mm2.order = m.order
+            print(f"qdc_{name}{tail}.rig:", "%d points, %d triangles, %d bytes" % ranger.write(name, tail, mm2, fr, size))
+        ranger.tint(name).tofile(os.path.join(ranger.OUT, f"{name}.tint"))
+        if name in ("warden", "voidcaller"):
+            for i in range(4):
+                drops[8 + i + 4 * robe] = ranger_drop(m, 14 + i if i < 3 else 0, robe)
+    ranger.write_qc(os.path.join(os.path.dirname(TABLE), "rangerfit.qc"))
     write_table(frames, drops)
     # The server's stand-in for a hero: a speck, with a frame for each state.
     m = Model("qdc_hero")

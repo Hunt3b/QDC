@@ -8,6 +8,7 @@
 // tools/make_heroes.py) says where both hands are in every frame, and that is
 // where the weapons go.
 
+float ranger_ok;       // ranger.qc has made models out of the original ranger
 #define MASK_QDC 4    // our own draw mask, for everything the server doesn't draw itself
 
 // What the server's stand-in model is showing: its frame number is a state.
@@ -87,13 +88,22 @@ vector Weapon_Glow(float look)
 	return '0.55 0.6 0.7';
 }
 
-string Hero_Name(float c)
+string Hero_Class(float c)
 {
-	if (c == 1) return "progs/qdc_warden";
-	if (c == 2) return "progs/qdc_hexblade";
-	if (c == 3) return "progs/qdc_voidcaller";
-	if (c == 4) return "progs/qdc_stalker";
-	return "progs/qdc_wanderer";
+	if (c == 1) return "warden";
+	if (c == 2) return "hexblade";
+	if (c == 3) return "voidcaller";
+	if (c == 4) return "stalker";
+	return "wanderer";
+}
+
+// part: "" for chest and arms, "_l" for legs, "_a" for forearms alone.
+// The ones in data/ have the original ranger in them (ranger.qc).
+string Hero_Model(float c, string part)
+{
+	if (ranger_ok)
+		return strcat("data/qdc_", Hero_Class(c), part, ".iqm");
+	return strcat("progs/qdc_", Hero_Class(c), part, ".mdl");
 }
 
 // First frame of the set of moves for what is in the hands.
@@ -432,7 +442,7 @@ float Hero_Predraw()
 		if (e.hv_hand == 1 && !dual && set != HA_GUN)
 			lb = LEG_STEP;
 		lf = Smooth(0.12, 0.34, e.hv_k) * (1 - Smooth(0.7, 1.4, e.hv_k)) * ((set == HA_GUN || e.hv_hand >= 4) ? 0.55 : 1);
-		drop = ha_drop[lb - LEG_STEP + ((e.hv_class == 3) ? 4 : 0)] * lf;
+		drop = ha_drop[lb - LEG_STEP + ((e.hv_class == 3) ? 4 : 0) + (ranger_ok ? 8 : 0)] * lf;
 	}
 	float bob = (running && state != HS_AIR) ? fabs(sin(e.hv_phase * M_PI * 2)) * 1.6 - 0.8 : 0;
 	o_z -= drop * sc;
@@ -442,7 +452,7 @@ float Hero_Predraw()
 	tint *= bound(0.4, 150 / max(1, max(li_x, li_y, li_z)), 1.1);
 	if (e.hv_class == 3)
 		tint = [tint_x * 1.2, tint_y, tint_z * 0.85];      // their own light is blue
-	string nm = Hero_Name(e.hv_class);
+	string top = Hero_Model(e.hv_class, ""), low = Hero_Model(e.hv_class, "_l");
 	vector uo = o + [0, 0, bob * sc];
 	float i, r, a;
 	vector d2;
@@ -452,8 +462,8 @@ float Hero_Predraw()
 		for (i = 1; i <= 3 && !spinning; i++)
 		{
 			d2 = o - normalize(v) * 16 * i;
-			Hero_Half(strcat(nm, "_l.mdl"), la, lb, lf, d2, e.hv_legyaw, sc, tint, 0.45 - i * 0.12);
-			Hero_Half(strcat(nm, ".mdl"), Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, d2, yaw, sc, tint, 0.45 - i * 0.12);
+			Hero_Half(low, la, lb, lf, d2, e.hv_legyaw, sc, tint, 0.45 - i * 0.12);
+			Hero_Half(top, Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, d2, yaw, sc, tint, 0.45 - i * 0.12);
 		}
 	}
 	if (cam_first && e.hv_ent == player_localentnum)
@@ -464,11 +474,13 @@ float Hero_Predraw()
 		tint = [min(tint_x, 1.3), min(tint_y, 1.3), min(tint_z, 1.3)];      // no white flash in your face
 		yaw = spinning ? time * 1100 : 0;
 		uo = (e.hv_class == 4) ? '11 -1 -22' : '7 0 -17';         // where the chest hangs from the eye
+		if (ranger_ok)
+			uo += (e.hv_class == 4) ? '5 0 0' : '5 0 -4';             // he has thicker arms
 		uo += [0, sin(e.hv_phase * M_PI * 2) * 0.8 * e.hv_runk, fabs(cos(e.hv_phase * M_PI * 2)) * 0.9 * e.hv_runk];
 	}
 	else
-		Hero_Half(strcat(nm, "_l.mdl"), la, lb, lf, o, e.hv_legyaw, sc, tint, 1);
-	Hero_Half(strcat(nm, hv_view ? "_a.mdl" : ".mdl"), Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, uo, yaw, sc, tint, 1);
+		Hero_Half(low, la, lb, lf, o, e.hv_legyaw, sc, tint, 1);
+	Hero_Half(hv_view ? Hero_Model(e.hv_class, "_a") : top, Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, uo, yaw, sc, tint, 1);
 
 	if (e.hv_hand == 4 && e.hv_k < 1.4)            // the launcher off their back
 		Hero_Weapon(e.hv_found, 0, 0, hp_a, hp_b, hp_lf, uo, yaw, sc, 1);
@@ -517,9 +529,8 @@ void Hero_Statue(float c, vector o, float yaw, float main, float off, float sc)
 {
 	float set = Hero_Set(c, main, off), p = time * 5, f = floor(p);
 	Pose(set + f % HA_STANDN, set + (f + 1) % HA_STANDN, p - f);
-	string nm = Hero_Name(c);
-	Hero_Half(strcat(nm, "_l.mdl"), 0, 0, 0, o, yaw, sc, '1 1 1', 1);
-	Hero_Half(strcat(nm, ".mdl"), Hero_Local(c, hp_a), Hero_Local(c, hp_b), hp_lf, o, yaw, sc, '1 1 1', 1);
+	Hero_Half(Hero_Model(c, "_l"), 0, 0, 0, o, yaw, sc, '1 1 1', 1);
+	Hero_Half(Hero_Model(c, ""), Hero_Local(c, hp_a), Hero_Local(c, hp_b), hp_lf, o, yaw, sc, '1 1 1', 1);
 	Hero_Weapon(main, 0, 0, hp_a, hp_b, hp_lf, o, yaw, sc, 1);
 	if (off)
 		Hero_Weapon(off, 0, 1, hp_a, hp_b, hp_lf, o, yaw, sc, 1);

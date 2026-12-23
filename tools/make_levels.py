@@ -23,24 +23,28 @@ VILLAGE = dict(
     ceil=340, light_step=9, raised="vil_block", minlight=16, buttress=6, patch=0.3,
     world=dict(_sunlight=300, _sun_mangle="-60 -55 0", _sunlight_color="0.75 0.8 1", _sunlight2=215, _sunlight2_color="0.55 0.6 1"))
 BASE = dict(
+    deck=("qdc_grate", "qdc_metal"),
     floor="tec_floor", floor2="tec_floor2", metal="tec_metal", side="tec_trim", wall="tec_wall", wall2="tec_wall2",
     trim="tec_trim", pillar="tec_pillar", door="tec_door", door_x="tec_doorx", cracked="tec_crack", lamp="tec_lamp",
     crate=[("tec_crate", "tec_cratet"), ("tec_crate2", "tec_cratet2")], hazard="*slime_qdc", hazard_light=150,
     hazard_color="0.4 1 0.3", torch_color="1 0.9 0.7", torch=280, ambient=364, ambient_color="0.7 0.85 1", minlight=26, patch=0.1,
     decor=dict(tex="tec_comp", w=60, d=26, h=64))
 DUNGEON = dict(
+    deck=("vil_beam", "vil_beam"),
     floor="dun_floor", floor2="dun_floor2", metal="dun_floor2", side="dun_wall", wall="dun_wall", wall2="dun_wall2",
     trim="dun_trim", pillar="dun_pillar", door="dun_door", door_x="dun_doorx", cracked="dun_crack",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_qdc", hazard_light=140, hazard_color="0.4 0.9 0.4",
     torch_color="1 0.62 0.28", torch=310, ambient=358, ambient_color="0.5 0.7 1", minlight=26,
     decor=dict(tex="dun_books", w=112, d=22, h=112, at=(4.5, 7, 9, 11.5)))
 FLESH = dict(
+    deck=("vil_beam", "fle_trim"),
     floor="fle_floor", floor2="fle_floor2", metal="fle_gut", side="fle_wall", wall="fle_wall", wall2="fle_wall2",
     trim="fle_trim", pillar="fle_pillar", door="fle_door", door_x="fle_doorx", cracked="fle_crack",
     crate=[("fle_door", "crate_c")], hazard="*slime_blood", hazard_light=170, hazard_color="1 0.2 0.15",
     torch_color="1 0.45 0.3", torch=310, ambient=392, ambient_color="1 0.55 0.6", minlight=28, wall_mix=0.2,
     decor=dict(tex="fle_eye", w=48, d=6, h=48, z=60, scale=0.75))
 LAVA = dict(
+    deck=("qdc_grate", "lav_trim"),
     floor="lav_floor", floor2="lav_floor2", metal="lav_trim", side="lav_wall", wall="lav_wall", wall2="lav_wall2",
     trim="lav_trim", pillar="lav_pillar", door="lav_door", cracked="lav_crack",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_qdc", hazard_light=260, hazard_color="1 0.45 0.12",

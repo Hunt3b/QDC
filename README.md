@@ -2,15 +2,15 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 13:**
+**New in round 14:**
 
-- **The heroes have been through it.** Dull, rusty vests, straps, bandages, bedrolls and tired faces instead of polished plate and glowing packs, and each is wearing or growing something from this place:
-  - the Warden carries a horror's back plate for a shield, and the eye in it is still open
-  - the Hexblade's right arm has lost its skin, grown spines and is spreading over the vest
-  - the Voidcaller's cowl has something other than a face in it, and there are more limbs coming through the back
-  - the Stalker wears the head and hide of the last thing that hunted them
-- **The country outside the town is twice the size.** An old track runs all the way round the edge, past a hanging crossroads, a drowned chapel, the wreck of the marines' ship, a crystal mine, a ring of stones round an idol, a mill, a mausoleum, a camp that didn't last the night, a lake with a heart in it, and the Spines.
-- **Joining a friend is quicker**: the piece of the game a new player fetches from the host is about an eighth of the size it was.
+- **The heroes are the original Quake ranger**, his model and his skin, with what has happened to each of them added on top. He belongs to id Software, so he isn't in this download: the first time the game starts it takes him from your own copy of Quake, makes the four classes out of him and keeps them in `qdc\data`. With a stand-in such as LibreQuake you get the bodies from round 13 instead.
+- **No more see-through walls that lead nowhere.** Odd-shaped rooms used to keep a dent in the wall where a way out could have been; now it is solid. And light no longer falls on a wall that has faded out so you can see past it.
+- **Bridges** over slime, water, blood and lava: walkways across a pit, a high road over it, a crossing from one raised floor to the next, plank bridges in the corridors.
+- **Traps are part of the building.** They sit in doorways, between pillars, in the narrow part of a room, along bridges and in front of chests. Lightning fences and fire grates fill the gap from wall to wall, blades and mouths have a frame in the floor, and tentacles come up out of the blood beside the bridge.
+- **Your life is a jaw full of blood.** It drains from the right, slops about when you are hit and beats when you are nearly empty. If you want the number as well, there is a switch for it in the settings (O).
+
+**From round 13:** grimier heroes who are growing things, and a country outside the town twice the size.
 
 **From round 12:** rooms with an upstairs and a downstairs, lifts, more scenery with its own lights, monsters that grow with the team, and a smaller status bar (size in the settings, O).
 
@@ -389,6 +389,8 @@ To rebuild after an edit:
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
 - `tools\make_models.py` builds the new models (townsfolk, monsters, weapons, trees,
   parts of bosses) out of tubes and balls.
+- `tools\ranger.py` is the gear the original ranger wears and how dirty he is; `tools\make_heroes.py` runs it.
+  `tools\fit_ranger.py path\to\player.mdl` works out how he moves and only needs running again for a different model.
 - `tools\make_heroes.py` builds the heroes and all their movement, and writes
   `src\csqc\heroanims.qc`, which tells the game where their hands are.
 - `tools\make_props.py` builds the chests, traps and scenery.

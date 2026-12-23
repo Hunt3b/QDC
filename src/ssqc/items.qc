@@ -1368,6 +1368,19 @@ void Shop_Sell(entity p, float n);
 void Skill_Cast(entity p, float n);
 
 // Client console commands ("cmd ...") sent by the client code.
+// Testing: the plan of the place you're standing, in the console.
+void Goto_Plan()
+{
+	float tx, ty;
+	for (ty = 14; ty > -14; ty--)
+	{
+		string row = "";
+		for (tx = -22; tx < 22; tx++)
+			row = strcat(row, (tx || ty) ? chr2str(max(32, Grid_At(floor((self.origin_x - gd_ox) / QDC_TILE) + tx, floor((self.origin_y - gd_oy) / QDC_TILE) + ty))) : "@");
+		dprint("PLAN ", row, "\n");
+	}
+}
+
 void SV_ParseClientCommand(string cmd)
 {
 	float n = tokenize(cmd);
@@ -1446,6 +1459,18 @@ void SV_ParseClientCommand(string cmd)
 		string wanted = argv(1);
 		float nth = stof(argv(2));
 		entity g2 = world;
+		if (wanted == "tile")
+		{
+			// or in front of the nth square of a kind:  qdc_goto tile n 3
+			float tx, ty, kind = str2chr(argv(2), 0);
+			nth = stof(argv(3));
+			for (ty = 0; ty < gd_h; ty++)
+				for (tx = 0; tx < gd_w; tx++)
+					if (Grid_At(tx, ty) == kind && --nth == 0)
+						setorigin(self, [gd_ox + (tx + 0.5) * QDC_TILE + stof(argv(4)), gd_oy + (ty + 0.5) * QDC_TILE + stof(argv(5)), Grid_Height(kind) + 30]);
+			Goto_Plan();
+			return;
+		}
 		do
 		{
 			g2 = (substring(wanted, 0, 6) == "progs/") ? find(g2, model, wanted) : find(g2, classname, wanted);
@@ -1454,6 +1479,7 @@ void SV_ParseClientCommand(string cmd)
 		if (g2)
 		{
 			setorigin(self, g2.origin + [stof(argv(3)), stof(argv(4)) - 80, 30]);
+			Goto_Plan();
 			self.velocity = '0 0 0';
 		}
 		else
