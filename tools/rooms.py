@@ -453,7 +453,7 @@ class Piece(Level):
                        for dx in (-1, 0, 1) for dy in (-1, 0, 1)) and (free or not any(self.edge(x, y))):
                 return None
             return ("wall", t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"],
-                    (shut(x - 1, y), shut(x, y - 1), shut(x + 1, y), False) if free else self.edge(x, y))
+                    (shut(x - 1, y), shut(x, y - 1), shut(x + 1, y), shut(x, y + 1)) if free else self.edge(x, y))
         for k, x1, y1, x2, y2 in self.merge(wall_key):
             if k[0] == "pillar":
                 W.append(skip_faces(box(x1 + 8, y1 + 8, BASE, x2 - 8, y2 - 8, H, t["pillar"]), *"bt"))
@@ -461,10 +461,10 @@ class Piece(Level):
                 W.append(box(x1 + 2, y1 + 2, 0, x2 - 2, y2 - 2, 12, t["trim"]))
                 W.append(skip_faces(box(x1 + 2, y1 + 2, H - 40, x2 - 2, y2 - 2, H, t["trim"]), "t"))
             else:
-                # Nothing is drawn on the tops and outsides of walls, so you
-                # look over a room's near wall straight onto its floor.
+                # Nothing is drawn on the outsides of walls: solid rock. The
+                # tops are the client's business (src/csqc/ceiling.qc).
                 w, s, e, n = k[2]
-                W.append(skip_faces(box(x1, y1, BASE, x2, y2, H, k[1]), "b", "t", "n",
+                W.append(skip_faces(box(x1, y1, BASE, x2, y2, H, k[1]), "b", "t", *(["n"] if n else []),
                                     *(["w"] if w else []), *(["s"] if s else []), *(["e"] if e else [])))
         for y in range(self.h):             # keep dress_walls to our own tiles
             for x in range(self.w):

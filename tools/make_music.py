@@ -561,23 +561,28 @@ def e3():
             sq = band(r.normal(0, 1, m), 250, 1500) * np.hanning(m) * (1 + np.sin(TAU * 34 * np.arange(m) / SR))
             tr.add(sq / np.abs(sq).max(), b.at(bar, r.uniform(0, 14)), .13, r.uniform(-.8, .8), .4)
     L = tr.len
+    far = Track(L, 34)                                         # everyone else, somewhere down the hall
     man, woman = lambda: cry(r, r.uniform(1.8, 3.4), "man"), lambda: cry(r, r.uniform(1.6, 3.0), "woman")
-    # The ones with words: when (0 to 1), who, how loud, which side, how far down the hall
-    for at, who, g, pan, far in (
-            (.030, "m_letdie", .17, -.5, .55), (.075, "m_ohgod2", .38, .35, .40), (.125, "w_please", .24, -.6, .55), (.170, "m_hurts", .25, .6, .55),
-            (.215, "w_ohgod", .31, -.2, .48), (.262, "m_stop", .27, .5, .50), (.300, "w_kill", .22, -.7, .60), (.345, "m_no", .30, .1, .50),
-            (.400, "w_help", .22, .7, .70), (.435, "m_killme", .27, -.3, .45), (.505, "w_skin", .20, .4, .45), (.545, "m_ohgod", .38, -.5, .40),
-            (.590, "w_no", .25, .3, .60), (.640, "m_hurts", .20, -.8, .75), (.685, "w_kill", .24, .6, .55), (.725, "m_ohgod2", .38, -.1, .40),
-            (.770, "w_please", .20, .8, .75), (.810, "m_stop", .27, -.4, .50), (.850, "w_ohgod", .24, .2, .60), (.895, "m_killme", .27, .5, .45),
-            (.955, "m_letdie", .19, -.2, .45)):
-        tr.add(said(who, r.uniform(1.0, 1.14)), L * at, g * 1.25, pan, far)
+    # The ones with words: when (0 to 1), who, how loud, which side
+    for at, who, g, pan in (
+            (.030, "m_letdie", .17, -.5), (.075, "m_ohgod2", .38, .35), (.125, "w_please", .24, -.6), (.170, "m_hurts", .25, .6),
+            (.215, "w_ohgod", .31, -.2), (.262, "m_stop", .27, .5), (.300, "w_kill", .22, -.7), (.345, "m_no", .30, .1),
+            (.400, "w_help", .22, .7), (.435, "m_killme", .27, -.3), (.505, "w_skin", .20, .4), (.545, "m_ohgod", .38, -.5),
+            (.590, "w_no", .25, .3), (.640, "m_hurts", .20, -.8), (.685, "w_kill", .24, .6), (.725, "m_ohgod2", .38, -.1),
+            (.770, "w_please", .20, .8), (.810, "m_stop", .27, -.4), (.850, "w_ohgod", .24, .2), (.895, "m_killme", .27, .5),
+            (.955, "m_letdie", .19, -.2)):
+        far.add(said(who, r.uniform(1.0, 1.14)), L * at, g, pan * .7, .92)
     # The ones past words. Never evenly: they set each other off.
-    scatter(tr, woman, (L * .06, L * .24, L * .41, L * .61, L * .83), .17, .88)
-    scatter(tr, man, (L * .10, L * .19, L * .32, L * .38, L * .57, L * .66, L * .75, L * .87), .24, .84)
-    scatter(tr, lambda: scream(r, r.uniform(3, 5), r.uniform(75, 120), "moan"), (L * .02, L * .30, L * .47, L * .52, L * .70, L * .93), .28, .85)
+    scatter(far, woman, (L * .06, L * .24, L * .41, L * .61, L * .83), .17, .88)
+    scatter(far, man, (L * .10, L * .19, L * .32, L * .38, L * .57, L * .66, L * .75, L * .87), .24, .84)
+    scatter(far, lambda: scream(r, r.uniform(3, 5), r.uniform(75, 120), "moan"), (L * .02, L * .30, L * .47, L * .52, L * .70, L * .93), .28, .85)
     for at, d, p in ((.455, 9, -.6), (.91, 8, .65)):           # sometimes, in the quiet parts, a child
-        tr.add(sobbing(r, d), L * at, .15, p, .78)
-    scatter(tr, lambda: whisper(r, r.uniform(3, 6)), (L * .10, L * .47, L * .80), 0.09, 0.5)
+        far.add(sobbing(r, d), L * at, .15, p, .9)
+    scatter(far, lambda: whisper(r, r.uniform(3, 6)), (L * .10, L * .47, L * .80), 0.09, 0.5)
+    # Walls take the edge off a voice and leave the echo.
+    muffled = band(far.dry * .5 + far.wet, 170, 1050, .8)
+    tr.wet += muffled * .46
+    tr.dry += muffled * .025
     tr.render("qdc_e3", 3.6, 2900, -15.5, .9, sub=-3, edge=2)
 
 

@@ -42,3 +42,35 @@ qdc_ceil4
 		map gfx/qdc/ceil4.tga
 	}
 }
+
+qdc_rock1
+{
+	program qdc_rock
+	{
+		map gfx/qdc/ceil1.tga
+	}
+}
+
+qdc_rock2
+{
+	program qdc_rock
+	{
+		map gfx/qdc/ceil2.tga
+	}
+}
+
+qdc_rock3
+{
+	program qdc_rock
+	{
+		map gfx/qdc/ceil3.tga
+	}
+}
+
+qdc_rock4
+{
+	program qdc_rock
+	{
+		map gfx/qdc/ceil4.tga
+	}
+}

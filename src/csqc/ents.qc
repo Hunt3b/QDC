@@ -181,7 +181,7 @@ void Shrine_Update(float isnew)
 string Vendor_Title(float k)
 {
 	if (k == 1) return "Grim, the Smith";
-	if (k == 2) return "Ysolde, the Jeweller";
+	if (k == 2) return "Ysolde, the Rune Trader";
 	return "Old Wen, the Alchemist";
 }
 

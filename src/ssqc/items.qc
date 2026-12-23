@@ -79,24 +79,24 @@ string Item_BaseName(float b)
 	case ITEM_MACE: return "Mace";
 	case ITEM_STAFF: return "Rune Staff";
 	case ITEM_BOLTCASTER: return "Bolt Caster";
-	case ITEM_HELM: return "Iron Helm";
-	case ITEM_HAUBERK: return "Hauberk";
-	case ITEM_GAUNTLETS: return "Gauntlets";
-	case ITEM_GREAVES: return "Greaves";
-	case ITEM_RING: return "Ring";
-	case ITEM_AMULET: return "Amulet";
+	case ITEM_HELM: return "Combat Helmet";
+	case ITEM_HAUBERK: return "Flak Vest";
+	case ITEM_GAUNTLETS: return "Combat Gloves";
+	case ITEM_GREAVES: return "Combat Boots";
+	case ITEM_RING: return "Iron Band";
+	case ITEM_AMULET: return "Relic";
 	case ITEM_HELLBLADE: return "Hellblade";
 	case ITEM_STORMROD: return "Storm Rod";
 	case ITEM_REPEATER: return "Repeater";
 	case ITEM_GRENADES: return "Grenade Launcher";
 	case ITEM_NAILGUN: return "Nailgun";
 	case ITEM_ROCKETS: return "Rocket Launcher";
-	case ITEM_RUBY: return "Ruby";
-	case ITEM_SAPPHIRE: return "Sapphire";
-	case ITEM_EMERALD: return "Emerald";
-	case ITEM_TOPAZ: return "Topaz";
-	case ITEM_AMETHYST: return "Amethyst";
-	case ITEM_DIAMOND: return "Diamond";
+	case ITEM_RUBY: return "Fire Rune";
+	case ITEM_SAPPHIRE: return "Frost Rune";
+	case ITEM_EMERALD: return "Venom Rune";
+	case ITEM_TOPAZ: return "Storm Rune";
+	case ITEM_AMETHYST: return "Blood Rune";
+	case ITEM_DIAMOND: return "Iron Rune";
 	}
 	return "Thing";
 }
@@ -401,8 +401,8 @@ void Item_Describe(entity it)
 
 	if (it.it_kind == SLOT_WEAPON) d = strcat(d, Class_Name(Item_ForClass(it.it_base)), " weapon", Item_OneHanded(it.it_base) ? ", one-handed" : ((Item_ForClass(it.it_base) <= CLASS_HEXBLADE) ? ", two-handed" : ""));
 	else if (it.it_kind == SLOT_FOUND) d = strcat(d, "Found weapon: right click to fire");
-	else if (it.it_kind == SLOT_RING) d = strcat(d, "Ring");
-	else if (it.it_kind == SLOT_AMULET) d = strcat(d, "Amulet");
+	else if (it.it_kind == SLOT_RING) d = strcat(d, "Iron Band");
+	else if (it.it_kind == SLOT_AMULET) d = strcat(d, "Relic");
 	else d = strcat(d, "Armour");
 	it.it_desc = d;
 }
@@ -973,7 +973,7 @@ float Loot_Send(entity to, float sendflags)
 	if (self.loot_kind == LOOT_GOLD)
 		WriteString(MSG_ENTITY, strcat(ftos(self.loot_amount), " Gold"));
 	else if (self.loot_kind == LOOT_POTION)
-		WriteString(MSG_ENTITY, "Healing Potion");
+		WriteString(MSG_ENTITY, "Medkit");
 	else if (self.loot_kind == LOOT_ROCKETS)
 		WriteString(MSG_ENTITY, strcat(ftos(self.loot_amount), " Rockets"));
 	else if (self.loot_kind == LOOT_NAILS)
@@ -1005,7 +1005,7 @@ void Loot_Take(entity p, entity l)
 	{
 		if (p.qdc_potions >= 6)
 		{
-			centerprint(p, "You can't carry more potions");
+			centerprint(p, "You can't carry more medkits");
 			return;
 		}
 		p.qdc_potions += 1;

@@ -46,7 +46,7 @@ void Tip_Draw(vector pos, float side, string name, string desc, float rarity, st
 	tip_at = tpos;
 	vector rc = Rarity_Color(rarity);
 	drawfill(tpos - [u, u, 0], tsz + [2 * u, 2 * u, 0], rc * 0.6, 1, 0);
-	drawfill(tpos, tsz, '0.05 0.04 0.05', 1, 0);
+	drawfill(tpos, tsz, '0.06 0.05 0.04', 1, 0);
 	drawfill(tpos, [tsz_x, fs + 6 * u, 0], rc, 0.18, 0);
 	drawstring(tpos + [5 * u, 3 * u, 0], name, [fs + u, fs + u, 0], rc, 1, 0);
 	for (k = 0; k < lines; k++)
@@ -60,7 +60,7 @@ void Tip_Draw(vector pos, float side, string name, string desc, float rarity, st
 		if (c == "=")
 		{
 			// The line between the item and what it would change
-			drawfill(tpos + [5 * u, 4 * u + (k + 1.35) * (fs + 2 * u) + 3 * u, 0], [tsz_x - 10 * u, u, 0], '0.5 0.42 0.3', 1, 0);
+			drawfill(tpos + [5 * u, 4 * u + (k + 1.35) * (fs + 2 * u) + 3 * u, 0], [tsz_x - 10 * u, u, 0], '0.4 0.31 0.21', 1, 0);
 			continue;
 		}
 		if (c == "^")
@@ -122,17 +122,17 @@ void Shop_Draw(float w, float h, float u)
 			shop_rows = max(shop_rows, i + 1);
 	n = shop_rows;             // sold things leave a gap, so nothing moves under the mouse
 	shop_size = [250 * u, 50 * u + n * row, 0];
-	shop_pos = [8 * u, max(6 * u, (h - shop_size_y) * 0.35), 0];
+	shop_pos = [8 * u, max(6 * u, (h - 44 * u - shop_size_y) * 0.35), 0];
 	drawfill(shop_pos + [4 * u, 5 * u, 0], shop_size, '0 0 0', 0.45, 0);
 	drawpic(shop_pos, Gfx("panel"), shop_size, '1 1 1', 0.97, 0);
 	Inv_Text(shop_pos + [12 * u, 22 * u, 0], shop_greeting, 5.5 * u, '0.75 0.68 0.6');
 	string gs = ftos(getstatf(STAT_QDC_GOLD));
 	float gw = stringwidth(gs, FALSE, [8 * u, 8 * u, 0]);
-	Inv_Text(shop_pos + [shop_size_x - gw - 12 * u, 11 * u, 0], gs, 8 * u, '1 0.85 0.4');
+	Inv_Text(shop_pos + [shop_size_x - gw - 12 * u, 11 * u, 0], gs, 8 * u, '0.88 0.68 0.36');
 	float ns = 9 * u;
 	while (ns > 5 * u && stringwidth(shop_name, FALSE, [ns, ns, 0]) > shop_size_x - gw - 48 * u)
 		ns -= 0.25 * u;
-	Inv_Text(shop_pos + [12 * u, 10 * u, 0], shop_name, ns, '1 0.88 0.6');
+	Inv_Text(shop_pos + [12 * u, 10 * u, 0], shop_name, ns, '0.87 0.76 0.57');
 	drawpic(shop_pos + [shop_size_x - gw - 28 * u, 7 * u, 0], Gfx("gold"), [14 * u, 14 * u, 0], '1 1 1', 1, 0);
 
 	float y = 36 * u;
@@ -159,7 +159,7 @@ void Shop_Draw(float w, float h, float u)
 		Shop_Name(p + [40 * u, 0, 0], shop_item[i], s_x - 88 * u, s_y, 6.5 * u, rc);
 		string ps = ftos(shop_price[i]);
 		Inv_Text(p + [s_x - stringwidth(ps, FALSE, [7 * u, 7 * u, 0]) - 5 * u, 10 * u, 0], ps, 7 * u,
-			(getstatf(STAT_QDC_GOLD) >= shop_price[i]) ? '1 0.85 0.4' : '1 0.35 0.3');
+			(getstatf(STAT_QDC_GOLD) >= shop_price[i]) ? '0.88 0.68 0.36' : '1 0.35 0.3');
 		y += row;
 	}
 }

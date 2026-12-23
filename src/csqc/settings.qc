@@ -135,7 +135,7 @@ void Set_Draw(float w, float h, float u)
 		return;
 	set_row = 16 * u;
 	set_size = [300 * u, (SET_COUNT + 3.6) * set_row, 0];
-	set_pos = [(w - set_size_x) / 2, (h - set_size_y) / 2, 0];
+	set_pos = [(w - set_size_x) / 2, max(4 * u, (h - 44 * u - set_size_y) / 2), 0];
 
 	float i;
 	// Dragging
@@ -158,19 +158,19 @@ void Set_Draw(float w, float h, float u)
 
 	drawfill(set_pos + [4 * u, 5 * u, 0], set_size, '0 0 0', 0.45, 0);
 	drawpic(set_pos, Gfx("panel"), set_size, '1 1 1', 0.97, 0);
-	Inv_Text(set_pos + [12 * u, 9 * u, 0], "SETTINGS", 10 * u, '1 0.88 0.6');
+	Inv_Text(set_pos + [12 * u, 9 * u, 0], "SETTINGS", 10 * u, '0.87 0.76 0.57');
 	for (i = 1; i <= SET_COUNT; i++)
 	{
 		vector p = Set_BarPos(i), s = Set_BarSize(), rg = Set_Range(i);
 		float v = cvar(Set_Cvar(i));
 		float over = Inv_CursorIn([set_pos_x, p_y - 2 * u, 0], [set_size_x, set_row, 0]);
-		Inv_Text([set_pos_x + 14 * u, p_y + u, 0], Set_Name(i), 7 * u, over ? '1 0.95 0.8' : '0.85 0.8 0.7');
-		drawfill(p - [u, u, 0], s + [2 * u, 2 * u, 0], '0.45 0.35 0.18', 1, 0);
+		Inv_Text([set_pos_x + 14 * u, p_y + u, 0], Set_Name(i), 7 * u, over ? '1 0.95 0.8' : '0.78 0.7 0.57');
+		drawfill(p - [u, u, 0], s + [2 * u, 2 * u, 0], '0.32 0.25 0.17', 1, 0);
 		drawfill(p, s, '0.05 0.04 0.04', 1, 0);
 		float fr = rg_z ? (v ? 1 : 0) : bound(0, (v - rg_x) / (rg_y - rg_x), 1);
-		drawfill(p, [s_x * fr, s_y, 0], over ? '0.95 0.65 0.2' : '0.7 0.45 0.15', 1, 0);
+		drawfill(p, [s_x * fr, s_y, 0], over ? '0.72 0.4 0.16' : '0.52 0.28 0.12', 1, 0);
 		if (!rg_z)
-			drawfill(p + [s_x * fr - 1.5 * u, -2 * u, 0], [3 * u, s_y + 4 * u, 0], '1 0.9 0.6', 1, 0);
+			drawfill(p + [s_x * fr - 1.5 * u, -2 * u, 0], [3 * u, s_y + 4 * u, 0], '0.92 0.8 0.58', 1, 0);
 		Inv_Text([p_x + s_x + 6 * u, p_y + u, 0], Set_Value(i, v), 6.5 * u, '1 0.9 0.7');
 	}
 	vector bo = Set_BarPos(SET_COUNT + 1);

@@ -12,7 +12,7 @@
 string Vendor_Name(float k)
 {
 	if (k == 1) return "Grim, the Smith";
-	if (k == 2) return "Ysolde, the Jeweller";
+	if (k == 2) return "Ysolde, the Rune Trader";
 	return "Old Wen, the Alchemist";
 }
 
@@ -87,7 +87,7 @@ void Vendor_Stock()
 	}
 	else
 	{
-		Shop_AddKind(SHOP_POTION, "Healing Potion", "Restores 60 health,\nor two fifths if that is more", 35);
+		Shop_AddKind(SHOP_POTION, "Medkit", "Restores 60 health,\nor two fifths if that is more", 35);
 		Shop_AddKind(SHOP_ROCKETS, "5 Rockets", "For grenade and rocket launchers", 50);
 		Shop_AddKind(SHOP_NAILS, "50 Nails", "For the nailgun", 40);
 		for (i = 0; i < 3; i++)
@@ -164,7 +164,7 @@ void Shop_Buy(entity p, float n)
 	float k = e.it_base;
 	if (k == SHOP_POTION)
 	{
-		if (p.qdc_potions >= 6) { centerprint(p, "You can't carry more potions"); return; }
+		if (p.qdc_potions >= 6) { centerprint(p, "You can't carry more medkits"); return; }
 		p.qdc_potions += 1;
 	}
 	else if (k == SHOP_ROCKETS)

@@ -1,6 +1,5 @@
 // hud.qc
-// Health orb, weapon and potion slots, lives, keys, boss bar, target rings and
-// help text.
+// The status bar, boss bar, target rings and help text.
 
 var float autocvar_qdc_help = 1;   // show the controls in the corner (set to 0 to hide)
 
@@ -70,7 +69,7 @@ void Class_Cards_Draw(float w, float h, float u)
 	if (getstatf(STAT_QDC_CLASS) || inv_open || set_open || sk_open)
 		return;
 	string t = "Choose your class: click a card, press 1-4, or step onto a shrine";
-	Inv_Text([(w - stringwidth(t, FALSE, [8 * u, 8 * u, 0])) / 2, h - (CARD_H + 26) * u, 0], t, 8 * u, '1 0.85 0.6');
+	Inv_Text([(w - stringwidth(t, FALSE, [8 * u, 8 * u, 0])) / 2, h - (CARD_H + 26) * u, 0], t, 8 * u, '0.87 0.76 0.57');
 	float i;
 	for (i = 0; i < 4; i++)
 	{
@@ -90,7 +89,7 @@ void Class_Cards_Draw(float w, float h, float u)
 		Inv_Text(p + [34 * u, 13 * u, 0], strcat(ftos(c), ". ", Class_Title(c)), 6.6 * u, Class_Color(c));
 		float n = tokenizebyseparator(Class_Blurb(c), "|"), k, y = 27;
 		for (k = 0; k < n; k++)
-			y += Hud_Wrap(p + [36 * u, y * u, 0], argv(k), 5 * u, (CARD_W - 42) * u, '0.88 0.83 0.76') / u + 2;
+			y += Hud_Wrap(p + [36 * u, y * u, 0], argv(k), 5 * u, (CARD_W - 42) * u, '0.8 0.73 0.62') / u + 2;
 	}
 }
 
@@ -144,12 +143,131 @@ void Hud_Target(float w, float u, float y)
 	float fs = (rank == 2) ? 9 * u : 7 * u;
 	Inv_Text([(w - stringwidth(tgt_name, FALSE, [fs, fs, 0])) / 2, p_y, 0], tgt_name, fs, col);
 	p_y += fs + 3 * u;
-	drawfill(p - [u, u, 0], [bw + 2 * u, bh + 2 * u, 0], '0.35 0.27 0.14', 0.9, 0);
+	drawfill(p - [u, u, 0], [bw + 2 * u, bh + 2 * u, 0], '0.32 0.25 0.17', 0.9, 0);
 	drawfill(p, [bw, bh, 0], '0.08 0.02 0.02', 0.95, 0);
 	drawfill(p, [bw * hp, bh, 0], (rank == 2) ? '0.8 0.12 0.08' : '0.6 0.1 0.08', 1, 0);
 	drawfill(p, [bw * hp, bh * 0.3, 0], '1 0.5 0.4', 0.35, 0);
 	if (tgt_title != "")
 		Inv_Text([(w - stringwidth(tgt_title, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 3 * u, 0], tgt_title, 6 * u, '0.85 0.75 0.65');
+}
+
+// ---------------------------------------------------------------------------
+// The status bar. The wells are painted into the picture: BAR in
+// tools/make_art.py has the same numbers, in pixels, two to a unit.
+// ---------------------------------------------------------------------------
+#define SBAR_W 426
+#define SBAR_H 44
+
+// A whole number in heavy numerals, right-aligned at p.
+void Hud_Num(vector p, float n, float digits, float dw, string set)
+{
+	string t = ftos(max(0, floor(n)));
+	float i, len = strlen(t), dh = dw * 1.375;
+	p_x += (digits - len) * dw;
+	for (i = 0; i < len; i++)
+		drawpic(p + [i * dw, 0, 0], Gfx(strcat(set, substring(t, i, 1))), [dw, dh, 0], '1 1 1', 1, 0);
+}
+
+float face_look, face_next;      // which way the face looks: 0 left, 1 ahead, 2 right
+float face_health, face_ouch;
+
+void Hud_Face(vector p, float sz, float health, float frac, float u)
+{
+	if (time > face_next || face_next > time + 10)
+	{
+		face_look = (random() < 0.6) ? 1 : ((random() < 0.5) ? 0 : 2);
+		face_next = time + 0.6 + random() * 2;
+	}
+	if (health < face_health)
+	{
+		face_ouch = time + 0.25;
+		face_look = 1;
+		face_next = time + 1;
+	}
+	face_health = health;
+	float hurt = (health <= 0) ? 4 : ((frac > 0.75) ? 0 : ((frac > 0.5) ? 1 : ((frac > 0.25) ? 2 : 3)));
+	vector tint = '1 1 1';
+	if (face_ouch > time && face_ouch < time + 1)
+	{
+		p += [crandom(), crandom(), 0] * 1.5 * u;
+		tint = '1.7 0.7 0.6';
+	}
+	drawsubpic(p, [sz, sz, 0], Gfx(strcat("face", ftos(getstatf(STAT_QDC_CLASS)), "_", ftos(hurt))), [face_look / 3, 0, 0], [1 / 3, 1, 0], tint, 1, 0);
+}
+
+void Hud_Bar(float w, float h, float u)
+{
+	float health = getstatf(STAT_HEALTH), maxhealth = getstatf(STAT_QDC_MAXHP), i, n;
+	if (maxhealth <= 0)
+		maxhealth = 150;
+	float frac = bound(0, health / maxhealth, 1);
+	vector o = [(w - SBAR_W * u) / 2, h - SBAR_H * u, 0];
+	vector dim = '0.62 0.53 0.4';
+	drawpic(o, Gfx("sbar"), [SBAR_W * u, SBAR_H * u, 0], '1 1 1', 1, 0);
+	o_y += 4 * u;                    // the top of the wells
+
+	Hud_Face(o + [5 * u, 0, 0], 34 * u, health, frac, u);
+
+	// Health, in red when there isn't much left
+	Hud_Num(o + [44 * u, u, 0], ceil(health), 3, 20 * u, (frac <= 0.25) ? "numr" : "num");
+	drawfill(o + [44 * u, 30 * u, 0], [61 * u, 2.5 * u, 0], '0.1 0.02 0.01', 1, 0);
+	drawfill(o + [44 * u, 30 * u, 0], [61 * u * frac, 2.5 * u, 0], '0.55 0.09 0.05', 1, 0);
+
+	// Lives
+	if (getstatf(STAT_QDC_LEVEL))
+	{
+		drawpic(o + [113 * u, 0, 0], Gfx("heart"), [16 * u, 16 * u, 0], '1 1 1', 1, 0);
+		Hud_Num(o + [115 * u, 17 * u, 0], getstatf(STAT_QDC_LIVES), 1, 12 * u, "num");
+	}
+
+	// Medkits
+	n = getstatf(STAT_QDC_POTIONS);
+	drawpic(o + [137 * u, 4 * u, 0], Gfx("potion"), [28 * u, 28 * u, 0], '1 1 1', n ? 1 : 0.3, 0);
+	Inv_Text(o + [137 * u, 2 * u, 0], "Q", 5 * u, dim);
+	Hud_Num(o + [158 * u, 20 * u, 0], n, 1, 9 * u, n ? "num" : "numr");
+
+	// The found weapon and what it eats
+	float fw = getstatf(STAT_QDC_FOUND);
+	if (fw)
+	{
+		float ammo = getstatf((fw == 17) ? STAT_QDC_NAILS : STAT_QDC_ROCKETS);
+		Item_Art(fw, o + [174 * u, 2 * u, 0], [50 * u, 21 * u, 0], 20 * u, ammo ? 1 : 0.35);
+		Hud_Num(o + [198 * u, 20 * u, 0], ammo, 3, 9 * u, ammo ? "num" : "numr");
+		Inv_Text(o + [174 * u, 27 * u, 0], "RMB", 4.5 * u, dim);
+	}
+
+	Sk_Hud(o + [229 * u, 0, 0], 34 * u, 37 * u, u);
+
+	// Level, and experience along the bottom. With points to spend, the well glows.
+	float pts = getstatf(STAT_QDC_POINTS);
+	string t = pts ? "K: SKILLS" : "LEVEL";
+	if (pts && !sk_open)
+		drawfill(o + [340 * u, 0, 0], [40 * u, 34 * u, 0], '0.75 0.3 0.08', 0.3 + 0.22 * sin(time * 4), 0);
+	Inv_Text(o + [360 * u - stringwidth(t, FALSE, [4.5 * u, 4.5 * u, 0]) / 2, 3 * u, 0], t, 4.5 * u, pts ? '1 0.75 0.4' : dim);
+	n = getstatf(STAT_QDC_LVL);
+	Hud_Num(o + [(n > 9 ? 344 : 352) * u, 10 * u, 0], n, 1 + (n > 9), 16 * u, "num");
+	drawfill(o + [5 * u, 35.7 * u, 0], [(SBAR_W - 10) * u * getstatf(STAT_QDC_XP), 1.9 * u, 0], '0.62 0.36 0.12', 1, 0);
+
+	// Keys
+	float ks = getstatf(STAT_QDC_KEYS);
+	if (ks & 1)
+		drawpic(o + [382 * u, 7 * u, 0], Gfx("key_s"), [20 * u, 20 * u, 0], '1 1 1', 1, 0);
+	if (ks & 2)
+		drawpic(o + [401 * u, 7 * u, 0], Gfx("key_g"), [20 * u, 20 * u, 0], '1 1 1', 1, 0);
+
+	// Combo pips: the third lights up when the next attack is the heavy one.
+	float combo = getstatf(STAT_QDC_COMBO);
+	for (i = 0; i < 3; i++)
+	{
+		vector pp = o + [(6 + i * 13) * u, -14 * u, 0];
+		vector col = (i < combo) ? '0.8 0.5 0.2' : '0.16 0.14 0.11';
+		if (i == 2 && combo == 2)
+			col = '0.9 0.2 0.08' * (0.76 + 0.24 * sin(time * 10));
+		drawfill(pp - [u, u, 0], [12 * u, 7 * u, 0], '0 0 0', 0.8, 0);
+		drawfill(pp, [10 * u, 5 * u, 0], col, 1, 0);
+	}
+	if (combo == 2)
+		Inv_Text(o + [48 * u, -15 * u, 0], "HEAVY READY", 6.5 * u, '1 0.45 0.2');
 }
 
 void Hud_Draw(float w, float h)
@@ -195,82 +313,9 @@ void Hud_Draw(float w, float h)
 	Labels_Draw(u);
 
 	// Everything below is laid out in units of u so it scales with the window.
-	float cls = getstatf(STAT_QDC_CLASS);
 	float i;
-	if (cls)
-	{
-		// Health orb: the red drains downwards as you're hurt.
-		float os = 74 * u, frac = bound(0, health / maxhealth, 1);
-		vector op = [8 * u, h - os - 6 * u, 0];
-		vector ip = op + [os * 0.125, os * 0.125, 0];
-		float is = os * 0.75;
-		drawpic(ip, Gfx("orb_empty"), [is, is, 0], '1 1 1', 0.85, 0);
-		if (frac > 0)
-			drawsubpic(ip + [0, is * (1 - frac), 0], [is, is * frac, 0], Gfx("orb_full"), [0, 1 - frac, 0], [1, frac, 0], '1 1 1', 0.95, 0);
-		drawpic(op, Gfx("orb_frame"), [os, os, 0], '1 1 1', 1, 0);
-		string hs = strcat(ftos(max(0, ceil(health))), "/", ftos(maxhealth));
-		Inv_Text(op + [(os - stringwidth(hs, FALSE, [7 * u, 7 * u, 0])) / 2, os * 0.46, 0], hs, 7 * u, '1 1 1');
-
-		// Potion and found weapon slots
-		float ss = 30 * u;
-		vector sp = [op_x + os + 6 * u, h - ss - 8 * u, 0];
-		drawpic(sp, Gfx("slot"), [ss, ss, 0], '1 1 1', 0.9, 0);
-		drawpic(sp + [5 * u, 4 * u, 0], Gfx("potion"), [20 * u, 20 * u, 0], '1 1 1', getstatf(STAT_QDC_POTIONS) ? 1 : 0.3, 0);
-		Inv_Text(sp + [4 * u, 3 * u, 0], "Q", 5 * u, '0.8 0.75 0.65');
-		Inv_Text(sp + [20 * u, 20 * u, 0], ftos(getstatf(STAT_QDC_POTIONS)), 7 * u, '1 1 1');
-
-		float fw = getstatf(STAT_QDC_FOUND);
-		sp_x += ss + 4 * u;
-		drawpic(sp, Gfx("slot"), [ss * 1.5, ss, 0], '1 1 1', 0.9, 0);
-		if (fw)
-		{
-			float ammo = getstatf((fw == 17) ? STAT_QDC_NAILS : STAT_QDC_ROCKETS);
-			Item_Art(fw, sp + [4 * u, 5 * u, 0], [ss * 1.5 - 8 * u, 17 * u, 0], 20 * u, ammo ? 1 : 0.35);
-			Inv_Text(sp + [ss * 1.5 - 5 * u - stringwidth(ftos(ammo), FALSE, [7 * u, 7 * u, 0]), 20 * u, 0], ftos(ammo), 7 * u, ammo ? '1 1 1' : '1 0.3 0.25');
-			Inv_Text(sp + [4 * u, 3 * u, 0], "RMB", 4.5 * u, '0.8 0.75 0.65');
-		}
-
-		// Abilities, and the experience bar along the bottom
-		sp_x += ss * 1.5 + 8 * u;
-		Sk_Hud(sp, ss, u);
-		vector xb = [op_x + os + 6 * u, h - 6.5 * u, 0];
-		float xw = ss * 5.5 + 25 * u;
-		drawfill(xb, [xw, 3.5 * u, 0], '0.06 0.05 0.05', 0.9, 0);
-		drawfill(xb, [xw * getstatf(STAT_QDC_XP), 3.5 * u, 0], '0.8 0.6 0.25', 1, 0);
-		string ls = ftos(getstatf(STAT_QDC_LVL));
-		Inv_Text(op + [os * 0.5 - stringwidth(ls, FALSE, [8 * u, 8 * u, 0]) / 2, os * 0.62, 0], ls, 8 * u, '1 0.85 0.45');
-
-		// Combo pips: the third lights up when the next attack is the heavy one.
-		float combo = getstatf(STAT_QDC_COMBO);
-		for (i = 0; i < 3; i++)
-		{
-			vector pp = [op_x + os + (7 + i * 13) * u, h - ss - 19 * u, 0];
-			vector col = (i < combo) ? '1 0.8 0.3' : '0.22 0.18 0.14';
-			if (i == 2 && combo == 2)
-				col = '1 0.3 0.1' * (0.7 + 0.3 * pulse);
-			drawfill(pp - [u, u, 0], [12 * u, 8 * u, 0], '0 0 0', 0.8, 0);
-			drawfill(pp, [10 * u, 6 * u, 0], col, 1, 0);
-		}
-		if (combo == 2)
-			Inv_Text([op_x + os + 50 * u, h - ss - 19 * u, 0], "HEAVY READY", 6.5 * u, '1 0.45 0.2');
-
-		// Lives, keys
-		vector lp = [op_x + os + 6 * u, h - ss - 38 * u, 0];
-		if (getstatf(STAT_QDC_LEVEL))
-		{
-			for (i = 0; i < getstatf(STAT_QDC_LIVES); i++)
-				drawpic(lp + [i * 15 * u, 0, 0], Gfx("heart"), [14 * u, 14 * u, 0], '1 1 1', 1, 0);
-			lp_x += 15 * u * max(3, getstatf(STAT_QDC_LIVES)) + 6 * u;
-		}
-		float ks = getstatf(STAT_QDC_KEYS);
-		if (ks & 1)
-		{
-			drawpic(lp, Gfx("key_s"), [16 * u, 16 * u, 0], '1 1 1', 1, 0);
-			lp_x += 14 * u;
-		}
-		if (ks & 2)
-			drawpic(lp, Gfx("key_g"), [16 * u, 16 * u, 0], '1 1 1', 1, 0);
-	}
+	if (getstatf(STAT_QDC_CLASS))
+		Hud_Bar(w, h, u);
 
 	// Boss health along the top
 	float bh = getstatf(STAT_QDC_BOSSHP);
@@ -297,9 +342,9 @@ void Hud_Draw(float w, float h)
 	if (lv && !set_open)
 	{
 		vector ti = [12 * u, 10 * u, 0];
-		Inv_Text(ti, strcat("Level ", ftos(lv), ": ", Level_Title(lv), getstatf(STAT_QDC_RUN) ? strcat("  (run ", ftos(getstatf(STAT_QDC_RUN) + 1), ")") : ""), 9 * u, '1 0.8 0.5');
+		Inv_Text(ti, strcat("Level ", ftos(lv), ": ", Level_Title(lv), getstatf(STAT_QDC_RUN) ? strcat("  (run ", ftos(getstatf(STAT_QDC_RUN) + 1), ")") : ""), 9 * u, '0.85 0.68 0.46');
 		drawpic(ti + [0, 11 * u, 0], Gfx("skull"), [12 * u, 12 * u, 0], '1 1 1', 0.9, 0);
-		Inv_Text(ti + [14 * u, 14 * u, 0], strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))), 6.5 * u, '0.85 0.78 0.68');
+		Inv_Text(ti + [14 * u, 14 * u, 0], strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))), 6.5 * u, '0.74 0.65 0.52');
 	}
 
 	if (autocvar_qdc_help && !inv_open && !set_open && !shop_open)
@@ -307,12 +352,12 @@ void Hud_Draw(float w, float h)
 		vector hp = [12 * u, lv ? 42 * u : 150 * u, 0];     // clear of the class statues in the village
 		float fs = 6 * u;
 		if (!lv)
-			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '1 0.8 0.5');
+			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
 		string help = cam_first ? "W A S D: move    Mouse: look|Left click: attack / pick up|Right click: found weapon|" : "Left click: move / attack / pick up|Right click: found weapon|Ctrl+click: attack in place|";
-		help = strcat(help, "Hold Shift: sprint|V: first person / overhead|Space: jump|E R F: abilities    K: skills|I: inventory    Q: potion|O: settings    M: minimap|F1: hide this");
+		help = strcat(help, "Hold Shift: sprint|V: first person / overhead|Space: jump|E R F: abilities    K: skills|I: inventory    Q: medkit|O: settings    M: minimap|F1: hide this");
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
-			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.8 0.77 0.72');
+			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.72 0.66 0.56');
 	}
 
 	Class_Cards_Draw(w, h, u);

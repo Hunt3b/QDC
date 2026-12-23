@@ -1,8 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 8)
+# QDC: Quake Dungeon Crawler (prototype, round 11)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 8:**
+**New in round 11:**
+
+- **Every wall is there now, from both sides.** The maps used to leave out the walls that face north, because the overhead camera never sees them; in first person you looked straight through. Seen from above, the gaps between rooms are solid rock instead of black holes.
+- **A Quake-style status bar**: riveted, rusty, with heavy numerals and your marine's face, which looks worse as you do.
+- **The inventory, shop, skill and settings screens** are iron plate instead of gold and stone. Weapon and armour pictures are taken from the game's own models. Potions are medkits and gems are carved runes; they work as before.
+- **The voices in the Flesh Temple's music** are quieter, muffled and far off.
+
+**From rounds 9 and 10:** sprint, first person (V), co-op by room name, an axe for a pointer.
+
+**From round 8:**
 
 - **The heroes are space marines again**: the same issue suit, helmet and power pack under everything, patched up with what each has found here. The Warden has bolted a shield where a shoulder plate was, the Hexblade's arm is growing spikes, the Voidcaller's radio picks up something it shouldn't, and the Stalker is covered in local leaves.
 - **Chests.** Supplies and treasure are locked up instead of lying on the floor. Click a chest to open it. A few have been rigged.
@@ -25,7 +34,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Slower power curve.** Weapons grow less, monsters grow more, and every run is harder with better loot.
 - **Item comparison**: hover over anything in the inventory or a shop to see what you would gain and lose.
 
-**The basics:** a town, four random levels (Outpost 9, The Sunken Dungeon, The Flesh Temple, The Molten Deep and its boss), four classes, keys, switches, traps, secret rooms, a pixel-art inventory and a see-through minimap.
+**The basics:** a town, four random levels (Outpost 9, The Sunken Dungeon, The Flesh Temple, The Molten Deep and its boss), four classes, keys, switches, traps, secret rooms, a grimy inventory and a see-through minimap.
 
 ## Set it up on Windows (about 10 minutes)
 
@@ -73,7 +82,7 @@ C:\QDC\
 | I or Tab | Open or close the inventory |
 | E, R, F (or 2, 3, 4) | Your three abilities, once learned |
 | K | Skills: spend a point each time you level up |
-| 1 or Q | Drink a healing potion |
+| 1 or Q | Use a medkit |
 | M | Show or hide the minimap |
 | O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint |
 | W A S D | Walk directly (optional) |
@@ -168,17 +177,17 @@ on the ground, a star is about to land in it. You don't have to go out there at 
   cheats death once every two minutes. The boss always drops one.
 - **Fire** burns over time, **frost** slows and then freezes solid, and
   **poison** eats away slowly and weakens. Monsters can do the same to you.
-- **Gems** go into sockets on weapons, helmets and armour. Click the gem, then
-  the item. A gem can't be taken out again. Gems come in three qualities:
+- **Runes** go into sockets on weapons, helmets and armour. Click the rune, then
+  the item. A rune can't be taken out again. Runes come in three qualities:
 
-  | Gem | In a weapon | In armour |
+  | Rune | In a weapon | In armour |
   |---|---|---|
-  | Ruby | Fire damage | Health |
-  | Sapphire | Cold damage | Armour |
-  | Emerald | Poison damage | Move speed |
-  | Topaz | Attack speed | Critical chance |
-  | Amethyst | Life steal | Damage |
-  | Diamond | Damage | Attack speed |
+  | Fire | Fire damage | Health |
+  | Frost | Cold damage | Armour |
+  | Venom | Poison damage | Move speed |
+  | Storm | Attack speed | Critical chance |
+  | Blood | Life steal | Damage |
+  | Iron | Damage | Attack speed |
 
 - Found weapons go in their own slot. Rockets feed the grenade and rocket
   launchers, nails feed the nailgun.
@@ -219,8 +228,8 @@ Beat the boss and the gate takes you back to the town, where the stalls are
 now open. Walk up to one to trade:
 
 - **Grim, the Smith**: weapons and armour, and he can cut another socket into the weapon you're holding.
-- **Ysolde, the Jeweller**: gems, rings and amulets.
-- **Old Wen, the Alchemist**: potions, ammunition, launchers with an element, and mystery parcels.
+- **Ysolde, the Rune Trader**: runes, iron bands and relics.
+- **Old Wen, the Alchemist**: medkits, ammunition, launchers with an element, and mystery parcels.
 
 Right click your own things to sell them while a shop is open. Then walk into the
 gate again. Each new run is harder than the last, and what drops is better.
@@ -238,8 +247,8 @@ gate again. Each new run is harder than the last, and what drops is better.
 - **Cracked walls** only give way to explosions: grenades, rockets, barrels or
   a weapon *of Detonation*. The top left corner counts the secrets.
 - **Acid and lava** cost health and put you back on solid ground.
-- **Chests** hold the supplies. Click one, or hit it. Gold, ammo and potions go to
-  every hero nearby; gear and gems land in front of it. If you hear it tick, run.
+- **Chests** hold the supplies. Click one, or hit it. Gold, ammo and medkits go to
+  every hero nearby; gear and runes land in front of it. If you hear it tick, run.
 - **Traps** hurt monsters too, so lead them in.
   - *Spike floors* click before they fire. *Blades* can be jumped.
   - *Floor plates* set something off: crushing walls in a doorway, or fireballs across
@@ -287,7 +296,7 @@ levels 1 to 4 (`impulse 20` is the town), `impulse 12` drops a random item,
 `impulse 13`, `14` and
 `15` give a grenade launcher, nailgun or rocket launcher with ammo (if that slot is empty), `impulse 101` to `impulse 117`
 spawn one of each monster, `impulse 121` to `impulse 132` the named ones and `133` a random one.
-`impulse 16` drops a legendary and two gems and gives you 5000 gold.
+`impulse 16` drops a legendary and two runes and gives you 5000 gold.
 `impulse 25` takes you to the town with the vendors open.
 `impulse 26` gives you a level, `impulse 28` (on level 4) goes straight to the boss.
 `impulse 17` kills everything near you, `impulse 141` to `160` bring a monster with each

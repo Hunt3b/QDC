@@ -6,6 +6,8 @@
 Every picture is built from simple shapes. Each shape gets a material (a ramp
 of six colours, dark to light) and a bevel; the shading, dark outline and
 grain are worked out from that, so everything looks lit from the top left.
+Weapons, armour and the faces on the status bar are pictures of the game's own
+models (render_mdl.py). The look is Quake's: rust, iron, bone and blood.
 Change a shape or a colour ramp, run this again and restart the game.
 """
 import math
@@ -15,24 +17,29 @@ import random
 import numpy as np
 from PIL import Image, ImageDraw
 
+import render_mdl
+
+PROGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "progs")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "gfx", "qdc")
 C = 24          # pixels per inventory cell
 SS = 6          # shapes are drawn this much larger, then reduced
 
 RAMPS = {
-    "steel": ["#1b1e27", "#363c49", "#596273", "#8590a0", "#b7c2cc", "#f0f7fa"],
-    "dark": ["#0e0e13", "#1d1e27", "#30323e", "#4a4d5c", "#6d7181", "#9ea2b0"],
-    "gold": ["#331a08", "#66370d", "#9f6215", "#d0932a", "#f2c653", "#fff2ac"],
-    "wood": ["#1c0f08", "#38200f", "#573518", "#794e25", "#9d6d38", "#c4965a"],
-    "leather": ["#1b0e09", "#381d11", "#58301b", "#7a4728", "#a0663b", "#c68f59"],
-    "blood": ["#1e0306", "#44060b", "#770d11", "#ab1a19", "#dc3b2b", "#ff8c65"],
-    "blue": ["#061136", "#0d2468", "#1746a5", "#2b78dc", "#5fb6fa", "#d2f4ff"],
-    "violet": ["#170627", "#331058", "#5a1f94", "#8a3dc9", "#bb79ee", "#f0d1ff"],
-    "green": ["#07190b", "#103716", "#1e5c26", "#378b3a", "#6cc05b", "#c8f7a4"],
-    "bone": ["#2a2018", "#574632", "#887354", "#b39d78", "#d9c8a4", "#f8f0d8"],
-    "hell": ["#22060a", "#4d0f12", "#842016", "#c4461a", "#f58a2b", "#ffe592"],
-    "stone": ["#0f0d0d", "#1c1917", "#2a2622", "#3a352f", "#4d463e", "#686055"],
-    "cloth": ["#180d16", "#2f1726", "#4c2436", "#6d384a", "#925464", "#bd8089"],
+    "steel": ["#14130f", "#2c2a25", "#48453d", "#68645a", "#8c877a", "#b8b2a2"],
+    "dark": ["#0a0908", "#171512", "#26231e", "#38342d", "#4f4a40", "#6e675a"],
+    "gold": ["#160d06", "#33200f", "#573a1b", "#7c562a", "#a07a42", "#c8a870"],
+    "wood": ["#140c07", "#2a190e", "#432a17", "#5e3d22", "#7a5432", "#967049"],
+    "leather": ["#140c08", "#2a1a11", "#43291b", "#5d3b27", "#785038", "#946a4c"],
+    "blood": ["#170304", "#340607", "#590b0a", "#821410", "#a92a1c", "#d0593c"],
+    "blue": ["#0a0f1a", "#18243c", "#2a3c60", "#446088", "#6c8cb0", "#a8c4d4"],
+    "violet": ["#120a16", "#28162f", "#43264c", "#61396a", "#855a8a", "#b48eb0"],
+    "green": ["#0b100a", "#1a2415", "#2d3a20", "#45552e", "#637443", "#8e9c68"],
+    "bone": ["#1c150e", "#3f3223", "#66523a", "#8b7454", "#ae9775", "#cfbd9c"],
+    "hell": ["#1c0705", "#42100a", "#701f0d", "#a33f14", "#cc7024", "#ecb060"],
+    "stone": ["#0d0b09", "#1b1814", "#2a261f", "#3b352b", "#50483a", "#6a604e"],
+    "cloth": ["#130d0a", "#271b14", "#3e2c20", "#56402e", "#705741", "#8e735a"],
+    "rust": ["#120b07", "#26170e", "#3d2616", "#553821", "#6f4d30", "#8f6c48"],
+    "iron": ["#0e0d0b", "#1f1c18", "#332e27", "#494238", "#625a4c", "#837966"],
 }
 RAMPS = {k: np.array([[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in v], float) for k, v in RAMPS.items()}
 
@@ -116,8 +123,7 @@ class Art:
             self.a[int(y), int(x)] = True
 
     def glint(self, x, y):
-        for dx, dy, v in ((0, 0, 255), (1, 0, 200), (-1, 0, 200), (0, 1, 200), (0, -1, 200)):
-            self.dot(x + dx, y + dy, (v, v, min(255, v + 20)))
+        self.dot(x, y, (214, 204, 176))
 
     def image(self):
         out = np.zeros((self.h, self.w, 4), np.uint8)
@@ -129,164 +135,91 @@ class Art:
 # ---------------------------------------------------------------------------
 # Items (sizes match Item_BaseSize in src/ssqc/items.qc)
 # ---------------------------------------------------------------------------
-def grip(a, cx, y1, y2, mat="leather"):
-    a.rect(cx - 2, y1, cx + 2, y2, mat, 2)
-    for y in range(int(y1) + 1, int(y2), 3):
-        a.dot(cx - 2, y + 1, RAMPS[mat][0]); a.dot(cx - 1, y, RAMPS[mat][0])
-        a.dot(cx, y, RAMPS[mat][1]); a.dot(cx + 1, y - 1, RAMPS[mat][1])
-
-
-def cleaver():
-    a = Art(C, C * 3)
-    grip(a, 9, 46, 66, "wood")
-    a.poly([(6, 8), (17, 5), (20, 12), (19, 42), (13, 46), (6, 46)], "steel", 3)
-    a.line([(18, 13), (17.5, 40)], 1, "steel", 1, bright=0.35, outline=False)
-    a.oval(8, 10, 12, 14, "dark", 1)
-    a.rect(5, 45, 13, 48, "dark", 2)
-    for x, y in ((17, 30), (18, 24), (16, 36), (17, 38)):
-        a.dot(x, y, RAMPS["blood"][3])
+def model(name, cw, ch, blood=0, seed=1, **view):
+    """A picture of one of the game's models, cw x ch cells, at twice the detail of the drawn ones."""
+    a = Art(cw * C * 2, ch * C * 2, seed)
+    im = render_mdl.render(os.path.join(PROGS, f"qdc_{name}.mdl"), a.w, a.h, margin=4, **view)
+    a.rgb, a.a = im[..., :3], im[..., 3] > 0
+    grime(a, blood)
     return a
 
 
-def longsword():
-    a = Art(C, C * 3)
-    a.poly([(12, 2), (16, 9), (15.5, 50), (8.5, 50), (8, 9)], "steel", 3)
-    a.line([(12, 10), (12, 44)], 1, "dark", 1, outline=False)
-    a.line([(4, 50), (20, 50)], 4, "gold", 2)
-    grip(a, 12, 53, 64)
-    a.oval(8, 63, 16, 71, "gold", 3)
-    a.oval(10.5, 65.5, 13.5, 68.5, "blood", 1, outline=False, bright=0.2)
-    a.glint(10, 12)
-    return a
+def grime(a, blood=0):
+    """Take the shine off, add some old blood, and put a dark edge round it."""
+    grey = a.rgb @ np.array([0.3, 0.59, 0.11])
+    a.rgb = (a.rgb * 0.72 + grey[..., None] * np.array([1.06, 0.98, 0.86]) * 0.28) * 1.12
+    if blood:
+        # blotches with runs under them
+        n = blotches(a.rng, a.h, a.w, 9) + blotches(a.rng, a.h, a.w, 4) * 0.5
+        cut = np.quantile(n[a.a], 1 - blood) if a.a.any() else 9
+        m = n > cut
+        for k in range(1, 9):
+            m[k:] |= (n[:-k] > cut + 0.35) & (a.rng.random((1, a.w)) < 0.35)
+        m &= a.a
+        a.rgb[m] = grey[m][:, None] * np.array([0.62, 0.07, 0.05]) + np.array([44, 3, 2])
+    a.rgb = np.round((a.rgb + a.rng.normal(0, 3.5, a.a.shape)[..., None]) / 9) * 9
+    m = a.a
+    for _ in range(2):
+        grow = m.copy()
+        grow[1:] |= m[:-1]; grow[:-1] |= m[1:]; grow[:, 1:] |= m[:, :-1]; grow[:, :-1] |= m[:, 1:]
+        a.rgb[grow & ~a.a] = (9, 7, 5)
+        m = grow
+    a.a = m
 
 
-def waraxe():
-    a = Art(C * 2, C * 3)
-    a.line([(24, 5), (24, 67)], 4, "wood", 2)
-    for s in (-1, 1):
-        a.poly([(24 + s * 2, 12), (24 + s * 10, 9), (24 + s * 20, 4), (24 + s * 22, 16), (24 + s * 20, 32),
-                (24 + s * 10, 26), (24 + s * 2, 25)], "steel", 4)
-        a.line([(24 + s * 20.5, 7), (24 + s * 21.5, 17), (24 + s * 20, 29)], 1, "steel", 1, bright=0.4, outline=False)
-    a.rect(20, 11, 28, 27, "dark", 3)
-    a.oval(21, 15, 27, 22, "blood", 3)
-    a.poly([(22, 5), (24, 1), (26, 5), (26, 10), (22, 10)], "steel", 2)
-    for y in (48, 52, 56, 60):
-        a.line([(22, y), (26, y - 2)], 2, "leather", 1, outline=False)
-    a.oval(21, 65, 27, 71, "dark", 2)
-    return a
+def blotches(rng, h, w, size):
+    g = rng.normal(0, 1, (h // size + 2, w // size + 2))
+    return np.asarray(Image.fromarray(g).resize((w, h), Image.BICUBIC))
 
 
-def mace():
-    a = Art(C, C * 3)
-    a.line([(12, 26), (12, 64)], 4, "wood", 2)
-    for i in range(8):
-        t = i * math.pi / 4
-        x, y = 12 + math.cos(t) * 10, 14 + math.sin(t) * 10
-        a.poly([(12 + math.cos(t + 0.5) * 6, 14 + math.sin(t + 0.5) * 6), (x, y),
-                (12 + math.cos(t - 0.5) * 6, 14 + math.sin(t - 0.5) * 6)], "steel", 2)
-    a.oval(4.5, 6.5, 19.5, 21.5, "dark", 6, bright=0.08)
-    a.rect(8, 23, 16, 28, "gold", 2)
-    grip(a, 12, 48, 66)
-    a.oval(8.5, 64, 15.5, 71, "dark", 3)
-    return a
+# How each weapon lies in the pack: blades point up, guns point left.
+UP = dict(yaw=0, pitch=89.9, roll=180)
+WEAPONS = {
+    "cleaver": lambda: model("cleaver", 1, 3, 0.10, **UP),
+    "longsword": lambda: model("sword", 1, 3, 0.07, **UP),
+    "waraxe": lambda: model("axe", 2, 3, 0.08, **UP),
+    "mace": lambda: model("mace", 1, 3, 0.10, **UP),
+    "staff": lambda: model("staff", 1, 4, **UP),
+    "caster": lambda: model("caster", 2, 2, yaw=62, pitch=38, roll=24),
+    "hellblade": lambda: model("hellblade", 1, 4, 0.06, **UP),
+    "stormrod": lambda: model("stormrod", 1, 3, **UP),
+    "repeater": lambda: model("repeater", 2, 2, yaw=72, pitch=14, roll=24),
+    "grenades": lambda: model("glauncher", 3, 2, yaw=68, pitch=16, roll=10),
+    "nailgun": lambda: model("nailgun", 3, 2, yaw=68, pitch=16, roll=10),
+    "rockets": lambda: model("rlauncher", 4, 2, yaw=72, pitch=14, roll=6),
+}
 
 
-def staff():
-    a = Art(C, C * 4)
-    a.line([(12, 22), (13, 46), (11, 70), (12, 93)], 4, "wood", 2)
-    a.line([(12, 26), (5, 20), (4, 11), (8, 4)], 3, "wood", 2)
-    a.line([(12, 26), (19, 20), (20, 11), (16, 4)], 3, "wood", 2)
-    a.oval(6.5, 7.5, 17.5, 18.5, "violet", 5, bright=0.15)
-    a.glint(10, 11)
-    for y in (32, 52, 74):
-        a.rect(8, y, 16, y + 3, "gold", 1)
-    for y in (38, 44, 60, 66):
-        a.dot(12, y, RAMPS["violet"][4]); a.dot(12, y + 1, RAMPS["violet"][5]); a.dot(13, y + 2, RAMPS["violet"][4])
-    return a
-
-
-def stormrod():
-    a = Art(C, C * 3)
-    a.line([(12, 22), (12, 66)], 4, "dark", 2)
-    for y in (26, 32, 38):
-        a.oval(6, y, 18, y + 5, "gold", 2)
-    a.oval(5, 4, 19, 18, "blue", 6, bright=0.12)
-    a.line([(7, 20), (4, 12)], 2, "steel", 1); a.line([(17, 20), (20, 12)], 2, "steel", 1)
-    pts = [(12, 5), (9, 9), (13, 11), (10, 16)]
-    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-        for t in np.linspace(0, 1, 6):
-            a.dot(round(x1 + (x2 - x1) * t), round(y1 + (y2 - y1) * t), (240, 250, 255))
-    grip(a, 12, 48, 62)
-    a.poly([(9, 65), (15, 65), (12, 71)], "steel", 2)
-    return a
-
-
-def caster(second=False):
-    a = Art(C * 2, C * 2)
-    if not second:
-        # The Bolt Caster: a crossbow with a glowing string, pointing left
-        for s in (-1, 1):
-            for k in range(20):
-                y, x = 24 + s * k, 15 - 5 * (k / 20) + 14 * (k / 20) ** 2
-                a.rect(x - 2, y - 1, x + 3, y + 1, "steel", 2)
-            for k in range(18):
-                a.rect(35 - k * 0.75, 24 + s * k, 36.5 - k * 0.75, 25 + s * k, "blue", 2, bright=0.45)
-        a.poly([(8, 21), (34, 21), (46, 24), (46, 35), (39, 34), (32, 28), (8, 28)], "leather", 4)
-        a.rect(6, 22, 34, 25, "dark", 2)
-        a.rect(30, 28, 34, 36, "leather", 2)
-        a.oval(2, 20, 9, 27, "blue", 2, bright=0.4)
-        a.glint(20, 23)
-        return a
-    # stock and body, pointing left
-    a.poly([(28, 20), (45, 24), (46, 36), (39, 38), (30, 30)], "dark" if second else "leather", 4)
-    a.rect(8, 16, 33, 28, "dark", 4)
-    if second:
-        for y in (17, 24):
-            a.rect(1, y, 12, y + 4, "steel", 2)
-        a.rect(14, 10, 27, 17, "steel", 3)
-        a.rect(16, 27, 23, 40, "dark", 3)
-        for x in (17, 19, 21):
-            a.dot(x, 30, RAMPS["blue"][4]); a.dot(x, 34, RAMPS["blue"][4])
-    else:
-        a.rect(1, 19, 11, 25, "steel", 3)
-        a.rect(16, 11, 26, 16, "steel", 2)
-    a.rect(12, 19, 26, 24, "blue", 3, bright=0.25)
-    a.rect(26, 28, 31, 39, "leather", 2)
-    a.oval(0, 20, 4, 24, "blue", 2, bright=0.4)
-    a.glint(15, 20)
-    return a
-
-
+# What the marines wear
 def helm():
-    a = Art(C * 2, C * 2)
-    a.poly([(8, 24), (10, 12), (17, 5), (24, 3), (31, 5), (38, 12), (40, 24), (40, 38), (33, 45), (27, 42), (21, 42), (15, 45), (8, 38)], "steel", 6)
-    a.poly([(12, 22), (22, 25), (22, 29), (12, 27)], "dark", 1, bright=-0.3)
-    a.poly([(36, 22), (26, 25), (26, 29), (36, 27)], "dark", 1, bright=-0.3)
-    a.rect(22.5, 5, 25.5, 40, "gold", 2)
-    for y in (32, 35, 38):
-        for x in (16, 19, 29, 32):
-            a.dot(x, y, RAMPS["dark"][0])
-    for s in (-1, 1):
-        a.poly([(24 + s * 15, 16), (24 + s * 22, 11), (24 + s * 21, 2), (24 + s * 18, 8), (24 + s * 13, 10)], "bone", 3)
-    return a
+    return model("warden", 2, 2, 0.05, yaw=28, pitch=6, keep=lambda p: (p[:, 2] > 20.5) & (abs(p[:, 1]) < 7) & (p[:, 0] > -7))
 
 
 def hauberk():
-    a = Art(C * 2, C * 3)
-    a.poly([(10, 10), (17, 5), (31, 5), (38, 10), (46, 16), (43, 32), (36, 29), (37, 66), (24, 69), (11, 66), (12, 29), (5, 32), (2, 16)], "dark", 5, bright=0.05)
-    m = a.a.copy()
-    for y in range(12, 66):          # chain links
-        for x in range(4, 45):
-            if m[y, x] and (x + (y // 2) * 2) % 4 == 0 and y % 2 == 0:
-                a.dot(x, y, a.rgb[y, x] * 1.7 + 12)
-    a.poly([(15, 14), (24, 18), (33, 14), (34, 34), (24, 41), (14, 34)], "steel", 5)
-    a.line([(24, 19), (24, 39)], 1, "dark", 1, outline=False)
-    a.oval(20, 23, 28, 31, "gold", 3); a.oval(22, 25, 26, 29, "blood", 2, bright=0.2, outline=False)
-    for s in (-1, 1):
-        a.oval(24 + s * 16 - 8, 7, 24 + s * 16 + 8, 20, "steel", 5)
-        a.dot(24 + s * 16, 13, RAMPS["gold"][4])
-    a.rect(11, 45, 37, 51, "leather", 3); a.rect(20, 44, 28, 52, "gold", 2)
-    a.ring(14, 2, 34, 13, 3, "leather", 2)
+    return model("wanderer", 2, 3, 0.07, yaw=0, pitch=0, keep=lambda p: (p[:, 2] > 2) & (p[:, 2] < 20.2) & (abs(p[:, 1]) < 7.2))
+
+
+def ring():
+    a = Art(C, C)
+    a.ring(3, 4, 21, 22, 4.6, "iron", 3, bright=0.12)
+    for t in range(6):
+        x, y = 12 + math.cos(t * math.pi / 3) * 6.7, 13 + math.sin(t * math.pi / 3) * 6.7
+        a.dot(x, y, RAMPS["blood"][4])
+    a.poly([(9, 1), (15, 1), (16, 7), (8, 7)], "iron", 2, bright=0.1)
+    a.rect(11, 3, 13, 6, "blood", 1, bright=0.2, outline=False)
+    return a
+
+
+def amulet():
+    """An iron disc on a chain, with an eye in it."""
+    a = Art(C, C)
+    for i in range(13):
+        t = math.pi * (1 + i / 12)
+        a.oval(12 + math.cos(t) * 8.5 - 1, 9 + math.sin(t) * 8 - 1, 12 + math.cos(t) * 8.5 + 1, 9 + math.sin(t) * 8 + 1, "iron", 1, bright=0.15)
+    a.oval(4, 8, 20, 23.5, "rust", 4)
+    a.poly([(6, 16), (12, 12), (18, 16), (12, 20)], "bone", 2, outline=False)
+    a.oval(10, 13.5, 14, 18.5, "blood", 1, bright=0.15, outline=False)
+    a.rect(11.5, 14, 12.5, 18, "dark", 1, bright=-0.4, outline=False)
     return a
 
 
@@ -294,131 +227,57 @@ def gauntlets():
     a = Art(C * 2, C * 2)
     for ox, flip in ((1, 1), (24, -1)):
         X = lambda v: ox + (v if flip == 1 else 22 - v)
-        for i, (x, y) in enumerate(((5, 8), (9, 5), (13, 5), (17, 8))):
-            a.line([(X(x), y), (X(x), 20)], 4, "steel", 2)
-        a.line([(X(20), 22), (X(17), 28)], 4, "steel", 2)
-        a.poly([(X(3), 17), (X(19), 17), (X(18), 31), (X(5), 31)], "steel", 4)
-        a.poly([(X(5), 30), (X(18), 30), (X(21), 45), (X(2), 45)], "leather", 4)
-        a.line([(X(4), 32), (X(19), 32)], 2, "gold", 1)
-        a.line([(X(3), 43), (X(20), 43)], 2, "gold", 1)
-        for x in (6, 10, 14):
-            a.dot(X(x), 20, RAMPS["gold"][5])
+        for x, y in ((5, 9), (9, 6), (13, 6), (17, 9)):
+            a.line([(X(x), y), (X(x), 20)], 4, "dark", 2, bright=0.08)
+        a.line([(X(20), 23), (X(17), 28)], 4, "dark", 2, bright=0.08)
+        a.poly([(X(3), 17), (X(19), 17), (X(18), 31), (X(5), 31)], "leather", 4)
+        a.poly([(X(5), 17), (X(17), 17), (X(16), 22), (X(6), 22)], "iron", 3, bright=0.1)
+        a.poly([(X(4), 30), (X(18), 30), (X(20), 45), (X(3), 45)], "iron", 4)
+        for y in (35, 41):
+            a.line([(X(4), y), (X(19), y)], 2, "leather", 1)
     return a
 
 
 def greaves():
     a = Art(C * 2, C * 2)
     for ox in (2, 24):
-        a.poly([(ox + 5, 3), (ox + 17, 3), (ox + 16, 32), (ox + 5, 32)], "leather", 4)
-        a.poly([(ox + 5, 31), (ox + 16, 31), (ox + 17, 45), (ox - 1, 45), (ox + 0, 40)], "leather", 4)
-        a.poly([(ox + 6, 5), (ox + 14, 5), (ox + 13, 30), (ox + 10, 34), (ox + 6, 30)], "steel", 4)
-        a.poly([(ox + 0, 40), (ox + 7, 36), (ox + 9, 42), (ox - 1, 44)], "steel", 2)
-        a.line([(ox + 5, 12), (ox + 16, 12)], 2, "gold", 1)
-        a.line([(ox + 5, 25), (ox + 16, 25)], 2, "gold", 1)
+        a.poly([(ox + 5, 4), (ox + 17, 4), (ox + 16, 32), (ox + 5, 32)], "leather", 4)
+        a.poly([(ox + 5, 31), (ox + 16, 31), (ox + 17, 42), (ox - 1, 42), (ox + 0, 38)], "leather", 4)
+        a.rect(ox - 1, 41, ox + 18, 45, "dark", 2)
+        a.poly([(ox + 6, 6), (ox + 14, 6), (ox + 13, 24), (ox + 6, 24)], "iron", 4, bright=0.05)
+        a.poly([(ox + 0, 38), (ox + 7, 35), (ox + 8, 41), (ox - 1, 41)], "iron", 2, bright=0.05)
+        for y in (27, 31, 35):
+            a.line([(ox + 7, y), (ox + 14, y)], 1.4, "bone", 1, bright=-0.1)
     return a
 
 
-def ring():
-    a = Art(C, C)
-    a.ring(4, 7, 20, 22, 3.4, "gold", 2)
-    a.poly([(12, 1), (17, 5), (12, 11), (7, 5)], "blood", 3, bright=0.15)
-    a.glint(11, 4)
-    return a
-
-
-def amulet():
-    a = Art(C, C)
-    a.ring(4, -6, 20, 13, 1.6, "gold", 1)
-    a.oval(5, 9, 19, 23, "gold", 4)
-    a.oval(8, 12, 16, 20, "violet", 3, bright=0.2)
-    a.glint(11, 14)
-    return a
-
-
-def hellblade():
-    a = Art(C, C * 4)
-    pts_l, pts_r = [], []
-    for i in range(9):
-        y = 6 + i * 7.5
-        w = 3.2 + (i % 2) * 2 + i * 0.25
-        pts_l.append((12 - w, y)); pts_r.append((12 + w, y))
-    a.poly([(12, 0)] + pts_r + pts_l[::-1], "hell", 4)
-    a.line([(12, 8), (12, 60)], 2, "dark", 1, outline=False)
-    for y in (16, 28, 40, 52):
-        a.dot(12, y, RAMPS["hell"][5]); a.dot(11, y + 1, RAMPS["hell"][4]); a.dot(12, y + 2, RAMPS["hell"][5])
-    a.poly([(1, 62), (6, 67), (18, 67), (23, 62), (21, 72), (3, 72)], "dark", 3, bright=0.1)
-    grip(a, 12, 73, 87, "blood")
-    a.oval(7, 86, 17, 95, "bone", 4)
-    a.dot(10, 90, (20, 5, 5)); a.dot(13, 90, (20, 5, 5))
-    a.glint(10, 7)
-    return a
-
-
-def grenades():
-    a = Art(C * 3, C * 2)
-    a.poly([(48, 16), (68, 18), (71, 32), (62, 34), (50, 27)], "wood", 5)
-    a.rect(2, 12, 26, 24, "steel", 6); a.oval(0, 11, 7, 25, "dark", 3); a.oval(1.5, 14, 5.5, 22, "dark", 1, bright=-0.5)
-    a.rect(24, 10, 52, 27, "dark", 5)
-    a.oval(26, 14, 46, 34, "steel", 7)
-    for i in range(5):
-        t = i * math.tau / 5 - 0.4
-        a.oval(36 + math.cos(t) * 6 - 2, 24 + math.sin(t) * 6 - 2, 36 + math.cos(t) * 6 + 2, 24 + math.sin(t) * 6 + 2, "dark", 1, bright=-0.2)
-    a.rect(48, 26, 53, 40, "wood", 3)
-    a.rect(10, 24, 20, 28, "wood", 2)
-    a.rect(30, 6, 42, 10, "gold", 2)
-    return a
-
-
-def nailgun():
-    a = Art(C * 3, C * 2)
-    a.poly([(50, 14), (69, 16), (71, 30), (62, 33), (52, 25)], "leather", 5)
-    for y in (10, 17, 24):
-        a.rect(1, y, 32, y + 5, "steel", 2)
-        a.oval(0, y, 4, y + 5, "dark", 1, bright=-0.3)
-    a.rect(12, 8, 17, 31, "gold", 2)
-    a.rect(28, 7, 54, 29, "dark", 5, bright=0.05)
-    a.rect(33, 11, 48, 17, "gold", 3)
-    a.poly([(30, 28), (42, 28), (39, 45), (28, 45)], "steel", 3)
-    for y in (32, 36, 40):
-        a.line([(30, y), (39, y)], 1, "gold", 1, outline=False)
-    a.rect(47, 28, 52, 41, "leather", 3)
-    return a
-
-
-def rockets():
-    a = Art(C * 4, C * 2)
-    a.rect(8, 12, 88, 27, "green", 6)
-    a.poly([(0, 8), (10, 12), (10, 27), (0, 31)], "dark", 4); a.oval(0, 12, 5, 27, "dark", 1, bright=-0.4)
-    a.poly([(86, 12), (95, 9), (95, 30), (86, 27)], "dark", 3)
-    for x in (22, 62, 78):
-        a.rect(x, 11, x + 4, 28, "gold", 2)
-    a.rect(38, 4, 54, 11, "dark", 3); a.oval(39, 5, 43, 10, "blood", 2, bright=0.3)
-    a.rect(34, 27, 40, 42, "leather", 3); a.rect(56, 27, 62, 38, "leather", 3)
-    a.poly([(28, 16), (34, 19), (28, 23)], "blood", 2, bright=0.2)
-    return a
-
-
-ITEMS = [cleaver, longsword, waraxe, mace, staff, caster, helm, hauberk, gauntlets, greaves, ring, amulet,
-         hellblade, stormrod, lambda: caster(True), grenades, nailgun, rockets]
+ITEMS = [WEAPONS["cleaver"], WEAPONS["longsword"], WEAPONS["waraxe"], WEAPONS["mace"], WEAPONS["staff"], WEAPONS["caster"],
+         helm, hauberk, gauntlets, greaves, ring, amulet,
+         WEAPONS["hellblade"], WEAPONS["stormrod"], WEAPONS["repeater"], WEAPONS["grenades"], WEAPONS["nailgun"], WEAPONS["rockets"]]
 
 
 # ---------------------------------------------------------------------------
 # HUD icons
 # ---------------------------------------------------------------------------
 def potion():
-    a = Art(C, C)
-    a.rect(9, 1, 15, 5, "wood", 2)
-    a.rect(10, 4, 14, 9, "steel", 2)
-    a.oval(3, 7, 21, 23, "blood", 6, bright=0.1)
-    a.line([(6, 12), (18, 12)], 1, "blood", 1, bright=0.4, outline=False)
-    a.glint(8, 15)
+    """A field medkit."""
+    a = Art(C * 2, C * 2)
+    a.rect(16, 5, 32, 12, "iron", 3); a.rect(19, 8, 29, 12, "dark", 1, bright=-0.3)
+    a.rect(3, 11, 45, 43, "bone", 5, bright=-0.12, grain=0.1)
+    a.rect(3, 22, 45, 25, "iron", 1)
+    for x in (8, 36):
+        a.rect(x, 20, x + 5, 28, "iron", 2, bright=0.1)
+    a.rect(20, 14, 28, 40, "blood", 2, bright=0.1); a.rect(11, 23, 37, 31, "blood", 2, bright=0.1)
+    a.rect(20.5, 23, 27.5, 31, "blood", 1, bright=0.05, outline=False, flat=True)
+    grime(a, 0.05)
     return a
 
 
 def gold():
+    """Tarnished coins."""
     a = Art(C, C)
     for x, y in ((8, 15), (14, 16), (3, 17), (11, 11), (6, 12), (15, 12), (10, 7)):
-        a.oval(x - 2, y, x + 7, y + 6, "gold", 2)
+        a.oval(x - 2, y, x + 7, y + 6, "gold", 2, bright=0.12)
     return a
 
 
@@ -431,10 +290,15 @@ def key(mat):
 
 
 def heart():
+    """A life: a dead marine's tags."""
     a = Art(C, C)
-    t = np.linspace(0, math.tau, 60)
-    a.poly([(12 + 0.62 * 16 * math.sin(s) ** 3, 11 - 0.62 * (13 * math.cos(s) - 5 * math.cos(2 * s) - 2 * math.cos(3 * s) - math.cos(4 * s))) for s in t], "blood", 6, bright=0.1)
-    a.glint(7, 7)
+    a.line([(6, 9), (9, 2), (15, 2), (18, 10)], 1.2, "steel", 1)
+    a.poly([(12, 8), (18, 6), (22, 17), (19, 21), (14, 21)], "iron", 2, bright=0.08)
+    a.poly([(3, 9), (11, 8), (13, 10), (13, 20), (11, 22), (5, 22), (3, 20)], "steel", 2, bright=0.08)
+    a.oval(6.5, 9.5, 9, 12, "dark", 1, bright=-0.4, outline=False)
+    for y in (14, 16, 18):
+        a.line([(5.5, y), (10.5, y)], 0.8, "dark", 1, outline=False)
+    a.poly([(9, 17), (13, 15), (13, 20), (11, 22), (8, 22)], "blood", 1, outline=False)
     return a
 
 
@@ -466,36 +330,43 @@ def skull():
     return a
 
 
-def gem(mat, shape):
-    """A cut stone: outline, lit upper facets, dark lower ones."""
-    a = Art(C, C, 3)
-    pts = {"round": [(8, 3), (16, 3), (21, 8), (21, 15), (16, 21), (8, 21), (3, 15), (3, 8)],
-           "tall": [(12, 1), (19, 7), (19, 16), (12, 23), (5, 16), (5, 7)],
-           "brilliant": [(6, 4), (18, 4), (23, 10), (12, 22), (1, 10)]}[shape]
-    a.poly(pts, mat, 5, bright=0.1)
-    cx, cy = 12, 11
-    inner = [(cx + (x - cx) * 0.5, cy + (y - cy) * 0.5) for x, y in pts]
-    a.poly(inner, mat, 2, bright=0.32, outline=False)
-    for x, y in pts:
-        a.line([(cx + (x - cx) * 0.5, cy + (y - cy) * 0.5), (cx + (x - cx) * 0.88, cy + (y - cy) * 0.88)], 0.7, mat, 1, bright=0.5, outline=False)
-    a.glint(9, 7)
+GLYPHS = [      # one sign for each rune, on a 10 x 12 grid
+    [[(5, 0), (1, 6), (5, 12), (9, 6), (5, 0)], [(5, 4), (5, 9)]],
+    [[(5, 0), (5, 12)], [(1, 2), (9, 10)], [(9, 2), (1, 10)]],
+    [[(1, 0), (5, 5), (9, 0)], [(5, 5), (5, 12)], [(1, 9), (9, 9)]],
+    [[(7, 0), (2, 6), (8, 6), (3, 12)]],
+    [[(1, 1), (9, 1), (5, 12), (1, 1)], [(5, 1), (5, 6)]],
+    [[(1, 0), (1, 12)], [(9, 0), (9, 12)], [(1, 6), (9, 6)]],
+]
+
+
+def rune(n, mat):
+    """A broken piece of slab with a sign that still glows."""
+    a = Art(C * 2, C * 2, 30 + n)
+    r = random.Random(n)
+    pts = [(x + r.uniform(-3, 3), y + r.uniform(-3, 3)) for x, y in ((10, 5), (25, 3), (39, 6), (44, 20), (42, 36), (34, 44), (18, 45), (6, 38), (4, 20))]
+    a.poly(pts, "stone", 6, bright=0.16, grain=0.09)
+    for w, b, o in ((6.4, -0.55, False), (3.6, 0.22, False), (1.4, 0.6, False)):
+        for stroke in GLYPHS[n]:
+            a.line([(13 + x * 2.2, 11 + y * 2.2) for x, y in stroke], w, mat, 1, bright=b, outline=o, grain=0.03)
     return a
 
 
 def socket():
     a = Art(C, C)
-    a.oval(1, 1, 23, 23, "steel", 4)
-    a.oval(5, 5, 19, 19, "dark", 1, bright=-0.35)
+    a.rect(2, 2, 22, 22, "iron", 3, bright=0.1)
+    a.rect(6, 6, 18, 18, "dark", 1, bright=-0.35)
     return a
 
 
 def parcel():
+    """A crate, nailed shut."""
     a = Art(C, C)
-    a.poly([(3, 9), (8, 6), (17, 6), (21, 10), (22, 20), (17, 23), (6, 23), (2, 19)], "cloth", 6)
-    a.poly([(9, 6), (7, 1), (12, 3), (17, 1), (15, 6)], "cloth", 3, bright=0.1)
-    a.line([(8, 6), (16, 6)], 1.6, "gold", 1)
-    a.oval(9, 11, 15, 17, "blood", 2, bright=0.3)
-    a.dot(12, 14, (10, 0, 0)); a.dot(12, 13, (10, 0, 0)); a.dot(12, 15, (10, 0, 0))
+    a.rect(2, 4, 22, 22, "wood", 3)
+    for y in (9, 13, 17):
+        a.line([(4, y), (20, y)], 0.8, "dark", 1, outline=False)
+    a.line([(5, 20), (19, 6)], 3, "wood", 1, bright=0.08)
+    a.rect(1, 3, 6, 8, "iron", 2); a.rect(18, 3, 23, 8, "iron", 2); a.rect(1, 18, 6, 23, "iron", 2); a.rect(18, 18, 23, 23, "iron", 2)
     return a
 
 
@@ -529,6 +400,8 @@ def little_sword(a, x, y, k, ang, mat="steel"):
 
 def ability(n):
     a = Art(48, 48, 40 + n)
+    a.rgb[:] = metal_back(48, 48, 40 + n) * 0.8      # stamped on a plate
+    a.a[:] = True
     if n == 1:      # Whirlwind
         for i, m in enumerate(("steel", "dark", "steel")):
             a.line(arc(24, 24, 19 - i * 5, 20 + i * 100, 230 + i * 100), 4.5 - i * 0.6, m, 2, bright=0.12)
@@ -597,6 +470,8 @@ def ability(n):
 
 def bonus(kind):
     a = Art(48, 48, 60)
+    a.rgb[:] = metal_back(48, 48, 60) * 0.8
+    a.a[:] = True
     if kind == "dmg":
         little_sword(a, 22, 27, 1.35, -45)
         a.poly(star(38, 10, 9, 3, 4), "hell", 2, bright=0.3)
@@ -604,9 +479,8 @@ def bonus(kind):
         a.poly([(24, 3), (43, 9), (41, 28), (24, 45), (7, 28), (5, 9)], "gold", 3)
         a.poly([(24, 8), (38, 13), (36, 27), (24, 39), (12, 27), (10, 13)], "steel", 6)
     elif kind == "hp":
-        t = np.linspace(0, math.tau, 60)
-        a.poly([(24 + 1.25 * 16 * math.sin(s) ** 3, 22 - 1.25 * (13 * math.cos(s) - 5 * math.cos(2 * s) - 2 * math.cos(3 * s) - math.cos(4 * s))) for s in t], "blood", 8, bright=0.1)
-        a.glint(15, 14)
+        a.rect(17, 6, 31, 42, "blood", 4, bright=0.1); a.rect(6, 17, 42, 31, "blood", 4, bright=0.1)
+        a.rect(18, 18, 30, 30, "blood", 1, bright=0.1, flat=True, outline=False)
     elif kind == "crit":
         a.poly(star(24, 24, 23, 9, 8, math.pi / 8), "hell", 3)
         a.oval(8, 14, 40, 34, "bone", 5, bright=0.15)
@@ -635,28 +509,45 @@ def darkness(n=256):
 # ---------------------------------------------------------------------------
 # Panels
 # ---------------------------------------------------------------------------
-def stone_back(w, h, seed=3, tint=(1, 0.93, 0.86)):
-    """Worn dark stone slabs."""
+def metal_back(w, h, seed=3, plate=0):
+    """Old brown iron: stained, pitted, with rust running down it. plate = the size of its riveted plates."""
     rng = np.random.default_rng(seed)
-    base = np.zeros((h, w))
-    for size, amp in ((48, 9), (20, 6), (8, 4)):
-        g = rng.normal(0, 1, (h // size + 2, w // size + 2))
-        base += np.asarray(Image.fromarray(g).resize((w, h), Image.BICUBIC)) * amp
-    base = 30 + base * 0.8 + rng.normal(0, 2.5, (h, w))
-    base = np.round(base / 5) * 5              # few shades, so it stays pixel art
-    y = 0
-    row = 0
-    while y < h:                               # mortar lines
-        base[y:y + 1] -= 14
-        if y + 1 < h: base[y + 1] += 7
-        for x in range((row % 2) * 40, w, 80):
-            base[y:y + 34, x:x + 1] -= 14
-            if x + 1 < w: base[y:y + 34, x + 1] += 6
-        y += 34; row += 1
-    return np.clip(base[..., None] * np.array(tint), 4, 90)
+    big, small = blotches(rng, h, w, 40), blotches(rng, h, w, 9)
+    lum = 38 + big * 5 + small * 3 + rng.normal(0, 3.2, (h, w))
+    lum += rng.normal(0, 2.0, (h, 1))                                    # brushed
+    rust = np.clip(blotches(rng, h, w, 26) * 0.6 + blotches(rng, h, w, 7) * 0.45 - 0.35, 0, 1)
+    runs = np.zeros((h, w))
+    flow = np.zeros(w)
+    start = (rng.random((h, w)) < 0.0016) * rng.uniform(0.4, 1, (h, w))
+    for y in range(h):
+        flow = np.maximum(flow * 0.965, start[y])
+        runs[y] = flow
+    rust = np.clip(rust + runs * 0.8, 0, 1)
+    bolts = []
+    if plate:
+        for y in range(0, h, plate):
+            lum[y:y + 1] -= 24; lum[y + 1:y + 2] += 12
+            off = 0 if (y // plate) % 2 == 0 else plate // 2
+            for x in range(off, w + plate, plate):
+                if 0 < x < w:
+                    lum[y:y + plate, x:x + 1] -= 22; lum[y:y + plate, x + 1:x + 2] += 10
+                for bx, by in ((x + 6, y + 6), (x + plate - 7, y + 6), (x + 6, y + plate - 7), (x + plate - 7, y + plate - 7)):
+                    bolts.append((bx, by))
+    col = lum[..., None] * (np.array([1.06, 0.93, 0.76]) * (1 - rust[..., None]) + np.array([1.5, 0.8, 0.42]) * rust[..., None])
+    for bx, by in bolts:
+        if 2 <= bx < w - 2 and 2 <= by < h - 2:
+            col[by - 1:by + 3, bx - 1:bx + 3] *= 0.45
+            col[by - 1:by + 1, bx - 1:bx + 1] = (96, 80, 58)
+            col[by - 1, bx - 1] = (132, 114, 84)
+    return np.clip(np.round(col / 6) * 6, 5, 140)
 
 
-def frame(a, x1, y1, x2, y2, t=6, mat="gold"):
+def bolt_head(a, x, y, r, mat="iron"):
+    a.oval(x - r, y - r, x + r, y + r, mat, r, bright=0.12)
+    a.line([(x - r * 0.45, y + r * 0.45), (x + r * 0.45, y - r * 0.45)], max(1, r * 0.32), "dark", 1, bright=-0.35, outline=False)
+
+
+def frame(a, x1, y1, x2, y2, t=6, mat="rust"):
     """A raised metal border."""
     def dr(d):
         d.rectangle([x1 * SS, y1 * SS, x2 * SS - 1, y2 * SS - 1], fill=255)
@@ -665,12 +556,12 @@ def frame(a, x1, y1, x2, y2, t=6, mat="gold"):
 
 
 def well(rgb, x, y, w, h, deep=0.42):
-    """A slot sunk into the stone."""
+    """A slot sunk into the metal."""
     r = rgb[y:y + h, x:x + w]
     r *= deep
     r[:2] *= 0.35; r[:, :2] *= 0.45
-    r[-1:] = r[-1:] * 0.5 + np.array([92, 78, 60]) * 0.9
-    r[:, -1:] = r[:, -1:] * 0.5 + np.array([92, 78, 60]) * 0.8
+    r[-1:] = r[-1:] * 0.5 + np.array([86, 66, 44]) * 0.9
+    r[:, -1:] = r[:, -1:] * 0.5 + np.array([86, 66, 44]) * 0.8
 
 
 def ghost(rgb, art, x, y, w, h):
@@ -679,7 +570,7 @@ def ghost(rgb, art, x, y, w, h):
     m = art.a
     g = art.rgb.mean(axis=2)[..., None] * np.array([0.30, 0.27, 0.23])
     part = rgb[oy:oy + art.h, ox:ox + art.w]
-    part[m] = part[m] * 0.35 + g[m] * 0.85
+    part[m] = part[m] * 0.5 + g[m] * 0.42
 
 
 # Keep in step with Slot_Pos/Slot_Size in src/csqc/inventory.qc (in cells).
@@ -688,98 +579,139 @@ SLOTS = {1: (0.15, 0.1, 2, 4), 11: (2.25, 0.1, 1, 4), 2: (3.4, 0.1, 2, 2), 3: (3
 GRID_Y = 7.1
 
 
+def edge(a, w, h, t=7, k=18):
+    """The rim of a screen: a heavy iron band, bolted at the corners."""
+    frame(a, 0, 0, w, h, t, "rust")
+    frame(a, t, t, w - t, h - t, 2, "dark")
+    for x, y in ((0, 0), (w - k, 0), (0, h - k), (w - k, h - k)):
+        a.rect(x + 1, y + 1, x + k - 1, y + k - 1, "iron", 3, grain=0.09)
+        bolt_head(a, x + k / 2, y + k / 2, k * 0.26)
+
+
 def inventory_panel():
     W, H = 11 * C, 17 * C
     a = Art(W, H, 9)
-    a.rgb[:] = stone_back(W, H)
+    a.rgb[:] = metal_back(W, H, 9, 66)
     a.a[:] = True
     ox, oy = C // 2, int(1.35 * C)
     for s, (x, y, w, h) in SLOTS.items():
         X, Y, SW, SH = round(ox + x * C), round(oy + y * C), w * C, h * C
-        frame(a, X - 3, Y - 3, X + SW + 3, Y + SH + 3, 3, "dark")
-        a.rgb[Y:Y + SH, X:X + SW] = stone_back(SW, SH, s + 20)
-        well(a.rgb, X, Y, SW, SH, 0.5)
-        g = {1: longsword, 2: helm, 3: hauberk, 4: gauntlets, 5: greaves, 6: ring, 7: ring, 8: amulet, 9: grenades, 11: cleaver}[s]()
+        frame(a, X - 3, Y - 3, X + SW + 3, Y + SH + 3, 3, "iron")
+        a.rgb[Y:Y + SH, X:X + SW] = metal_back(SW, SH, s + 20)
+        well(a.rgb, X, Y, SW, SH, 0.42)
+        g = {1: WEAPONS["longsword"], 2: helm, 3: hauberk, 4: gauntlets, 5: greaves, 6: ring, 7: ring, 8: amulet,
+             9: WEAPONS["grenades"], 11: WEAPONS["cleaver"]}[s]()
+        if g.w > SW:                                     # models are drawn at twice the size
+            g.rgb, g.a, g.w, g.h = g.rgb[::2, ::2], g.a[::2, ::2], g.w // 2, g.h // 2
         ghost(a.rgb, g, X, Y, SW, SH)
     gy = round(oy + GRID_Y * C)
-    frame(a, ox - 5, gy - 5, ox + 10 * C + 5, gy + 4 * C + 5, 5, "gold")
-    a.rgb[gy:gy + 4 * C, ox:ox + 10 * C] = stone_back(10 * C, 4 * C, 77)
+    frame(a, ox - 5, gy - 5, ox + 10 * C + 5, gy + 4 * C + 5, 5, "rust")
+    a.rgb[gy:gy + 4 * C, ox:ox + 10 * C] = metal_back(10 * C, 4 * C, 77)
     for i in range(10):
         for j in range(4):
-            well(a.rgb, ox + i * C, gy + j * C, C, C, 0.55)
-    frame(a, 0, 0, W, H, 7, "gold")
-    frame(a, 7, 7, W - 7, H - 7, 2, "dark")
-    for x, y in ((0, 0), (W - 20, 0), (0, H - 20), (W - 20, H - 20)):     # corner studs
-        a.rect(x + 1, y + 1, x + 19, y + 19, "gold", 4)
-        a.oval(x + 4, y + 4, x + 16, y + 16, "blood", 5, bright=0.08)
-        a.glint(x + 8, y + 8)
+            well(a.rgb, ox + i * C, gy + j * C, C, C, 0.45)
+    edge(a, W, H)
     # title plate
-    a.poly([(W / 2 - 62, 2), (W / 2 + 62, 2), (W / 2 + 54, 22), (W / 2 - 54, 22)], "gold", 4)
-    a.poly([(W / 2 - 55, 5), (W / 2 + 55, 5), (W / 2 + 49, 19), (W / 2 - 49, 19)], "dark", 2, bright=-0.12, outline=False)
+    a.poly([(W / 2 - 62, 2), (W / 2 + 62, 2), (W / 2 + 62, 22), (W / 2 - 62, 22)], "iron", 3)
+    a.rect(W / 2 - 53, 5, W / 2 + 53, 19, "dark", 2, bright=-0.12, outline=False)
+    bolt_head(a, W / 2 - 57.5, 12, 2.6); bolt_head(a, W / 2 + 57.5, 12, 2.6)
     return a
 
 
-def plain_panel(w, h, seed=5, mat="gold", studs=True):
+def plain_panel(w, h, seed=5, thin=False):
     a = Art(w, h, seed)
-    a.rgb[:] = stone_back(w, h, seed)
+    a.rgb[:] = metal_back(w, h, seed, 74)
     a.a[:] = True
-    frame(a, 0, 0, w, h, 6, mat)
-    frame(a, 6, 6, w - 6, h - 6, 2, "dark")
-    if studs:
-        for x, y in ((0, 0), (w - 14, 0), (0, h - 14), (w - 14, h - 14)):
-            a.rect(x + 1, y + 1, x + 13, y + 13, mat, 4)
-            a.oval(x + 4, y + 4, x + 10, y + 10, "blood", 3, bright=0.1)
+    if thin:
+        frame(a, 0, 0, w, h, 5, "iron")
+    else:
+        edge(a, w, h, 5, 10)
     return a
 
 
 def slot_back():
     a = Art(C * 2, C * 2, 4)
-    a.rgb[:] = stone_back(C * 2, C * 2, 8)
+    a.rgb[:] = metal_back(C * 2, C * 2, 8)
     a.a[:] = True
-    well(a.rgb, 3, 3, C * 2 - 6, C * 2 - 6, 0.5)
-    frame(a, 0, 0, C * 2, C * 2, 4, "gold")
+    well(a.rgb, 3, 3, C * 2 - 6, C * 2 - 6, 0.42)
+    frame(a, 0, 0, C * 2, C * 2, 4, "rust")
     return a
 
 
 def card(accent):
     """Class choice card."""
-    a = plain_panel(224, 140, 12, "dark", False)
+    a = plain_panel(224, 140, 12, True)
     a.rect(6, 6, 218, 12, accent, 3)
     return a
 
 
-def orb_frame():
-    a = Art(96, 96, 6)
-    a.ring(3, 3, 93, 93, 9, "gold", 4)
-    a.ring(10, 10, 86, 86, 3, "dark", 2)
-    for i in range(8):
-        t = i * math.tau / 8 + math.pi / 8
-        x, y = 48 + math.cos(t) * 40.5, 48 + math.sin(t) * 40.5
-        a.oval(x - 4, y - 4, x + 4, y + 4, "steel", 3)
-    for s in (-1, 1):                         # claws gripping the glass
-        a.poly([(48 + s * 40, 58), (48 + s * 47, 80), (48 + s * 36, 95), (48 + s * 22, 95), (48 + s * 34, 82)], "dark", 5, bright=0.1)
+# ---------------------------------------------------------------------------
+# The status bar
+# ---------------------------------------------------------------------------
+# Wells in the bar: x, y, w, h. Two pixels here are one unit in Hud_Bar
+# (src/csqc/hud.qc), which must agree.
+BAR_W, BAR_H = 852, 88
+BAR = {"face": (10, 8, 68, 68), "health": (84, 8, 130, 68), "lives": (220, 8, 44, 68), "kit": (270, 8, 68, 68), "gun": (344, 8, 108, 68),
+       "ab1": (458, 8, 68, 68), "ab2": (532, 8, 68, 68), "ab3": (606, 8, 68, 68), "level": (680, 8, 80, 68), "keys": (766, 8, 76, 68)}
+
+
+def status_bar():
+    a = Art(BAR_W, BAR_H, 21)
+    a.rgb[:] = metal_back(BAR_W, BAR_H, 21) * 1.15
+    a.a[:] = True
+    frame(a, 0, 0, BAR_W, BAR_H, 4, "rust")
+    for name, (x, y, w, h) in BAR.items():
+        frame(a, x - 3, y - 3, x + w + 3, y + h + 3, 3, "iron")
+        a.rgb[y:y + h, x:x + w] = metal_back(w, h, len(name) + x) * 0.9
+        well(a.rgb, x, y, w, h, 0.36)
+    well(a.rgb, 10, 79, BAR_W - 20, 5, 0.25)               # experience
     return a
 
 
-def orb_fill(empty=False):
-    n = 72
-    y, x = np.mgrid[0:n, 0:n]
-    d = np.hypot(x - 35.5, y - 35.5) / 36
-    rng = np.random.default_rng(2)
-    swirl = np.sin(x * 0.17 + np.sin(y * 0.13) * 2.2) * 0.09 + np.sin(y * 0.21 + x * 0.08) * 0.07
-    lum = 0.62 - d * 0.42 + swirl + rng.normal(0, 0.03, d.shape)
-    lum += 0.55 * np.exp(-(((x - 24) / 9) ** 2 + ((y - 20) / 6) ** 2))
-    lum += np.where((x + y) % 2 == 0, 0.04, -0.04)
-    idx = np.clip(np.round(lum * 5), 0, 5).astype(int)
-    out = np.zeros((n, n, 4), np.uint8)
-    out[..., :3] = RAMPS["dark" if empty else "blood"][idx] * (0.45 if empty else 1)
-    out[..., 3] = (d < 1) * (200 if empty else 255)
-    return Image.fromarray(out, "RGBA")
+STROKES = {     # the numerals, as thick bars on a 10 x 14 grid
+    "0": [(0, 0, 10, 3), (0, 11, 10, 14), (0, 0, 3.4, 14), (6.6, 0, 10, 14)], "1": [(3.3, 0, 6.7, 14), (1, 0, 5, 3), (1, 11, 9, 14)],
+    "2": [(0, 0, 10, 3), (6.6, 0, 10, 8), (0, 5.5, 10, 8.5), (0, 6, 3.4, 14), (0, 11, 10, 14)], "3": [(0, 0, 10, 3), (6.6, 0, 10, 14), (2.5, 5.5, 10, 8.5), (0, 11, 10, 14)],
+    "4": [(0, 0, 3.4, 8.5), (0, 5.5, 10, 8.5), (6.6, 0, 10, 14)], "5": [(0, 0, 10, 3), (0, 0, 3.4, 8), (0, 5.5, 10, 8.5), (6.6, 6, 10, 14), (0, 11, 10, 14)],
+    "6": [(0, 0, 10, 3), (0, 0, 3.4, 14), (0, 5.5, 10, 8.5), (6.6, 6, 10, 14), (0, 11, 10, 14)], "7": [(0, 0, 10, 3), (6.6, 0, 10, 14)],
+    "8": [(0, 0, 10, 3), (0, 0, 3.4, 14), (6.6, 0, 10, 14), (0, 5.5, 10, 8.5), (0, 11, 10, 14)], "9": [(0, 0, 10, 3), (0, 0, 3.4, 8), (6.6, 0, 10, 14), (0, 5.5, 10, 8.5), (0, 11, 10, 14)],
+}
+
+
+def numeral(ch, mat):
+    """Cut out of plate, with chipped corners."""
+    a = Art(32, 44, 50 + ord(ch))
+    def dr(d):
+        for x1, y1, x2, y2 in STROKES[ch]:
+            d.rectangle([(3 + x1 * 2.6) * SS, (3 + y1 * 2.7) * SS, (3 + x2 * 2.6) * SS, (3 + y2 * 2.7) * SS], fill=255)
+        for x, y in ((3, 3), (29, 3), (3, 40.8), (29, 40.8)):
+            d.regular_polygon((x * SS, y * SS, 3.6 * SS), 4, rotation=45, fill=0)
+    a.paint(a.mask(dr), mat, 3.4, bright=0.16, grain=0.09)
+    return a
+
+
+FACES = ("warden", "hexblade", "voidcaller", "stalker")      # in the order of the classes
+
+
+def faces(name, hurt):
+    """A marine's head, looking left, ahead and right. hurt = 0 to 4; 4 is dead."""
+    n = 68
+    sheet = Image.new("RGBA", (n * 3, n))
+    zoom = {"stalker": (0, 28.5), "warden": (0, 26.5), "hexblade": (0, 27), "voidcaller": (0, 28)}[name]
+    for i, yaw in enumerate((-32, 0, 32)):
+        a = Art(n, n, 70)
+        k = 8.6 if name == "voidcaller" else 7.8
+        roll = 9 if hurt == 4 else (0, 0, -2, 4)[hurt]
+        im = render_mdl.render(os.path.join(PROGS, f"qdc_{name}.mdl"), n, n, yaw=yaw, pitch=0, roll=roll, ss=3,
+                               box=(zoom[0] - k, zoom[1] - k, zoom[0] + k, zoom[1] + k), keep=lambda p: p[:, 2] > 12)
+        a.rgb, a.a = im[..., :3] * (1.1 - hurt * 0.09), im[..., 3] > 0
+        grime(a, (0, 0.07, 0.16, 0.28, 0.42)[hurt])
+        sheet.paste(a.image(), (i * n, 0))
+    return sheet
 
 
 def bar_frame():
     a = Art(320, 28, 6)
-    frame(a, 8, 4, 312, 24, 5, "gold")
+    frame(a, 8, 4, 312, 24, 5, "rust")
     for x in (0, 292):
         s = skull()
         m = s.a
@@ -850,13 +782,14 @@ def main():
     pics.update(potion=potion(), gold=gold(), key_s=key("steel"), key_g=key("gold"), heart=heart(), rocket=rocket(),
                 nails=nails(), skull=skull(), inv=inventory_panel(), panel=plain_panel(300, 260), slot=slot_back(),
                 card1=card("blue"), card2=card("blood"), card3=card("violet"), card4=card("green"),
-                orb_frame=orb_frame(), bar=bar_frame(), mapframe=map_frame(), socket=socket(), parcel=parcel(),
-                item19=gem("blood", "round"), item20=gem("blue", "tall"), item21=gem("green", "round"),
-                item22=gem("gold", "brilliant"), item23=gem("violet", "tall"), item24=gem("steel", "brilliant"))
+                sbar=status_bar(), bar=bar_frame(), mapframe=map_frame(), socket=socket(), parcel=parcel())
+    pics.update({f"item{19 + i}": rune(i, m) for i, m in enumerate(("blood", "blue", "green", "gold", "violet", "steel"))})
+    pics.update({f"num{c}": numeral(c, "bone") for c in STROKES})
+    pics.update({f"numr{c}": numeral(c, "blood") for c in STROKES})
     pics.update({f"ab{i + 1}": ability(i + 1) for i in range(12)})
     pics.update({f"ps_{k}": bonus(k) for k in ("dmg", "arm", "hp", "crit", "leech", "spd")})
     pics = {k: v.image() for k, v in pics.items()}
-    pics["orb_full"], pics["orb_empty"] = orb_fill(), orb_fill(True)
+    pics.update({f"face{c + 1}_{h}": faces(n, h) for c, n in enumerate(FACES) for h in range(5)})
     pics["dark"] = darkness()
     pics.update({f"cursor{n}": cursor(n) for n in CURSOR_SIZES})
     for k, im in pics.items():
@@ -868,10 +801,10 @@ def main():
 def map_frame():
     """Thin border for the minimap; the middle stays see-through."""
     a = Art(160, 160, 7)
-    frame(a, 0, 0, 160, 160, 4, "gold")
+    frame(a, 0, 0, 160, 160, 4, "rust")
     for x, y in ((0, 0), (149, 0), (0, 149), (149, 149)):
-        a.rect(x + 1, y + 1, x + 10, y + 10, "dark", 3, bright=0.1)
-        a.oval(x + 3, y + 3, x + 8, y + 8, "gold", 2)
+        a.rect(x + 1, y + 1, x + 10, y + 10, "iron", 3, bright=0.05)
+        bolt_head(a, x + 5.5, y + 5.5, 2.6)
     return a
 
 

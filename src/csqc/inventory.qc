@@ -198,7 +198,7 @@ void Inv_Draw(float w, float h, float u)
 	float c = floor(20 * u);
 	inv_cell = c;
 	inv_panel_size = [11 * c, 17 * c, 0];
-	inv_panel_pos = [w - inv_panel_size_x - 8 * u, max(4 * u, (h - inv_panel_size_y) * 0.4), 0];
+	inv_panel_pos = [w - inv_panel_size_x - 8 * u, max(4 * u, (h - 44 * u - inv_panel_size_y) * 0.4), 0];
 	vector o = inv_panel_pos + [c / 2, INV_TOP * c, 0];
 	vector go = o + [0, INV_GRID * c, 0];
 	float i, n;
@@ -207,14 +207,14 @@ void Inv_Draw(float w, float h, float u)
 	drawpic(inv_panel_pos, Gfx("inv"), inv_panel_size, '1 1 1', 0.97, 0);
 	string t = "INVENTORY";
 	float ts = 9 * u;
-	Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(t, FALSE, [ts, ts, 0])) / 2, c * 0.33, 0], t, ts, '1 0.88 0.6');
+	Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(t, FALSE, [ts, ts, 0])) / 2, c * 0.33, 0], t, ts, '0.87 0.76 0.57');
 
 	// What you're carrying in the middle of the slots
 	vector mp = o + [2.45 * c, 5.6 * c, 0];
 	float ms = c * 0.8;
 	float fs = 7 * u;
 	drawpic(mp, Gfx("gold"), [ms, ms, 0], '1 1 1', 1, 0);
-	Inv_Text(mp + [ms + u, ms * 0.3, 0], ftos(getstatf(STAT_QDC_GOLD)), (getstatf(STAT_QDC_GOLD) > 999) ? fs * 0.72 : fs, '1 0.85 0.4');
+	Inv_Text(mp + [ms + u, ms * 0.3, 0], ftos(getstatf(STAT_QDC_GOLD)), (getstatf(STAT_QDC_GOLD) > 999) ? fs * 0.72 : fs, '0.88 0.68 0.36');
 	drawpic(mp + [2.05 * c, 0, 0], Gfx("potion"), [ms, ms, 0], '1 1 1', 1, 0);
 	Inv_Text(mp + [2.05 * c + ms + u, ms * 0.3, 0], ftos(getstatf(STAT_QDC_POTIONS)), fs, '1 0.5 0.45');
 	mp = o + [5.9 * c, 4.5 * c, 0];
@@ -267,7 +267,7 @@ void Inv_Draw(float w, float h, float u)
 		float ss = i ? 6.5 * u : 8 * u;
 		while (ss > 4 * u && stringwidth(argv(i), FALSE, [ss, ss, 0]) > INV_W * c)
 			ss -= 0.25 * u;
-		Inv_Text(tp + [0, i * 9 * u, 0], argv(i), ss, i ? '0.9 0.85 0.75' : Class_Color(getstatf(STAT_QDC_CLASS)));
+		Inv_Text(tp + [0, i * 9 * u, 0], argv(i), ss, i ? '0.82 0.75 0.62' : Class_Color(getstatf(STAT_QDC_CLASS)));
 	}
 
 	// Tooltip
@@ -292,7 +292,7 @@ void Inv_Draw(float w, float h, float u)
 	{
 		drawpic(cursor_pos - [c * 0.5, c * 0.5, 0], Gfx(strcat("item", ftos(inv_heldbase))), [c, c, 0], '1 1 1', 1, 0);
 		string hs = "Now click an item with a socket";
-		Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(hs, FALSE, [6 * u, 6 * u, 0])) / 2, inv_panel_size_y - 21 * u, 0], hs, 6 * u, '1 0.9 0.6');
+		Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(hs, FALSE, [6 * u, 6 * u, 0])) / 2, inv_panel_size_y - 21 * u, 0], hs, 6 * u, '0.92 0.8 0.58');
 	}
 }
 

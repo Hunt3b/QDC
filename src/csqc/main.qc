@@ -57,7 +57,14 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 		precache_model(strcat("progs/", argv(i), ".mdl"));
 	for (i = 1; i <= 12; i++)
 		precache_pic(Gfx(strcat("ab", ftos(i))));
-	string pics = "ps_dmg ps_arm ps_hp ps_crit ps_leech ps_spd potion gold key_s key_g heart rocket nails skull inv panel slot card1 card2 card3 card4 orb_frame orb_full orb_empty bar mapframe parcel socket dark";
+	for (i = 0; i < 10; i++)
+	{
+		precache_pic(Gfx(strcat("num", ftos(i))));
+		precache_pic(Gfx(strcat("numr", ftos(i))));
+	}
+	for (i = 0; i < 20; i++)
+		precache_pic(Gfx(strcat("face", ftos(1 + floor(i / 5)), "_", ftos(i % 5))));
+	string pics = "ps_dmg ps_arm ps_hp ps_crit ps_leech ps_spd potion gold key_s key_g heart rocket nails skull inv panel slot card1 card2 card3 card4 sbar bar mapframe parcel socket dark";
 	n = tokenize(pics);
 	for (i = 0; i < n; i++)
 		precache_pic(Gfx(argv(i)));
@@ -94,6 +101,8 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	setproperty(VF_VIEWENTITY, 0);
 	if (cam_first)
 		Ceiling_Draw();
+	else
+		Rock_Draw();
 	renderscene();
 
 	// Where is the mouse? (Input events also update this.)

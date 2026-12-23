@@ -43,7 +43,7 @@ void Chest_Give()
 		{
 			p.qdc_potions += got;
 			left = 0;
-			s = Chest_Say(s, (got > 1) ? strcat(ftos(got), " potions") : "a potion");
+			s = Chest_Say(s, (got > 1) ? strcat(ftos(got), " medkits") : "a medkit");
 		}
 		if (self.ch_rockets && p.qdc_rockets < 30)
 		{

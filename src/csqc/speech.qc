@@ -66,12 +66,12 @@ void Say_Draw(float w, float h, float u)
 		float bw = wide + 12 * u, bh = (lines + 1) * 10.5 * u + 8 * u;
 		vector tl = [bound(4 * u, p_x - bw / 2, w - bw - 4 * u), max(4 * u, p_y - bh), 0];
 		drawfill(tl, [bw, bh, 0], '0.05 0.035 0.03', a * 0.82, 0);
-		drawfill(tl, [bw, u, 0], '0.62 0.46 0.22', a, 0);
-		drawfill(tl + [0, bh - u, 0], [bw, u, 0], '0.62 0.46 0.22', a, 0);
-		drawfill(tl, [u, bh, 0], '0.62 0.46 0.22', a, 0);
-		drawfill(tl + [bw - u, 0, 0], [u, bh, 0], '0.62 0.46 0.22', a, 0);
+		drawfill(tl, [bw, u, 0], '0.42 0.3 0.18', a, 0);
+		drawfill(tl + [0, bh - u, 0], [bw, u, 0], '0.42 0.3 0.18', a, 0);
+		drawfill(tl, [u, bh, 0], '0.42 0.3 0.18', a, 0);
+		drawfill(tl + [bw - u, 0, 0], [u, bh, 0], '0.42 0.3 0.18', a, 0);
 		drawstring(tl + [6 * u, 4 * u, 0], say_who[i], [fs, fs, 0], '1 0.75 0.35', a, 0);
 		for (k = 0; k < lines; k++)
-			drawstring(tl + [6 * u, (4 + (k + 1) * 10.5) * u, 0], ln[k], [fs, fs, 0], '0.93 0.88 0.8', a, 0);
+			drawstring(tl + [6 * u, (4 + (k + 1) * 10.5) * u, 0], ln[k], [fs, fs, 0], '0.84 0.77 0.65', a, 0);
 	}
 }
