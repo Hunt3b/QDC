@@ -788,6 +788,62 @@ def bar_frame():
     return a
 
 
+CURSOR_SIZES = (24, 32, 40, 48, 64, 80, 96, 128)     # keep in step with Cursor_Update in src/csqc/main.qc
+
+
+def cursor(size):
+    """The mouse pointer: a little axe, drawn afresh at each size so it stays sharp.
+
+    Laid out on a 32 x 32 grid. The spike on top of the haft is what you point
+    with, at (2, 2). A black line and then a bright rim go round the whole axe,
+    so it shows up against dark and light alike.
+    """
+    big = max(4, 512 // size) * size
+    k = big / 32
+    r2 = math.sqrt(0.5)
+
+    def at(t, s):       # t = down the haft, s = out toward the blade
+        return ((2 + (t + s) * r2) * k, (2 + (t - s) * r2) * k)
+
+    edge = [(11, 10.6), (13, 12.6), (16, 13.4), (19, 13.2), (22, 12.0), (24.5, 10.2)]
+    blade = [(9.5, 1), (11, 6)] + edge + [(20.5, 6), (18.5, 1)]
+    inner = [(t + (17 - t) * 0.18, s - 2.6) for t, s in edge]
+    haft = [(8, -1.6), (36, -1.6), (36, 1.6), (8, 1.6)]
+    spike = [(0, 0), (9, -2.4), (9, 2.4)]
+    collar = [(8.5, -3.2), (19, -3.2), (19, 2.2), (8.5, 2.2)]
+    parts = [
+        (haft, "#ff8a1c"), ([(8, 0), (36, 0), (36, 1.6), (8, 1.6)], "#ffc04a"),
+        ([(27, -1.6), (29, -1.6), (29, 1.6), (27, 1.6)], "#8a2f08"),
+        ([(31.5, -1.6), (33.5, -1.6), (33.5, 1.6), (31.5, 1.6)], "#8a2f08"),
+        (blade, "#b9d3e6"), (edge + inner[::-1], "#ffffff"),
+        (spike, "#ffffff"), ([(0, 0), (9, -2.4), (9, 0)], "#b9d3e6"),
+        (collar, "#e0301c"), ([(8.5, 0), (19, 0), (19, 2.2), (8.5, 2.2)], "#ff6a3c"),
+    ]
+    shape = Image.new("L", (big, big), 0)
+    d = ImageDraw.Draw(shape)
+    for pts, _ in parts:
+        d.polygon([at(*p) for p in pts], fill=255)
+
+    def grown(px):      # the shape, fattened by px grid units
+        im = shape.copy()
+        dr = ImageDraw.Draw(im)
+        for pts, _ in parts:
+            q = [at(*p) for p in pts]
+            dr.line(q + q[:2], fill=255, width=max(1, round(2 * px * k)), joint="curve")
+        return im
+
+    out = Image.new("RGBA", (big, big), (255, 226, 64, 0))
+    out.paste((255, 226, 64, 255), (0, 0), grown(1.9))
+    out.paste((12, 4, 2, 255), (0, 0), grown(1.0))
+    d = ImageDraw.Draw(out)
+    for pts, c in parts:
+        d.polygon([at(*p) for p in pts], fill=c)
+    out = np.asarray(out.resize((size, size), Image.BOX)).copy()
+    # Hard edges only: some systems show half-transparent pointer pixels in the wrong colour.
+    out[..., 3] = np.where(out[..., 3] >= 110, 255, 0)
+    return Image.fromarray(out, "RGBA")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     pics = {f"item{i + 1}": f() for i, f in enumerate(ITEMS)}
@@ -802,6 +858,7 @@ def main():
     pics = {k: v.image() for k, v in pics.items()}
     pics["orb_full"], pics["orb_empty"] = orb_fill(), orb_fill(True)
     pics["dark"] = darkness()
+    pics.update({f"cursor{n}": cursor(n) for n in CURSOR_SIZES})
     for k, im in pics.items():
         im.save(os.path.join(OUT, k + ".tga"))
     print(f"wrote {len(pics)} pictures to {os.path.normpath(OUT)}")

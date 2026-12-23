@@ -262,6 +262,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_regen` | 1 | Health regained per second out of combat |
 | `qdc_cam_pitch` / `qdc_cam_dist` | 50 / 800 | Camera angle and distance (also on the settings screen) |
 | `qdc_dark` | 1 | How dark the edges of the screen are (0 = off; also on the settings screen) |
+| `qdc_cursor` | 1 | Size of the axe pointer (also on the settings screen) |
 | `qdc_music` | 0.7 | Music volume, 0 to 1 (also on the settings screen) |
 | `qdc_hitstop` / `qdc_hitstop_heavy` | 0.06 / 0.14 | Freeze on hit, in seconds |
 | `qdc_gib_overkill` / `qdc_gib_count` | 30 / 12 | How easily bodies burst, and into how many pieces |

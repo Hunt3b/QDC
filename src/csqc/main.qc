@@ -1,6 +1,33 @@
 // main.qc
 // Entry points the FTE engine calls in the client game code.
 
+// The mouse pointer is a little axe. It comes in several sizes (made by
+// tools/make_art.py), so it looks the same size on any screen and stays sharp.
+var float autocvar_qdc_cursor = 1;
+float cursor_size;       // the one in use, in pixels
+
+void Cursor_Update()
+{
+	vector scr = getproperty(VF_SCREENPSIZE);
+	float want = scr_y * 0.06 * autocvar_qdc_cursor, best = 0, i;
+	float n = tokenize("24 32 40 48 64 80 96 128");
+	for (i = 0; i < n; i++)
+		if (!best || fabs(stof(argv(i)) - want) < fabs(best - want))
+			best = stof(argv(i));
+	if (best == cursor_size)
+		return;
+	cursor_size = best;
+	string pic = sprintf("gfx/qdc/cursor%d.tga", best);
+	float tip = best / 16;      // the tip of the spike, from the picture's corner
+	// This engine reads the scale from the third part of the hotspot.
+	setcursormode(TRUE, pic, [tip, tip, 1], 1);
+	// The same pointer for the engine's own menu and console.
+	cvar_set("cl_cursor", pic);
+	cvar_set("cl_cursor_scale", "1");
+	cvar_set("cl_cursor_bias_x", ftos(tip));
+	cvar_set("cl_cursor_bias_y", ftos(tip));
+}
+
 void CSQC_Init(float apilevel, string enginename, float engineversion)
 {
 	// Release the mouse so it moves a cursor instead of turning the view.
@@ -45,6 +72,7 @@ float CSQC_ConsoleCommand(string cmd)
 
 void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 {
+	Cursor_Update();
 	// Black background: anything the camera sees outside the level stays dark.
 	drawfill('0 0 0', [vwidth, vheight, 0], '0 0 0', 1, 0);
 
