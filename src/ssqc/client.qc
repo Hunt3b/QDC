@@ -260,6 +260,8 @@ void ImpulseCommands()
 			Use_All("boss", self);
 		}
 	}
+	else if (self.impulse == 29 && boss)
+		T_Damage(boss, self, boss.max_health * 0.35, '0 1 0', 0, 0, TRUE);     // Testing: hurt the boss
 	else if (self.impulse == 25)
 	{
 		// Testing: back to the village as if the campaign were beaten.
@@ -299,7 +301,7 @@ void ImpulseCommands()
 		entity mt = Mon_Create(self.impulse - 200, self.origin + '0 130 10', 0, TRUE);
 		Mount_Up(Mon_Create(1 + floor(random() * 3), self.origin + '0 130 90', 0, FALSE), mt);
 	}
-	else if (self.impulse >= 100 && self.impulse <= 112)
+	else if (self.impulse >= 100 && self.impulse <= 117)
 		// Testing: one monster of any kind, 100 + its number (MON_* in monsters.qc).
 		Mon_Create(self.impulse - 100, self.origin + '0 170 10', 0, TRUE);
 	self.impulse = 0;
