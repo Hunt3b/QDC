@@ -254,8 +254,12 @@ class Model:
             if b in mats:
                 return mats[b]
             parent, piv = self.bones[b]
-            v = tuple(frame.get(b, (0, 0, 0))) + (0, 0, 0)
-            R, T = rot(*v[:3]), np.array(v[3:6], float)
+            v = frame.get(b, (0, 0, 0))
+            if isinstance(v, np.ndarray):           # a finished rotation, rather than three angles
+                R, T = v, np.zeros(3)
+            else:
+                v = tuple(v) + (0, 0, 0)
+                R, T = rot(*v[:3]), np.array(v[3:6], float)
             pr, pt = get(parent) if parent else (np.eye(3), np.zeros(3))
             t = piv + T - R @ piv
             mats[b] = (pr @ R, pr @ t + pt)

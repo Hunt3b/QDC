@@ -153,7 +153,7 @@ void Balance_Report(entity p)
 					if (old2) old2.it_equip = SLOT_OFF;
 				}
 			}
-			p.xp_level += (r == 0) ? 3 : 2;
+			p.xp_level += (r == 0) ? 2 : (1 + (l % 2));      // about what the pace in Level_Need gives
 			for (i = 8; i >= 0; i--)
 				while (Skill_Points(p) && p.sk[i] < SKILL_MAX && p.xp_level >= Skill_Level(i) && random() < 0.5)
 					p.sk[i] += 1;

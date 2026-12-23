@@ -290,8 +290,11 @@ entity Storm_FindFirst(entity p, vector dir, float range)
 void Storm_Cast(entity p, vector dir, float damage, float jumps, float heavy)
 {
 	zap_count += 1;
-	vector from = p.origin + '0 0 14' + dir * 14;
-	entity src = p;
+	// From the end of the staff, unless that's inside a wall.
+	vector from = p.origin + '0 0 16' + dir * 40 + [dir_y, -dir_x, 0] * 7;
+	traceline(p.origin + '0 0 16', from, MOVE_NOMONSTERS, p);
+	from = trace_endpos;
+	entity src = p.hero_view ? p.hero_view : p;
 	entity t = Storm_FindFirst(p, dir, p.qdc_range + 40);
 	entity oself = self;
 	self = p;

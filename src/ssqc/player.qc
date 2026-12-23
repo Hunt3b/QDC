@@ -12,6 +12,7 @@
 .float pain_anim_end;
 .float regen_accum;
 .float debug_time;
+.float last_wall;            // when we last looked which side of the town wall they are on
 void Team_LoseLife();
 void Player_SwingHit();
 
@@ -58,20 +59,11 @@ void Player_StartSwing()
 	self.leg_echo = FALSE;
 	if (heavy)
 		dur = dur * (autocvar_qdc_heavy_time / autocvar_qdc_swing_time);
-	self.swing_frames = heavy ? self.pa_attn3 : self.pa_attn;
-	self.swing_frametime = dur / self.swing_frames;
 	self.attack_finished = time + dur;
 	// Damage lands a little over a third of the way in.
 	self.swing_hit_time = time + dur * 0.37;
 
-	if (heavy)
-		self.swing_baseframe = self.pa_att3;
-	else if (self.combo == 1)
-		self.swing_baseframe = self.pa_att1;
-	else
-		self.swing_baseframe = self.pa_att2;
-
-	Hero_Swing(self, self.st_offdmg ? (heavy ? 3 : self.combo) : 1, dur);
+	Hero_Swing(self, heavy ? 3 : self.combo, dur);
 	float style = Class_Style(self.qdc_class);
 	if (style == STYLE_MELEE)
 		sound(self, CHAN_WEAPON, (self.qdc_class == CLASS_HEXBLADE) ? "hknight/slash1.wav" : "weapons/ax1.wav", 1, ATTN_NORM);
@@ -107,7 +99,7 @@ vector Player_ShotDir(vector org)
 void Player_FireBolts()
 {
 	float heavy = self.swing_heavy;
-	vector org = self.origin + '0 0 10' + self.swing_dir * 14;
+	vector org = self.origin + '0 0 14' + self.swing_dir * 14 + [self.swing_dir_y, -self.swing_dir_x, 0] * 5;
 	vector dir = Player_ShotDir(org);
 	float n = 1 + self.st_split;
 	float i;
@@ -206,6 +198,7 @@ void Player_FireFound()
 	self.swing_dir = FlatDir(self.origin, at);
 	self.angles_y = vectoyaw(self.swing_dir);
 	self.found_face = time + 0.3;
+	Hero_Swing(self, 4, nails ? 0.15 : 0.45);
 	vector org = self.origin + '0 0 12' + self.swing_dir * 16;
 	entity m;
 	if (nails)
@@ -479,28 +472,31 @@ void PlayerPreThink()
 	Player_CheckHazard();
 }
 
+float In_Town(vector o);
 void PlayerPostThink()
 {
+	// The music changes outside the walls (csqc/music.qc). 1 in town, 2 out.
+	if (self.qdc_invillage && self.last_wall != floor(time * 2))
+	{
+		self.last_wall = floor(time * 2);
+		self.qdc_invillage = In_Town(self.origin) ? 1 : 2;
+	}
 	Flash_Update(self);
 
 	if (self.deadflag)
 	{
-		if (self.deadflag == DEAD_DYING)
-		{
-			float df = floor((time - self.death_time) * 10);
-			if (df > self.pa_dien - 1)
-			{
-				df = self.pa_dien - 1;
-				self.deadflag = DEAD_DEAD;
-			}
-			self.frame = self.pa_die + df;
-		}
+		self.frame = HS_DEAD;
+		if (self.deadflag == DEAD_DYING && time > self.death_time + 1)
+			self.deadflag = DEAD_DEAD;
 		return;
 	}
 
 	// Frozen by hit stop: hold the current pose.
 	if (time < self.hitstop_until)
+	{
+		self.frame = HS_FROZEN;
 		return;
+	}
 
 	if (self.swing_hit_time && time >= self.swing_hit_time)
 	{
@@ -519,28 +515,16 @@ void PlayerPostThink()
 		}
 	}
 
-	// Animation
-	if (time < self.attack_finished)
-	{
+	if (time < self.attack_finished || time < self.found_face)
 		self.angles_y = vectoyaw(self.swing_dir);
-		float sf = floor((time - self.swing_start) / self.swing_frametime);
-		self.frame = self.swing_baseframe + bound(0, sf, self.swing_frames - 1);
-	}
+	if (self.dash_until)
+		self.frame = HS_DASH;
+	else if (!(self.flags & FL_ONGROUND) && fabs(self.velocity_z) > 60)
+		self.frame = HS_AIR;
 	else if (time < self.pain_anim_end)
-	{
-		self.frame = self.pa_pain + bound(0, floor((0.3 - (self.pain_anim_end - time)) * 20), self.pa_painn - 1);
-	}
+		self.frame = HS_PAIN;
 	else
-	{
-		if (time < self.found_face)
-			self.angles_y = vectoyaw(self.swing_dir);
-		vector v = self.velocity;
-		v_z = 0;
-		if (vlen(v) > 30)
-			self.frame = self.pa_run + (floor(time * 8) % self.pa_runn);
-		else
-			self.frame = self.pa_stand + (floor(time * 7) % self.pa_standn);
-	}
+		self.frame = HS_OK;
 }
 
 // Defining this tells FTE to use QuakeWorld-style player movement, which the

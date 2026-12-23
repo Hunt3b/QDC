@@ -2,8 +2,6 @@
 // Entities the server sends to the client code: loot on the ground and the
 // class statues in the village. We draw these ourselves.
 
-#define MASK_QDC 4    // our own draw mask for these entities
-
 .float loot_kind;
 .float it_base;
 .float it_rarity;
@@ -41,7 +39,13 @@ float Loot_Predraw()
 	float age = time - self.spawntime;
 	float pop = (age < 0.4) ? sin(age / 0.4 * M_PI) * 24 : 0;
 	self.origin = self.base_org + [0, 0, pop + 2 + sin(time * 3) * 1.5];
-	self.angles_y = anglemod(time * 60 + self.entnum * 37);
+	self.angles_y = anglemod(time * 60 + self.srv_ent * 37);
+	if (Weapon_Model(self.it_base) != "")
+	{
+		// These are built around the hand: turn them about their middle.
+		float a = self.angles_y * M_PI / 180;
+		self.origin += [cos(a) * -18, sin(a) * -18, 9];
+	}
 	return PREDRAW_AUTOADD;
 }
 
@@ -89,11 +93,15 @@ void Loot_Update(float isnew)
 			self.colormod = Gem_Color(self.it_base) * 1.8;
 			self.effects = EF_FULLBRIGHT;
 		}
-		else if (self.it_base >= 16)
+		else if (Weapon_Model(self.it_base) != "")
 		{
-			// Found weapons look like what they are.
-			setmodel(self, (self.it_base == 16) ? "progs/g_rock.mdl" : ((self.it_base == 17) ? "progs/g_nail.mdl" : "progs/g_rock2.mdl"));
-			self.effects = EF_FULLBRIGHT;
+			// Weapons look like what they are.
+			setmodel(self, Weapon_Model(self.it_base));
+			self.scale = 1.2;
+			self.colormod = Weapon_Tint(self.it_rarity);
+			self.angles_x = -14;
+			self.drawflags = 6;
+			self.abslight = 0.6;
 		}
 		else
 		{
@@ -126,7 +134,7 @@ string Class_Title(float c)
 string Class_Blurb(float c)
 {
 	if (c == 1) return "Heavy armour and a great axe|Slow swings that hit a wide arc|200 health, 3 armour";
-	if (c == 2) return "Blood magic and a hell knight's sword|Quick swings, heals from every hit|150 health";
+	if (c == 2) return "Blood magic and a blade in each hand|Quick swings, heals from every hit|150 health";
 	if (c == 3) return "Lightning that leaps between enemies|Strong at mid range, frail up close|110 health";
 	if (c == 4) return "Blue laser bolts from a distance|Fast on their feet, more critical hits|120 health";
 	return "";
@@ -141,11 +149,15 @@ vector Class_Color(float c)
 	return '1 1 1';
 }
 
-.float idle_first, idle_count;
+.float idle_count;
 float Shrine_Predraw()
 {
-	self.frame = self.idle_first + (floor(time * 8) % self.idle_count);
-	return PREDRAW_AUTOADD;
+	float c = self.shrine_class;
+	if (c == 1) Hero_Statue(1, self.origin, 270, 3, 0, 1.12);
+	if (c == 2) Hero_Statue(2, self.origin, 270, 2, 2, 1);
+	if (c == 3) Hero_Statue(3, self.origin, 270, 5, 0, 1);
+	if (c == 4) Hero_Statue(4, self.origin, 270, 6, 0, 0.98);
+	return PREDRAW_NEXT;
 }
 
 void Shrine_Update(float isnew)
@@ -159,15 +171,6 @@ void Shrine_Update(float isnew)
 		self.classname = "shrine";
 		self.drawmask = MASK_QDC;
 		self.predraw = Shrine_Predraw;
-		self.angles = '0 270 0';   // face the camera
-		float c = self.shrine_class;
-		// Same models and colours the server gives players of this class.
-		setmodel(self, (c == 2) ? "progs/hknight.mdl" : ((c == 4) ? "progs/enforcer.mdl" : "progs/player.mdl"));
-		self.idle_first = 17; self.idle_count = 12;
-		if (c == 1) { self.colormap = 1024 + 0 * 16 + 13; self.colormod = '0.85 0.9 1.15'; self.scale = 1.12; }
-		if (c == 2) { self.colormod = '1.7 0.55 0.5'; self.idle_first = 0; self.idle_count = 9; }
-		if (c == 3) { self.colormap = 1024 + 9 * 16 + 8;  self.colormod = '0.85 0.65 1.35'; self.idle_first = 12; self.idle_count = 5; }
-		if (c == 4) { self.colormod = '0.6 1.35 0.7'; self.scale = 0.95; self.idle_first = 0; self.idle_count = 7; }
 	}
 	setorigin(self, self.origin);
 }
@@ -211,7 +214,6 @@ void Vendor_Update(float isnew)
 }
 
 void Plan_Update();         // minimap.qc
-void Hero_Update(float isnew);   // heroes.qc
 void CSQC_Ent_Update(float isnew)
 {
 	float type = readbyte();

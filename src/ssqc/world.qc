@@ -44,6 +44,8 @@ void worldspawn()
 
 	// Models and sounds come from your own copy of Quake (id1/pak0.pak).
 	precache_model("progs/player.mdl");
+	precache_model("progs/qdc_hero.mdl");
+	precache_model("progs/qdc_shade.mdl");
 	precache_model("progs/h_player.mdl");
 	precache_model("progs/knight.mdl");
 	precache_model("progs/h_knight.mdl");

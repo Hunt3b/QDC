@@ -17,7 +17,7 @@ popd
 echo.
 echo === Client code (src\csqc) ===
 pushd src\csqc
-"%QCC%" csprogs.src
+"%QCC%" -max_globals 262144 csprogs.src
 if errorlevel 1 goto failed
 popd
 echo.

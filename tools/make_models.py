@@ -35,44 +35,187 @@ def metals(m):
 
 
 # ---------------------------------------------------------------------------
-# Weapons for the other hand. The grip is at the origin, pointing forward.
+# Weapons: one model for every kind of weapon in the game (ITEM_* in
+# src/ssqc/items.qc). The hand is at the origin and the weapon points forward;
+# the edge faces left. Heroes hold these, and they lie on the ground as loot.
 # ---------------------------------------------------------------------------
+def spikes(m, c, r0, r1, n, mat, w=1.5, bone="root"):
+    """Spikes all round a ball."""
+    for k in range(n):
+        a = k * 2.4
+        z = 1 - 2 * (k + 0.5) / n
+        r = math.sqrt(1 - z * z)
+        d = (r * math.cos(a), r * math.sin(a), z)
+        m.tube([(c[0] + d[0] * r0, c[1] + d[1] * r0, c[2] + d[2] * r0, w), (c[0] + d[0] * r1, c[1] + d[1] * r1, c[2] + d[2] * r1, 0.05)], bone, mat, 5)
+
+
+def grip(m, a, b, r=1.3):
+    """A handle wrapped in leather, with a knob on the end."""
+    m.mat("wrap", "scales", ["#160c08", "#3a2014", "#5e3824", "#7e5238"], 8)
+    m.tube([(a, 0, 0, r), (b, 0, 0, r)], "root", "wrap", 7)
+    m.ball((a - 0.6, 0, 0), r * 1.5, "root", "gold", 4, 6)
+
+
 @model
 def qdc_cleaver(m):
+    """A butcher's tool made for something bigger than pigs."""
     metals(m)
-    m.tube([(-6, 0, 0, 1.2), (8, 0, 0, 1.2)], "root", "wood", 6)
-    m.tube([(7, 0, 0, 2.2), (9, 0, 0, 2.2)], "root", "dark", 6)
-    m.blade([(9, -2.4), (28, -2.8), (31, 1), (27, 6.5), (10, 5.5)], 1.0, "root", "steel")
+    m.mat("blood", "flesh", ["#1e0404", "#5a0c0a", "#8a1a14"], 9)
+    grip(m, -6, 7)
+    m.tube([(6.5, 0, 0, 2.2), (9, 0, 0, 2.2)], "root", "dark", 6)
+    m.blade([(9, -2.8), (31, -3.2), (33, 0), (32, 9), (20, 10), (10.5, 8)], 1.3, "root", "steel")
+    m.blade([(20, 10.2), (32.2, 9.2), (31.6, 7), (20, 7.8)], 1.5, "root", "blood")
+    m.ball((28.5, 0.2, 0), (1.5, 1.5, 1.4), "root", "dark", 4, 6)
 
 
 @model
 def qdc_sword(m):
     metals(m)
-    m.tube([(-6, 0, 0, 1.0), (4, 0, 0, 1.0)], "root", "wood", 6)
-    m.ball((-7, 0, 0), 1.8, "root", "gold", 4, 6)
-    m.tube([(4, -6, 0, 1.0), (4.5, 0, 0, 1.5), (4, 6, 0, 1.0)], "root", "gold", 6)
-    m.blade([(5, -2.3), (33, -1.9), (40, 0), (33, 1.9), (5, 2.3)], 0.9, "root", "steel")
+    grip(m, -7, 4, 1.1)
+    m.tube([(3, -8, 0, 0.7), (4.5, -4, 0, 1.2), (4.5, 0, 0, 1.7), (4.5, 4, 0, 1.2), (3, 8, 0, 0.7)], "root", "gold", 6)
+    m.blade([(5, -2.6), (34, -2.0), (43, 0), (34, 2.0), (5, 2.6)], 1.0, "root", "steel")
+    m.box((6, -0.5, -1.15), (30, 0.5, 1.15), "root", "dark")
 
 
 @model
 def qdc_mace(m):
+    """A round iron head, all spikes: nothing like an axe."""
     metals(m)
-    m.tube([(-6, 0, 0, 1.2), (20, 0, 0, 1.2)], "root", "wood", 6)
-    m.ball((24, 0, 0), 4.6, "root", "dark", 5, 8)
-    for k in range(10):
-        a = k * 2.4
-        z = 1 - 2 * (k + 0.5) / 10
-        r = math.sqrt(1 - z * z)
-        d = (r * math.cos(a), r * math.sin(a), z)
-        m.tube([(24 + d[0] * 4, d[1] * 4, d[2] * 4, 1.5), (24 + d[0] * 8.5, d[1] * 8.5, d[2] * 8.5, 0.05)], "root", "steel", 5)
+    grip(m, -7, 5)
+    m.tube([(4, 0, 0, 1.2), (21, 0, 0, 1.4)], "root", "wood", 7)
+    for x in (9, 17):
+        m.tube([(x, 0, 0, 1.9), (x + 1.5, 0, 0, 1.9)], "root", "dark", 7)
+    m.mat("iron", "metal", ["#22242c", "#454955", "#6c7280", "#9aa2ae"], 21)
+    m.ball((26, 0, 0), 6.4, "root", "iron", 6, 9)
+    m.tube([(25, 0, 0, 6.9), (27, 0, 0, 6.9)], "root", "steel", 12)
+    spikes(m, (26, 0, 0), 5.2, 11.5, 14, "steel", 1.9)
 
 
 @model
 def qdc_axe(m):
+    """The great axe. Two hands."""
     metals(m)
-    m.tube([(-10, 0, 0, 1.3), (30, 0, 0, 1.3)], "root", "wood", 6)
-    m.blade([(20, 1), (17, 9), (22, 13), (29, 13), (33, 8), (28, 1)], 1.3, "root", "steel")
-    m.blade([(20, -1), (28, -1), (33, -8), (29, -13), (22, -13), (17, -9)], 1.3, "root", "steel")
+    grip(m, -14, -4, 1.4)
+    m.tube([(-4, 0, 0, 1.3), (32, 0, 0, 1.4)], "root", "wood", 7)
+    m.tube([(20, 0, 0, 2.4), (31, 0, 0, 2.4)], "root", "dark", 7)
+    m.blade([(22, 1.5), (18, 9), (15, 13), (22, 17.5), (30, 17.5), (37, 13), (33, 9), (29, 1.5)], 1.7, "root", "steel")
+    m.blade([(22, -1.5), (29, -1.5), (31, -7), (34, -10), (26, -13), (18, -10), (21, -7)], 1.7, "root", "steel")
+    m.tube([(31, 0, 0, 1.8), (39, 0, 0, 0.1)], "root", "steel", 5)
+
+
+@model
+def qdc_hellblade(m):
+    """Black iron with a fire running down the middle, taller than most men. Two hands."""
+    metals(m)
+    m.mat("black", "metal", ["#1c1822", "#3c3446", "#64586e", "#988aa4"], 12)
+    m.mat("fire", "plain", ["#c03008", "#ff8a20", "#ffd060"], 13, glow=("#ffb040", 9))
+    grip(m, -13, 4, 1.4)
+    m.tube([(9, -11, 0, 0.3), (5, -6, 0, 1.6), (4, 0, 0, 2.4), (5, 6, 0, 1.6), (9, 11, 0, 0.3)], "root", "black", 6)
+    m.blade([(5, -4), (14, -3.2), (17, -5.6), (21, -3.6), (40, -3.4), (43, -5.4), (46, -3), (56, 0), (46, 3), (43, 5.4), (40, 3.4), (21, 3.6), (17, 5.6), (14, 3.2), (5, 4)], 1.3, "root", "black")
+    m.box((7, -0.9, -1.5), (46, 0.9, 1.5), "root", "fire")
+    m.ball((4, 0, 0), (2.2, 2.2, 3.0), "root", "fire", 4, 6)
+
+
+@model
+def qdc_staff(m):
+    """A crooked branch with a stone held in its claw."""
+    metals(m)
+    m.mat("rune", "plain", ["#7a30e0", "#b070ff", "#f0d8ff"], 14, glow=("#d0a0ff", 9))
+    m.tube([(-24, 0, 0, 0.9), (-10, 0.6, 0, 1.2), (4, -0.4, 0, 1.3), (18, 0.5, 0, 1.4), (25, 0, 0, 2.0)], "root", "wood", 7)
+    for x in (-6, 8, 15):
+        m.tube([(x, 0, 0, 1.8), (x + 1.2, 0, 0, 1.8)], "root", "gold", 7)
+    for i in range(4):
+        a = i * math.tau / 4 + 0.4
+        c, s = math.cos(a), math.sin(a)
+        m.tube([(24, c * 1.2, s * 1.2, 1.1), (29, c * 5.4, s * 5.4, 0.9), (35, c * 4.6, s * 4.6, 0.6), (38, c * 1.6, s * 1.6, 0.1)], "root", "wood", 5)
+    m.ball((31.5, 0, 0), 3.4, "root", "rune", 5, 7)
+
+
+@model
+def qdc_stormrod(m):
+    """Short, metal, and humming: rings round a rod, and a fork on the end."""
+    metals(m)
+    m.mat("spark", "plain", ["#2080ff", "#70c8ff", "#f0ffff"], 15, glow=("#c0f0ff", 9))
+    m.mat("copper", "metal", ["#2a1008", "#6a2e14", "#a85a2c", "#e09a5c"], 16)
+    grip(m, -14, 4, 1.3)
+    m.tube([(4, 0, 0, 1.1), (24, 0, 0, 1.1)], "root", "dark", 7)
+    for k, x in enumerate((8, 12, 16, 20)):
+        m.tube([(x, 0, 0, 3.4 - k * 0.4), (x + 1.6, 0, 0, 3.4 - k * 0.4)], "root", "copper", 9)
+    for y in (1, -1):
+        m.tube([(23, 0, 0, 1.2), (26, y * 4.4, 0, 1.0), (35, y * 4.0, 0, 0.3)], "root", "copper", 5)
+    m.ball((28, 0, 0), 2.5, "root", "spark", 5, 7)
+    m.tube([(28, 0, 0, 1), (37, 0, 0, 0.1)], "root", "spark", 4)
+
+
+@model
+def qdc_caster(m):
+    """The bolt caster: a heavy crossbow with a coil where the string was."""
+    metals(m)
+    m.mat("coil", "plain", ["#1060d0", "#58b8ff", "#e8fbff"], 17, glow=("#a0e4ff", 9))
+    m.box((-13, -1.4, -3.6), (-3, 1.4, 1.2), "root", "wood", taper=0.8)
+    m.tube([(0, 0, 0, 1.2), (-1.5, 0, -4.5, 1.1)], "root", "wood", 6)
+    m.box((-4, -1.8, -0.6), (22, 1.8, 2.6), "root", "wood")
+    m.box((2, -0.9, 2.2), (27, 0.9, 3.6), "root", "dark")
+    for y in (1, -1):
+        m.tube([(20, y * 1.5, 1.4, 1.5), (18, y * 8, 1.4, 1.2), (12, y * 14, 1.4, 0.5)], "root", "steel", 6)
+        m.tube([(12, y * 14, 1.4, 0.45), (4, y * 1.2, 3.2, 0.45)], "root", "coil", 4)
+    m.ball((26.5, 0, 2.9), 2.1, "root", "coil", 5, 6)
+
+
+@model
+def qdc_repeater(m):
+    """The repeater: three short barrels and a drum."""
+    metals(m)
+    m.mat("coil", "plain", ["#108050", "#50ffa8", "#e8fff4"], 18, glow=("#a0ffd0", 9))
+    m.box((-10, -1.3, -2.6), (-2, 1.3, 1.8), "root", "dark", taper=0.8)
+    m.tube([(0, 0, 0, 1.2), (-1.2, 0, -4.5, 1.1)], "root", "wood", 6)
+    m.box((-3, -2.6, -0.8), (11, 2.6, 4.2), "root", "steel")
+    m.ball((5, 0, -4), (4.4, 2.6, 4.4), "root", "dark", 5, 9)
+    for i in range(3):
+        a = i * math.tau / 3 + 0.5
+        y, z = math.cos(a) * 1.9, 1.8 + math.sin(a) * 1.9
+        m.tube([(10, y, z, 1.2), (23, y, z, 1.2)], "root", "dark", 6)
+        m.ball((23, y, z), 1.0, "root", "coil", 4, 5)
+    m.tube([(17, 0, 1.8, 3.6), (18.6, 0, 1.8, 3.6)], "root", "gold", 9)
+
+
+@model
+def qdc_glauncher(m):
+    """Grenades: a fat short barrel with a drum."""
+    metals(m)
+    m.mat("olive", "metal", ["#22242c", "#454955", "#6c7280", "#9aa2ae"], 19)
+    m.box((-11, -1.5, -2.6), (-2, 1.5, 2), "root", "wood", taper=0.8)
+    m.tube([(0, 0, 0, 1.2), (-1.2, 0, -4.8, 1.1)], "root", "wood", 6)
+    m.ball((3.5, 0, 1.5), (5.4, 5.2, 5.2), "root", "olive", 6, 9)
+    m.tube([(7, 0, 2, 3.3), (19, 0, 2, 3.3), (20, 0, 2, 4.1), (22, 0, 2, 4.1)], "root", "olive", 9)
+    m.tube([(21.5, 0, 2, 2.9), (22.4, 0, 2, 2.9)], "root", "dark", 9)
+
+
+@model
+def qdc_nailgun(m):
+    """Nails: four thin barrels in a square."""
+    metals(m)
+    m.box((-10, -1.4, -2.4), (-2, 1.4, 2), "root", "dark", taper=0.8)
+    m.tube([(0, 0, 0, 1.2), (-1.2, 0, -4.8, 1.1)], "root", "wood", 6)
+    m.box((-3, -3.4, -1), (10, 3.4, 5), "root", "gold", taper=0.85)
+    for y in (-1.8, 1.8):
+        for z in (0.4, 3.8):
+            m.tube([(9, y, z, 0.95), (26, y, z, 0.8)], "root", "steel", 6)
+    m.box((15, -3.4, -1), (17, 3.4, 5.4), "root", "dark")
+
+
+@model
+def qdc_rlauncher(m):
+    """Rockets: a pipe on the shoulder, open at both ends."""
+    metals(m)
+    m.mat("red", "metal", ["#260806", "#5c1410", "#96281c", "#c8523a"], 20)
+    m.mat("green", "metal", ["#0c2410", "#1c5024", "#34803a", "#66b45e"], 22)
+    m.tube([(0, 0, 0, 1.2), (-1.2, 0, -5, 1.1)], "root", "wood", 6)
+    m.tube([(-17, 0, 3, 4.9), (-14, 0, 3, 3.5), (20, 0, 3, 3.5), (21, 0, 3, 4.6), (25, 0, 3, 4.8)], "root", "green", 10)
+    m.tube([(1, 0, 3, 3.9), (4, 0, 3, 3.9)], "root", "red", 10)
+    m.tube([(14, 0, 3, 3.9), (16, 0, 3, 3.9)], "root", "red", 10)
+    m.tube([(23, 0, 3, 2.6), (29, 0, 3, 0.2)], "root", "red", 7)
+    m.tube([(9, 0, 0, 1.1), (9, 0, -4, 1.0)], "root", "wood", 5)
 
 
 @model

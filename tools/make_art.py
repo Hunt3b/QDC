@@ -223,6 +223,20 @@ def stormrod():
 
 def caster(second=False):
     a = Art(C * 2, C * 2)
+    if not second:
+        # The Bolt Caster: a crossbow with a glowing string, pointing left
+        for s in (-1, 1):
+            for k in range(20):
+                y, x = 24 + s * k, 15 - 5 * (k / 20) + 14 * (k / 20) ** 2
+                a.rect(x - 2, y - 1, x + 3, y + 1, "steel", 2)
+            for k in range(18):
+                a.rect(35 - k * 0.75, 24 + s * k, 36.5 - k * 0.75, 25 + s * k, "blue", 2, bright=0.45)
+        a.poly([(8, 21), (34, 21), (46, 24), (46, 35), (39, 34), (32, 28), (8, 28)], "leather", 4)
+        a.rect(6, 22, 34, 25, "dark", 2)
+        a.rect(30, 28, 34, 36, "leather", 2)
+        a.oval(2, 20, 9, 27, "blue", 2, bright=0.4)
+        a.glint(20, 23)
+        return a
     # stock and body, pointing left
     a.poly([(28, 20), (45, 24), (46, 36), (39, 38), (30, 30)], "dark" if second else "leather", 4)
     a.rect(8, 16, 33, 28, "dark", 4)

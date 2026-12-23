@@ -1,5 +1,5 @@
 // Client game code (CSQC) for QDC: the overhead camera, mouse controls and HUD.
-// Compile from this folder with:   fteqcc64 csprogs.src
+// Compile from this folder with:   fteqcc64 -max_globals 262144 csprogs.src
 // Output goes to ../../qdc/csprogs.dat
 
 #define CSQC
@@ -15,9 +15,10 @@
 	../shared/grid.qc
 	../shared/skills.qc
 	camera.qc
+	heroanims.qc
+	heroes.qc
 	ents.qc
 	shop.qc
-	heroes.qc
 	speech.qc
 	inventory.qc
 	music.qc

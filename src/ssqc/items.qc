@@ -185,11 +185,9 @@ vector Item_BaseStats(float b)
 	return '0 0 0';
 }
 
+// Only gives the loot a size: what it looks like is up to csqc/ents.qc.
 string Item_Model(float kind, float base)
 {
-	if (base == ITEM_GRENADES) return "progs/g_rock.mdl";
-	if (base == ITEM_ROCKETS) return "progs/g_rock2.mdl";
-	if (base == ITEM_NAILGUN) return "progs/g_nail.mdl";
 	if (kind == LOOT_GOLD || kind == LOOT_POTION)
 		return "progs/lavaball.mdl";
 	if (base >= ITEM_HELM && base <= ITEM_GREAVES)
@@ -736,7 +734,7 @@ void Player_RecalcStats(entity p)
 
 	// Each level of the hero is worth a little too.
 	float grown = max(0, p.xp_level - 1);
-	float hand = Class_Damage(c) * (1 + Soft(sdmg, 110) / 100) * (1 + grown * 0.02) * (1 + kdmg / 100);
+	float hand = Class_Damage(c) * (1 + Soft(sdmg, 110) / 100) * (1 + grown * 0.03) * (1 + kdmg / 100);
 	p.st_dmg = wdmg * hand;
 	p.st_offdmg = p.st_offbase = 0;
 	if (off)
@@ -1409,6 +1407,41 @@ void SV_ParseClientCommand(string cmd)
 	if (c == "qdc_cast")
 	{
 		Skill_Cast(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_wield" && cvar("sv_cheats"))
+	{
+		// Testing: put these in the hands. qdc_wield 4 1 2 = mace, cleaver, Accursed
+		// (read first: making an item splits up strings of its own)
+		vector want = [stof(argv(1)), stof(argv(2)), stof(argv(3))];
+		float hand;
+		for (hand = 0; hand < 2; hand++)
+		{
+			entity was = Inv_Equipped(self, hand ? SLOT_OFF : SLOT_WEAPON);
+			if (was)
+				remove(was);
+		}
+		for (hand = 0; hand < 2; hand++)
+			if (hand ? want_y : want_x)
+			{
+				entity w = Item_Create(hand ? want_y : want_x, want_z);
+				Inv_Give(self, w, TRUE);
+				w.it_equip = (Item_BaseKind(w.it_base) == SLOT_FOUND) ? SLOT_FOUND : (hand ? SLOT_OFF : SLOT_WEAPON);
+				self.qdc_rockets = self.qdc_nails = 50;
+			}
+		Inv_Changed(self);
+		return;
+	}
+	if (c == "qdc_spill" && cvar("sv_cheats"))
+	{
+		// Testing: one of every weapon on the ground, in a ring.
+		float b, a = 0;
+		for (b = 1; b <= ITEM_ROCKETS; b++)
+			if (Item_BaseKind(b) == SLOT_WEAPON || Item_BaseKind(b) == SLOT_FOUND)
+			{
+				Loot_Drop(Item_Create(b, a % 4), self.origin + [cos(a * 0.524) * 130, sin(a * 0.524) * 110, 10]);
+				a++;
+			}
 		return;
 	}
 	if (c == "qdc_learn")

@@ -1,8 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 6)
+# QDC: Quake Dungeon Crawler (prototype, round 7)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 6:**
+**New in round 7:**
+
+- **Every weapon has a model of its own**, in the hands and on the ground. A mace is a mace, and rare, burning, freezing and poisoned weapons are coloured to match.
+- **New bodies for all four classes**, drawn for this game rather than borrowed from Quake's monsters.
+- **New swings.** Two weapons follow each other round, left and right, and come down together on the third hit. Great axes and hellblades are held in both hands. Legs and arms move separately, so nobody slides any more.
+- **New music.** Each dungeon has a slow industrial beat under the screams, the town's tune goes wrong once you leave the gates, and bosses bring guitars.
+- **Skill points come more slowly**, about a third fewer in a run. Each level gives a little more damage to make up for it.
+
+**From round 6:**
 
 - **Hallowmere**, a walled medieval town in open country, with the portal in its square. Its people wander about and will tell you what happened.
 - **The country outside the gates**: fields, marsh, graveyard, forest and the place where the marines came through, with five new kinds of monster and stars that fall out of the sky and hatch.
@@ -96,7 +104,7 @@ HEAVY READY.
 ## Levels, skills and abilities
 
 Killing things earns experience. Each level gives a little health and damage and
-one skill point. Press **K** to spend it. Skills open at certain levels, and
+one skill point; expect about eight in your first run through the four dungeons. Press **K** to spend it. Skills open at certain levels, and
 each can be raised five times.
 
 | Class | E | R | F |
@@ -315,6 +323,8 @@ To rebuild after an edit:
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
 - `tools\make_models.py` builds the new models (townsfolk, monsters, weapons, trees,
   parts of bosses) out of tubes and balls.
+- `tools\make_heroes.py` builds the heroes and all their movement, and writes
+  `src\csqc\heroanims.qc`, which tells the game where their hands are.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
   Python with numpy, and ffmpeg). To use your own, replace the files in `qdc\music`.
 - Textures come from LibreQuake (BSD licence, see

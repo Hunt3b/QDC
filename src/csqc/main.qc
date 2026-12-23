@@ -10,11 +10,11 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	precache_model("progs/backpack.mdl");
 	precache_model("progs/armor.mdl");
 	precache_model("progs/player.mdl");
-	string mdls = "hknight enforcer ogre wizard zombie missile spike g_rock g_rock2 g_nail";
+	string mdls = "ogre wizard zombie missile spike";
 	float n = tokenize(mdls), i;
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));
-	mdls = "qdc_cleaver qdc_sword qdc_mace qdc_axe";
+	mdls = "qdc_cleaver qdc_sword qdc_mace qdc_axe qdc_hellblade qdc_staff qdc_stormrod qdc_caster qdc_repeater qdc_glauncher qdc_nailgun qdc_rlauncher qdc_hero qdc_warden qdc_warden_l qdc_hexblade qdc_hexblade_l qdc_voidcaller qdc_voidcaller_l qdc_stalker qdc_stalker_l qdc_wanderer qdc_wanderer_l";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));

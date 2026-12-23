@@ -12,22 +12,38 @@
 .float dash_hit;                      // which dash last cut this monster
 .float dash_mark;
 float dash_count;
-.entity hero_view;                    // tells the clients what to draw around this hero
 .float hv_swing, hv_hand, hv_time;
 
 // ---------------------------------------------------------------------------
-// What other players' screens need to know: the second weapon, spinning
-// and circling blades (drawn in csqc/heroes.qc).
+// What the players' screens need to know to draw a hero: class, what is in
+// each hand, swings, spinning and circling blades (csqc/heroes.qc).
 // ---------------------------------------------------------------------------
+// A weapon's look: rarity, plus 4 for fire, 8 for cold, 12 for poison.
+float Hero_Look(entity it)
+{
+	if (!it)
+		return 0;
+	float el = 0;
+	if (it.af_fire) el = 1;
+	if (it.af_cold > it.af_fire) el = 2;
+	if (it.af_pois > max(it.af_fire, it.af_cold)) el = 3;
+	return it.it_rarity + el * 4;
+}
+
 float Hero_Send(entity to, float flags)
 {
 	entity p = self.owner;
 	WriteByte(MSG_ENTITY, CSENT_HERO);
 	WriteShort(MSG_ENTITY, num_for_edict(p));
-	WriteByte(MSG_ENTITY, p.deadflag ? 0 : p.st_offbase);
 	WriteByte(MSG_ENTITY, p.qdc_class);
+	entity a = Inv_Equipped(p, SLOT_WEAPON), b = p.st_offbase ? Inv_Equipped(p, SLOT_OFF) : world, f = Inv_Equipped(p, SLOT_FOUND);
+	WriteByte(MSG_ENTITY, a ? a.it_base : 0);
+	WriteByte(MSG_ENTITY, Hero_Look(a));
+	WriteByte(MSG_ENTITY, b ? b.it_base : 0);
+	WriteByte(MSG_ENTITY, Hero_Look(b));
+	WriteByte(MSG_ENTITY, f ? f.it_base : 0);
 	WriteByte(MSG_ENTITY, self.hv_swing);         // goes up with every swing
-	WriteByte(MSG_ENTITY, self.hv_hand);          // 1 the main hand, 2 the other, 3 both
+	WriteByte(MSG_ENTITY, self.hv_hand);          // 1 and 2 quick, 3 heavy, 4 a launcher, 5 a power
 	WriteByte(MSG_ENTITY, bound(1, self.hv_time * 50, 255));
 	WriteByte(MSG_ENTITY, bound(0, (p.spin_until - time) * 25, 255));
 	WriteByte(MSG_ENTITY, bound(0, (p.blade_until - time) * 20, 255));
@@ -44,7 +60,8 @@ void Hero_ViewThink()
 		return;
 	}
 	setorigin(self, self.owner.origin);
-	float key = self.owner.st_offbase + self.owner.qdc_class * 100 + (self.owner.deadflag ? 1000 : 0);
+	entity a = Inv_Equipped(self.owner, SLOT_WEAPON), b = Inv_Equipped(self.owner, SLOT_OFF), f = Inv_Equipped(self.owner, SLOT_FOUND);
+	float key = self.owner.qdc_class + (a ? a.it_base * 8 + Hero_Look(a) * 160 : 0) + (b ? b.it_base * 2560 + Hero_Look(b) * 51200 : 0) + (f ? f.it_base * 819200 : 0);
 	if (key != self.count)
 	{
 		self.count = key;
@@ -297,9 +314,6 @@ void Skill_Dash(entity p, vector to, float secs)
 	p.attack_finished = time + secs;
 	p.swing_hit_time = 0;
 	p.swing_start = time;
-	p.swing_baseframe = p.pa_run;
-	p.swing_frames = p.pa_runn;
-	p.swing_frametime = 0.05;
 }
 
 void Dash_Frame(entity p)
@@ -354,7 +368,6 @@ void Skill_Frame(entity p)
 		p.attack_finished = max(p.attack_finished, time + 0.05);
 		p.swing_start = time;
 		p.swing_hit_time = 0;
-		p.swing_baseframe = p.pa_att1 + min(3, p.pa_attn - 1);
 		if (time > p.spin_next)
 		{
 			p.spin_next = time + 0.25;
@@ -426,6 +439,8 @@ void Skill_Cast(entity p, float n)
 	else p.qdc_cd3 = ready;
 	entity oself = self;
 	self = p;
+	if (p.qdc_class * 10 + n != 10 && p.qdc_class * 10 + n != 20 && p.qdc_class * 10 + n != 41)
+		Hero_Swing(p, 5, 0.5);
 	Skill_Do(p, n);
 	self = oself;
 	if (p.hero_view)
@@ -533,9 +548,8 @@ void Skill_Do(entity p, float n)
 		if (p.sk[7])
 		{
 			m = Boom_Later(p.origin, p, p.st_dmg * Sk(p, 7) / 100, 150, 0.7, TRUE);
-			setmodel(m, "progs/player.mdl");
+			setmodel(m, "progs/qdc_shade.mdl");
 			setsize(m, '0 0 0', '0 0 0');
-			m.frame = 12;
 			m.angles_y = p.angles_y;
 			m.colormod = '1.2 0.5 2.4';
 			m.effects = EF_FULLBRIGHT;
