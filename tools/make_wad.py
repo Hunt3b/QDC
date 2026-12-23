@@ -55,6 +55,19 @@ TEXTURES = {
     "vil_roof": "lq_medieval/med_roof4.png",
     "vil_roof2": "lq_medieval/med_roof2.png",
     "vil_glass": "lq_medieval/med_glass1.png",
+    "vil_castle": "lq_medieval/med_csl_brk15.png",
+    "vil_block": ("drawn", "ashlar"),
+    "*vil_marsh": ("drawn", "marsh"),
+    "vil_dirt": "lq_terra/med_bigdirt3.png",
+    "vil_timber": ("drawn", "timber"),
+    "vil_thatch": ("drawn", "thatch"),
+    "vil_wheat": ("drawn", "wheat"),
+    "vil_soil": ("drawn", "soil"),
+    "vil_blight": ("drawn", "blight"),
+    "vil_slab": ("drawn", "slab"),
+    "vil_banner": ("drawn", "banner"),
+    "vil_star": ("drawn", "star"),
+    "vil_window": ("drawn", "window"),
     # level 1: the base
     "tec_floor": "lq_tech/floor5_3.png",
     "tec_floor2": "lq_tech/plat_top2.png",
@@ -176,6 +189,145 @@ def miptex(name: str, img: Image.Image, pal: np.ndarray, glow: bool = False) -> 
     return out + b"".join(levels)
 
 
+# ---------------------------------------------------------------------------
+# The town's own textures, drawn here from nothing
+# ---------------------------------------------------------------------------
+def fog(n, seed, octaves=5, wide=1):
+    """Cloudy noise from 0 to 1 that tiles."""
+    rng = np.random.default_rng(seed)
+    out, amp, total = np.zeros((n, n)), 1.0, 0.0
+    for o in range(octaves):
+        k = 2 ** (o + wide)
+        g = rng.random((k, k))
+        g = np.pad(g, ((0, 1), (0, 1)), mode="wrap")
+        t = np.arange(n) * k / n
+        i, f = t.astype(int), t % 1
+        f = f * f * (3 - 2 * f)
+        a = g[i][:, i] * (1 - f) + g[i][:, i + 1] * f
+        b = g[i + 1][:, i] * (1 - f) + g[i + 1][:, i + 1] * f
+        out += amp * (a * (1 - f[:, None]) + b * f[:, None])
+        total += amp
+        amp *= 0.55
+    out /= total
+    return (out - out.min()) / (out.max() - out.min())
+
+
+def shade(v, *colours):
+    """Turn 0-1 numbers into a run of colours."""
+    c = np.array(colours, dtype=float)
+    p = np.clip(v, 0, 1) * (len(c) - 1)
+    i = np.minimum(p.astype(int), len(c) - 2)
+    return c[i] + (c[i + 1] - c[i]) * (p - i)[..., None]
+
+
+def drawn(what):
+    rng = np.random.default_rng(11)
+    if what == "timber":            # plaster between dark oak beams
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        rgb = shade(fog(n, 1) * 0.7 + 0.15 * rng.random((n, n)), (88, 74, 54), (146, 126, 94), (184, 164, 126))
+        grain = fog(n, 2, 6, 3) * 0.6 + 0.4 * rng.random((n, n))
+        oak = shade(grain, (24, 15, 9), (52, 33, 19), (78, 51, 30))
+        beam = (x < 9) | (x > 118) | (np.abs(x - 64) < 6) | (y < 10) | (y > 117) | (np.abs(y - 64) < 5)
+        beam |= (np.abs((x - 64) - (y - 64)) < 6) & (y > 64) & (x > 64)
+        beam |= (np.abs((64 - x) - (y - 64)) < 6) & (y > 64) & (x < 64)
+        edge = beam & ~(np.roll(beam, 1, 0) & np.roll(beam, 1, 1))
+        under = ~beam & (np.roll(beam, 2, 0) | np.roll(beam, 2, 1))
+        rgb[under] *= 0.55
+        rgb[beam] = oak[beam]
+        rgb[edge] *= 1.5
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
+    if what == "thatch":
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        straw = np.zeros((n, n))
+        for i in range(2600):
+            a, b, l, v = rng.integers(n), rng.integers(n), rng.integers(8, 20), rng.random()
+            for k in range(l):
+                straw[(b + k) % n, (a + k // 7 * (1 if i % 2 else -1)) % n] = v
+        row = (y % 32) / 32
+        rgb = shade(straw * 0.6 + row * 0.35, (40, 28, 12), (92, 68, 30), (140, 108, 52), (172, 140, 78))
+        rgb *= (0.55 + 0.45 * np.clip(row * 5, 0, 1))[..., None]
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
+    if what == "ashlar":            # dressed grey stone
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        row = y // 32
+        xx = (x + 32 * (row % 2)) % n
+        block = row * 2 + xx // 64
+        tone = np.array([.42, .55, .6, .47, .52, .4, .46, .58])[block]
+        rgb = shade(tone + 0.4 * (fog(n, 31, 6, 2) - 0.5) + 0.12 * (rng.random((n, n)) - .5), (30, 32, 36), (74, 76, 80), (118, 118, 116), (156, 154, 146))
+        u, v = xx % 64, y % 32
+        rgb[(u < 2) | (v < 2)] *= 0.35
+        rgb[(u == 2) | (v == 2)] *= 1.35
+        rgb[(u > 61) | (v > 29)] *= 0.7
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
+    if what == "marsh":
+        n = 64
+        f, g = fog(n, 41, 4, 2), fog(n, 43, 4, 2)
+        rgb = shade(f, (8, 20, 24), (18, 44, 46), (34, 72, 66))
+        rgb[np.abs(g - .5) < .03] = (96, 140, 128)
+        rgb[(g > .8)] = (52, 78, 30)
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
+    if what == "wheat":
+        n = 64
+        v = np.zeros((n, n))
+        for i in range(260):
+            a, l, s, c = rng.integers(n), rng.integers(30, 62), rng.uniform(-.12, .12), rng.uniform(.3, .75)
+            for k in range(l):
+                v[n - 1 - k, int(a + k * s) % n] = c + (0.35 if k > l - 12 else 0) * rng.random()
+        rgb = shade(v, (26, 20, 8), (84, 62, 22), (150, 116, 44), (206, 172, 88))
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
+    if what == "soil":
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        v = 0.5 + 0.38 * np.sin((x + 5 * np.sin(y * math.tau / 64)) * math.tau / 16) + 0.4 * (fog(n, 5, 6, 3) - 0.5)
+        return Image.fromarray(np.clip(shade(v, (22, 14, 8), (54, 36, 20), (88, 62, 38)), 0, 255).astype(np.uint8)), False
+    if what == "blight":            # ground that something has got into
+        n = 128
+        f, g = fog(n, 7, 5, 1), fog(n, 9, 4, 2)
+        rgb = shade(f * 0.8 + rng.random((n, n)) * 0.2, (10, 7, 12), (28, 16, 28), (50, 30, 42), (66, 46, 50))
+        vein = np.abs(g - 0.5) < 0.018
+        near = np.abs(g - 0.5) < 0.05
+        rgb[near] = shade(f, (44, 10, 28), (96, 24, 44))[near]
+        rgb[vein] = (255, 120, 30)
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
+    if what == "star":              # what falls from the sky
+        n = 64
+        f, g = fog(n, 21, 5, 2), fog(n, 23, 4, 2)
+        rgb = shade(f, (12, 10, 20), (40, 34, 60), (84, 74, 110))
+        rgb[np.abs(g - 0.5) < 0.05] = (255, 190, 70)
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
+    if what == "slab":
+        n = 64
+        y, x = np.mgrid[0:n, 0:n]
+        rgb = shade(fog(n, 13) * 0.8 + 0.2 * rng.random((n, n)), (50, 52, 50), (98, 100, 94), (138, 140, 130))
+        cross = ((np.abs(x - 32) < 4) & (y > 8) & (y < 50)) | ((np.abs(y - 20) < 4) & (np.abs(x - 32) < 14))
+        rgb[cross] *= 0.4
+        rgb[np.roll(cross, 1, 0) & ~cross] *= 1.4
+        moss = fog(n, 15) > 0.7
+        rgb[moss] = rgb[moss] * 0.5 + np.array((30, 46, 14)) * 0.7
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
+    if what == "banner":
+        n = 64
+        y, x = np.mgrid[0:n, 0:n]
+        fold = 0.75 + 0.25 * np.sin(x * math.tau / 16)
+        rgb = shade(fog(n, 17) * 0.4 + 0.4, (70, 6, 8), (130, 16, 16), (170, 34, 24)) * fold[..., None]
+        d = np.hypot(x - 32, y - 28)
+        gold = (np.abs(d - 13) < 2) | ((d < 13) & (np.abs(np.sin(np.arctan2(y - 28, x - 32) * 4)) < 0.25)) | (x < 4) | (x > 59) | (y > 58)
+        rgb[gold] = (shade(fog(n, 19), (120, 84, 20), (214, 168, 60)) * fold[..., None])[gold]
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
+    # a lit window with small panes
+    n = 32
+    y, x = np.mgrid[0:n, 0:n]
+    d = np.hypot(x - 16, y - 20) / 20
+    rgb = shade(1 - d, (150, 60, 8), (240, 140, 30), (255, 220, 120))
+    lead = ((x + y) % 8 == 0) | ((x - y) % 8 == 0)
+    rgb[lead] = (30, 20, 10)
+    rgb[(x < 3) | (x > 28) | (y < 3) | (y > 28)] = (50, 32, 18)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
+
+
 def main():
     lq_root = Path(sys.argv[1])
     out_path = Path(sys.argv[2])
@@ -183,6 +335,10 @@ def main():
     lumps = [("skip", miptex("skip", Image.new("RGB", (16, 16)), pal)),
              ("qdc_black", miptex("qdc_black", Image.new("RGB", (16, 16)), pal))]
     for name, rel in TEXTURES.items():
+        if rel[0] == "drawn":
+            img, glow = drawn(rel[1])
+            lumps.append((name, miptex(name, img, pal, glow=glow)))
+            continue
         crack = isinstance(rel, tuple)
         img = Image.open(lq_root / "texture-wads" / (rel[0] if crack else rel)).convert("RGB")
         if crack:

@@ -18,6 +18,7 @@
 	ents.qc
 	shop.qc
 	heroes.qc
+	speech.qc
 	inventory.qc
 	music.qc
 	minimap.qc

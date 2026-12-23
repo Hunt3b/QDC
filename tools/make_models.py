@@ -588,6 +588,53 @@ def qdc_maw(m):
     m.show = [0, 10]
 
 
+def dead_tree(m, seed, tall, leaf=None):
+    m.mat("bark", "wood", ["#0e0a08", "#2a2018", "#4a3a2c", "#6a5644"], seed)
+    if leaf:
+        m.mat("leaf", "flesh", leaf, seed + 1)
+    rng = np.random.default_rng(seed)
+
+    def limb(o, d, l, r, depth):
+        pts, o, d = [(*o, r)], np.array(o, float), np.array(d, float)
+        n = 4 if depth == 0 else 3
+        for i in range(n):
+            d = d + rng.normal(0, .16 + depth * .06, 3) + np.array((0, 0, .05))
+            d /= np.linalg.norm(d)
+            o = o + d * l / n
+            pts.append((*o, r * (1 - .72 * (i + 1) / n)))
+            if depth < 3 and (i > 0 or depth):
+                for _ in range(2 if depth == 0 else 1):
+                    a = rng.uniform(0, math.tau)
+                    e = d * .45 + np.array((math.cos(a), math.sin(a), rng.uniform(0, .35))) * .9
+                    limb(o, e / np.linalg.norm(e), l * rng.uniform(.5, .66), r * (1 - .72 * (i + 1) / n) * .8, depth + 1)
+        if leaf and depth == 2:
+            m.ball(tuple(o), (rng.uniform(9, 14), rng.uniform(9, 14), 6), "root", "leaf", 4, 7)
+        m.tube(pts, "root", "bark", 7 if depth == 0 else (5 if depth == 1 else 3))
+    limb((0, 0, -4), (0, 0, 1), tall, tall * .085, 0)
+    for i in range(5):
+        a = i * math.tau / 5 + rng.uniform(0, .6)
+        m.tube([(0, 0, 10, 5), (math.cos(a) * 12, math.sin(a) * 12, 3, 4), (math.cos(a) * 24, math.sin(a) * 24, -3, .5)], "root", "bark", 4)
+    m.anim("stand", 1, lambda t: {})
+    m.show = [0]
+
+
+@model
+def qdc_tree1(m):
+    """Bare trees, so the camera overhead can still see who's under them."""
+    dead_tree(m, 31, 105)
+
+
+@model
+def qdc_tree2(m):
+    dead_tree(m, 45, 130)
+
+
+@model
+def qdc_tree3(m):
+    """A few leaves left, the wrong colour."""
+    dead_tree(m, 58, 95, ["#240a10", "#5a1a22", "#8a2c2c", "#b05038"])
+
+
 # ---------------------------------------------------------------------------
 def main():
     args = sys.argv[1:]

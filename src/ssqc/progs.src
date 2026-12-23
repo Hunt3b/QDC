@@ -35,6 +35,7 @@
 	campaign.qc
 	generate.qc
 	village.qc
+	town.qc
 	vendor.qc
 	client.qc
 	world.qc

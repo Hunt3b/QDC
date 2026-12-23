@@ -1,0 +1,399 @@
+// town.qc
+// Hallowmere: the people in its streets, what they have to say, the wards on
+// its walls, and the things that keep falling out of the sky around it.
+// (The map itself is drawn by tools/town.py.)
+
+#define FOLK_FARMER 1
+#define FOLK_MAID 2
+#define FOLK_MONK 3
+#define FOLK_GUARD 4
+#define FOLK_ELDER 5
+
+vector town_min, town_max;       // the walls
+.float qdc_poskind;              // walking or resting
+void Star_Sky();
+void Star_Mark(vector o, float t);
+
+// Map entity: the corner of the town, and its size.
+void qdc_town()
+{
+	town_min = self.origin;
+	town_max = self.origin + self.qdc_size;
+	entity e = spawn();
+	e.think = Star_Sky;
+	e.nextthink = time + 12;
+	remove(self);
+}
+
+float In_Town(vector o)
+{
+	return town_max_x > town_min_x && o_x > town_min_x + 40 && o_x < town_max_x - 40 && o_y > town_min_y + 40 && o_y < town_max_y - 40;
+}
+
+void qdc_tree()
+{
+	setmodel(self, strcat("progs/qdc_tree", ftos(self.qdc_kind), ".mdl"));
+	self.scale = self.height;
+	makestatic(self);
+}
+
+// ---------------------------------------------------------------------------
+// The wards. Anything that follows you in through a gate is struck down, so
+// the town is always safe. It drops nothing: do your own killing.
+// ---------------------------------------------------------------------------
+void Ward_Think()
+{
+	self.nextthink = time + 0.2 + random() * 0.1;
+	particle(self.origin + [crandom() * 8, crandom() * 8, random() * 14], '0 0 3', 41, 4);
+}
+
+void qdc_ward()
+{
+	self.classname = "ward";
+	self.think = Ward_Think;
+	self.nextthink = time + 1 + random();
+}
+
+float Town_Holds(entity e)
+{
+	if (!In_Town(e.origin) || e.health <= 0)
+		return FALSE;
+	entity w, best = world;
+	float d = 900;
+	for (w = find(world, classname, "ward"); w; w = find(w, classname, "ward"))
+		if (vlen(w.origin - e.origin) < d)
+		{
+			d = vlen(w.origin - e.origin);
+			best = w;
+		}
+	if (best)
+	{
+		te_lightning2(best, best.origin, e.origin);
+		sound(best, CHAN_AUTO, "weapons/lstart.wav", 1, ATTN_NORM);
+	}
+	e.takedamage = DAMAGE_NO;
+	e.classname = "gib";
+	e.health = 0;
+	e.clickable = FALSE;
+	Fx_Clear(e);
+	GibExplode(e, e.m_head, FlatDir(best ? best.origin : '0 0 0', e.origin), 380);
+	return TRUE;
+}
+
+// ---------------------------------------------------------------------------
+// Falling stars. Every so often one comes down near a hero outside the walls,
+// and something climbs out of it.
+// ---------------------------------------------------------------------------
+float stars_left;
+
+void Star_Land()
+{
+	vector o = self.pw_to;
+	setorigin(self, o);
+	te_explosion(o);
+	te_lavasplash(o - '0 0 30');
+	sound(self, CHAN_AUTO, "weapons/r_exp3.wav", 1, 0.5);
+	T_RadiusDamage(o, self, 22, 110, self);
+	float i, n = 1 + (random() < 0.5);
+	if (stars_left > 0)
+		for (i = 0; i < n; i++)
+		{
+			vector at = o + [i * 50 - 20, crandom() * 30, 6];
+			if (Spot_Occupied(at))
+				continue;
+			entity e = Mon_Create((random() < 0.7) ? MON_CRAB : MON_FLOATER, at, 0, TRUE);
+			Mon_Lesser(e);
+			monsters_total += 1;
+		}
+	stars_left -= 1;
+	remove(self);
+}
+
+void Star_Fall()
+{
+	self.nextthink = time + 0.05;
+	particle(self.origin, '0 0 0', 234, 10);
+	if (time >= self.attack_finished)
+	{
+		self.velocity = '0 0 0';
+		Star_Land();
+	}
+}
+
+void Star_Drop(vector o)
+{
+	entity m = spawn();
+	float t = 1.5;
+	m.classname = "star";
+	m.owner = world;
+	setmodel(m, "progs/lavaball.mdl");
+	m.scale = 1.8;
+	m.solid = SOLID_NOT;
+	m.movetype = MOVETYPE_NOCLIP;
+	m.effects = EF_BRIGHTLIGHT;
+	m.pvsflags = PVSF_IGNOREPVS;
+	m.pw_to = o;
+	setorigin(m, o + [500 + crandom() * 200, 500, 900]);
+	m.velocity = (o - m.origin) * (1 / t);
+	m.avelocity = '300 200 100';
+	m.attack_finished = time + t;
+	m.think = Star_Fall;
+	m.nextthink = time + 0.05;
+	sound(m, CHAN_BODY, "ambience/thunder1.wav", 0.7, 0.4);
+	// a shadow of where
+	Star_Mark(o, t);
+}
+
+void Star_MarkThink()
+{
+	self.nextthink = time + 0.1;
+	if (time > self.attack_finished)
+	{
+		remove(self);
+		return;
+	}
+	float i, a;
+	for (i = 0; i < 8; i++)
+	{
+		a = i * 0.785 + time * 2;
+		particle(self.origin + [cos(a) * 90, sin(a) * 90, -16], '0 0 1', 234, 3);
+	}
+}
+
+void Star_Mark(vector o, float t)
+{
+	entity e = spawn();
+	setorigin(e, o);
+	e.attack_finished = time + t;
+	e.think = Star_MarkThink;
+	e.nextthink = time;
+}
+
+void Star_Sky()
+{
+	self.nextthink = time + 9 + random() * 14;
+	if (!self.qdc_kind)
+	{
+		self.qdc_kind = 1;
+		stars_left = 14;
+	}
+	entity p, who = world;
+	float n = 0, i;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.health > 0 && !In_Town(p.origin))
+		{
+			n++;
+			if (random() * n < 1)
+				who = p;
+		}
+	if (!who || stars_left <= 0)
+		return;
+	for (i = 0; i < 8; i++)
+	{
+		vector o = who.origin + [crandom() * 420, crandom() * 330, 20];
+		if (In_Town(o) || Contents_At(o) != CONTENT_EMPTY)
+			continue;
+		traceline(o, o - '0 0 120', MOVE_NOMONSTERS, who);
+		if (trace_fraction == 1 || trace_startsolid)
+			continue;
+		o = trace_endpos + '0 0 24';
+		tracebox(o, VEC_HULL_MIN, VEC_HULL_MAX, o, MOVE_NOMONSTERS, who);
+		if (trace_startsolid)
+			continue;
+		Star_Drop(o);
+		return;
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Townsfolk. They wander near where they live; stop beside one and they talk.
+// ---------------------------------------------------------------------------
+.float fk_say;             // which line comes next
+.float fk_next;            // won't speak again before this
+.float fk_until;           // standing still, talking, until this
+.vector fk_home, fk_to;
+.float fk_walk;            // walking until, or resting until
+
+string Folk_Name(float k)
+{
+	if (k == FOLK_FARMER) return "Farmhand";
+	if (k == FOLK_MAID) return "Goodwife";
+	if (k == FOLK_MONK) return "Brother of the Lamp";
+	if (k == FOLK_GUARD) return "Watchman";
+	return "Elder Maren";
+}
+
+// The elder tells it from the beginning, a piece at a time.
+string Elder_Line(float n)
+{
+	switch (n)
+	{
+	case 0: return "You came through it too, then. Sit. I will tell you how it began.";
+	case 1: return "It was harvest. The air in the south-east field split open, and men in green armour walked out of nothing.";
+	case 2: return "Space marines, they called themselves. They fell to their knees and begged us to shut the door behind them.";
+	case 3: return "We did not know how. More came, one door after another. Each lot was fewer. Each lot was more afraid.";
+	case 4: return "The last of them did not speak at all. Something was wearing him.";
+	case 5: return "That was the night the stars began to fall. They are not stars. They hatch.";
+	case 6: return "Now the fields walk, the oaks weep, and the graveyard is emptier every morning.";
+	case 7: return "The old wards on the walls still hold. Nothing that fell can cross our gates.";
+	case 8: return "But the first door is still open, there, in the middle of our square. Whatever is calling them down sits at the bottom of it.";
+	}
+	return "Choose your calling at the stones, and go in when you are ready. Four halls down. Then the thing itself. It is never the same thing twice.";
+}
+
+string Folk_Line(float k, float n, float runs)
+{
+	if (k == FOLK_ELDER)
+		return Elder_Line(n);
+	n = n % 9;
+	if (runs && n == 4)
+	{
+		if (k == FOLK_MONK) return "You killed it, and still they fall. I begin to think it was only a finger.";
+		if (k == FOLK_GUARD) return "You came back! Nobody comes back. The traders heard, and here they are.";
+		return "They say you went to the bottom and came up again. What was it wearing?";
+	}
+	switch (k * 10 + n)
+	{
+	case 10: return "I had forty rows of barley. Now I have forty rows of something that hums.";
+	case 11: return "My brother went out to the scarecrow and came back with too many arms. That's him by the ruin.";
+	case 12: return "Don't stand still out there. When the ground lights up under you, run.";
+	case 13: return "The crabs come out of the fallen stones. Soft underneath, if you get past the claws.";
+	case 14: return "I saw the first one land. It opened like an egg. It looked at me first.";
+	case 15: return "The strangers' boxes in the south-east are still blinking. Nobody will go near them.";
+	case 16: return "The cows won't face south any more.";
+	case 17: return "One of those green men gave me a biscuit. Square, it was. Tasted of nothing. Kind eyes, though.";
+	case 18: return "If you find my hat out there, burn it.";
+
+	case 20: return "The green soldier in our barn kept saying one word in his sleep. It was my name.";
+	case 21: return "We draw water from the well only by day. By night it draws back.";
+	case 22: return "My little one drew me a picture of the thing under the square. She has never been down there.";
+	case 23: return "They wept like children, those marines. Great big men. One asked me what year it was, and wept again.";
+	case 24: return "Mind the oaks in the east wood. They follow you if you hum.";
+	case 25: return "Bread's gone up to three pennies. End of the world, and still three pennies.";
+	case 26: return "The stars are in the wrong places. I counted.";
+	case 27: return "Keep to the lamps on the road. The dark between them has got teeth in it.";
+	case 28: return "The miller says it sings to him. We've stopped buying flour.";
+
+	case 30: return "The strangers prayed to no god I know. Toward the end they prayed to the door.";
+	case 31: return "There is a word cut in the portal stones. I have read it. I should not have read it.";
+	case 32: return "We buried six of the marines behind the church. Six graves. Seven hands reaching out of them.";
+	case 33: return "Hell is a place God made. This is from somewhere He has not been.";
+	case 34: return "It dreams, below. When it turns over in its sleep, a star comes loose.";
+	case 35: return "I ring the bell each hour. Lately something rings it back.";
+	case 36: return "The dead in the north field rise with their eyes shut. Pray they never open them.";
+	case 37: return "The marines had a machine that made doors. It worked. That was the whole of the trouble.";
+	case 38: return "Light a lamp for the ones who went before you. We are nearly out of oil.";
+
+	case 40: return "Nothing gets past the wards. We watched one try. Took a week to wash the gate.";
+	case 41: return "South road, the farms. West, the marsh. North, the graves. East, the wood. None of it's ours any more.";
+	case 42: return "First one I saw came out of thin air and saluted me. I saluted back. What else do you do?";
+	case 43: return "There's a marine captain out by the strangers' door. Still giving orders. Nobody left to follow them but the dead.";
+	case 44: return "Bring them back to the gate if you're in trouble. The wards will see to them.";
+	case 45: return "I've got a spear. They've got tentacles. I've asked for a longer spear.";
+	case 46: return "Something the size of the church walked past last night. Just walked past. Didn't even look at us.";
+	case 47: return "Their weapons coughed fire. We've a few of them in the armoury. We're all frightened of them.";
+	case 48: return "Move along. Or don't. Company's nice.";
+	}
+	return "Mind how you go.";
+}
+
+void Folk_Say(entity who, string line, float secs)
+{
+	entity p;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		if (vlen(p.origin - who.origin) > 700 || clienttype(p) != CLIENTTYPE_REAL)
+			continue;
+		Evt_Begin(EVT_SAY);
+		WriteCoord(MSG_MULTICAST, who.origin_x);
+		WriteCoord(MSG_MULTICAST, who.origin_y);
+		WriteCoord(MSG_MULTICAST, who.origin_z);
+		WriteByte(MSG_MULTICAST, secs * 10);
+		WriteString(MSG_MULTICAST, Folk_Name(who.qdc_kind));
+		WriteString(MSG_MULTICAST, line);
+		Evt_End(p);
+	}
+}
+
+void Folk_Think()
+{
+	self.nextthink = time + 0.1;
+	self.m_f += 1;
+	entity p = Player_Near(self.origin, (self.qdc_kind == FOLK_ELDER) ? 190 : 110);
+	if (time < self.fk_until)
+	{
+		// Talking
+		self.frame = 16 + self.m_f % 8;
+		if (p)
+		{
+			self.ideal_yaw = vectoyaw(p.origin - self.origin);
+			self.yaw_speed = 14;
+			changeyaw();
+		}
+		return;
+	}
+	if (p && time > self.fk_next)
+	{
+		string s = Folk_Line(self.qdc_kind, self.fk_say, p.qdc_runs);
+		float secs = 2.4 + strlen(s) * 0.045;
+		self.fk_until = time + secs;
+		self.fk_next = self.fk_until + ((self.qdc_kind == FOLK_ELDER) ? 0.4 : 5 + random() * 4);
+		self.fk_say += 1;
+		if (self.qdc_kind == FOLK_ELDER && self.fk_say > 9)
+		{
+			self.fk_say = 0;
+			self.fk_next = time + 60;
+		}
+		Folk_Say(self, s, secs);
+		return;
+	}
+	// Going about their business
+	if (time > self.fk_walk)
+	{
+		self.qdc_poskind = !self.qdc_poskind;
+		self.fk_walk = time + 2 + random() * 4;
+		if (self.height)
+			self.fk_to = self.fk_home + [crandom() * self.height, crandom() * self.height, 0];
+	}
+	if (!self.qdc_poskind || !self.height || FlatDist(self.origin, self.fk_to) < 24)
+	{
+		self.frame = floor(self.m_f / 2) % 8;
+		return;
+	}
+	self.ideal_yaw = vectoyaw(self.fk_to - self.origin);
+	self.yaw_speed = 20;
+	changeyaw();
+	self.frame = 8 + self.m_f % 8;
+	if (!walkmove(self.angles_y, 4))
+		self.fk_to = self.fk_home + [crandom() * self.height, crandom() * self.height, 0];
+}
+
+// Map entity. Keys: qdc_kind (FOLK_*), height (how far they roam; 0 stands guard).
+void qdc_townsfolk()
+{
+	string m = "progs/qdc_farmer.mdl";
+	if (self.qdc_kind == FOLK_MAID) m = "progs/qdc_maid.mdl";
+	if (self.qdc_kind == FOLK_MONK) m = "progs/qdc_monk.mdl";
+	if (self.qdc_kind == FOLK_GUARD) m = "progs/qdc_guard.mdl";
+	if (self.qdc_kind == FOLK_ELDER) m = "progs/qdc_elder.mdl";
+	self.classname = "townsfolk";
+	setmodel(self, m);
+	setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);
+	self.solid = SOLID_TRIGGER;            // you can push past them
+	self.movetype = MOVETYPE_STEP;
+	self.pvsflags = PVSF_IGNOREPVS;
+	self.drawflags = 6;
+	self.abslight = 0.12;
+	self.fk_home = self.fk_to = self.origin;
+	self.fk_say = (self.qdc_kind == FOLK_ELDER) ? 0 : floor(random() * 9);
+	self.fk_next = time + 3;
+	self.angles_y = 270;
+	self.qdc_poskind = 0;
+	// Not all in the same clothes
+	float t = floor(random() * 4);
+	if (self.qdc_kind <= FOLK_MAID)
+		self.colormod = (t == 0) ? '1 1 1' : ((t == 1) ? '0.85 0.95 1.2' : ((t == 2) ? '1.2 0.95 0.8' : '0.9 1.1 0.85'));
+	droptofloor();
+	self.think = Folk_Think;
+	self.nextthink = time + 0.5 + random();
+}

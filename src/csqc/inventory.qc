@@ -66,6 +66,8 @@ void CSQC_Parse_Event()
 		inv_cmp[i] = readstring();
 		inv_count = i + 1;
 	}
+	else if (type == EVT_SAY)
+		Say_Read();
 	else if (type == EVT_BOSS)
 		boss_name = strtoupper(readstring());
 	else if (type == EVT_TARGET)

@@ -54,6 +54,7 @@
 .float m_strafe;
 
 void Mon_Think();
+float Town_Holds(entity e);
 void Power_Cast(entity by, float p, vector at, float dmg);
 void Light_Update(entity e);
 .float light_time;
@@ -941,6 +942,8 @@ void Mon_Think()
 	}
 	if (self.classname != "enemy" || self.health <= 0)
 		return;
+	if (!level_num && Town_Holds(self))
+		return;
 	if (self.nm_mods)
 		Named_Frame();
 	// Chilled: everything takes longer
@@ -1219,6 +1222,16 @@ void Mon_Place()
 	remove(self);
 }
 
+entity Player_Near(vector org, float r);
+void Mon_Await()
+{
+	// Around the town: how hard they are depends on the heroes, so wait for one.
+	self.nextthink = time + 0.4;
+	if (!find(world, classname, "player"))
+		return;
+	self.think = Mon_Place;
+	self.nextthink = time + 0.2 + random() * 2;
+}
 void qdc_monster()
 {
 	self.solid = SOLID_NOT;
@@ -1232,6 +1245,8 @@ void qdc_monster()
 		self.think = Mon_Place;
 		// Named ones come last, so their followers find free floor.
 		self.nextthink = time + (self.qdc_named ? 1 : 0.3 + random() * 0.4);
+		if (!level_num)
+			self.think = Mon_Await;
 	}
 }
 

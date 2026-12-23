@@ -435,6 +435,8 @@ class Level:
                 tex = t["floor2"]
             if c == METAL:
                 tex = t["metal"]
+            if c in t.get("tiles", {}):
+                tex = t["tiles"][c]
             if c in RAISED:
                 tex = t.get("raised", t["floor2"])
             return (self.height(x, y), tex)
@@ -472,7 +474,8 @@ class Level:
         for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("c",) if wall_key(x, y) or not self.solid(x, y) or self.at(x, y) in (PILLAR, HOUSE) else None):
             W.append(box(x1, y1, H, x2, y2, H + 16, lid))
 
-        self.dress_walls()
+        if t.get("dress", True):
+            self.dress_walls()
         self.light()
         self.cover_secrets()
 
@@ -505,7 +508,7 @@ class Level:
 
     def light(self):
         t = self.t
-        step = 4
+        step = t.get("light_step", 4)
         for y in range(1, self.h - 1, step):
             for x in range(1, self.w - 1, step):
                 # the open tile nearest the middle of this block
@@ -570,7 +573,7 @@ class Level:
                 elif (x, y) in doors:
                     row += "D"
                 else:
-                    row += "~" if c == HAZARD else "."
+                    row += "~" if c == HAZARD or (c == WATER and not self.number) else "."
             rows.append(row)
         open(tiles_path, "w").write(f"{self.w} {self.h} {self.ox} {self.oy}\n" + "\n".join(rows + self.marks) + "\n")
         print(f"  wrote {path}: {len(self.world)} brushes, {len(self.brush_ents)} brush models, {len(self.ents)} entities")

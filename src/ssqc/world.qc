@@ -10,7 +10,7 @@ void Precache_All()
 	// Monsters
 	for (i = 1; i <= MON_COUNT; i++)
 		precache_model(Mon_Model(i));
-	string mdls = "h_guard h_dog h_zombie h_ogre h_wizard h_demon h_shal h_shams h_hellkn boss laser spike w_spike k_spike v_spike zom_gib grenade missile g_rock g_rock2 g_nail w_s_key w_g_key flame flame2 qdc_eye qdc_maw qdc_tentacle bolt bolt2 bolt3 qdc_bolt";
+	string mdls = "h_guard h_dog h_zombie h_ogre h_wizard h_demon h_shal h_shams h_hellkn boss laser spike w_spike k_spike v_spike zom_gib grenade missile g_rock g_rock2 g_nail w_s_key w_g_key flame flame2 qdc_tree1 qdc_tree2 qdc_tree3 qdc_farmer qdc_maid qdc_monk qdc_guard qdc_elder qdc_eye qdc_maw qdc_tentacle bolt bolt2 bolt3 qdc_bolt";
 	float n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 	{

@@ -8,8 +8,8 @@ python3 tools/make_levels.py "$@"
 cd maps
 build() {
   m=$1
-  qbsp -nopercent $([ $m = qdc_village ] || echo -bsp2) $m.map > $m.log
-  vis -nopercent $m.bsp >> $m.log
+  qbsp -nopercent -bsp2 $m.map > $m.log
+  vis -nopercent $([ $m = qdc_village ] && echo -fast) $m.bsp >> $m.log
   light -nopercent -extra4 $m.bsp >> $m.log
   grep -iE "warning|leak" $m.log | sort | uniq -c | head -20 || true
   mkdir -p ../qdc/maps

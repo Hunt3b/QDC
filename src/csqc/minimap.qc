@@ -297,7 +297,7 @@ void Map_Draw(float w, float h, float u)
 		vector col = '0.5 0.44 0.36';                       // floor
 		float ta = a * 0.75;
 		if (mm_rt[i] == MM_WALL) { col = '0.17 0.15 0.14'; ta = a * 0.8; }
-		if (mm_rt[i] == MM_HAZARD) col = (getstatf(STAT_QDC_LEVEL) == 4) ? '0.9 0.35 0.08' : ((getstatf(STAT_QDC_LEVEL) == 3) ? '0.65 0.08 0.08' : '0.2 0.5 0.15');
+		if (mm_rt[i] == MM_HAZARD) col = !getstatf(STAT_QDC_LEVEL) ? '0.2 0.35 0.55' : (getstatf(STAT_QDC_LEVEL) == 4) ? '0.9 0.35 0.08' : ((getstatf(STAT_QDC_LEVEL) == 3) ? '0.65 0.08 0.08' : '0.2 0.5 0.15');
 		if (mm_rt[i] == MM_DOOR) col = '0.9 0.7 0.3';
 		if (mm_rt[i] == MM_SECRET) col = '0.55 0.35 0.75';
 		Map_Fill(mm_rx[i], mm_ry[i], mm_rn[i], 1, col, ta);
