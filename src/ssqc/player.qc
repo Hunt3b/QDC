@@ -12,8 +12,6 @@
 .float pain_anim_end;
 .float regen_accum;
 .float debug_time;
-.float swing_frames;         // frames in the current attack animation
-.float found_face;           // keep facing the found weapon's target until this time
 void Team_LoseLife();
 void Player_SwingHit();
 
@@ -73,6 +71,7 @@ void Player_StartSwing()
 	else
 		self.swing_baseframe = self.pa_att2;
 
+	Hero_Swing(self, self.st_offdmg ? (heavy ? 3 : self.combo) : 1, dur);
 	float style = Class_Style(self.qdc_class);
 	if (style == STYLE_MELEE)
 		sound(self, CHAN_WEAPON, (self.qdc_class == CLASS_HEXBLADE) ? "hknight/slash1.wav" : "weapons/ax1.wav", 1, ATTN_NORM);
@@ -84,7 +83,12 @@ void Player_StartSwing()
 float last_crit;
 float Player_RollDamage(float heavy, float heavymult)
 {
-	float dmg = heavy ? self.st_dmg * heavymult * (0.85 + random() * 0.3) : self.st_dmg * (0.8 + random() * 0.4);
+	// With two weapons, the second attack is the other hand's and the heavy
+	// one is both.
+	float base = self.st_dmg;
+	if (self.st_offdmg)
+		base = heavy ? base + self.st_offdmg * 0.4 : ((self.combo == 2) ? self.st_offdmg : base);
+	float dmg = heavy ? base * heavymult * (0.85 + random() * 0.3) : base * (0.8 + random() * 0.4);
 	last_crit = (random() < self.st_crit);
 	return last_crit ? dmg * 1.75 : dmg;
 }
@@ -317,8 +321,8 @@ void Player_SwingHit()
 					heavy || anycrit);
 				hits++;
 				// Life steal (the Hexblade's blood magic, and items).
-				if (self.st_leech > 0 && !prop)
-					self.health = min(self.max_health, self.health + dmg * self.st_leech / 100);
+				if (!prop)
+					Leech(self, dmg);
 			}
 		}
 		e = nxt;
@@ -453,6 +457,7 @@ void PlayerPreThink()
 		return;
 	}
 
+	Skill_Frame(self);
 	Player_UpdateHover();
 	Player_UpdateTarget();
 	Player_CheckPick();

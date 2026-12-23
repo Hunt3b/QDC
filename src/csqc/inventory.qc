@@ -20,6 +20,7 @@ float inv_h[INV_MAX];
 float inv_equip[INV_MAX];
 string inv_name[INV_MAX];
 string inv_desc[INV_MAX];
+string inv_cmp[INV_MAX];        // what would change if you put it on
 string inv_stats;
 float inv_sock[INV_MAX], inv_g1[INV_MAX], inv_g2[INV_MAX], inv_g3[INV_MAX], inv_value[INV_MAX];
 float inv_held;         // entity number of the gem in hand, waiting for a socket
@@ -60,6 +61,7 @@ void CSQC_Parse_Event()
 		inv_value[i] = readshort();
 		inv_name[i] = readstring();
 		inv_desc[i] = readstring();
+		inv_cmp[i] = readstring();
 		inv_count = i + 1;
 	}
 	else if (type == EVT_TARGET)
@@ -90,16 +92,18 @@ void CSQC_Parse_Event()
 		shop_price[i] = readshort();
 		shop_item[i] = readstring();
 		shop_desc[i] = readstring();
+		shop_cmp[i] = readstring();
 	}
 }
 
 // Where each equipment slot sits, in cells from the panel's top-left. The
 // panel picture has the slots painted in, so tools/make_art.py must agree.
 // Slots: 1 weapon, 2 head, 3 chest, 4 hands, 5 feet, 6 ring, 7 ring, 8 amulet,
-//        9 found weapon
+//        9 found weapon, 11 the other hand
 vector Slot_Pos(float s)
 {
-	if (s == 1) return '0.25 0.1 0';
+	if (s == 1) return '0.15 0.1 0';
+	if (s == 11) return '2.25 0.1 0';
 	if (s == 2) return '3.4 0.1 0';
 	if (s == 3) return '3.4 2.4 0';
 	if (s == 4) return '0.25 4.5 0';
@@ -112,6 +116,7 @@ vector Slot_Pos(float s)
 vector Slot_Size(float s)
 {
 	if (s == 1) return '2 4 0';
+	if (s == 11) return '1 4 0';
 	if (s == 2 || s == 4 || s == 5) return '2 2 0';
 	if (s == 3) return '2 3 0';
 	if (s == 9) return '4 2 0';
@@ -178,6 +183,7 @@ void Inv_Text(vector p, string s, float sz, vector rgb)
 	drawstring(p, s, [sz, sz, 0], rgb, 1, 0);
 }
 
+void Tip_Worn(string cmp, float w, float h, float u);
 void Inv_Draw(float w, float h, float u)
 {
 	inv_hover = -1;
@@ -270,7 +276,12 @@ void Inv_Draw(float w, float h, float u)
 			foot = strcat(foot, "   Right click: sell for ", ftos(inv_value[i]));
 		else
 			foot = strcat(foot, "   Right click: drop");
-		Tip_Draw(cursor_pos - [6 * u, 0, 0], -1, inv_name[i], inv_desc[i], inv_rarity[i], foot, w, h, u);
+		string d = inv_desc[i];
+		if (inv_cmp[i] != "")
+			d = strcat(d, "\n=\n", inv_cmp[i]);
+		Tip_Draw(cursor_pos - [6 * u, 0, 0], -1, inv_name[i], d, inv_rarity[i], foot, w, h, u);
+		if (inv_cmp[i] != "")
+			Tip_Worn(inv_cmp[i], w, h, u);
 	}
 	if (inv_held)
 	{
@@ -278,6 +289,20 @@ void Inv_Draw(float w, float h, float u)
 		string hs = "Now click an item with a socket";
 		Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(hs, FALSE, [6 * u, 6 * u, 0])) / 2, inv_panel_size_y - 21 * u, 0], hs, 6 * u, '1 0.9 0.6');
 	}
+}
+
+// Beside the item you point at: the one you're wearing now.
+void Tip_Worn(string cmp, float w, float h, float u)
+{
+	string nm = substring(cmp, 11, -1);       // "Instead of <name>"
+	float i = strstrofs(nm, "\n");
+	nm = substring(nm, 0, i);
+	for (i = 0; i < inv_count; i++)
+		if (inv_equip[i] && inv_name[i] == nm)
+		{
+			Tip_Draw(tip_at - [5 * u, 0, 0], -1, inv_name[i], strcat("(wearing now)\n", inv_desc[i]), inv_rarity[i], "", w, h, u);
+			return;
+		}
 }
 
 // Mouse clicks while the screen is open. Returns TRUE if the click was ours.

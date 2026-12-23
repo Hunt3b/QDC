@@ -67,7 +67,7 @@ vector card_pos(float i, float w, float h, float u)
 void Class_Cards_Draw(float w, float h, float u)
 {
 	card_hover = 0;
-	if (getstatf(STAT_QDC_CLASS) || inv_open || set_open)
+	if (getstatf(STAT_QDC_CLASS) || inv_open || set_open || sk_open)
 		return;
 	string t = "Choose your class: click a card, press 1-4, or step onto a shrine";
 	Inv_Text([(w - stringwidth(t, FALSE, [8 * u, 8 * u, 0])) / 2, h - (CARD_H + 26) * u, 0], t, 8 * u, '1 0.85 0.6');
@@ -214,8 +214,18 @@ void Hud_Draw(float w, float h)
 			float ammo = getstatf((fw == 17) ? STAT_QDC_NAILS : STAT_QDC_ROCKETS);
 			Item_Art(fw, sp + [4 * u, 5 * u, 0], [ss * 1.5 - 8 * u, 17 * u, 0], 20 * u, ammo ? 1 : 0.35);
 			Inv_Text(sp + [ss * 1.5 - 5 * u - stringwidth(ftos(ammo), FALSE, [7 * u, 7 * u, 0]), 20 * u, 0], ftos(ammo), 7 * u, ammo ? '1 1 1' : '1 0.3 0.25');
-			Inv_Text(sp + [4 * u, 3 * u, 0], "R", 5 * u, '0.8 0.75 0.65');
+			Inv_Text(sp + [4 * u, 3 * u, 0], "RMB", 4.5 * u, '0.8 0.75 0.65');
 		}
+
+		// Abilities, and the experience bar along the bottom
+		sp_x += ss * 1.5 + 8 * u;
+		Sk_Hud(sp, ss, u);
+		vector xb = [op_x + os + 6 * u, h - 6.5 * u, 0];
+		float xw = ss * 5.5 + 25 * u;
+		drawfill(xb, [xw, 3.5 * u, 0], '0.06 0.05 0.05', 0.9, 0);
+		drawfill(xb, [xw * getstatf(STAT_QDC_XP), 3.5 * u, 0], '0.8 0.6 0.25', 1, 0);
+		string ls = ftos(getstatf(STAT_QDC_LVL));
+		Inv_Text(op + [os * 0.5 - stringwidth(ls, FALSE, [8 * u, 8 * u, 0]) / 2, os * 0.62, 0], ls, 8 * u, '1 0.85 0.45');
 
 		// Combo pips: the third lights up when the next attack is the heavy one.
 		float combo = getstatf(STAT_QDC_COMBO);
@@ -282,13 +292,14 @@ void Hud_Draw(float w, float h)
 		float fs = 6 * u;
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '1 0.8 0.5');
-		string help = "Left click: move / attack / pick up|Right click: found weapon|Shift+click: attack in place|Space: jump|I: inventory    Q: potion|O: settings    M: minimap|F1: hide this";
+		string help = "Left click: move / attack / pick up|Right click: found weapon|Shift+click: attack in place|Space: jump|E R F: abilities    K: skills|I: inventory    Q: potion|O: settings    M: minimap|F1: hide this";
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.8 0.77 0.72');
 	}
 
 	Class_Cards_Draw(w, h, u);
+	Sk_Draw(w, h, u);
 	Shop_Draw(w, h, u);
 	Inv_Draw(w, h, u);
 	Shop_Tip(w, h, u);

@@ -95,6 +95,8 @@ var float autocvar_qdc_respawn_delay = 2.5;
 .float swing_start;          // when the current swing began
 .float swing_frametime;      // seconds per animation frame of the current swing
 .float swing_baseframe;      // first animation frame of the current swing
+.float swing_frames;         // frames in the current attack animation
+.float found_face;           // keep facing the found weapon's target until this time
 .float swing_hit_time;       // when the current swing deals its damage (0 = already done)
 .float swing_heavy;          // is the current swing the heavy combo finisher
 .vector swing_dir;           // flat direction the current swing faces
@@ -376,3 +378,15 @@ void Think_In(float delay)
 {
 	self.nextthink = ((self.movetype == MOVETYPE_PUSH) ? self.ltime : time) + delay;
 }
+
+// ---------------------------------------------------------------------------
+// Round 6: levels, skills, two weapons, the town
+// ---------------------------------------------------------------------------
+#define SLOT_OFF 11          // the other hand: a second one-handed weapon
+
+.float xp_base;              // monsters: experience for killing one
+.float xp_done;
+.float st_offdmg;            // damage of the weapon in the other hand (0 = none)
+.float st_offbase;           // what that weapon is
+.float cry_until, cry_dmg;   // heroes: War Cry; monsters: dreading one
+.float stun_until;           // monsters: can't move

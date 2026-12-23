@@ -81,6 +81,7 @@ void worldspawn()
 	precache_model("progs/armor.mdl");
 	precache_model("progs/lavaball.mdl");
 	precache_model("progs/spike.mdl");
+	precache_model("progs/qdc_ring.mdl");
 
 	// Per-player values the client code reads (see qdc_shared.qh).
 	clientstat(STAT_QDC_HOVER, EV_FLOAT, qdc_hover);
@@ -113,6 +114,15 @@ void worldspawn()
 	clientstat(STAT_QDC_TGTHP, EV_FLOAT, qdc_tgthp);
 	clientstat(STAT_QDC_TGTRANK, EV_FLOAT, qdc_tgtrank);
 	clientstat(STAT_QDC_RUN, EV_FLOAT, qdc_runstat);
+
+	clientstat(STAT_QDC_XP, EV_FLOAT, qdc_xpstat);
+	clientstat(STAT_QDC_LVL, EV_FLOAT, qdc_lvlstat);
+	clientstat(STAT_QDC_POINTS, EV_FLOAT, qdc_ptstat);
+	clientstat(STAT_QDC_SK1, EV_FLOAT, qdc_sk1stat);
+	clientstat(STAT_QDC_SK2, EV_FLOAT, qdc_sk2stat);
+	clientstat(STAT_QDC_CD1, EV_FLOAT, qdc_cd1);
+	clientstat(STAT_QDC_CD2, EV_FLOAT, qdc_cd2);
+	clientstat(STAT_QDC_CD3, EV_FLOAT, qdc_cd3);
 
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");

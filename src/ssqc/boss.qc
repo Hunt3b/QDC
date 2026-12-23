@@ -267,6 +267,7 @@ void Boss_Die(entity attacker, float overkill, float heavy)
 	sound(self, CHAN_VOICE, "boss1/death.wav", 1, ATTN_NONE);
 	if (attacker.classname == "player")
 		attacker.qdc_kills += 1;
+	Xp_Kill(self);
 	// Everything it called dies with it.
 	entity e, nx;
 	for (e = find(world, classname, "enemy"); e; e = nx)
@@ -301,9 +302,10 @@ void Boss_Wake(entity activator)
 	self.solid = SOLID_SLIDEBOX;
 	self.movetype = MOVETYPE_NONE;
 	self.flags = FL_MONSTER;
-	self.health = autocvar_qdc_boss_health * autocvar_qdc_enemy_health * (1 + 0.6 * max(0, n - 1)) * (1 + run_num * 0.55);
+	self.health = autocvar_qdc_boss_health * autocvar_qdc_enemy_health * (1 + 0.6 * max(0, n - 1)) * Threat_Health(Threat()) / Threat_Health(3);
 	self.max_health = self.health;
 	self.m_heavybody = 0.001;
+	self.xp_base = 400;
 	self.takedamage = DAMAGE_NO;
 	self.th_pain = Boss_Pain;
 	self.th_die = Boss_Die;

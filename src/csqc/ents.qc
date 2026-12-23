@@ -211,6 +211,7 @@ void Vendor_Update(float isnew)
 }
 
 void Plan_Update();         // minimap.qc
+void Hero_Update(float isnew);   // heroes.qc
 void CSQC_Ent_Update(float isnew)
 {
 	float type = readbyte();
@@ -222,6 +223,8 @@ void CSQC_Ent_Update(float isnew)
 		Vendor_Update(isnew);
 	else if (type == CSENT_PLAN)
 		Plan_Update();
+	else if (type == CSENT_HERO)
+		Hero_Update(isnew);
 }
 
 void CSQC_Ent_Remove()

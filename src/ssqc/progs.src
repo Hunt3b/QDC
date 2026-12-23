@@ -10,8 +10,10 @@
 #includelist
 	../shared/fteextensions.qc
 	../shared/qdc_shared.qh
+	../shared/skills.qc
 	defs.qc
 	util.qc
+	growth.qc
 	../shared/grid.qc
 	gore.qc
 	effects.qc
@@ -24,6 +26,7 @@
 	legends.qc
 	powers.qc
 	boss.qc
+	skills.qc
 	props.qc
 	traps.qc
 

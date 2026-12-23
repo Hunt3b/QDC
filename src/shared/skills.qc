@@ -1,0 +1,194 @@
+// skills.qc
+// The skill trees, shared by the server (which applies them) and the client
+// (which draws them). Every class has nine skills in three columns:
+//
+//   top row      an ability with a key of its own (E, R, F) and a cooldown
+//   middle row   a lasting bonus
+//   bottom row   something extra for the ability above
+//
+// A skill needs one point in the one above it, and enough levels. The
+// numbers that matter are in Skill_Num: change them there and both the game
+// and the text on the screen follow.
+
+#define SKILLS 9
+#define SKILL_MAX 5            // points a skill can take
+#define LEVEL_MAX 40
+
+#define SK_COL(i) ((i) % 3)
+#define SK_ROW(i) floor((i) / 3)
+
+// The level you need for each skill
+float Skill_Level(float i)
+{
+	switch (i)
+	{
+	case 0: return 1;
+	case 1: return 3;
+	case 2: return 6;
+	case 3: return 2;
+	case 4: return 4;
+	case 5: return 7;
+	case 6: return 5;
+	case 7: return 7;
+	}
+	return 9;
+}
+
+// Experience needed to go from this level to the next
+float Level_Need(float l) { return 200 + 140 * (l - 1); }
+
+string Skill_Name(float c, float i)
+{
+	switch (c * 10 + i)
+	{
+	case 10: return "Whirlwind";
+	case 11: return "Ground Slam";
+	case 12: return "War Cry";
+	case 13: return "Butcher";
+	case 14: return "Thick Hide";
+	case 15: return "Old Blood";
+	case 16: return "Red Harvest";
+	case 17: return "Aftershock";
+	case 18: return "Dread";
+	case 20: return "Blood Dash";
+	case 21: return "Hell Blades";
+	case 22: return "Blood Nova";
+	case 23: return "Keen Edge";
+	case 24: return "Quick Hands";
+	case 25: return "Blood Pact";
+	case 26: return "Open Veins";
+	case 27: return "More Blades";
+	case 28: return "Boiling Blood";
+	case 30: return "Frost Nova";
+	case 31: return "Blink";
+	case 32: return "Storm Call";
+	case 33: return "Conductor";
+	case 34: return "Grounding";
+	case 35: return "Quickening";
+	case 36: return "Shatter";
+	case 37: return "Afterimage";
+	case 38: return "Eye of the Storm";
+	case 40: return "Volley";
+	case 41: return "Shadow Roll";
+	case 42: return "Rain of Bolts";
+	case 43: return "Marksman";
+	case 44: return "Fleet";
+	case 45: return "Steady Hand";
+	case 46: return "Impaler";
+	case 47: return "Caltrops";
+	case 48: return "Venom Rain";
+	}
+	return "";
+}
+
+// The number a skill is worth at a rank (what the text calls #).
+float Skill_Num(float c, float i, float r)
+{
+	if (r < 1)
+		return 0;
+	switch (c * 10 + i)
+	{
+	case 10: return 40 + 8 * r;       // % of your damage, four times a second
+	case 11: return 150 + 30 * r;     // % damage
+	case 12: return 15 + 5 * r;       // % more damage
+	case 13: return 5 * r;
+	case 14: return 2 * r;
+	case 15: return 12 * r;
+	case 16: return 0.5 * r;          // % of health per monster struck
+	case 17: return 2 + r;            // lines of spikes
+	case 18: return 6 * r;            // % more damage taken
+	case 20: return 110 + 25 * r;
+	case 21: return 35 + 7 * r;
+	case 22: return 130 + 30 * r;
+	case 23: return 3 * r;
+	case 24: return 4 * r;
+	case 25: return r;
+	case 26: return 20 * r;           // % of your damage as bleeding
+	case 27: return r;
+	case 28: return 12 * r;
+	case 30: return 90 + 20 * r;
+	case 31: return 7.5 - 0.5 * r;    // seconds
+	case 32: return 70 + 14 * r;
+	case 33: return 5 * r;
+	case 34: return 2 * r;
+	case 35: return 4 * r;
+	case 36: return 10 * r;
+	case 37: return 80 + 40 * r;
+	case 38: return r;
+	case 40: return 50 + 8 * r;
+	case 41: return 6.5 - 0.5 * r;
+	case 42: return 45 + 9 * r;
+	case 43: return 3 * r;
+	case 44: return 3 * r;
+	case 45: return 5 * r;
+	case 46: return r;
+	case 47: return 1 + r;
+	case 48: return 15 * r;
+	}
+	return 0;
+}
+
+string Skill_Text(float c, float i)
+{
+	switch (c * 10 + i)
+	{
+	case 10: return "Spin through the crowd for 2 seconds, striking everything around you four times a second for #% damage. You can walk while you spin.";
+	case 11: return "Smash the ground: #% damage to everything near you, thrown back and stunned.";
+	case 12: return "You and friends nearby deal #% more damage and gain 5 armour for 8 seconds. Monsters that hear it hit weaker.";
+	case 13: return "+#% damage";
+	case 14: return "+# armour";
+	case 15: return "+# health";
+	case 16: return "Whirlwind heals #% of your health for every monster it strikes.";
+	case 17: return "Ground Slam sends # lines of spikes out through the floor.";
+	case 18: return "Monsters that hear your War Cry take #% more damage from everyone.";
+	case 20: return "Cut through everything between you and the cursor for #% damage. Nothing can touch you on the way.";
+	case 21: return "Four burning swords circle you for 8 seconds. Each strike deals #% damage.";
+	case 22: return "A ring of blood bursts from you for #% damage. Every monster it hits heals you 3%.";
+	case 23: return "+#% critical chance";
+	case 24: return "+#% attack speed";
+	case 25: return "+#% life steal and 5 health for each point";
+	case 26: return "Blood Dash leaves wounds that bleed for #% damage a second.";
+	case 27: return "Hell Blades calls # more swords.";
+	case 28: return "Blood Nova sets fire to all it hits for # a second and burns the floor.";
+	case 30: return "A burst of cold: #% damage around you, and most things freeze solid.";
+	case 31: return "Step through the void to the cursor, over pits too. Ready again in # seconds.";
+	case 32: return "A storm hangs where you point for 6 seconds. Each bolt deals #% damage.";
+	case 33: return "+#% damage";
+	case 34: return "+# armour and 5 health for each point";
+	case 35: return "+#% attack speed";
+	case 36: return "Slowed and frozen monsters take #% more damage from you.";
+	case 37: return "Blink leaves an image of you behind that explodes for #% damage.";
+	case 38: return "Storm Call lasts # seconds longer and drags monsters into it.";
+	case 40: return "Loose a wide fan of nine bolts for #% damage each.";
+	case 41: return "Roll towards the cursor. Nothing can touch you while you roll. Ready again in # seconds.";
+	case 42: return "Bolts rain where you point for 4 seconds, five times a second, for #% damage.";
+	case 43: return "+#% critical chance";
+	case 44: return "+#% move speed";
+	case 45: return "+#% damage";
+	case 46: return "Volley's bolts fly through # more bodies.";
+	case 47: return "Shadow Roll scatters # mines behind you.";
+	case 48: return "Rain of Bolts poisons what it hits for #% damage a second.";
+	}
+	return "";
+}
+
+// Seconds before an ability is ready again
+float Skill_Cooldown(float c, float i, float r)
+{
+	switch (c * 10 + i)
+	{
+	case 10: return 9;
+	case 11: return 11;
+	case 12: return 22;
+	case 20: return 6;
+	case 21: return 18;
+	case 22: return 13;
+	case 30: return 8;
+	case 31: return Skill_Num(3, 1, r);
+	case 32: return 20;
+	case 40: return 7;
+	case 41: return Skill_Num(4, 1, r);
+	case 42: return 16;
+	}
+	return 10;
+}

@@ -485,6 +485,128 @@ def parcel():
     return a
 
 
+# ---------------------------------------------------------------------------
+# Skills: one picture for each ability, and a few shared ones for bonuses
+# ---------------------------------------------------------------------------
+def star(cx, cy, r1, r2, n, turn=0):
+    return [(cx + (r1 if i % 2 == 0 else r2) * math.cos(turn + i * math.pi / n), cy + (r1 if i % 2 == 0 else r2) * math.sin(turn + i * math.pi / n)) for i in range(n * 2)]
+
+
+def arc(cx, cy, r, a1, a2, n=14, squash=1.0):
+    return [(cx + r * math.cos(math.radians(a1 + (a2 - a1) * i / n)), cy + squash * r * math.sin(math.radians(a1 + (a2 - a1) * i / n))) for i in range(n + 1)]
+
+
+def bolt(a, x, y, k, mat="blue"):
+    a.poly([(x + px * k, y + py * k) for px, py in ((2, -14), (-7, 2), (-1, 2), (-4, 14), (8, -3), (2, -3), (6, -14))], mat, 2, bright=0.25)
+
+
+def arrow(a, x, y, k, ang, mat="blue"):
+    c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    a.poly([(x + (px * c - py * s) * k, y + (px * s + py * c) * k) for px, py in ((12, 0), (3, -5), (4, -1.7), (-10, -1.7), (-10, 1.7), (4, 1.7), (3, 5))], mat, 2, bright=0.2)
+
+
+def little_sword(a, x, y, k, ang, mat="steel"):
+    c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    T = lambda pts: [(x + (px * c - py * s) * k, y + (px * s + py * c) * k) for px, py in pts]
+    a.poly(T([(18, 0), (13, -2.6), (-5, -2.6), (-5, 2.6), (13, 2.6)]), mat, 2, bright=0.1)
+    a.poly(T([(-4, -6.5), (-7, -6.5), (-7, 6.5), (-4, 6.5)]), "gold", 2)
+    a.poly(T([(-7, -1.7), (-14, -1.7), (-14, 1.7), (-7, 1.7)]), "leather", 1)
+
+
+def ability(n):
+    a = Art(48, 48, 40 + n)
+    if n == 1:      # Whirlwind
+        for i, m in enumerate(("steel", "dark", "steel")):
+            a.line(arc(24, 24, 19 - i * 5, 20 + i * 100, 230 + i * 100), 4.5 - i * 0.6, m, 2, bright=0.12)
+        a.poly([(40, 14), (47, 25), (34, 26)], "steel", 2)
+        a.oval(20, 20, 28, 28, "blood", 3, bright=0.15)
+    elif n == 2:    # Ground Slam
+        a.poly(star(24, 33, 21, 9, 7, -math.pi / 2), "hell", 3, bright=0.1)
+        a.poly([(12, 8), (36, 8), (38, 20), (34, 30), (14, 30), (10, 20)], "leather", 5, bright=0.1)
+        for x in (12, 18, 24, 30):
+            a.rect(x, 21, x + 5.5, 31, "leather", 3, bright=0.2)
+        for p in ([(24, 34), (20, 40), (25, 47)], [(33, 34), (39, 39), (42, 46)], [(14, 34), (8, 39), (5, 46)]):
+            a.line(p, 1.6, "dark", 1)
+    elif n == 3:    # War Cry
+        a.poly([(5, 17), (14, 12), (18, 6), (22, 7), (25, 20), (26, 38), (16, 43), (6, 34)], "bone", 5)
+        a.oval(11, 15, 17, 21, "dark", 1, bright=-0.3)
+        a.poly([(17, 27), (27, 23), (27, 37), (18, 36)], "blood", 2, bright=-0.2)
+        for r in (8, 15, 22):
+            a.line(arc(24, 30, r, -48, 48), 2.6, "gold", 1, bright=0.15)
+    elif n == 4:    # Blood Dash
+        for y, x in ((14, 3), (24, 0), (34, 5)):
+            a.poly([(x, y), (30, y - 3), (30, y + 3)], "blood", 2, bright=0.1)
+        little_sword(a, 27, 24, 1.15, 0)
+    elif n == 5:    # Hell Blades
+        for i in range(4):
+            t = i * 90 + 45
+            little_sword(a, 24 + 13 * math.cos(math.radians(t)), 24 + 13 * math.sin(math.radians(t)), 0.72, t + 75, "hell")
+        a.oval(19, 19, 29, 29, "hell", 4, bright=0.3)
+    elif n == 6:    # Blood Nova
+        a.poly(star(24, 24, 23, 13, 9), "blood", 4)
+        a.oval(12, 12, 36, 36, "blood", 6, bright=0.25)
+        a.oval(18, 18, 30, 30, "hell", 5, bright=0.35)
+        a.glint(20, 19)
+    elif n == 7:    # Frost Nova
+        for i in range(6):
+            t = math.radians(i * 60 + 30)
+            x, y = math.cos(t), math.sin(t)
+            a.line([(24, 24), (24 + x * 21, 24 + y * 21)], 3, "blue", 1, bright=0.3)
+            for s in (-1, 1):
+                u = t + s * 0.85
+                a.line([(24 + x * 12, 24 + y * 12), (24 + x * 12 + math.cos(u) * 7, 24 + y * 12 + math.sin(u) * 7)], 2.2, "blue", 1, bright=0.35)
+        a.oval(19, 19, 29, 29, "steel", 3, bright=0.3)
+    elif n == 8:    # Blink
+        a.ring(3, 6, 27, 42, 4, "violet", 2, bright=0.15)
+        a.oval(8, 11, 22, 37, "violet", 2, bright=-0.35)
+        arrow(a, 31, 24, 1.3, 0, "violet")
+    elif n == 9:    # Storm Call
+        for x, y, r in ((13, 14, 9), (24, 11, 10), (35, 14, 9)):
+            a.oval(x - r, y - r * 0.8, x + r, y + r * 0.8, "dark", 5, bright=0.12)
+        bolt(a, 15, 32, 0.95); bolt(a, 32, 33, 0.95)
+    elif n == 10:   # Volley
+        for i in range(5):
+            t = -90 + (i - 2) * 24
+            arrow(a, 24 + 17 * math.cos(math.radians(t)), 40 + 24 * math.sin(math.radians(t)), 1.0, t)
+    elif n == 11:   # Shadow Roll
+        for k, (x, m) in enumerate(((13, "stone"), (21, "stone"), (31, "green"))):
+            a.oval(x - 12, 14, x + 12, 38, m, 5, bright=(-0.1 + k * 0.08))
+        a.line(arc(31, 26, 7, -150, 110), 2.6, "green", 1, bright=0.4)
+        a.poly([(27, 36), (34, 30), (35, 38)], "green", 1, bright=0.4)
+    else:           # Rain of Bolts
+        for x, y in ((10, 12), (24, 9), (38, 12), (17, 28), (31, 28)):
+            arrow(a, x, y, 0.8, 82)
+        a.oval(4, 38, 44, 46, "blue", 2, bright=-0.1)
+        a.oval(12, 40, 36, 44, "blue", 1, bright=0.3)
+    return a
+
+
+def bonus(kind):
+    a = Art(48, 48, 60)
+    if kind == "dmg":
+        little_sword(a, 22, 27, 1.35, -45)
+        a.poly(star(38, 10, 9, 3, 4), "hell", 2, bright=0.3)
+    elif kind == "arm":
+        a.poly([(24, 3), (43, 9), (41, 28), (24, 45), (7, 28), (5, 9)], "gold", 3)
+        a.poly([(24, 8), (38, 13), (36, 27), (24, 39), (12, 27), (10, 13)], "steel", 6)
+    elif kind == "hp":
+        t = np.linspace(0, math.tau, 60)
+        a.poly([(24 + 1.25 * 16 * math.sin(s) ** 3, 22 - 1.25 * (13 * math.cos(s) - 5 * math.cos(2 * s) - 2 * math.cos(3 * s) - math.cos(4 * s))) for s in t], "blood", 8, bright=0.1)
+        a.glint(15, 14)
+    elif kind == "crit":
+        a.poly(star(24, 24, 23, 9, 8, math.pi / 8), "hell", 3)
+        a.oval(8, 14, 40, 34, "bone", 5, bright=0.15)
+        a.oval(16, 14, 32, 34, "blood", 4)
+        a.poly([(24, 16), (27, 24), (24, 32), (21, 24)], "dark", 1, bright=-0.4)
+    elif kind == "leech":
+        a.poly([(24, 3), (36, 24), (37, 33), (31, 42), (24, 45), (17, 42), (11, 33), (12, 24)], "blood", 7, bright=0.1)
+        a.glint(18, 29)
+    else:
+        for i in range(3):
+            a.poly([(6 + i * 13, 8), (18 + i * 13, 24), (6 + i * 13, 40), (2 + i * 13, 40), (10 + i * 13, 24), (2 + i * 13, 8)], "gold", 3, bright=0.05 + i * 0.08)
+    return a
+
+
 def darkness(n=256):
     """Black with a soft clear hole in the middle, laid over the whole view."""
     y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1
@@ -547,7 +669,7 @@ def ghost(rgb, art, x, y, w, h):
 
 
 # Keep in step with Slot_Pos/Slot_Size in src/csqc/inventory.qc (in cells).
-SLOTS = {1: (0.25, 0.1, 2, 4), 2: (3.4, 0.1, 2, 2), 3: (3.4, 2.4, 2, 3), 4: (0.25, 4.5, 2, 2), 5: (7.75, 4.5, 2, 2),
+SLOTS = {1: (0.15, 0.1, 2, 4), 11: (2.25, 0.1, 1, 4), 2: (3.4, 0.1, 2, 2), 3: (3.4, 2.4, 2, 3), 4: (0.25, 4.5, 2, 2), 5: (7.75, 4.5, 2, 2),
          6: (7.65, 0.6, 1, 1), 7: (8.95, 0.6, 1, 1), 8: (6.25, 0.6, 1, 1), 9: (5.8, 2.2, 4, 2)}
 GRID_Y = 7.1
 
@@ -563,7 +685,7 @@ def inventory_panel():
         frame(a, X - 3, Y - 3, X + SW + 3, Y + SH + 3, 3, "dark")
         a.rgb[Y:Y + SH, X:X + SW] = stone_back(SW, SH, s + 20)
         well(a.rgb, X, Y, SW, SH, 0.5)
-        g = {1: longsword, 2: helm, 3: hauberk, 4: gauntlets, 5: greaves, 6: ring, 7: ring, 8: amulet, 9: grenades}[s]()
+        g = {1: longsword, 2: helm, 3: hauberk, 4: gauntlets, 5: greaves, 6: ring, 7: ring, 8: amulet, 9: grenades, 11: cleaver}[s]()
         ghost(a.rgb, g, X, Y, SW, SH)
     gy = round(oy + GRID_Y * C)
     frame(a, ox - 5, gy - 5, ox + 10 * C + 5, gy + 4 * C + 5, 5, "gold")
@@ -661,6 +783,8 @@ def main():
                 orb_frame=orb_frame(), bar=bar_frame(), mapframe=map_frame(), socket=socket(), parcel=parcel(),
                 item19=gem("blood", "round"), item20=gem("blue", "tall"), item21=gem("green", "round"),
                 item22=gem("gold", "brilliant"), item23=gem("violet", "tall"), item24=gem("steel", "brilliant"))
+    pics.update({f"ab{i + 1}": ability(i + 1) for i in range(12)})
+    pics.update({f"ps_{k}": bonus(k) for k in ("dmg", "arm", "hp", "crit", "leech", "spd")})
     pics = {k: v.image() for k, v in pics.items()}
     pics["orb_full"], pics["orb_empty"] = orb_fill(), orb_fill(True)
     pics["dark"] = darkness()

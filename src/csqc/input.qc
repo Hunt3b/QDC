@@ -10,6 +10,8 @@
 //   I or Tab                   inventory;  1 or Q  drink a potion
 //   O                          settings (minimap, camera)
 //   M                          show or hide the minimap
+//   E, R, F (or 2, 3, 4)       the three abilities
+//   K                          the skill tree
 //   1-4 (before picking a class)  choose a class
 //
 // The server decides which enemy is under the cursor (it snaps to the
@@ -29,6 +31,8 @@ float local_swing_until;    // we stand still while our own swing plays
 
 float Class_CardClick();       // hud.qc
 float Set_Click(float button);  // settings.qc
+float Sk_Click(float button);   // skilltree.qc
+float sk_open;
 
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
@@ -49,7 +53,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			// Clicks on the inventory screen, class cards or loot labels come first.
 			if (Set_Click(b))
 				return TRUE;
-			if (Inv_Click(b) || Shop_Click(b))
+			if (Sk_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
 			if (b == 1 && Class_CardClick())
 				return TRUE;
@@ -84,14 +88,16 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		{
 			inv_open = !inv_open;
 			set_open = FALSE;
+			sk_open = FALSE;
 			return TRUE;
 		}
-		if (scanx == 'o' || (scanx == K_ESCAPE && (set_open || inv_open)))
+		if (scanx == 'o' || (scanx == K_ESCAPE && (set_open || inv_open || sk_open)))
 		{
 			set_open = (scanx == 'o') ? !set_open : FALSE;
 			if (!set_open)
 				Set_Save();
 			inv_open = FALSE;
+			sk_open = FALSE;
 			return TRUE;
 		}
 		if (scanx == 'm')
@@ -103,6 +109,18 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		if (!getstatf(STAT_QDC_CLASS) && scanx >= '1' && scanx <= '4')
 		{
 			localcmd(strcat("cmd qdc_class ", ftos(scanx - '0'), "\n"));
+			return TRUE;
+		}
+		if (scanx == 'k' && getstatf(STAT_QDC_CLASS))
+		{
+			sk_open = !sk_open;
+			set_open = inv_open = FALSE;
+			return TRUE;
+		}
+		float ab = (scanx == 'e' || scanx == '2') ? 0 : ((scanx == 'r' || scanx == '3') ? 1 : ((scanx == 'f' || scanx == '4') ? 2 : -1));
+		if (ab >= 0 && getstatf(STAT_QDC_CLASS))
+		{
+			localcmd(strcat("cmd qdc_cast ", ftos(ab), "\n"));
 			return TRUE;
 		}
 		if (scanx == '1' || scanx == 'q')

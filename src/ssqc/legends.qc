@@ -145,31 +145,36 @@ entity Leg_Create(float l)
 		it.it_sock = 2;
 	switch (l)
 	{
-	case 1: it.af_dmg = 40; it.af_hp = 25; break;
-	case 2: it.af_dmg = 30; it.af_cold = 14; it.af_armor = 3; break;
-	case 3: it.af_spd = 20; it.af_leech = 8; it.af_crit = 8; break;
-	case 4: it.af_dmg = 30; it.af_fire = 16; break;
-	case 5: it.af_pois = 18; it.af_chain = 3; break;
-	case 6: it.af_spd = 25; it.af_chain = 3; it.af_crit = 8; break;
-	case 7: it.af_split = 4; it.af_dmg = 10; break;
-	case 8: it.af_split = 2; it.af_cold = 9; it.af_crit = 10; break;
-	case 9: it.it_dmg += 2; it.af_hp = 35; it.af_crit = 6; break;
-	case 10: it.it_dmg += 4; it.af_hp = 60; break;
-	case 11: it.it_dmg += 2; it.af_dmg = 25; it.af_leech = 4; break;
-	case 12: it.it_dmg += 1; it.af_move = 14; it.af_fire = 6; break;
-	case 13: it.af_crit = 14; it.af_dmg = 15; break;
-	case 14: it.af_hp = 50; it.af_armor = 3; break;
-	case 15: it.af_fire = 20; break;
-	case 16: it.af_pois = 24; break;
-	case 17: it.af_dmg = 25; it.af_fire = 10; it.af_chain = 2; break;
-	case 18: it.af_dmg = 35; it.af_leech = 5; break;
-	case 19: it.af_spd = 15; it.af_dmg = 25; it.af_crit = 6; break;
-	case 20: it.af_hp = 30; it.af_dmg = 20; break;
-	case 21: it.af_spd = 15; it.af_split = 2; break;
-	case 22: it.af_dmg = 20; it.af_cold = 8; it.af_chain = 2; break;
-	case 24: it.af_fire = 10; break;
-	case 25: it.af_dmg = 20; it.af_fire = 18; break;
+	case 1: it.af_dmg = 24; it.af_hp = 20; break;
+	case 2: it.af_dmg = 18; it.af_cold = 9; it.af_armor = 3; break;
+	case 3: it.af_spd = 13; it.af_leech = 5; it.af_crit = 5; break;
+	case 4: it.af_dmg = 18; it.af_fire = 10; break;
+	case 5: it.af_pois = 12; it.af_chain = 3; break;
+	case 6: it.af_spd = 16; it.af_chain = 3; it.af_crit = 5; break;
+	case 7: it.af_split = 4; it.af_dmg = 6; break;
+	case 8: it.af_split = 2; it.af_cold = 6; it.af_crit = 6; break;
+	case 9: it.it_dmg += 2; it.af_hp = 28; it.af_crit = 4; break;
+	case 10: it.it_dmg += 4; it.af_hp = 48; break;
+	case 11: it.it_dmg += 2; it.af_dmg = 15; it.af_leech = 2; break;
+	case 12: it.it_dmg += 1; it.af_move = 11; it.af_fire = 4; break;
+	case 13: it.af_crit = 9; it.af_dmg = 9; break;
+	case 14: it.af_hp = 40; it.af_armor = 3; break;
+	case 15: it.af_fire = 13; break;
+	case 16: it.af_pois = 16; break;
+	case 17: it.af_dmg = 15; it.af_fire = 6; it.af_chain = 2; break;
+	case 18: it.af_dmg = 21; it.af_leech = 3; break;
+	case 19: it.af_spd = 10; it.af_dmg = 15; it.af_crit = 4; break;
+	case 20: it.af_hp = 24; it.af_dmg = 12; break;
+	case 21: it.af_spd = 10; it.af_split = 2; break;
+	case 22: it.af_dmg = 12; it.af_cold = 5; it.af_chain = 2; break;
+	case 24: it.af_fire = 6; break;
+	case 25: it.af_dmg = 12; it.af_fire = 12; break;
 	}
+	// The flat ones grow with the loot, like everyone else's.
+	it.af_fire = rint(it.af_fire * item_power);
+	it.af_cold = rint(it.af_cold * item_power);
+	it.af_pois = rint(it.af_pois * item_power);
+	it.af_hp = rint(it.af_hp * item_power);
 	Item_BuildText(it, "", "");
 	return it;
 }

@@ -103,7 +103,8 @@ void Pack_Load(entity p, string s)
 	for (i = 0; i < n; i++)
 	{
 		tokenizebyseparator(s, "\n");    // Item_Load tokenizes too, so redo it
-		Item_Load(p, argv(i));
+		if (!Hero_Load(p, argv(i)))
+			Item_Load(p, argv(i));
 	}
 }
 
@@ -118,7 +119,7 @@ void SetNewParms()
 	parm5 = 0;            // nails
 	parm6 = 0;            // kills
 	parm7 = 0;            // times the campaign has been beaten
-	parm_string = "";
+	parm_string = "S|1|0\n";
 }
 
 void SetChangeParms()
@@ -132,22 +133,22 @@ void SetChangeParms()
 		parm3 = max(2, self.saved_stuff_y);
 		parm4 = self.saved_ammo_x;
 		parm5 = self.saved_ammo_y;
-		parm_string = self.saved_pack;
+		parm_string = strcat(Hero_Save(self), self.saved_pack);     // what you learned stays learned
 		return;
 	}
 	parm2 = self.qdc_gold;
 	parm3 = max(2, self.qdc_potions);
 	parm4 = self.qdc_rockets;
 	parm5 = self.qdc_nails;
-	parm_string = Pack_Save(self);
+	parm_string = strcat(Hero_Save(self), Pack_Save(self));
 }
 
 // How many times the team has beaten the campaign: monsters, loot and prices
-// all scale with it.
+// all scale with it (see growth.qc).
 void Run_Set(float n)
 {
 	run_num = n;
-	item_power = 1 + n * 0.22;
+	item_power = Threat_Loot(Threat());
 }
 
 void Hero_FromParms()
@@ -162,7 +163,7 @@ void Hero_FromParms()
 	if (!level_num)
 		Run_Set(max(run_num, self.qdc_runs));
 	Pack_Load(self, parm_string);
-	self.saved_pack = parm_string;
+	self.saved_pack = Pack_Save(self);
 	self.saved_stuff = [parm2, parm3, 0];
 	self.saved_ammo = [parm4, parm5, 0];
 	// Joined a friend mid-run without a class: pick one for them to start
@@ -254,7 +255,7 @@ void Exit_Think()
 	else if (level_num)
 		{
 		string sum = strcat(Level_Name(level_num), " cleared\n\nSecrets ", ftos(secrets_found), " of ", ftos(secrets_total));
-		Team_Print(strcat(sum, "\nMonsters left behind: ", ftos(enemies_alive), "\nYou grow stronger: +15% damage, +15 health\n\nNext: ", Level_Name(to)));
+		Team_Print(strcat(sum, "\nMonsters left behind: ", ftos(enemies_alive), "\n\nNext: ", Level_Name(to)));
 	}
 	else
 		Team_Print(strcat("Entering ", Level_Name(to)));

@@ -48,7 +48,7 @@ void Vendor_Stock()
 	float i, old = item_power, r;
 	entity it;
 	// Shelves carry better goods than corpses do.
-	item_power = item_power * 1.25;
+	item_power = item_power * 1.1;
 	self.count = 0;
 	if (self.qdc_kind == 1)
 	{
@@ -87,7 +87,7 @@ void Vendor_Stock()
 	}
 	else
 	{
-		Shop_AddKind(SHOP_POTION, "Healing Potion", "Restores 60 health", 35);
+		Shop_AddKind(SHOP_POTION, "Healing Potion", "Restores 60 health,\nor two fifths if that is more", 35);
 		Shop_AddKind(SHOP_ROCKETS, "5 Rockets", "For grenade and rocket launchers", 50);
 		Shop_AddKind(SHOP_NAILS, "50 Nails", "For the nailgun", 40);
 		for (i = 0; i < 3; i++)
@@ -132,6 +132,7 @@ void Shop_Send(entity p, entity v)
 		WriteShort(MSG_MULTICAST, e.it_price);
 		WriteString(MSG_MULTICAST, e.netname);
 		WriteString(MSG_MULTICAST, e.it_desc);
+		WriteString(MSG_MULTICAST, (e.it_base < 30) ? Inv_Compare(p, e) : "");
 		Evt_End(p);
 	}
 }

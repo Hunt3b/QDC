@@ -127,7 +127,7 @@ void Missile_Touch()
 			self.owner.qdc_hitcount += 1;
 			self.owner.qdc_hitpow = self.mi_heavy ? 0.6 : 0.15;
 			if (self.mi_leech)
-				self.owner.health = min(self.owner.max_health, self.owner.health + self.mi_damage * self.mi_leech / 100);
+				Leech(self.owner, self.mi_damage);
 		}
 		if (self.mi_pierce > 0 && !self.mi_splash)
 		{
@@ -352,7 +352,7 @@ void Storm_Cast(entity p, vector dir, float damage, float jumps, float heavy)
 		t = nxt;
 	}
 	if (p.st_leech)
-		p.health = min(p.max_health, p.health + dealt * p.st_leech / 100);
+		Leech(p, dealt);
 	p.qdc_hitcount += 1;
 	p.qdc_hitpow = heavy ? 0.7 : 0.25;
 	self = oself;

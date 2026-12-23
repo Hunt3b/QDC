@@ -1,0 +1,135 @@
+// growth.qc
+// How the game keeps its balance: how much tougher monsters get, how much
+// better loot gets, and how heroes gain levels and spend skill points.
+//
+// Everything follows one number, Threat: 0 on the first level, one more for
+// each level after it, and four more for every time the campaign was beaten.
+// So the second run starts where the first one ended, and goes on from there.
+
+.float xp, xp_level;           // experience towards the next level, and the level
+.float sk[SKILLS];             // points in each skill
+.float qdc_xpstat, qdc_lvlstat, qdc_ptstat, qdc_sk1stat, qdc_sk2stat;
+.float qdc_cd1, qdc_cd2, qdc_cd3;    // when each ability is ready again
+
+float item_power;              // multiplies item numbers
+
+var float autocvar_qdc_xp = 1; // multiplies the experience monsters give
+
+float Threat() { return max(0, level_num - 1) + run_num * 4; }
+
+float Threat_Health(float t) { return 1 + 0.5 * t + 0.032 * t * t; }
+float Threat_Damage(float t) { return 0.77 * (1 + 0.24 * t); }
+float Threat_Loot(float t) { return 1 + 0.10 * t; }
+
+// Percent bonuses from many items add up to less and less: x is what is
+// written on the items, cap is what you could never quite reach.
+float Soft(float x, float cap)
+{
+	return (x <= 0) ? x : cap * x / (x + cap);
+}
+
+float Skill_Points(entity p)
+{
+	float i, n = p.xp_level;
+	for (i = 0; i < SKILLS; i++)
+		n -= p.sk[i];
+	return max(0, n);
+}
+
+// What the skill in this place is worth to this hero right now
+float Sk(entity p, float i) { return Skill_Num(p.qdc_class, i, p.sk[i]); }
+
+void Growth_Stats(entity p)
+{
+	p.qdc_lvlstat = p.xp_level;
+	p.qdc_xpstat = (p.xp_level >= LEVEL_MAX) ? 1 : p.xp / Level_Need(p.xp_level);
+	p.qdc_ptstat = Skill_Points(p);
+	p.qdc_sk1stat = p.sk[0] + p.sk[1] * 8 + p.sk[2] * 64 + p.sk[3] * 512 + p.sk[4] * 4096;
+	p.qdc_sk2stat = p.sk[5] + p.sk[6] * 8 + p.sk[7] * 64 + p.sk[8] * 512;
+}
+
+void Inv_Changed(entity p);
+void Xp_Give(entity p, float n)
+{
+	if (!p.qdc_class || p.xp_level >= LEVEL_MAX)
+		return;
+	p.xp += n * autocvar_qdc_xp;
+	float up = FALSE;
+	while (p.xp_level < LEVEL_MAX && p.xp >= Level_Need(p.xp_level))
+	{
+		p.xp -= Level_Need(p.xp_level);
+		p.xp_level += 1;
+		up = TRUE;
+	}
+	if (up)
+	{
+		Inv_Changed(p);
+		if (p.health > 0)
+			p.health = p.max_health;
+		sound(p, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
+		sound(p, CHAN_AUTO, "items/protect.wav", 1, ATTN_NORM);
+		particle(p.origin, '0 0 6', 111, 200);
+		particle(p.origin, '0 0 3', 15, 80);
+		centerprint(p, strcat("LEVEL ", ftos(p.xp_level), "\n\nA skill point to spend: press K"));
+	}
+	Growth_Stats(p);
+}
+
+// Everyone alive learns from every kill, wherever they are.
+void Xp_Kill(entity m)
+{
+	if (m.xp_done)
+		return;
+	m.xp_done = TRUE;
+	float v = m.xp_base * (m.qdc_lesser ? 0.45 : 1) * ((m.qdc_elite >= 2) ? 6 : (m.qdc_elite ? 2.5 : 1));
+	if (m.qdc_mutant) v = v * 1.3;
+	v = v * (1 + 0.16 * Threat());
+	entity p;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		Xp_Give(p, v);
+}
+
+void Skill_Buy(entity p, float i)
+{
+	if (i < 0 || i >= SKILLS || !p.qdc_class || Skill_Points(p) < 1 || p.sk[i] >= SKILL_MAX)
+		return;
+	if (p.xp_level < Skill_Level(i) || (i >= 3 && !p.sk[i - 3]))
+		return;
+	p.sk[i] += 1;
+	sound(p, CHAN_ITEM, "misc/medkey.wav", 1, ATTN_NORM);
+	particle(p.origin, '0 0 4', 111, 50);
+	Growth_Stats(p);
+	Inv_Changed(p);
+}
+
+// Take every point back (free in the town).
+void Skill_Reset(entity p)
+{
+	float i;
+	for (i = 0; i < SKILLS; i++)
+		p.sk[i] = 0;
+	Growth_Stats(p);
+}
+
+// Level, experience and skills as the first line of the saved pack.
+string Hero_Save(entity p)
+{
+	string s = strcat("S|", ftos(p.xp_level), "|", ftos(floor(p.xp)));
+	float i;
+	for (i = 0; i < SKILLS; i++)
+		s = strcat(s, "|", ftos(p.sk[i]));
+	return strcat(s, "\n");
+}
+
+float Hero_Load(entity p, string s)
+{
+	if (substring(s, 0, 2) != "S|")
+		return FALSE;
+	tokenizebyseparator(s, "|");
+	p.xp_level = max(1, stof(argv(1)));
+	p.xp = stof(argv(2));
+	float i;
+	for (i = 0; i < SKILLS; i++)
+		p.sk[i] = stof(argv(3 + i));
+	return TRUE;
+}

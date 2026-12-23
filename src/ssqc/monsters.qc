@@ -797,6 +797,17 @@ void Mon_Think()
 		self.nextthink = time + 0.1;
 		return;
 	}
+	if (time < self.stun_until && self.classname == "enemy" && self.health > 0)
+	{
+		Flash_Update(self);
+		if (random() < 0.4)
+			particle(self.origin + [crandom() * 14, crandom() * 14, 44], '0 0 1', 111, 3);
+		if (self.flags & FL_ONGROUND)
+			self.velocity = self.velocity * 0.6;
+		self.hitstop_until = 0;
+		self.nextthink = time + 0.1;
+		return;
+	}
 	Mon_Brain();
 	if (gd_w && time > self.light_time)
 	{
@@ -834,7 +845,7 @@ void Mon_Pain(entity attacker, float damage)
 		return;
 	if (time < self.pain_finished)
 		return;
-	float big = (damage >= 60);
+	float big = (damage >= 60 * Threat_Health(Threat()));
 	if (random() < 0.5 || big)
 		sound(self, CHAN_VOICE, self.snd_pain, 1, ATTN_NORM);
 	if (!self.m_flinch || (!big && random() > self.m_flinch))
@@ -897,6 +908,8 @@ void Mon_Die(entity attacker, float overkill, float heavy)
 	else
 		Loot_EnemyDrop(self.origin, self.qdc_lesser ? -1 : self.qdc_elite, self.qdc_mon);
 
+	if (attacker.classname == "player")
+		Xp_Kill(self);
 	float group = self.qdc_group;
 	float t = self.qdc_mon;
 	vector org = self.origin;
@@ -938,6 +951,9 @@ void Mon_Size(entity e)
 		setsize(e, VEC_HULL_MIN, '16 16 40');
 }
 
+float mon_basehealth;
+
+
 entity Mon_Create(float t, vector org, float elite, float arrive)
 {
 	entity e = spawn();
@@ -946,6 +962,7 @@ entity Mon_Create(float t, vector org, float elite, float arrive)
 	e.qdc_elite = elite;
 	e.m_flinch = 0.6;
 	Mon_Setup(e, t);
+	mon_basehealth = e.health;
 	setmodel(e, Mon_Model(t));
 	e.scale = 1;
 	Mon_Size(e);
@@ -960,8 +977,9 @@ entity Mon_Create(float t, vector org, float elite, float arrive)
 		e.m_flinch = e.m_flinch * 0.4;
 	}
 	// More players and later runs, tougher monsters.
-	e.health = e.health * autocvar_qdc_enemy_health * (1 + 0.4 * max(0, party_size - 1)) * (1 + run_num * 0.55);
+	e.health = e.health * autocvar_qdc_enemy_health * (1 + 0.4 * max(0, party_size - 1)) * Threat_Health(Threat());
 	e.max_health = e.health;
+	e.xp_base = 4 + pow(mon_basehealth, 0.75) * 0.32;
 	e.netname = Mon_Name(t);
 
 	e.colormod = e.qdc_tint;

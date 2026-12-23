@@ -13,14 +13,17 @@
 	../shared/fteextensions.qc
 	../shared/qdc_shared.qh
 	../shared/grid.qc
+	../shared/skills.qc
 	camera.qc
 	ents.qc
 	shop.qc
+	heroes.qc
 	inventory.qc
 	music.qc
 	minimap.qc
 	settings.qc
 	input.qc
+	skilltree.qc
 	hud.qc
 	main.qc
 #endlist

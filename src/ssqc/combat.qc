@@ -2,10 +2,17 @@
 // Damage, knockback, hit stop and death.
 
 .float last_hurt;
-float item_power;           // see items.qc
 
 float Named_Guarded(entity e);
 void Leg_Kill(entity p, entity victim);
+
+// Life steal. However hard you hit, one blow gives back no more than a
+// twentieth of your health.
+void Leech(entity p, float dealt)
+{
+	if (p.st_leech > 0 && p.health > 0)
+		p.health = min(p.max_health, p.health + min(dealt * p.st_leech / 100, p.max_health * 0.05));
+}
 
 // Deal damage. dir is the flat direction of the blow (attacker -> target).
 // knockback is speed in units per second. stop is hit stop duration.
@@ -58,11 +65,18 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 
 	// Difficulty: scale what monsters and traps do to players.
 	if (targ.classname == "player" && attacker != targ)
-		damage = damage * autocvar_qdc_enemy_damage * (level_num ? (0.65 + level_num * 0.12) * (1 + run_num * 0.22) : 1);   // later levels bite harder
+		damage = damage * autocvar_qdc_enemy_damage * Threat_Damage(Threat());   // later levels bite harder
+	if (targ.classname == "enemy" && attacker.classname == "player")
+	{
+		if (time < targ.cry_until)
+			damage = damage * (1 + targ.cry_dmg / 100);
+		if (attacker.qdc_class == CLASS_VOIDCALLER && attacker.sk[6] && time < max(targ.fx_cold_until, targ.fx_frozen_until))
+			damage = damage * (1 + Sk(attacker, 6) / 100);
+	}
 
 	// Armour blocks a share of every hit: 5 blocks 20%, 10 blocks 33%, 20 blocks 50%.
 	if (targ.st_armor > 0)
-		damage = max(1, damage * 20 / (20 + targ.st_armor));
+		damage = max(1, damage * (20 + 3 * Threat()) / (20 + 3 * Threat() + targ.st_armor));
 
 	// Crates, barrels and walls: no blood, no knockback.
 	if (targ.qdc_solidprop)

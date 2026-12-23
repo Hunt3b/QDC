@@ -8,7 +8,8 @@
 float shop_open;                 // which vendor (1-3), 0 = none
 string shop_name, shop_greeting;
 float shop_base[SHOP_MAX], shop_rarity[SHOP_MAX], shop_price[SHOP_MAX], shop_used[SHOP_MAX];
-string shop_item[SHOP_MAX], shop_desc[SHOP_MAX];
+string shop_item[SHOP_MAX], shop_desc[SHOP_MAX], shop_cmp[SHOP_MAX];
+vector tip_at;                  // corner of the last tooltip drawn
 float shop_hover, shop_rows;
 vector shop_pos, shop_size;
 
@@ -43,6 +44,7 @@ void Tip_Draw(vector pos, float side, string name, string desc, float rarity, st
 		tpos_x -= tsz_x;
 	tpos_x = bound(2 * u, tpos_x, w - tsz_x - 2 * u);
 	tpos_y = bound(2 * u, tpos_y, h - tsz_y - 2 * u);
+	tip_at = tpos;
 	vector rc = Rarity_Color(rarity);
 	drawfill(tpos - [u, u, 0], tsz + [2 * u, 2 * u, 0], rc * 0.6, 1, 0);
 	drawfill(tpos, tsz, '0.05 0.04 0.05', 1, 0);
@@ -56,6 +58,17 @@ void Tip_Draw(vector pos, float side, string name, string desc, float rarity, st
 		if (c == "+") lc = '0.5 0.7 1';
 		if (c == "-" || substring(line, 0, 5) == "Curse") lc = '1 0.35 0.3';
 		if (c == "o") lc = (substring(line, 0, 7) == "o Empty") ? '0.55 0.5 0.45' : '0.5 0.95 0.75';
+		if (c == "=")
+		{
+			// The line between the item and what it would change
+			drawfill(tpos + [5 * u, 4 * u + (k + 1.35) * (fs + 2 * u) + 3 * u, 0], [tsz_x - 10 * u, u, 0], '0.5 0.42 0.3', 1, 0);
+			continue;
+		}
+		if (c == "^")
+		{
+			line = substring(line, 1, -1);
+			lc = '0.45 0.95 0.4';
+		}
 		if (c == "*")
 		{
 			line = substring(line, 1, -1);
@@ -156,7 +169,8 @@ void Shop_Draw(float w, float h, float u)
 void Shop_Tip(float w, float h, float u)
 {
 	if (shop_open && !set_open && shop_hover >= 0)
-		Tip_Draw([shop_pos_x + shop_size_x + 6 * u, cursor_pos_y, 0], 1, shop_item[shop_hover], shop_desc[shop_hover], shop_rarity[shop_hover],
+		Tip_Draw([shop_pos_x + shop_size_x + 6 * u, cursor_pos_y, 0], 1, shop_item[shop_hover],
+			(shop_cmp[shop_hover] != "") ? strcat(shop_desc[shop_hover], "\n=\n", shop_cmp[shop_hover]) : shop_desc[shop_hover], shop_rarity[shop_hover],
 			strcat("Click to buy for ", ftos(shop_price[shop_hover]), " gold"), w, h, u);
 }
 

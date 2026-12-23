@@ -13,6 +13,8 @@
 // (purple, 3-4 strong affixes plus one drawback) and Legendary (gold: one of
 // a kind, each with a power of its own, see legends.qc).
 
+// Melee heroes can hold a one-handed weapon in each hand, or one big one.
+
 // Base items
 #define ITEM_CLEAVER   1
 #define ITEM_LONGSWORD 2
@@ -58,7 +60,6 @@
 #define AFX_POIS  13
 
 void Team_Print(string s);
-float item_power;          // multiplies item numbers: 1 on the first run, more later
 string Leg_Name(float l);
 string Power_Text(float p, float launcher);
 string Power_Prefix(float p);
@@ -117,6 +118,8 @@ float Item_ForClass(float b)
 	}
 	return 0;
 }
+
+float Item_OneHanded(float b) { return (b == ITEM_CLEAVER || b == ITEM_MACE || b == ITEM_LONGSWORD); }
 
 float Item_BaseKind(float b)
 {
@@ -225,18 +228,21 @@ string Affix_Suffix(float a)
 void Item_AddAffix(entity it, float a, float mult)
 {
 	float r = random();
+	// Flat numbers grow with the loot. Percentages grow much more slowly,
+	// because they multiply each other.
+	float pc = mult * (1 + (item_power - 1) * 0.4);
 	mult = mult * item_power;
-	if (a == AFX_FIRE)  it.af_fire  += rint((5 + r * 5) * mult);
-	if (a == AFX_COLD)  it.af_cold  += rint((4 + r * 4) * mult);
-	if (a == AFX_POIS)  it.af_pois  += rint((5 + r * 6) * mult);
-	if (a == AFX_DMG)   it.af_dmg   += rint((10 + r * 20) * mult);
-	if (a == AFX_SPD)   it.af_spd   += rint((8 + r * 12) * mult);
+	if (a == AFX_FIRE)  it.af_fire  += rint((3 + r * 3) * mult);
+	if (a == AFX_COLD)  it.af_cold  += rint((2 + r * 3) * mult);
+	if (a == AFX_POIS)  it.af_pois  += rint((3 + r * 3) * mult);
+	if (a == AFX_DMG)   it.af_dmg   += rint((6 + r * 10) * pc);
+	if (a == AFX_SPD)   it.af_spd   += rint((5 + r * 7) * pc);
 	if (a == AFX_ARMOR) it.af_armor += rint((1 + r * 2) * mult);
-	if (a == AFX_HP)    it.af_hp    += rint((10 + r * 30) * mult);
-	if (a == AFX_LEECH) it.af_leech += rint((3 + r * 5) * mult);
-	if (a == AFX_MOVE)  it.af_move  += rint((5 + r * 7) * mult);
-	if (a == AFX_CRIT)  it.af_crit  += rint((4 + r * 6) * mult);
-	if (a == AFX_EXPLODE) it.af_explode += rint((35 + r * 30) * mult);
+	if (a == AFX_HP)    it.af_hp    += rint((8 + r * 17) * mult);
+	if (a == AFX_LEECH) it.af_leech += rint((2 + r * 3) * pc);
+	if (a == AFX_MOVE)  it.af_move  += rint((4 + r * 6) * pc);
+	if (a == AFX_CRIT)  it.af_crit  += rint((3 + r * 4) * pc);
+	if (a == AFX_EXPLODE) it.af_explode += rint((30 + r * 25) * mult);
 	if (a == AFX_CHAIN) it.af_chain += (mult > 1) ? 3 : 2;
 	if (a == AFX_SPLIT) it.af_split += 2;
 }
@@ -258,21 +264,21 @@ float Gem_Value(float g, float q, float weapon)
 	vector v = '0 0 0';
 	if (weapon)
 	{
-		if (g == ITEM_RUBY) v = '5 9 15';
-		if (g == ITEM_SAPPHIRE) v = '4 7 12';
-		if (g == ITEM_EMERALD) v = '5 10 16';
-		if (g == ITEM_TOPAZ) v = '7 11 17';
-		if (g == ITEM_AMETHYST) v = '2 4 6';
-		if (g == ITEM_DIAMOND) v = '10 17 28';
+		if (g == ITEM_RUBY) v = '3 6 11';
+		if (g == ITEM_SAPPHIRE) v = '2 5 9';
+		if (g == ITEM_EMERALD) v = '3 6 11';
+		if (g == ITEM_TOPAZ) v = '4 7 11';
+		if (g == ITEM_AMETHYST) v = '1 2 4';
+		if (g == ITEM_DIAMOND) v = '6 11 18';
 	}
 	else
 	{
 		if (g == ITEM_RUBY) v = '12 22 38';
 		if (g == ITEM_SAPPHIRE) v = '1 2 4';
 		if (g == ITEM_EMERALD) v = '3 5 8';
-		if (g == ITEM_TOPAZ) v = '3 5 8';
-		if (g == ITEM_AMETHYST) v = '6 10 16';
-		if (g == ITEM_DIAMOND) v = '5 8 13';
+		if (g == ITEM_TOPAZ) v = '2 4 6';
+		if (g == ITEM_AMETHYST) v = '4 7 11';
+		if (g == ITEM_DIAMOND) v = '3 5 9';
 	}
 	return (q <= 1) ? v_x : ((q == 2) ? v_y : v_z);
 }
@@ -395,7 +401,7 @@ void Item_Describe(entity it)
 			d = strcat(d, "o Empty socket\n");
 	}
 
-	if (it.it_kind == SLOT_WEAPON) d = strcat(d, Class_Name(Item_ForClass(it.it_base)), " weapon");
+	if (it.it_kind == SLOT_WEAPON) d = strcat(d, Class_Name(Item_ForClass(it.it_base)), " weapon", Item_OneHanded(it.it_base) ? ", one-handed" : ((Item_ForClass(it.it_base) <= CLASS_HEXBLADE) ? ", two-handed" : ""));
 	else if (it.it_kind == SLOT_FOUND) d = strcat(d, "Found weapon: right click to fire");
 	else if (it.it_kind == SLOT_RING) d = strcat(d, "Ring");
 	else if (it.it_kind == SLOT_AMULET) d = strcat(d, "Amulet");
@@ -487,6 +493,7 @@ entity Item_Create(float base, float rarity)
 	it.it_dmg = st_x;
 	it.it_spd = st_y;
 	it.it_reach = st_z;
+	float two = (it.it_kind == SLOT_WEAPON && Item_ForClass(base) <= CLASS_HEXBLADE && !Item_OneHanded(base));
 
 	// Common weapons and armour vary a little.
 	if (it.it_kind == SLOT_FOUND)
@@ -512,6 +519,8 @@ entity Item_Create(float base, float rarity)
 		n = (random() < 0.5) ? 3 : 4;
 		mult = 1.5;
 	}
+	if (two)
+		mult = mult * 1.35;       // it has to make up for the empty other hand
 
 	float i, used = 0, a;
 	if (it.it_kind == SLOT_FOUND)
@@ -714,11 +723,31 @@ void Player_RecalcStats(entity p)
 	float wspd = w ? w.it_spd : 0;
 	float wreach = w ? w.it_reach : 70;
 
-	// Every level you finish leaves you harder: +15% damage, +15 health. Half
-	// of that stays with you when you start the campaign over.
-	float grown = max(0, level_num - 1) + run_num * 2;
-	p.st_dmg = wdmg * Class_Damage(c) * (1 + sdmg / 100) * (1 + grown * 0.15);
-	p.st_swingtime = max(0.18, autocvar_qdc_swing_time * Class_SwingTime(c) / (1 + (wspd + sspd) / 100));
+	entity off = Inv_Equipped(p, SLOT_OFF);
+
+	// Skills (shared/skills.qc). They come after the soft limits, so a point
+	// is always worth what it says.
+	float kdmg = 0, kspd = 0, khp = 0, karm = 0, kleech = 0, kmove = 0, kcrit = 0;
+	if (c == CLASS_WARDEN) { kdmg = Sk(p, 3); karm = Sk(p, 4); khp = Sk(p, 5); }
+	if (c == CLASS_HEXBLADE) { kcrit = Sk(p, 3); kspd = Sk(p, 4); kleech = Sk(p, 5); khp = p.sk[5] * 5; }
+	if (c == CLASS_VOIDCALLER) { kdmg = Sk(p, 3); karm = Sk(p, 4); khp = p.sk[4] * 5; kspd = Sk(p, 5); }
+	if (c == CLASS_STALKER) { kcrit = Sk(p, 3); kmove = Sk(p, 4); kdmg = Sk(p, 5); }
+	if (time < p.cry_until) { kdmg += p.cry_dmg; karm += 5; }
+
+	// Each level of the hero is worth a little too.
+	float grown = max(0, p.xp_level - 1);
+	float hand = Class_Damage(c) * (1 + Soft(sdmg, 110) / 100) * (1 + grown * 0.02) * (1 + kdmg / 100);
+	p.st_dmg = wdmg * hand;
+	p.st_offdmg = p.st_offbase = 0;
+	if (off)
+	{
+		// Two weapons: they take turns, a little faster. The other hand is
+		// clumsier, and both come down together on the heavy one.
+		p.st_offdmg = off.it_dmg * hand * 0.7;
+		p.st_offbase = off.it_base;
+		wspd = (wspd + off.it_spd) * 0.5 + 12;
+	}
+	p.st_swingtime = max(0.18, autocvar_qdc_swing_time * Class_SwingTime(c) / (1 + wspd / 100) / (1 + Soft(sspd, 50) / 100) / (1 + kspd / 100));
 	p.st_reach = wreach;
 	p.st_explode = sexp;
 	p.st_chain = schain;
@@ -729,17 +758,101 @@ void Player_RecalcStats(entity p)
 	p.qdc_range = p.qdc_rangedstat ? wreach : wreach - 14;
 	entity fw = Inv_Equipped(p, SLOT_FOUND);
 	p.qdc_found = fw ? fw.it_base : 0;
-	p.st_armor = max(0, Class_Armor(c) + sarm);
-	p.st_leech = max(0, Class_Leech(c) + sleech);
-	p.st_crit = autocvar_qdc_crit_chance + (Class_Crit(c) + scrit) / 100;
-	p.st_move = max(40, autocvar_qdc_movespeed * Class_Move(c) * (1 + smove / 100));
+	p.st_armor = max(0, Class_Armor(c) + sarm + karm);
+	p.st_leech = max(0, Class_Leech(c) + Soft(sleech, 10) + kleech);
+	p.st_crit = autocvar_qdc_crit_chance + (Class_Crit(c) + Soft(scrit, 35) + kcrit) / 100;
+	p.st_move = max(40, autocvar_qdc_movespeed * Class_Move(c) * (1 + (Soft(smove, 45) + kmove) / 100));
 
-	float newmax = max(20, Class_Health(c) + shp + grown * 15);
+	float newmax = max(20, rint(Class_Health(c) + shp + khp + grown * 6));
 	p.max_health = newmax;
 	if (p.health > newmax)
 		p.health = newmax;
 	p.qdc_maxhp = newmax;
 	p.qdc_movespeed = p.st_move;
+}
+
+// What a hero deals in a second against one ordinary monster, on average.
+float Player_Dps(entity p)
+{
+	float el = p.st_fire * (1 + 1.6) + p.st_cold + p.st_pois * 1.2;
+	float a = p.st_dmg, b = p.st_offdmg ? p.st_offdmg : a;
+	float hv = (a + p.st_offdmg * 0.4) * ((Class_Style(p.qdc_class) == STYLE_MELEE) ? autocvar_qdc_heavy_mult : 2.2);
+	float three = (a + b + hv) * (1 + p.st_crit * 0.75) + el * 3 + p.st_explode * 0.6;
+	return three / (p.st_swingtime * (2 + autocvar_qdc_heavy_time / autocvar_qdc_swing_time));
+}
+
+// The item this one would replace.
+float Inv_SlotFor(entity p, entity it)
+{
+	float slot = it.it_kind;
+	entity w = Inv_Equipped(p, SLOT_WEAPON);
+	if (slot == SLOT_RING && Inv_Equipped(p, SLOT_RING))
+	{
+		if (!Inv_Equipped(p, SLOT_RING2))
+			return SLOT_RING2;
+		// Both fingers full: the plainer one makes way.
+		return (Item_Value(Inv_Equipped(p, SLOT_RING2)) < Item_Value(Inv_Equipped(p, SLOT_RING))) ? SLOT_RING2 : SLOT_RING;
+	}
+	if (slot == SLOT_WEAPON && w && Item_OneHanded(it.it_base) && Item_OneHanded(w.it_base))
+	{
+		entity off = Inv_Equipped(p, SLOT_OFF);
+		if (!off || Item_Value(off) < Item_Value(w))
+			return SLOT_OFF;
+	}
+	return slot;
+}
+
+string Cmp_Line(string what, float d, string unit)
+{
+	d = rint(d);
+	if (!d)
+		return "";
+	return strcat((d > 0) ? "^+" : "", ftos(d), strcat(unit, " ", what, "\n"));
+}
+
+// How a hero's real numbers would change by putting this on. Works it out by
+// actually trying it on.
+string Inv_Compare(entity p, entity it)
+{
+	float forc = Item_ForClass(it.it_base);
+	if (it.it_kind == SLOT_GEM || (forc && forc != p.qdc_class) || !p.qdc_class)
+		return "";
+	float slot = Inv_SlotFor(p, it);
+	entity old = Inv_Equipped(p, slot), old2 = world;
+	string s = old ? strcat("Instead of ", old.netname, "\n") : "In the empty slot\n";
+	if (it.it_kind == SLOT_FOUND)
+	{
+		if (!old)
+			return s;
+		return strcat(s, Cmp_Line("damage per shot", it.it_dmg - old.it_dmg, ""), Cmp_Line("element damage", it.af_fire + it.af_cold + it.af_pois - old.af_fire - old.af_cold - old.af_pois, ""));
+	}
+	if (it.it_kind == SLOT_WEAPON && !Item_OneHanded(it.it_base))
+		old2 = Inv_Equipped(p, SLOT_OFF);
+	if (old2)
+		s = strcat("Instead of ", old.netname, "\nand ", old2.netname, "\n");
+
+	float hp = p.health, dps = Player_Dps(p), mh = p.max_health, ar = p.st_armor;
+	float le = p.st_leech, cr = p.st_crit, mv = p.st_move;
+	string cls = it.classname;
+	entity own = it.owner;
+	it.classname = "invitem";
+	it.owner = p;
+	it.it_equip = slot;
+	if (old) old.it_equip = 0;
+	if (old2) old2.it_equip = 0;
+	Player_RecalcStats(p);
+	s = strcat(s, Cmp_Line("damage a second", Player_Dps(p) - dps, ""));
+	s = strcat(s, Cmp_Line("health", p.max_health - mh, ""), Cmp_Line("armour", p.st_armor - ar, ""));
+	s = strcat(s, Cmp_Line("life steal", p.st_leech - le, "%"), Cmp_Line("critical chance", (p.st_crit - cr) * 100, "%"));
+	s = strcat(s, Cmp_Line("move speed", (p.st_move / mv - 1) * 100, "%"));
+	it.classname = cls;
+	it.owner = own;
+	it.it_equip = 0;
+	if (old) old.it_equip = slot;
+	if (old2) old2.it_equip = SLOT_OFF;
+	Player_RecalcStats(p);
+	p.health = hp;
+	return s;
 }
 
 void Evt_Begin(float type)
@@ -765,9 +878,9 @@ void Inv_Send(entity p)
 		if (e.owner == p)
 			count++;
 
-	string s = strcat(Class_Name(p.qdc_class), "\n");
-	s = strcat(s, "Damage ", ftos(rint(p.st_dmg * 0.8)), "-", ftos(rint(p.st_dmg * 1.2)));
-	s = strcat(s, "  (heavy x", sprintf("%.1f", autocvar_qdc_heavy_mult), ")\n");
+	string s = strcat(p.qdc_class ? strcat("Level ", ftos(p.xp_level), " ") : "", Class_Name(p.qdc_class), "\n");
+	s = strcat(s, "Damage ", ftos(rint(p.st_dmg * 0.8)), "-", ftos(rint(p.st_dmg * 1.2)), p.st_offdmg ? strcat(" and ", ftos(rint(p.st_offdmg * 0.8)), "-", ftos(rint(p.st_offdmg * 1.2))) : "");
+	s = strcat(s, "   ", ftos(rint(Player_Dps(p))), " a second\n");
 	s = strcat(s, "Attacks every ", sprintf("%.2f", p.st_swingtime), "s   Range ", ftos(rint(p.st_reach)), "\n");
 	if (p.st_fire || p.st_cold || p.st_pois)
 	{
@@ -777,7 +890,7 @@ void Inv_Send(entity p)
 	s = strcat(s, "Armour ", ftos(p.st_armor));
 	s = strcat(s, " (", ftos(rint(100 - 2000 / (20 + p.st_armor))), "%)");
 	s = strcat(s, "   Health ", ftos(p.max_health), "   Speed ", ftos(rint(p.st_move)), "\n");
-	s = strcat(s, "Life steal ", ftos(p.st_leech), "%   Crit ", ftos(rint(p.st_crit * 100)), "%");
+	s = strcat(s, "Life steal ", ftos(rint(p.st_leech)), "%   Crit ", ftos(rint(p.st_crit * 100)), "%");
 
 	Evt_Begin(EVT_INV_BEGIN);
 	WriteByte(MSG_MULTICAST, count);
@@ -804,6 +917,7 @@ void Inv_Send(entity p)
 		WriteShort(MSG_MULTICAST, floor(Item_Value(e) / 5));
 		WriteString(MSG_MULTICAST, e.netname);
 		WriteString(MSG_MULTICAST, e.it_desc);
+		WriteString(MSG_MULTICAST, e.it_equip ? "" : Inv_Compare(p, e));
 		Evt_End(p);
 	}
 }
@@ -1044,8 +1158,9 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 	}
 	if (random() < 0.13)
 	{
+		float th = min(14, Threat());
 		r = random();
-		Loot_Item(org, (r < 0.015) ? RARITY_LEGENDARY : ((r < 0.10) ? RARITY_ACCURSED : ((r < 0.45) ? RARITY_ENCHANTED : RARITY_COMMON)));
+		Loot_Item(org, (r < 0.012 + th * 0.002) ? RARITY_LEGENDARY : ((r < 0.08 + th * 0.015) ? RARITY_ACCURSED : ((r < 0.42 + th * 0.03) ? RARITY_ENCHANTED : RARITY_COMMON)));
 	}
 	if (random() < 0.025)
 		Loot_Drop(Gem_Random(-0.1), org);
@@ -1119,8 +1234,19 @@ void Inv_Use(entity p, entity it)
 			centerprint(p, strcat("Only a ", Class_Name(forc), " can use that"));
 			return;
 		}
-		if (slot == SLOT_RING && Inv_Equipped(p, SLOT_RING) && !Inv_Equipped(p, SLOT_RING2))
-			slot = SLOT_RING2;
+		slot = Inv_SlotFor(p, it);
+		// A two-handed weapon needs the other hand empty as well.
+		entity second = (slot == SLOT_WEAPON && !Item_OneHanded(it.it_base)) ? Inv_Equipped(p, SLOT_OFF) : world;
+		if (second)
+		{
+			second.it_equip = 0;
+			if (!Inv_Place(p, second))
+			{
+				second.it_equip = SLOT_OFF;
+				centerprint(p, "No room in your pack for your other weapon");
+				return;
+			}
+		}
 		entity old = Inv_Equipped(p, slot);
 		float ox = it.it_gx, oy = it.it_gy;
 		it.it_equip = slot;
@@ -1137,6 +1263,8 @@ void Inv_Use(entity p, entity it)
 			{
 				old.it_equip = slot;
 				it.it_equip = 0;
+				if (second)
+					second.it_equip = SLOT_OFF;
 				sprint(p, "No room in your pack to swap\n");
 				return;
 			}
@@ -1165,7 +1293,7 @@ void Player_DrinkPotion(entity p)
 	}
 	p.qdc_potions -= 1;
 	p.potion_time = time + 1;
-	p.health = min(p.max_health, p.health + 60);
+	p.health = min(p.max_health, p.health + max(60, p.max_health * 0.4));
 	sound(p, CHAN_ITEM, "items/health1.wav", 1, ATTN_NORM);
 	particle(p.origin, '0 0 3', 73, 40);
 }
@@ -1182,6 +1310,9 @@ void Class_GiveStarter(entity p)
 		remove(old);
 	}
 	float b = ITEM_CLEAVER;
+	entity oh = Inv_Equipped(p, SLOT_OFF);
+	if (oh)
+		remove(oh);
 	if (p.qdc_class == CLASS_WARDEN) b = ITEM_WARAXE;
 	else if (p.qdc_class == CLASS_HEXBLADE) b = ITEM_LONGSWORD;
 	else if (p.qdc_class == CLASS_VOIDCALLER) b = ITEM_STAFF;
@@ -1192,6 +1323,15 @@ void Class_GiveStarter(entity p)
 	it.it_sock = 1;     // and one socket, so the first gem has a home
 	Item_BuildText(it, "", "");
 	Inv_Give(p, it, TRUE);
+	if (p.qdc_class != CLASS_HEXBLADE)
+		return;
+	// The Hexblade starts with a blade in each hand.
+	it = Item_Create(b, RARITY_COMMON);
+	it.it_dmg = rint(st_x * 0.8);
+	it.it_sock = 0;
+	Item_BuildText(it, "", "");
+	Inv_Give(p, it, TRUE);
+	it.it_equip = SLOT_OFF;
 }
 
 void Player_SetClass(entity p, float c)
@@ -1208,6 +1348,7 @@ void Player_SetClass(entity p, float c)
 	p.qdc_class = c;
 	p.qdc_classstat = c;
 	Class_ApplyLook(p);
+	Skill_Reset(p);
 	Class_GiveStarter(p);
 	Player_RecalcStats(p);
 	p.health = p.max_health;
@@ -1219,6 +1360,7 @@ void Player_SetClass(entity p, float c)
 
 void Shop_Buy(entity p, float n);
 void Shop_Sell(entity p, float n);
+void Skill_Cast(entity p, float n);
 
 // Client console commands ("cmd ...") sent by the client code.
 void SV_ParseClientCommand(string cmd)
@@ -1262,6 +1404,27 @@ void SV_ParseClientCommand(string cmd)
 	if (c == "qdc_class")
 	{
 		Player_SetClass(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_cast")
+	{
+		Skill_Cast(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_learn")
+	{
+		Skill_Buy(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_unlearn")
+	{
+		if (level_num)
+			centerprint(self, "You can only do that in the town");
+		else
+		{
+			Skill_Reset(self);
+			Inv_Changed(self);
+		}
 		return;
 	}
 	if (c == "qdc_drink")

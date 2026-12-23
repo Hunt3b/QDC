@@ -49,7 +49,18 @@
 #define STAT_QDC_RUN        67  // times the team has beaten the campaign
 
 #define CSENT_VENDOR 3
+#define CSENT_HERO 5        // a hero's second weapon and circling blades
 #define CSENT_PLAN 4        // the plan of a random level, for the minimap and mouse
+
+// Round 6
+#define STAT_QDC_XP         68  // progress to the next level, 0 to 1
+#define STAT_QDC_LVL        69  // the hero's own level
+#define STAT_QDC_POINTS     70  // skill points to spend
+#define STAT_QDC_SK1        71  // points in skills 0-4, three bits each
+#define STAT_QDC_SK2        72  // points in skills 5-8
+#define STAT_QDC_CD1        73  // when each ability is ready again
+#define STAT_QDC_CD2        74
+#define STAT_QDC_CD3        75
 
 // Messages from the server to one player's client (first byte)
 #define EVT_INV_BEGIN  1     // item count, stats text; the items follow

@@ -14,7 +14,13 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	float n = tokenize(mdls), i;
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));
-	string pics = "potion gold key_s key_g heart rocket nails skull inv panel slot card1 card2 card3 card4 orb_frame orb_full orb_empty bar mapframe parcel socket dark";
+	mdls = "qdc_cleaver qdc_sword qdc_mace qdc_axe";
+	n = tokenize(mdls);
+	for (i = 0; i < n; i++)
+		precache_model(strcat("progs/", argv(i), ".mdl"));
+	for (i = 1; i <= 12; i++)
+		precache_pic(Gfx(strcat("ab", ftos(i))));
+	string pics = "ps_dmg ps_arm ps_hp ps_crit ps_leech ps_spd potion gold key_s key_g heart rocket nails skull inv panel slot card1 card2 card3 card4 orb_frame orb_full orb_empty bar mapframe parcel socket dark";
 	n = tokenize(pics);
 	for (i = 0; i < n; i++)
 		precache_pic(Gfx(argv(i)));
