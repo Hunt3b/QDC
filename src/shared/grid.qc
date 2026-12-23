@@ -11,8 +11,8 @@
 #define CELL_UNITS 1024
 #define CELLS_MAX 48
 #define GRID_MAX 12288          // tiles in a level
-#define KIT_MAX 56              // rooms in a kit
-#define KIT_TILES 14336         // KIT_MAX * 16 * 16
+#define KIT_MAX 64              // rooms in a kit
+#define KIT_TILES 16384         // KIT_MAX * 16 * 16
 
 // How two neighbouring cells connect
 #define LINK_NONE 0
@@ -25,6 +25,7 @@ float kit_n;
 string kit_name[KIT_MAX];
 float kit_mask[KIT_MAX];        // corridors and odd rooms: the sides they reach (1 east, 2 north, 4 west, 8 south)
 float kit_px[KIT_MAX], kit_py[KIT_MAX];        // the special spot, -1 = none
+float kit_tall[KIT_MAX];        // has more than one floor
 float kit_tile[KIT_TILES];
 
 float cw, ch;                   // cells
@@ -37,6 +38,7 @@ float gd_t[GRID_MAX];           // a character per tile, as in rooms.py, plus D 
 
 // Reads a kit's rooms. Lines this doesn't know go to Kit_Line.
 void Kit_Line(string s, float room);
+float Grid_Height(float c);
 float Kit_Load(string map)
 {
 	float f = fopen(strcat("maps/", map, ".txt"), FILE_READ);
@@ -54,11 +56,16 @@ float Kit_Load(string map)
 			kit_name[kit_n] = strzone(argv(1));
 			kit_mask[kit_n] = (substring(argv(1), 0, 1) == "-") ? stof(argv(2)) : 0;
 			kit_px[kit_n] = -1;
+			kit_tall[kit_n] = FALSE;
 			for (y = 0; y < CELL; y++)
 			{
 				s = fgets(f);
 				for (x = 0; x < CELL; x++)
+				{
 					kit_tile[kit_n * 256 + y * CELL + x] = str2chr(s, x);
+					if (fabs(Grid_Height(str2chr(s, x))) > 60)
+						kit_tall[kit_n] = TRUE;
+				}
 			}
 			kit_n++;
 		}
@@ -86,10 +93,11 @@ float Grid_Solid(float c) { return (c == '#' || c == 'O' || c == 'X'); }
 
 float Grid_Height(float c)
 {
-	if (c == '1') return 16;
-	if (c == '2' || c == 'm') return 32;
-	if (c == '3') return 48;
+	if (c == 'm') return 32;
+	if (c >= '1' && c <= '5') return (c - '0') * 16;
 	if (c == 'w') return -16;
+	if (c >= 'a' && c <= 'd') return ('a' - 1 - c) * 16;
+	if (c == 'l') return -64;      // lifts wait at the bottom
 	return 0;
 }
 
@@ -211,7 +219,7 @@ float Layout_Read(string l)
 // meets from the front. Starting inside a wall it first has to come out.
 vector Grid_Ray(vector p, vector dir)
 {
-	float inside = TRUE, i, c;
+	float inside = TRUE, i, c, last = 0;
 	for (i = 0; i < 400; i++)
 	{
 		c = Grid_AtPoint(p);
@@ -222,11 +230,14 @@ vector Grid_Ray(vector p, vector dir)
 		}
 		else
 		{
+			if (p_z <= Grid_Height(c) && !inside && c != last && Grid_Height(c) - p_z > 14)
+				return p - dir * 6;        // the side of a raised floor
 			inside = FALSE;
+			last = c;
 			if (p_z <= Grid_Height(c))
 				return p + dir * ((Grid_Height(c) - p_z) / dir_z);
 		}
-		if (p_z < -40)
+		if (p_z < -100)
 			return p - dir * (p_z / dir_z);
 		p = p + dir * 8;
 	}

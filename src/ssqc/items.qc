@@ -988,7 +988,11 @@ void Loot_Take(entity p, entity l)
 {
 	if (l.loot_kind == LOOT_GOLD)
 	{
-		p.qdc_gold += l.loot_amount;
+		// Everyone nearby gets the same.
+		entity q;
+		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
+			if (q == p || (q.health > 0 && FlatDist(q.origin, p.origin) < 900))
+				q.qdc_gold += l.loot_amount;
 		sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
 		remove(l);
 		return;
@@ -1123,15 +1127,15 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 	{
 		// They come in numbers, so each one carries little.
 		if (random() < 0.28) Loot_Spawn(LOOT_GOLD, org + JITTER, ceil(coins * 0.6));
-		if (r < 0.035) Loot_Spawn(LOOT_POTION, org + JITTER, 1);
-		else if (r < 0.06) Loot_Spawn(LOOT_NAILS, org + JITTER, 20);
-		else if (r < 0.10) Loot_Item(org, (random() < 0.3) ? RARITY_ENCHANTED : RARITY_COMMON);
-		else if (r < 0.112) Loot_Drop(Gem_Random(-0.3), org);
+		if (r < 0.035 * Party_Loot()) Loot_Spawn(LOOT_POTION, org + JITTER, 1);
+		else if (r < 0.06 * Party_Loot()) Loot_Spawn(LOOT_NAILS, org + JITTER, 20);
+		else if (r < 0.10 * Party_Loot()) Loot_Item(org, (random() < 0.3) ? RARITY_ENCHANTED : RARITY_COMMON);
+		else if (r < 0.112 * Party_Loot()) Loot_Drop(Gem_Random(-0.3), org);
 		return;
 	}
 	if (random() < 0.45 || rank)
 		Loot_Spawn(LOOT_GOLD, org + JITTER, ceil(coins * ((rank == 2) ? 9 : (rank ? 4 : 1))));
-	if (random() < 0.09 || rank)
+	if (random() < 0.09 * Party_Loot() || rank)
 		Loot_Spawn(LOOT_POTION, org + JITTER, 1);
 	if (r < 0.05)
 		Loot_Spawn(LOOT_ROCKETS, org + JITTER, 2);
@@ -1141,7 +1145,8 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 	if (rank == 2)
 	{
 		// Named monsters are what you came for.
-		for (i = 0; i < 3; i++)
+		float gifts = 3 + Party_Bonus(1);
+		for (i = 0; i < gifts; i++)
 			Loot_Item(org, (random() < 0.5) ? RARITY_ACCURSED : RARITY_ENCHANTED);
 		Loot_Drop(Gem_Random(0.3), org);
 		if (random() < 0.5) Loot_Drop(Gem_Random(0.1), org);
@@ -1151,16 +1156,18 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 	if (rank)
 	{
 		Loot_Item(org, (random() < 0.03) ? RARITY_LEGENDARY : ((random() < 0.4) ? RARITY_ACCURSED : RARITY_ENCHANTED));
+		for (i = Party_Bonus(0.5); i > 0; i--)
+			Loot_Item(org, RARITY_ENCHANTED);
 		if (random() < 0.4) Loot_Drop(Gem_Random(0), org);
 		return;
 	}
-	if (random() < 0.13)
+	if (random() < 0.13 * Party_Loot())
 	{
 		float th = min(14, Threat());
 		r = random();
 		Loot_Item(org, (r < 0.012 + th * 0.002) ? RARITY_LEGENDARY : ((r < 0.08 + th * 0.015) ? RARITY_ACCURSED : ((r < 0.42 + th * 0.03) ? RARITY_ENCHANTED : RARITY_COMMON)));
 	}
-	if (random() < 0.025)
+	if (random() < 0.025 * Party_Loot())
 		Loot_Drop(Gem_Random(-0.1), org);
 }
 

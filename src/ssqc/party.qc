@@ -1,0 +1,76 @@
+// party.qc
+// How the game grows with the team. Every number that depends on how many are
+// playing is here.
+//
+//   Going in        more of the small ones in every pack, more lives
+//   At any moment   tougher monsters that hit a little harder. When somebody
+//                   joins or leaves, the ones already standing change too.
+//   Rewards         more equipment and medkits, so there is some for everyone
+
+var float autocvar_qdc_party_health = 0.45;       // for each hero after the first
+var float autocvar_qdc_party_boss = 0.65;
+var float autocvar_qdc_party_damage = 0.1;
+var float autocvar_qdc_party_pack = 0.22;         // chance of one more, for each small monster
+var float autocvar_qdc_party_loot = 0.45;
+
+float party_now;         // heroes in the level at the moment
+.float party_was;        // how many this monster was last made ready for
+
+float Party_Extra() { return max(1, party_now, (time < 20) ? party_size : 1) - 1; }
+
+float Party_Health(entity e, float extra)
+{
+	return 1 + extra * ((e == boss) ? autocvar_qdc_party_boss : autocvar_qdc_party_health);
+}
+
+float Party_Damage() { return 1 + Party_Extra() * autocvar_qdc_party_damage; }
+float Party_Loot() { return 1 + Party_Extra() * autocvar_qdc_party_loot; }
+
+// One more for each hero after the first, if they are lucky.
+float Party_Bonus(float chance)
+{
+	float i, n = 0;
+	for (i = Party_Extra(); i > 0; i--)
+		n += (random() < chance);
+	return n;
+}
+
+void Party_Ready(entity e)
+{
+	float x = Party_Extra();
+	e.health = e.health * Party_Health(e, x);
+	e.party_was = x + 1;
+}
+
+// Keeps a monster in step with the team. What it has already lost stays lost.
+void Party_Adjust(entity e)
+{
+	float x = Party_Extra();
+	if (!e.party_was || e.party_was == x + 1 || e.health <= 0)
+		return;
+	float k = Party_Health(e, x) / Party_Health(e, e.party_was - 1);
+	e.health = e.health * k;
+	e.max_health = e.max_health * k;
+	e.party_was = x + 1;
+}
+
+void Team_Print(string s);
+float party_told;
+void Party_Count()
+{
+	entity p;
+	float n = 0;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		n++;
+	party_now = n;
+	if (!level_num || time < 20)
+	{
+		party_told = Party_Extra() + 1;
+		return;
+	}
+	if (n && n != party_told)
+	{
+		Team_Print((n > party_told) ? "Another hero is here\nEverything grows stronger" : "One hero fewer\nEverything grows weaker");
+		party_told = n;
+	}
+}

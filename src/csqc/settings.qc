@@ -2,7 +2,7 @@
 // The settings screen (O). While it's open you can also drag the minimap
 // anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 14
+#define SET_COUNT 15
 #define SET_FILE "qdc_settings.txt"
 
 float set_drag;          // what the mouse is holding: 0 nothing, 1..n a slider, 100 the minimap
@@ -28,6 +28,7 @@ string Set_Name(float i)
 	case 12: return "First person (V)";
 	case 13: return "Look speed";
 	case 14: return "Always sprint";
+	case 15: return "Status bar size";
 	}
 	return "";
 }
@@ -49,6 +50,7 @@ string Set_Cvar(float i)
 	case 12: return "qdc_fp";
 	case 13: return "qdc_fp_sens";
 	case 14: return "qdc_run";
+	case 15: return "qdc_hud";
 	}
 	return (i == SET_COUNT + 1) ? "qdc_map_x" : "qdc_map_y";     // the last two have no slider
 }
@@ -67,6 +69,7 @@ vector Set_Range(float i)
 	case 10: return '0 1.3 0';
 	case 11: return '0.6 2 0';
 	case 13: return '0.2 3 0';
+	case 15: return '0.4 1.2 0';
 	}
 	return '0 1 1';
 }
@@ -124,6 +127,7 @@ void Set_Reset()
 	cvar_set("qdc_fp", "0");
 	cvar_set("qdc_fp_sens", "1");
 	cvar_set("qdc_run", "0");
+	cvar_set("qdc_hud", "0.78");
 }
 
 vector Set_BarPos(float i) { return set_pos + [set_size_x * 0.46, (i + 0.75) * set_row, 0]; }

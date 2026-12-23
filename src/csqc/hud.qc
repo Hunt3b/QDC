@@ -155,6 +155,9 @@ void Hud_Target(float w, float u, float y)
 // The status bar. The wells are painted into the picture: BAR in
 // tools/make_art.py has the same numbers, in pixels, two to a unit.
 // ---------------------------------------------------------------------------
+// How big the bar is, out of 1. In the settings (O).
+var float autocvar_qdc_hud = 0.78;
+
 #define SBAR_W 426
 #define SBAR_H 44
 
@@ -240,10 +243,10 @@ void Hud_Bar(float w, float h, float u)
 
 	// Level, and experience along the bottom. With points to spend, the well glows.
 	float pts = getstatf(STAT_QDC_POINTS);
-	string t = pts ? "K: SKILLS" : "LEVEL";
+	string t = pts ? "K:SKILLS" : "LEVEL";
 	if (pts && !sk_open)
 		drawfill(o + [340 * u, 0, 0], [40 * u, 34 * u, 0], '0.75 0.3 0.08', 0.3 + 0.22 * sin(time * 4), 0);
-	Inv_Text(o + [360 * u - stringwidth(t, FALSE, [4.5 * u, 4.5 * u, 0]) / 2, 3 * u, 0], t, 4.5 * u, pts ? '1 0.75 0.4' : dim);
+	Inv_Text(o + [360 * u - stringwidth(t, FALSE, [5.4 * u, 5.4 * u, 0]) / 2, 2.5 * u, 0], t, 5.4 * u, pts ? '1 0.75 0.4' : dim);
 	n = getstatf(STAT_QDC_LVL);
 	Hud_Num(o + [(n > 9 ? 344 : 352) * u, 10 * u, 0], n, 1 + (n > 9), 16 * u, "num");
 	drawfill(o + [5 * u, 35.7 * u, 0], [(SBAR_W - 10) * u * getstatf(STAT_QDC_XP), 1.9 * u, 0], '0.62 0.36 0.12', 1, 0);
@@ -315,7 +318,7 @@ void Hud_Draw(float w, float h)
 	// Everything below is laid out in units of u so it scales with the window.
 	float i;
 	if (getstatf(STAT_QDC_CLASS))
-		Hud_Bar(w, h, u);
+		Hud_Bar(w, h, u * autocvar_qdc_hud);
 
 	// Boss health along the top
 	float bh = getstatf(STAT_QDC_BOSSHP);

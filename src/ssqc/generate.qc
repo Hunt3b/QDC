@@ -348,11 +348,14 @@ void Plan_Rooms()
 			// better no blind alleys
 			if (is == 1)
 				s += 3 * bitcount(kit_mask[r] - links);
+			// Every level gets a few rooms with more than one floor.
+			if (!is && kit_tall[r] && role != ROLE_START && role != ROLE_EXIT && role != ROLE_SECRET) s -= 3.5;
+			if (kit_tall[r] && role == ROLE_SECRET) s += 20;      // the darkness that hides a secret isn't deep enough
 			// no two of the same drawing side by side
 			if (i % cw && cell_room[i - 1] >= 0 && kit_name[cell_room[i - 1]] == kit_name[r]) s += 5;
 			if (i >= cw && cell_room[i - cw] >= 0 && kit_name[cell_room[i - cw]] == kit_name[r]) s += 5;
 			// a clear floor to arrive on
-			if ((cell_role[i] == ROLE_START || cell_role[i] == ROLE_EXIT) && (kit_name[r] == "islands" || kit_name[r] == "pool" || kit_name[r] == "maze" || kit_name[r] == "flooded" || kit_name[r] == "-rrotunda")) s += 20;
+			if ((cell_role[i] == ROLE_START || cell_role[i] == ROLE_EXIT) && (kit_name[r] == "islands" || kit_name[r] == "pool" || kit_name[r] == "maze" || kit_name[r] == "flooded" || kit_name[r] == "-rrotunda" || kit_tall[r])) s += 20;
 			if (s < score)
 			{
 				score = s;
@@ -395,6 +398,15 @@ void qdc_tpl()
 }
 void qdc_junk() { remove(self); }
 
+float Gen_Has(string name)
+{
+	entity t;
+	for (t = tpl_list; t; t = t.tpl_next)
+		if (t.netname == name)
+			return TRUE;
+	return FALSE;
+}
+
 entity Gen_Piece(string name, vector org)
 {
 	entity t;
@@ -415,9 +427,11 @@ entity Gen_Piece(string name, vector org)
 
 #define ROOM_Z 2048        // rooms.py builds rooms this far above their origin
 
+#define UPPER_Z 2140       // ... and raised floors this far
+
 entity Gen_Room(string name, vector org)
 {
-	entity e = Gen_Piece(name, org - [0, 0, ROOM_Z]);
+	entity e = Gen_Piece(name, org - [0, 0, (substring(name, 0, 2) == "up") ? UPPER_Z : ROOM_Z]);
 	e.classname = "room";
 	e.solid = SOLID_BSP;
 	e.movetype = MOVETYPE_PUSH;
@@ -510,6 +524,22 @@ vector Cell_Org(float c)
 	return [gd_ox + Cell_X(c) * CELL_UNITS, gd_oy + Cell_Y(c) * CELL_UNITS, 0];
 }
 
+// A lift stands on every 2 x 2 block of L or l tiles.
+void Gen_Lifts(float c)
+{
+	float x, y, bx = Cell_X(c) * CELL, by = Cell_Y(c) * CELL;
+	for (y = by + 1; y < by + 14; y++)
+	for (x = bx + 1; x < bx + 14; x++)
+	{
+		float k = Grid_At(x, y);
+		if ((k != 'L' && k != 'l') || Grid_At(x - 1, y) == k || Grid_At(x, y - 1) == k)
+			continue;
+		entity e = Gen_Piece((k == 'L') ? "lift0" : "lift1", [gd_ox + (x + 1) * QDC_TILE, gd_oy + (y + 1) * QDC_TILE, Grid_Height(k) + 1]);
+		e.height = (k == 'L') ? 80 : 64;
+		Gen_As(e, qdc_lift);
+	}
+}
+
 void Gen_Models()
 {
 	float c, i;
@@ -520,6 +550,9 @@ void Gen_Models()
 			continue;
 		vector o = Cell_Org(c);
 		Gen_Room(strcat("room", ftos(r)), o);
+		if (Gen_Has(strcat("up", ftos(r))))
+			Gen_Room(strcat("up", ftos(r)), o);
+		Gen_Lifts(c);
 		for (i = 0; i < tor_n; i++)
 			if (tor_room[i] == r)
 				Gen_Torch(o + tor_org[i]);
@@ -599,7 +632,7 @@ float Gen_Spot(float c, float kind)
 		y = 1 + RndInt(14);
 		float gx = Cell_X(c) * CELL + x, gy = Cell_Y(c) * CELL + y;
 		k = Grid_At(gx, gy);
-		if (tile_used[gy * gd_w + gx] || Grid_Solid(k) || k == '~' || k == 'm' || k == 'w')
+		if (tile_used[gy * gd_w + gx] || Grid_Solid(k) || k == '~' || k == 'm' || k == 'w' || k == 'L' || k == 'l')
 			continue;
 		// never in front of a doorway
 		if ((x >= 6 && x <= 9 && (y < 3 || y > 12)) || (y >= 6 && y <= 9 && (x < 3 || x > 12)))
@@ -613,7 +646,7 @@ float Gen_Spot(float c, float kind)
 				for (i = -2; i <= 2; i++)
 				{
 					float q = Grid_At(gx + i, gy + j);
-					if (q == '~' || Grid_Solid(q) || q == 'm' || q == '1' || q == '2' || tile_used[(gy + j) * gd_w + gx + i])
+					if (q == '~' || Grid_Solid(q) || q == 'l' || q == 'L' || Grid_Height(q) != Grid_Height(k) || tile_used[(gy + j) * gd_w + gx + i])
 						ok = FALSE;
 				}
 			if (!ok)
@@ -891,6 +924,15 @@ void Put_Pack(float c, string p, float group)
 		if (!lesser && !rider && Rnd() < 0.05 + run_num * 0.03)
 			e.qdc_elite = 1;
 		Gen_As(e, qdc_monster);
+		// A bigger team meets some of the small ones twice.
+		if (lesser && party_size > 1 && Rnd() < min(party_size - 1, 3) * autocvar_qdc_party_pack
+			&& Gen_Spot(c, SPOT_ANY) && fabs(spot_x - hx) + fabs(spot_y - hy) < 12)
+		{
+			Tile_Use(spot_x, spot_y, 0);
+			e = Put_Monster(k, spot_x, spot_y, lesser);
+			e.qdc_group = group;
+			Gen_As(e, qdc_monster);
+		}
 	}
 }
 
@@ -996,7 +1038,7 @@ float Put_Spitter(float c, float corridor)
 		for (run = 1; run < 13; run++)
 		{
 			float k = Grid_At(x - wall_dir_x * run, y - wall_dir_y * run);
-			if (Grid_Solid(k) || k == '1' || k == '2' || k == '3' || k == 'D')
+			if (Grid_Solid(k) || Grid_Height(k) > 0 || k == 'D')
 				break;
 		}
 		if (run < 6 || Grid_At(x, y) != '.')
@@ -1129,9 +1171,9 @@ void Put_Decor(float c)
 {
 	float corridor = Cell_Corridor(c), i, n, tries = 0;
 	entity e;
-	n = corridor ? RndInt(3) : 2 + RndInt(3);
+	n = corridor ? RndInt(3) : 4 + RndInt(3);
 	if (level_num == 3)
-		n = corridor ? 1 + RndInt(2) : 4 + RndInt(3);
+		n = corridor ? 1 + RndInt(2) : 5 + RndInt(3);
 	string had = "";
 	for (i = 0; i < n && tries < 20; tries++)
 	{
@@ -1145,6 +1187,8 @@ void Put_Decor(float c)
 			if (!Gen_Spot(c, SPOT_ANY))
 				return;
 			o = Grid_Pos(spot_x, spot_y);
+			if (o_z)
+				continue;            // the chain is as long as the walls are high
 			yaw = 270 + (Rnd() - 0.5) * 80;
 			Tile_Use(spot_x, spot_y, 0);
 		}
@@ -1170,6 +1214,18 @@ void Put_Decor(float c)
 		e.netname = dk_model;
 		Gen_As(e, qdc_decor);
 		i++;
+	}
+	// Something drawn on the floor, with candles around it
+	if (level_num > 1 && !corridor && Rnd() < 0.24 && Gen_Spot(c, SPOT_CLEAR))
+	{
+		Tile_Use(spot_x, spot_y, 1);
+		Decor_Is("qdc_sigil", DECOR_FLAT, 0, 0, FALSE);
+		e = spawn();
+		setorigin(e, Grid_Pos(spot_x, spot_y) + '0 0 0.4');
+		e.angles = [0, Rnd() * 360, 0];
+		e.netname = dk_model;
+		e.scale = 1.3;
+		Gen_As(e, qdc_decor);
 	}
 	// The Flesh Temple's own idea of an avenue
 	if (level_num == 3 && !corridor && Rnd() < 0.42 && Gen_Spot(c, SPOT_CLEAR))

@@ -316,9 +316,6 @@ void Boss_Wake(entity activator)
 {
 	self.used = __NULL__;
 	entity p;
-	float n = 0;
-	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
-		n++;
 	boss = self;
 	self.classname = "enemy";
 	self.netname = Horror_Name(self.hz_kind);
@@ -331,7 +328,8 @@ void Boss_Wake(entity activator)
 		self.solid = SOLID_SLIDEBOX;
 	}
 	self.flags = FL_MONSTER;
-	self.health = autocvar_qdc_boss_health * autocvar_qdc_enemy_health * (1 + 0.6 * max(0, n - 1)) * Threat_Health(Threat()) / Threat_Health(3);
+	self.health = autocvar_qdc_boss_health * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(3);
+	Party_Ready(self);
 	self.max_health = self.health;
 	self.m_heavybody = 0.001;
 	self.xp_base = 400;

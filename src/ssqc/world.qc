@@ -18,7 +18,7 @@ void Precache_All()
 		precache_model(s);
 	}
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred";
+	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -30,7 +30,7 @@ void Precache_All()
 	n = tokenize(snds);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat(argv(i), ".wav"));
-	snds = "boss1/throw boss1/sight1 boss1/out1 boss1/pain boss1/death weapons/bounce weapons/grenade weapons/sgun1 weapons/rocket1i weapons/r_exp3 weapons/lstart weapons/ric1 misc/secret misc/power misc/medkey doors/stndr1 doors/medtry doors/meduse buttons/switch21 player/lburn1 player/slimbrn2 player/land player/land2 player/plyrjmp8 hknight/hit ambience/thunder1";
+	snds = "boss1/throw boss1/sight1 boss1/out1 boss1/pain boss1/death weapons/bounce weapons/grenade weapons/sgun1 weapons/rocket1i weapons/r_exp3 weapons/lstart weapons/ric1 misc/secret misc/power misc/medkey doors/stndr1 doors/medtry doors/meduse buttons/switch21 player/lburn1 player/slimbrn2 player/land player/land2 player/plyrjmp8 hknight/hit ambience/thunder1 plats/medplat1 plats/medplat2";
 	n = tokenize(snds);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat(argv(i), ".wav"));
@@ -39,11 +39,11 @@ void Precache_All()
 void worldspawn()
 {
 	level_num = self.qdc_zone;      // set in the map: 0 village, 1-4 levels
-	team_lives = autocvar_qdc_lives;
 	registercvar("qdc_party", "1");
 	registercvar("qdc_run", "0");
 	Run_Set(level_num ? cvar("qdc_run") : 0);
 	party_size = max(1, cvar("qdc_party"));
+	team_lives = autocvar_qdc_lives + party_size - 1;
 	named_left = 1 + (random() < 0.5);
 	Precache_All();
 

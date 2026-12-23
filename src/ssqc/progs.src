@@ -17,7 +17,8 @@
 	../shared/grid.qc
 	gore.qc
 	effects.qc
-	combat.qc
+	party.qc
+combat.qc
 	missiles.qc
 	classes.qc
 	items.qc

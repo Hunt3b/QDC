@@ -1,13 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 11)
+# QDC: Quake Dungeon Crawler (prototype, round 12)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 11:**
+**New in round 12:**
 
-- **Every wall is there now, from both sides.** The maps used to leave out the walls that face north, because the overhead camera never sees them; in first person you looked straight through. Seen from above, the gaps between rooms are solid rock instead of black holes.
-- **A Quake-style status bar**: riveted, rusty, with heavy numerals and your marine's face, which looks worse as you do.
-- **The inventory, shop, skill and settings screens** are iron plate instead of gold and stone. Weapon and armour pictures are taken from the game's own models. Potions are medkits and gems are carved runes; they work as before.
-- **The voices in the Flesh Temple's music** are quieter, muffled and far off.
+- **Rooms with an upstairs and a downstairs.** Seven new kinds of room in every level: towers with a bridge, gantries, stepped pyramids, sunken pits, quarries and platforms you can only reach by lift.
+- **Lifts.** Step on and wait a moment; it takes you up or down, and comes back when you get off.
+- **More to look at**: work lamps, server racks and leaking pipes in the outpost; banners, hooded statues and candles in the dungeon; altars and beating hearts in the temple; crystals and idols in the deep. Lamps, candles and crystals light up the room around them. Walls have skirting, ribs and rails on every side.
+- **Everybody's face is back in the middle of their head.**
+- **It grows with the team**: see [Co-op](#co-op).
+- **The status bar is smaller**, and its size is in the settings (O).
+
+**From round 11:** every wall drawn from both sides, a Quake-style status bar and inventory, distant voices in the Flesh Temple.
 
 **From rounds 9 and 10:** sprint, first person (V), co-op by room name, an axe for a pointer.
 
@@ -84,7 +88,7 @@ C:\QDC\
 | K | Skills: spend a point each time you level up |
 | 1 or Q | Use a medkit |
 | M | Show or hide the minimap |
-| O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint |
+| O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
 | ~ | Open the console |
@@ -246,6 +250,8 @@ gate again. Each new run is harder than the last, and what drops is better.
 - **Checkpoints** (small braziers) light when you pass. You come back there.
 - **Cracked walls** only give way to explosions: grenades, rockets, barrels or
   a weapon *of Detonation*. The top left corner counts the secrets.
+- **Lifts** go when you have stood on them for a moment. Step off and on again to go back.
+  Keys, switches and exits never need a lift; some chests do.
 - **Acid and lava** cost health and put you back on solid ground.
 - **Chests** hold the supplies. Click one, or hit it. Gold, ammo and medkits go to
   every hero nearby; gear and runes land in front of it. If you hear it tick, run.
@@ -287,6 +293,11 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_run` | 0 | 1 = always sprint, and Shift walks |
 | `qdc_dark` | 1 | How dark the edges of the screen are (0 = off; also on the settings screen) |
 | `qdc_cursor` | 1 | Size of the axe pointer (also on the settings screen) |
+| `qdc_hud` | 0.78 | Size of the status bar (also on the settings screen) |
+| `qdc_party_health` / `qdc_party_boss` | 0.45 / 0.65 | Extra health for monsters / the boss, for each hero after the first |
+| `qdc_party_damage` | 0.1 | How much harder everything hits, for each hero after the first |
+| `qdc_party_pack` | 0.22 | Chance that a small monster brings a friend, for each hero after the first |
+| `qdc_party_loot` | 0.45 | More loot, for each hero after the first |
 | `qdc_music` | 0.7 | Music volume, 0 to 1 (also on the settings screen) |
 | `qdc_hitstop` / `qdc_hitstop_heavy` | 0.06 / 0.14 | Freeze on hit, in seconds |
 | `qdc_gib_overkill` / `qdc_gib_count` | 30 / 12 | How easily bodies burst, and into how many pieces |
@@ -318,6 +329,15 @@ bring a rider on each kind of mount.
 3. Every player needs their own `C:\QDC` set up the same way, including their own `id1`.
    The game code is sent to joining players automatically.
 
+**The game grows with the team.** For each hero after the first:
+
+- monsters have 45% more health and bosses 65% more, and everything hits 10% harder;
+- packs have more of the small ones, and the team starts with one more life;
+- chests, named monsters and ordinary ones drop more. Gold goes to everyone nearby.
+
+Health and damage follow who is playing right now, so they change if somebody joins or leaves
+in the middle of a level. The size of the packs and the lives are settled when a level starts.
+
 ## Changing the code
 
 The game is written in QuakeC, Quake's own scripting language.
@@ -330,17 +350,19 @@ The game is written in QuakeC, Quake's own scripting language.
   - `effects.qc`: burning, freezing and poison.
   - `monsters.qc`: every monster's numbers and behaviour.
   - `boss.qc`, `horrors.qc`: the Furnace God, and the bosses that are put together at random.
+  - `party.qc`: how the game grows with the number of players.
   - `growth.qc`: how fast monsters, loot and heroes grow. `skills.qc`: the abilities.
   - `town.qc`: the townsfolk and everything they say, the wards, the falling stars.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
-  - `props.qc`: crates, barrels, cracked walls, doors, switches, keys. `decor.qc`: chests and scenery.
+  - `props.qc`: crates, barrels, cracked walls, doors, lifts, switches, keys. `decor.qc`: chests and scenery.
   - `traps.qc`: every trap, with its damage at the top.
   - `generate.qc`: puts each random level together: the route, locks, packs, traps, chests, scenery.
   - `powers.qc`: the strange attacks, launcher twists and riders.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
   - `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
-  `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `ents.qc` (loot on the floor).
+  `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `glow.qc` (light from
+  lamps and candles), `ents.qc` (loot on the floor).
 - `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
   skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you.
@@ -354,7 +376,7 @@ To rebuild after an edit:
 
 ## Maps and art
 
-- `tools\rooms.py` holds the rooms that levels are made from: 18 for each of the
+- `tools\rooms.py` holds the rooms that levels are made from: 25 for each of the
   four themes, drawn as 16 by 16 grids of letters, plus the boss halls. To add a
   room, draw another grid. `tools\passages.py` holds the corridors, caves and odd rooms.
   `tools\town.py` describes the town.

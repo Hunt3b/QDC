@@ -24,6 +24,7 @@
 	music.qc
 	minimap.qc
 	ceiling.qc
+glow.qc
 	settings.qc
 	input.qc
 	skilltree.qc

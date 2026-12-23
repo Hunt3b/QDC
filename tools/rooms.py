@@ -12,7 +12,10 @@ tiles inside the ring, seen from above (north at the top):
 
   .  floor      ,  other floor    =  metal or path    #  wall      O  pillar
   ~  acid, blood or lava          w  shallow water    m  low wall to jump over
-  1  floor 16 units up            2  32 units up      P  the spot for something special
+  1 to 5  steps, 16 units each; 5 is an upper floor, 80 up
+  a to d  steps going down; d is a sunken floor, 64 down
+  L  lift from the floor to an upper floor (2 x 2 tiles)      l  from a sunken floor up to the floor
+  P  the spot for something special
 
 Doorways are in the middle of each side, so those tiles must stay open, and
 you must be able to walk between all four without jumping. make_levels.py
@@ -26,6 +29,7 @@ from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, RAISED, SOLID, TILE, 
 
 CELL = 16
 Z_SHIFT = 2048          # room models carry their origin this far down: the wall shader knows them by it
+UP_SHIFT = 2140         # ... and raised floors this far
 
 LAYOUTS = {
 "hall": """
@@ -298,7 +302,114 @@ O............O
 ..............
 ....O....O....
 ..............""",
+# Rooms with an upstairs, or a downstairs
+"towers": """
+..............
+..............
+..5555..5555..
+..5555555555..
+..5555555555..
+..5P55..5555..
+..LL......44..
+..LL......33..
+..........22..
+..........11..
+..............
+..............
+..............
+..............""",
+"arenapit": """
+..............
+..............
+...dddddddd...
+...dOddddOd...
+...dddddddd...
+abcddddddddcba
+abcddddPdddcba
+...dddddddd...
+...dOddddll...
+...ddddddll...
+..............
+..............
+..............
+..............""",
+"ziggurat": """
+..............
+.111111111111.
+.122222222221.
+.123333333321.
+.123444444321.
+.123455554321.
+.123455P54321.
+.123455554321.
+.123444444321.
+.123333333321.
+.122222222221.
+.111111111111.
+..............
+..............""",
+"gantry": """
+..............
+..............
+.1234555555LL.
+.1234555555LL.
+.......55.....
+.......55.....
+....555P555...
+....5555555...
+....5555555...
+..............
+..O........O..
+..............
+..............
+..............""",
+"perches": """
+..............
+.LL........LL.
+.LL........LL.
+.555......555.
+.555......555.
+..............
+......P.......
+..............
+....~~..~~....
+....~~..~~....
+..............
+.....5555LL...
+.....5555LL...
+..............""",
+"quarry": """
+..............
+.5555.........
+.55P5..dddddd.
+.5555..dddddd.
+..44...dddddd.
+..33...ddddll.
+..22...ddddll.
+..11...ddcc...
+.........bb...
+.........aa...
+..............
+..O........O..
+..............
+..............""",
+"causeway": """
+..............
+..............
+.dddddd.ddddd.
+.dddddd.ddddd.
+.dddOdd.dOddd.
+.lldddd.ddddd.
+.llcccc.ccccd.
+...bbbb.bbbb..
+...aaaaPaaaa..
+..............
+..............
+..O...==...O..
+..............
+..............""",
 }
+TALL = ("towers", "arenapit", "ziggurat", "gantry", "perches", "quarry", "causeway")
 
 # The boss's hall takes four cells. Its way in is the doorway at the bottom left.
 BOSS = """
@@ -377,6 +488,11 @@ def parse(text):
     return rows
 
 
+def under(row, x):
+    """The floor beneath a P: the same as beside it."""
+    return next((c for c in (row[x - 1], row[x + 1]) if c not in "~#OwLl"), FLOOR)
+
+
 def skip_faces(faces, *which):
     """Give some faces of a box the texture that is never drawn. w s b t n e"""
     for f in which:
@@ -393,6 +509,7 @@ class Piece(Level):
         super().__init__(name, number, name, len(rows[0]), len(rows), theme, seed)
         self.ox = self.oy = 0
         self.include = include
+        self.upper = []                        # floors above the ground
         self.g = [list(r) for r in rows]
         self.special = None
         self.free = name.startswith("-")       # walls only where there is floor (passages.py)
@@ -401,7 +518,7 @@ class Piece(Level):
                 if c == "P":
                     self.special = (x, y)
                     # whatever the floor beside it is
-                    r[x] = r[x - 1]
+                    r[x] = under(r, x)
                 if c == "h":
                     r[x] = FLOOR
 
@@ -421,6 +538,8 @@ class Piece(Level):
                 return None
             if c == HAZARD:
                 return ("pit",)
+            if c in "Ll":
+                return (self.height(x, y), t["trim"])
             tex = t["floor"]
             if c == ALT or (c == FLOOR and self.noise(x, y, 2) < t.get("patch", 0.14)):
                 tex = t["floor2"]
@@ -434,7 +553,11 @@ class Piece(Level):
                 W.append(skip_faces(box(x1, y1, BASE, x2, y2, PIT, t["wall"]), *"wsbne"))
                 W.append(box(x1, y1, PIT, x2, y2, LIQUID, t["hazard"]))
             else:
-                W.append(skip_faces(box(x1, y1, BASE, x2, y2, k[0], t["side"], top=k[1]), "b"))
+                # Raised floors make a second model: walls fade out as you pass
+                # them, but these only where they hide you (defaultwall.glsl).
+                (self.upper if k[0] > 0 else W).append(skip_faces(box(x1, y1, BASE, x2, y2, k[0], t["side"], top=k[1]), "b"))
+        self.lips()
+        self.posts()
         for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w",) if self.at(x, y) == WATER else None):
             W.append(box(x1, y1, -16, x2, y2, -7, t.get("water", "*water_qdc")))
 
@@ -471,6 +594,50 @@ class Piece(Level):
                 if not self.include(x, y):
                     self.no_torch.add((x, y))
         self.dress_walls()
+        self.dress_sides()
+
+    def lips(self):
+        """A kerb along the drops, so they read from above."""
+        t = self.t
+        for y in range(self.h):
+            for x in range(self.w):
+                c = self.at(x, y)
+                if not self.include(x, y) or c in "#O~Llmw":
+                    continue
+                z = self.height(x, y)
+                x1, y1, _ = self.pos(x - 0.5, y - 0.5)
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    if not (0 <= x + dx < self.w and 0 <= y + dy < self.h) or self.solid(x + dx, y + dy) or self.at(x + dx, y + dy) in "~w":
+                        continue
+                    if z - self.height(x + dx, y + dy) < 40 and not (self.at(x + dx, y + dy) in "Ll" and z > self.height(x + dx, y + dy)):
+                        continue
+                    if dx:
+                        b = (x1 + (TILE - 5 if dx > 0 else -1), y1, x1 + (TILE + 1 if dx > 0 else 5), y1 + TILE)
+                    else:
+                        b = (x1, y1 + (TILE - 5 if dy > 0 else -1), x1 + TILE, y1 + (TILE + 1 if dy > 0 else 5))
+                    into = self.upper if z > 0 else self.world
+                    into.append(box(b[0], b[1], z - 10, b[2], b[3], z + 3, t["trim"]))
+
+    def posts(self):
+        """A lit post on every corner of an upper floor, and light in the depths."""
+        t = self.t
+        for y in range(self.h):
+            for x in range(self.w):
+                c = self.at(x, y)
+                if c == "d" and (x + 3 * y) % 7 == 0:
+                    px, py, _ = self.pos(x, y)
+                    self.ents.append(("light", (px, py, 10), dict(light=t["ambient"] * 1.05, _color=t["torch_color"])))
+                if c != "5":
+                    continue
+                for dx in (-1, 1):
+                    for dy in (-1, 1):
+                        if any(self.at(a, b) in "5#LP" for a, b in ((x + dx, y), (x, y + dy))) or self.height(x + dx, y) > 0 or self.height(x, y + dy) > 0:
+                            continue
+                        px, py, _ = self.pos(x + dx * 0.4, y + dy * 0.4)
+                        z = self.height(x, y)
+                        self.upper += [box(px - 6, py - 6, z, px + 6, py + 6, z + 22, t["pillar"], scale=0.5),
+                                       box(px - 4, py - 4, z + 22, px + 4, py + 4, z + 28, "qdc_pylon", scale=0.5)]
+                        self.ents.append(("light", (px, py, z + 44), dict(light=t.get("torch", 260) * 0.55, _color=t["torch_color"])))
 
     def torches(self):
         return [o for c, o, _ in self.ents if c == "qdc_torch"]
@@ -500,11 +667,30 @@ def jumpable(g, start):
                 a, b = x + dx * s, y + dy * s
                 if not (0 <= a < n and 0 <= b < n) or (a, b) in seen or g[b][a] in "#O~":
                     continue
+                if RAISED.get(g[b][a], 0) - RAISED.get(g[y][x], 0) > 32:
+                    continue
                 if s == 2 and g[y + dy][x + dx] != "~":
                     continue
                 seen.add((a, b))
                 q.append((a, b))
     return seen
+
+
+def by_lift(g, start):
+    """Everything you can get to, riding the lifts as well."""
+    seen = set(jumpable(g, start))
+    n = len(g)
+    while True:
+        more = set()
+        for y in range(n):
+            for x in range(n):
+                if g[y][x] in "Ll" and any((i, j) in seen for i in (x - 1, x, x + 1) for j in (y - 1, y, y + 1)):
+                    for a, b in ((x, y), (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if 0 <= a < n and 0 <= b < n and g[b][a] not in "#O~" and (a, b) not in seen:
+                            more |= set(jumpable(g, (a, b)))
+        if not more - seen:
+            return seen
+        seen |= more
 
 
 def ring(rows):
@@ -527,7 +713,11 @@ def flip(rows, how):
 
 
 def check(name, rows, sides=15):
-    g = [r.replace("h", ".").replace("P", ".") for r in rows]
+    g = [list(r.replace("h", ".")) for r in rows]
+    for r in g:
+        for x, c in enumerate(r):
+            if c == "P":
+                r[x] = under(r, x)
     doors = [d for bit, ds in ((8, ((7, 1), (8, 1))), (2, ((7, 14), (8, 14))), (4, ((1, 7), (1, 8))), (1, ((14, 7), (14, 8)))) if sides & bit for d in ds]
     start = doors[0]
     seen = walkable(g, start)
@@ -536,7 +726,7 @@ def check(name, rows, sides=15):
     y = next(i for i, r in enumerate(rows) if "P" in r)
     x = rows[y].index("P")
     assert (x, y) in jumpable(g, start), (name, "special spot out of reach")
-    every = jumpable(g, start)
+    every = by_lift(g, start)
     lost = [(i, j) for j in range(1, 15) for i in range(1, 15) if g[j][i] not in "#O~" and (i, j) not in every]
     assert not lost, (name, "sealed floor", lost)
 
@@ -557,13 +747,14 @@ class Kit:
             self.big += 1
             return (self.big * 2600 - 6800, 4600)
         x, y = self.slot % 8, self.slot // 8
-        assert y < 8, "the workshop is full"
         self.slot += 1
+        if y >= 8:                              # a ninth column, past the props
+            x, y = 8, (0, 1, 4, 5, 6, 7)[self.slot - 65]
         return (x * 1536 - 7700, y * 1536 - 7700)
 
-    def model(self, name, brushes, origin, room=False, light=None):
+    def model(self, name, brushes, origin, room=False, light=None, shift=None):
         """One brush model the game can make copies of."""
-        shift = Z_SHIFT if room else 0
+        shift = shift or (Z_SHIFT if room else 0)
         out = ["{", '"classname" "qdc_tpl"', f'"netname" "{name}"', f'"origin" "{origin[0]:g} {origin[1]:g} {origin[2] - shift:g}"',
                f'"_minlight" "{(light or self.t.get("minlight", 26))}"', '"_shadow" "1"', '"_shadowself" "1"']
         for faces in brushes:
@@ -599,6 +790,8 @@ class Kit:
         p.light()
         ox, oy = self.place(w // CELL)
         self.model(f"room{self.count}", p.world + p.detail, (ox, oy, 0), room=True)
+        if p.upper:
+            self.model(f"up{self.count}", p.upper, (ox, oy, 0), shift=UP_SHIFT)
         for c, o, keys in p.ents:
             if c == "light":
                 self.light((o[0] + ox, o[1] + oy, o[2]), **keys)
@@ -619,7 +812,7 @@ class Kit:
                 part = name if not (cx or cy) else "+"
                 self.data.append(f"R {part} {flags}".strip())
                 for y in range(cy, cy + CELL):
-                    self.data.append("".join("." if c in "hP" else c for c in rows[y][cx:cx + CELL]))
+                    self.data.append("".join("." if c == "h" else (under(rows[y], cx + i) if c == "P" else c) for i, c in enumerate(rows[y][cx:cx + CELL])))
                 if p.special and not (cx or cy):
                     self.data.append(f"P {p.special[0]} {p.special[1]}")
                 for o in p.torches():
@@ -708,6 +901,11 @@ class Kit:
         m.brush_ent("x", 18, 23, 0, [box(-56, -56, 0, 56, 56, 4, t["trim"]), box(-46, -46, 4, 46, 46, 6, "*qdc_gate")]); last("gate")
         m.brush_ent("x", 25, 23, 0, [box(-18, -18, 0, 18, 18, 14, "qdc_metal"), box(-9, -9, 14, 9, 9, 76, "qdc_pylon"),
                                     box(-14, -14, 76, 14, 14, 92, "qdc_metal")]); last("pylon")
+        # Lifts: the top is at 0 and the rest hangs below it. 0 goes up to an upper floor, 1 comes up from a sunken one.
+        for i, deep in enumerate((86, 70)):
+            m.brush_ent("x", 31, 23, 0, [box(-62, -62, -deep, 62, 62, -8, t["side"], scale=0.5), box(-63, -63, -8, 63, 63, 0, t["trim"], top="qdc_grate"),
+                                         box(-63, -63, 0, -55, 63, 2, t["trim"]), box(55, -63, 0, 63, 63, 2, t["trim"]),
+                                         box(-55, -63, 0, 55, -55, 2, t["trim"]), box(-55, 55, 0, 55, 63, 2, t["trim"])]); last(f"lift{i}")
         # Blackness that fills a secret room: a slab on the floor, and the air above it.
         m.brush_ent("x", 2, 26, 0, [box(0, 0, 0, 1024, 1024, 8, "qdc_black")]); last("cover0")
         m.brush_ent("x", 2, 26, 0, [box(0, 0, 8, 1024, 1024, t.get("ceil", 192), "qdc_black")]); last("cover1")

@@ -19,7 +19,8 @@ BASE = -112          # underside of every floor
 PIT = -80            # bottom of lava/acid pits
 LIQUID = -20         # surface of lava/acid
 SOLID, FLOOR, ALT, METAL, HAZARD, WATER, PILLAR, HOUSE = "#", ".", ",", "=", "~", "w", "O", "H"
-RAISED = {"1": 16, "2": 32, "3": 48, "4": 64, "m": 32}   # floor heights; m = low wall to jump on
+RAISED = {"1": 16, "2": 32, "3": 48, "4": 64, "5": 80, "m": 32,   # floor heights; m = low wall to jump on
+          "a": -16, "b": -32, "c": -48, "d": -64, "L": 0, "l": -64}   # sunken floors; L and l = lifts (rooms.py)
 
 
 def plane(p):
@@ -489,6 +490,7 @@ class Level:
                 z = self.height(x, y - 1)
                 x1, y1, _ = self.pos(x - 0.5, y - 0.5)
                 W.append(box(x1, y1 - 5, z, x1 + TILE, y1, z + 14, t["trim"]))
+                W.append(box(x1, y1 - 7, H - 22, x1 + TILE, y1, H - 8, t["trim"]))
                 every = t.get("buttress", 4)
                 if run % every == 1 and self.at(x + 1, y) == SOLID and self.at(x - 1, y) == SOLID:
                     W.append(box(x1 + 22, y1 - 12, z, x1 + 42, y1, H, t["pillar"]))
@@ -499,6 +501,29 @@ class Level:
                         self.ents.append(("qdc_torch", (x1 + 32, y1 - 8, z + 72), {}))
                     self.ents.append(("light", (x1 + 32, y1 - 28, z + 96),
                                       dict(light=t.get("torch", 260), _color=t["torch_color"], style=self.rng.choice((0, 0, 10)) if t.get("lamp") else 1)))
+
+    def dress_sides(self):
+        """The other walls: skirting, ribs, and a rail along the top."""
+        t, H, W = self.t, self.ceil, self.detail
+        for dx, dy in ((-1, 0), (1, 0), (0, -1)):              # which way the wall is from the floor
+            for y in range(self.h):
+                for x in range(self.w):
+                    if not (0 <= x + dx < self.w and 0 <= y + dy < self.h) or self.at(x + dx, y + dy) != SOLID or self.solid(x, y):
+                        continue
+                    if (x + dx, y + dy) in self.no_torch or (x, y) in self.no_torch or self.at(x, y) == HAZARD:
+                        continue
+                    z = self.height(x, y)
+                    x1, y1, _ = self.pos(x - 0.5, y - 0.5)
+
+                    def strip(d, a, b, z1, z2, tex):          # d deep, from a to b along the wall
+                        if dx:
+                            wx = x1 if dx < 0 else x1 + TILE
+                            W.append(box(min(wx, wx - dx * d), y1 + a, z1, max(wx, wx - dx * d), y1 + b, z2, tex))
+                        else:
+                            W.append(box(x1 + a, y1, z1, x1 + b, y1 + d, z2, tex))
+                    strip(4, 0, TILE, z, z + 14, t["trim"])
+                    if (x if dy else y) % 4 == 2:
+                        strip(9, 22, 42, z, H, t["pillar"])
 
     def light(self):
         t = self.t

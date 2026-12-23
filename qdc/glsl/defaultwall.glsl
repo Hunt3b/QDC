@@ -14,6 +14,8 @@
 //
 // Walls fade as you come level with them, so you can always see the room you
 // are in. Everything low (floors, crates, the foot of each wall) stays.
+// Floors and raised platforms are different: seen from below, they only open
+// up where they would hide the hero.
 // camera.qc works the numbers out:
 //   qdc_cut_ahead  how far north of the camera the hero is; 0 = first person,
 //                  where nothing fades
@@ -34,6 +36,8 @@ varying vec2 lm1, lm2, lm3;
 varying float cut_north;     // how far north of the hero
 varying float cut_height;    // height above the hero's floor
 varying float cut_limit;     // anything lower than this always stays
+varying float cut_east;      // how far to the side of the hero
+varying float cut_floor;     // 1 for floors and platforms
 
 #ifdef VERTEX_SHADER
 void main()
@@ -52,6 +56,8 @@ void main()
 	// doesn't. The rooms of a random level are brush models too, but
 	// tools/rooms.py puts their origins far below the floor.
 	cut_limit = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0 && m_model[3].z > -400.0) ? 72.0 : 12.0;
+	cut_east = rel.x;
+	cut_floor = (v_normal.z > 0.7 || m_model[3].z < -2100.0) ? 1.0 : 0.0;
 	gl_Position = ftetransform();
 }
 #endif
@@ -65,6 +71,13 @@ void main()
 		// Faded pixels are left out in a fine even pattern, and the wall darkens
 		// as it goes, so there is no edge to see.
 		float seen = smoothstep(-48.0, 26.0, cut_north);
+		seen *= seen;           // lamps shine on what is left of a fading wall, so leave less of it
+		if (cut_floor > 0.5)
+		{
+			// How far this is, on the screen, from the middle of the hero
+			vec2 off = vec2(cut_east, (cut_height - 24.0 + cut_north * 1.19) * 0.7);
+			seen = (cut_north > 40.0 || cvar_qdc_cut_ahead <= 0.0) ? 1.0 : mix(0.3, 1.0, smoothstep(42.0, 88.0, length(off)));
+		}
 		if (seen < 1.0)
 		{
 			vec2 px = floor(gl_FragCoord.xy);

@@ -103,6 +103,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 		Ceiling_Draw();
 	else
 		Rock_Draw();
+	Glow_Draw();
 	renderscene();
 
 	// Where is the mouse? (Input events also update this.)

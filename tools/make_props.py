@@ -1056,6 +1056,271 @@ def qdc_snap(m):
     m.show = [0, 7]
 
 
+# ---------------------------------------------------------------------------
+# Round 12: more to look at
+# ---------------------------------------------------------------------------
+def around(n, r, z=0, start=0.0):
+    return [(r * math.cos(start + i * math.tau / n), r * math.sin(start + i * math.tau / n), z) for i in range(n)]
+
+
+def candle(m, x, y, z, h, r=1.7):
+    m.tube([(x, y, z, r * 1.15), (x, y, z + h, r)], "root", "wax", 6)
+    m.tube([(x, y, z + h, r * .55), (x, y, z + h + 1.6, r * .65), (x, y, z + h + 4.4, .1)], "root", "flame", 5)
+
+
+def candles(m):
+    m.mat("wax", "plain", ["#8a7650", "#c8b484", "#ece0bc"], 36)
+    m.mat("flame", "plain", ["#ff9020", "#ffe08a"], 37, glow=("#ffc850", 9))
+
+
+@model
+def qdc_valve(m):
+    """Pipes, and the wheel that nobody turned in time."""
+    stuff(m, "steel", "iron")
+    m.mat("pipe", "metal", ["#1c1410", "#4a3426", "#7a5a40", "#a8845e"], 60)
+    m.mat("wheel", "metal", ["#2a0806", "#70180e", "#a83420", "#d06848"], 61)
+    for y, r, top in ((-20, 5.5, 84), (-7, 4, 66), (18, 6.5, 84)):
+        m.tube([(-9, y, 0, r), (-9, y, top, r)], "root", "pipe", 9)
+        for z in (3, 34, 62):
+            m.tube([(-9, y, z, r + 1.8), (-9, y, z + 3, r + 1.8)], "root", "steel", 9)
+    m.tube([(-9, -20, 26, 4), (-9, 18, 26, 4)], "root", "pipe", 8)
+    m.tube([(-9, -7, 66, 4), (-9, 5, 71, 4), (-9, 18, 71, 4)], "root", "pipe", 8)
+    m.tube([(-9, 0, 26, 2.6), (5, 0, 26, 1.8)], "root", "iron", 6)
+    ring = around(12, 9)
+    m.tube([(5, a, 26 + b, 1.3) for a, b, _ in ring + ring[:1]], "root", "wheel", 5, up=(1, 0, 0))
+    for a, b, _ in around(4, 9):
+        m.tube([(5, 0, 26, 1.0), (5, a, 26 + b, 1.0)], "root", "wheel", 4)
+    m.tube([(-9, 18, 46, 3.4), (2, 18, 49, 2.8)], "root", "steel", 7)           # where it leaks
+
+
+@model
+def qdc_servers(m):
+    """Still thinking about something."""
+    stuff(m, "steel", "black")
+
+    def lights(rgb, g):
+        rng = np.random.default_rng(62)
+        rgb[:] = hexc("#0a0b0e")
+        for y in range(3, 60, 7):
+            rgb[y:y + 5, 3:61] = hexc("#1e2128")
+            rgb[y + 4, 3:61] = hexc("#3a3e48")
+            for x in range(6, 58, 4):
+                if rng.random() < .5:
+                    rgb[y + 1:y + 3, x:x + 2] = hexc(("#ff3010", "#40ff60", "#ffb020", "#40a0ff")[int(rng.integers(0, 4))])
+                    g[y + 1:y + 3, x:x + 2] = True
+    m.mat("lights", "plain", ["#0a0b0e", "#1e2128"], 62, paint=lights)
+    for y, top in ((-18, 74), (0, 74), (18, 68)):
+        m.box((-14, y - 8.4, 0), (4, y + 8.4, top), "root", "steel")
+        m.box((3.4, y - 7, 5), (5, y + 7, top - 4), "root", "lights")
+    for i in range(4):
+        m.tube([(4, 12 + i * 2, 60, .8), (13 + i, 15 + i * 2, 30, .8), (12 + i * 3, 10 + i * 5, .9, .8), (24 + i, 4 + i * 8, .8, .8)], "root", "black", 4)
+
+
+@model
+def qdc_worklamp(m):
+    """Set up by whoever was still working on the evacuation."""
+    stuff(m, "steel", "black")
+    m.mat("yellow", "metal", ["#3a2c08", "#8a6a14", "#c89c24", "#e8c860"], 63)
+    m.mat("bulb", "plain", ["#fff0c0", "#ffffff"], 64, glow=("#fff4d0", 9))
+    for x, y, _ in around(3, 15):
+        m.tube([(0, 0, 26, 1.2), (x, y, 0, 1.2)], "root", "yellow", 5)
+    m.tube([(0, 0, 22, 1.5), (0, 0, 52, 1.2)], "root", "steel", 6)
+    m.tube([(0, -13, 52, 1.2), (0, 13, 52, 1.2)], "root", "steel", 5)
+    for y in (-9, 9):
+        m.box((-4, y - 7, 47), (3, y + 7, 58), "root", "yellow", turn=(0, 14, 0))
+        m.box((3, y - 5.6, 47), (4, y + 5.6, 56), "root", "bulb", turn=(0, 14, 0))
+    m.tube([(0, 0, 24, .7), (8, -6, 6, .7), (18, -8, .8, .7), (30, 4, .8, .7)], "root", "black", 4)
+
+
+@model
+def qdc_banner(m):
+    """The colours of the thing they went down there for."""
+    def cloth(rgb, g):
+        rgb[:3] = rgb[61:] = hexc("#8a6a20")
+        rgb[:, 20:23] = hexc("#8a6a20"); rgb[:, 41:44] = hexc("#8a6a20")
+        for y in range(16, 46):                                    # an eye, looking down
+            for x in range(23, 41):
+                u, v = (x - 31.5) / 8.0, (y - 30) / 11.0
+                if u * u + v * v < 1:
+                    rgb[y, x] = hexc("#c8a848")
+                if (u * 1.7) ** 2 + (v * 1.5) ** 2 < 1:
+                    rgb[y, x] = hexc("#1a0404")
+                if (u * 5) ** 2 + (v * 1.9) ** 2 < 1:
+                    rgb[y, x] = hexc("#f0d880")
+    m.mat("cloth", "muscle", ["#1c0406", "#4a0a10", "#78141a", "#96282a"], 65, paint=cloth)
+    m.mat("back", "muscle", ["#1c0406", "#4a0a10", "#5c0e14"], 66)
+    stuff(m, "iron")
+    m.tube([(3, -21, 104, 1.5), (3, 21, 104, 1.5)], "root", "iron", 6)
+    for y in (-21, 21):
+        m.ball((3, y, 104), 2.8, "root", "iron", 5, 7)
+        m.tube([(-1, y * .8, 104, 1.1), (3, y * .8, 104, 1.1)], "root", "iron", 5)
+    # Three lengths of cloth, so that it can stir
+    b = "root"
+    for i, (z1, z2) in enumerate(((104, 78), (78, 52), (52, 27))):
+        b = m.bone(f"c{i}", b, (3, 0, z1))
+        rows = [[(3.6 + .8 * math.sin(k * 1.3 + z * .1), 17.0 - k * 34 / 8, z - (0 if z > 28 else (k * 7 % 5) * 2.2)) for k in range(9)] for z in (z1, z2)]
+        front = [r + [(2.2, p[1], p[2]) for p in r[::-1]] for r in rows]
+        m._grid(front, b, "cloth", vspan=(.02 + i * .32, .34 + i * .32), uspan=(.33, 1.0), cap=(False, False))
+    m.anim("stir", 14, lambda t: dict(c0=(0, 1.5 * W(t), 0), c1=(0, 3 * W(t, 1, .12), 0), c2=(1.5 * W(t, 1, .1), 5 * W(t, 1, .24), 0)))
+    m.loop = .16
+
+
+@model
+def qdc_statue(m):
+    """The mason was told what the face looked like and left it out."""
+    stuff(m, "stone", "black")
+    m.mat("robe", "stone", ["#1b1c20", "#3a3c44", "#5c606a", "#868a94"], 67)
+    m.mat("eye", "plain", ["#40c8ff", "#c0f4ff"], 68, glow=("#60d0ff", 9))
+    m.box((-15, -15, 0), (15, 15, 8), "root", "stone", taper=.92)
+    m.box((-12, -12, 8), (12, 12, 14), "root", "stone", taper=.94)
+    m.tube([(0, 0, 14, 10.5), (0, 0, 24, 8.6), (-.5, 0, 42, 7.6), (-1, 0, 54, 9.4), (-.5, 0, 60, 8), (0, 0, 63, 3)], "root", "robe", 11)
+    m.ball((.8, 0, 67), (6.4, 6.2, 7.6), "root", "robe", 7, 10)                              # the hood
+    m.ball((4.4, 0, 66), (3.4, 4.0, 5.2), "root", "black", 6, 8)
+    for y in (-1.7, 1.7):
+        m.ball((7.6, y, 67), (.7, .9, .7), "root", "eye", 4, 6)
+    for k in (-1, 1):
+        m.tube([(0, k * 8.6, 55, 4.2), (4, k * 9.8, 45, 4.0), (10, k * 2.6, 41, 3.4)], "root", "robe", 7)
+    m.box((9.2, -1.8, 16), (10.8, 1.8, 47), "root", "stone")                                # both hands on a sword
+    m.box((8.4, -7, 45), (11.6, 7, 48), "root", "stone")
+    m.tube([(10, 0, 48, 1.4), (10, 0, 57, 1.4)], "root", "stone", 6)
+
+
+@model
+def qdc_candles(m):
+    """Somebody comes by and lights them again."""
+    stuff(m, "iron")
+    candles(m)
+    for x, y, _ in around(3, 10, 0, .4):
+        m.tube([(0, 0, 8, 1.3), (x, y, 0, 1.6)], "root", "iron", 5)
+    m.tube([(0, 0, 5, 1.7), (0, 0, 46, 1.3)], "root", "iron", 6)
+    m.ball((0, 0, 26), 3, "root", "iron", 5, 7)
+    for i, (x, y, _) in enumerate(around(5, 12)):
+        m.tube([(0, 0, 34, 1.1), (x * .7, y * .7, 32, 1.1), (x, y, 40, 1.1)], "root", "iron", 5)
+        m.tube([(x, y, 40, 2.6), (x, y, 41.4, 3.0)], "root", "iron", 7)
+        candle(m, x, y, 41, 5 + (i * 3) % 5)
+    candle(m, 0, 0, 46, 9, 2.0)
+    for x, y, h in ((13, 9, 5), (-12, 12, 8), (2, -15, 4)):
+        candle(m, x, y, 0, h, 2.2)
+
+
+@model
+def qdc_altar(m):
+    """What is on it changes. What it is for doesn't."""
+    stuff(m, "stone", "bone", "gore", "gut")
+    candles(m)
+    m.mat("skull", "plain", BONE, 31, paint=skullface)
+    m.mat("wet", "plain", ["#3a0406", "#7a0a0a", "#b01810"], 69, glow=("#600404", .3))
+    m.box((-14, -30, 0), (14, 30, 5), "root", "stone")
+    m.box((-10, -25, 5), (10, 25, 24), "root", "stone", taper=.86)
+    m.box((-14, -30, 24), (14, 30, 29), "root", "stone")
+    for y in (-16, 0, 16):
+        m.ball((10.4, y, 14), (4, 4.4, 5.4), "root", "skull", 6, 9)
+    m.tube([(0, 0, 29, 5), (0, 0, 33, 10), (0, 0, 35, 11)], "root", "bone", 11, cap=(True, False))
+    m.tube([(0, 0, 33.6, 9.8), (0, 0, 34, 9.8)], "root", "wet", 11)
+    for y, z in ((-6, 6), (3, 0), (9, 10)):                               # it runs down the front
+        m.tube([(9, y * .5, 34.6, 1.4), (14.2, y, 29, 1.5), (14.5, y, 24, 1.3), (14.3, y, z + 8, .5)], "root", "wet", 5)
+    for y, h in ((-26, 9), (-21, 5), (26, 7), (20, 11)):
+        candle(m, -4 if h > 6 else 5, y, 29, h, 2.0)
+    m.ball((5, -13, 30.6), (3.4, 4.2, 2.6), "root", "gut", 5, 8, lumps=.2)
+    puddle(m, 28, seed=70, at=(12, 0))
+
+
+@model
+def qdc_heart(m):
+    """It is not clear whose, or how large the rest of them is."""
+    stuff(m, "gore", "bone")
+    m.mat("meat", "muscle", ["#2a0406", "#74100e", "#b0281c", "#e06a4c"], 71, glow=("#400404", .25))
+    m.mat("vein", "flesh", ["#14060e", "#3a1026", "#6a2440", "#94405c"], 72)
+    for i, (x, y, _) in enumerate(around(7, 26, 0, .3)):
+        m.tube([(x, y, 0, 3.0), (x * .92, y * .92, 16, 2.6), (x * .66, y * .66, 34, 2.0), (x * .3, y * .3, 46 + i % 3 * 3, .2)], "root", "bone", 6)
+    b = m.bone("heart", "root", (0, 0, 25))
+    m.ball((1, 0, 25), (13, 14, 15), b, "meat", 9, 13, lumps=.12, seed=5)
+    m.ball((3, -7, 33), (8, 8, 8), b, "meat", 6, 9, lumps=.1)
+    m.tube([(0, 3, 36, 4.4), (1, 6, 46, 4.0), (-4, 13, 50, 3.6), (-9, 18, 44, 3.0)], b, "vein", 8)
+    m.tube([(0, -5, 38, 3.4), (-4, -8, 48, 3.0), (-10, -12, 50, 2.6)], b, "vein", 7)
+    for a in (.2, 1.3, 2.6, 3.7, 5.0):
+        c, s = math.cos(a), math.sin(a)
+        m.tube([(c * 10, s * 11, 16, 2.0), (c * 18, s * 18, 5, 1.7), (c * 34, s * 34, .8, 1.2), (c * 44 + s * 8, s * 44 - c * 8, .6, .3)], "root", "vein", 6)
+    puddle(m, 24, seed=73)
+    # Two knocks and a rest. The bone can only turn and move, so it lurches.
+    beat = (0, 3.4, .8, 2.4, .4, 0, 0, 0, 0)
+    m.anim("beat", 9, lambda t: dict(heart=(beat[int(t * 9 + .5) % 9] * 1.6, -beat[int(t * 9 + .5) % 9] * 1.2, 0, 0, 0, beat[int(t * 9 + .5) % 9])))
+    m.loop = .11
+
+
+@model
+def qdc_crystal(m):
+    """It grew in the time it took to read the first report."""
+    stuff(m, "stone")
+
+    def veins(rgb, g):
+        """Hot at the root, and lit from inside along the edges."""
+        for y in range(64):
+            k = y / 63
+            rgb[y] = np.array(hexc("#6a1204")) * k + np.array(hexc("#ff9a30")) * (1 - k)
+        for x in range(1, 64, 12):
+            rgb[:, x:x + 2] = hexc("#ffc860"); g[:, x:x + 2] = True
+        g[:14] = True
+    m.mat("shard", "plain", ["#5a1004", "#c83c08", "#ff8a20", "#ffd070"], 74, paint=veins)
+    m.mat("cold", "metal", ["#140a10", "#3a1a24", "#6c3038", "#a85848"], 75)
+    m.ball((0, 0, 1), (20, 18, 7), "root", "stone", 6, 11, lumps=.22, seed=8)
+    rng = np.random.default_rng(76)
+    for i in range(11):
+        a, lean = i * 2.4, .16 + i * .055
+        h = 62 - i * 4.4 + rng.uniform(-4, 4)
+        c, s = math.cos(a), math.sin(a)
+        r = 6.4 - i * .32
+        x, y = c * i * 1.1, s * i * 1.1
+        m.tube([(x, y, 1, r * .8), (x + c * h * lean * .75, y + s * h * lean * .75, h * .78, r), (x + c * h * lean, y + s * h * lean, h, .1)], "root", "shard" if i % 3 != 1 else "cold", 5)
+
+
+@model
+def qdc_idol(m):
+    """Every one of them is facing the same way, whichever way you turn it."""
+    m.mat("idol", "bark", ["#0a0c0c", "#1e2624", "#38443e", "#5c6c60"], 77)
+    m.mat("eye", "plain", ["#ff5010", "#ffd060"], 78, glow=("#ff9030", 9))
+    stuff(m, "stone")
+    m.box((-14, -14, 0), (14, 14, 9), "root", "stone", taper=.86)
+    m.ball((-1, 0, 22), (11, 12, 14), "root", "idol", 8, 12, lumps=.05)
+    m.ball((2, 0, 43), (10, 10.5, 12), "root", "idol", 8, 12, lumps=.04)
+    for y in (-4.6, 4.6):
+        m.ball((10.2, y, 45), (1.8, 2.6, 1.6), "root", "eye", 5, 7)
+    m.ball((11.6, 0, 50), (1.4, 1.6, 2.2), "root", "eye", 5, 7)
+    for i in range(7):                                                      # where a mouth would be
+        y = (i - 3) * 2.5
+        m.tube([(9, y, 39, 2.1), (14, y * 1.2, 32, 1.9), (13 + (i % 3), y * 1.5, 22, 1.5), (16 + (i * 5 % 4), y * 1.7 + (i % 2) * 2, 13 + i % 2 * 3, .4)], "root", "idol", 6)
+    for k in (-1, 1):
+        m.tube([(0, k * 10, 31, 3.6), (8, k * 13, 24, 3.2), (12, k * 9, 14, 2.8), (13, k * 6, 9.6, 2.2)], "root", "idol", 7)
+        m.tube([(-6, k * 6, 34, 1.2), (-14, k * 17, 54, 1.4), (-12, k * 24, 38, 1.0), (-9, k * 22, 22, .3)], "root", "idol", 5, flat=.4)
+
+
+@model
+def qdc_sigil(m):
+    """Drawn on the floor, by someone who knew when to stop."""
+    m.mat("line", "plain", ["#a01804", "#ff5a18", "#ffb050"], 79, glow=("#ff6820", 9))
+    z = .5
+
+    def stroke(pts, w=1.3):
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            d = math.hypot(x2 - x1, y2 - y1) or 1
+            nx, ny = -(y2 - y1) / d * w, (x2 - x1) / d * w
+            m.add([(x1 + nx, y1 + ny, z), (x2 + nx, y2 + ny, z), (x2 - nx, y2 - ny, z), (x1 - nx, y1 - ny, z)], [(0, 1, 2), (0, 2, 3)],
+                  [(.1, .1), (.9, .1), (.9, .9), (.1, .9)], "root", "line")
+    circle = lambda n, r, a=0.0: [p[:2] for p in around(n, r, 0, a)]
+    for n, r, w in ((36, 60, 1.6), (36, 53, .9), (24, 25, 1.2)):
+        c = circle(n, r)
+        stroke(c + c[:1], w)
+    star = circle(7, 53)
+    stroke([star[i * 3 % 7] for i in range(8)], 1.3)
+    rng = np.random.default_rng(80)
+    for i in range(14):                                                     # letters, if they are letters
+        a = i * math.tau / 14 + .22
+        c, s = math.cos(a), math.sin(a)
+        p = [(rng.uniform(-3, 3), rng.uniform(-3, 3)) for _ in range(4)]
+        stroke([(c * (43 + u) - s * v, s * (43 + u) + c * v) for u, v in p], .8)
+    stroke([(-9, 0), (0, 6), (9, 0), (0, -6), (-9, 0)], 1.2)
+
+
 def main():
     args = sys.argv[1:]
     pic = None

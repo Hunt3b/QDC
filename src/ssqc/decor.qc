@@ -61,7 +61,9 @@ void Chest_Give()
 	if (left)
 		Loot_Spawn(LOOT_POTION, org + fwd * 46, left);
 
-	// The rest fans out in front.
+	// The rest fans out in front. A bigger team finds more in the good ones.
+	if (self.ch_gear)
+		self.ch_gear += Party_Bonus((self.ch_rarity > RARITY_COMMON) ? 1 : 0.5);
 	float n = self.ch_gear + self.ch_gems + (self.ch_item != 0), i;
 	for (i = 0; i < n; i++)
 	{
@@ -201,59 +203,110 @@ void Decor_Is(string mdl, float mount, float deep, float wide, float bleeds)
 	dk_body = bleeds;
 }
 
-// r: 0 to 1
+// What each level has to choose from, and how often. r: 0 to 1.
+float dk_left;
+float Decor_Try(float share)
+{
+	dk_left -= share;
+	return dk_left < 0;
+}
+
 void Decor_Pick(float lv, float r)
 {
+	dk_left = r * 100;
 	if (lv == 1)
 	{
-		if (r < 0.24) Decor_Is("qdc_console", DECOR_FLOOR, 16, 22, FALSE);
-		else if (r < 0.44) Decor_Is("qdc_pod", DECOR_FLOOR, 18, 15, FALSE);
-		else if (r < 0.62) Decor_Is("qdc_drums", DECOR_FLOOR, 20, 18, FALSE);
-		else if (r < 0.90) Decor_Is("qdc_fallen", DECOR_FLOOR, 14, 0, TRUE);
-		else if (r < 0.95) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
+		if (Decor_Try(15)) Decor_Is("qdc_console", DECOR_FLOOR, 16, 22, FALSE);
+		else if (Decor_Try(14)) Decor_Is("qdc_servers", DECOR_FLOOR, 16, 20, FALSE);
+		else if (Decor_Try(14)) Decor_Is("qdc_valve", DECOR_FLOOR, 18, 20, FALSE);
+		else if (Decor_Try(13)) Decor_Is("qdc_worklamp", DECOR_FLOOR, 24, 10, FALSE);
+		else if (Decor_Try(14)) Decor_Is("qdc_pod", DECOR_FLOOR, 18, 15, FALSE);
+		else if (Decor_Try(10)) Decor_Is("qdc_drums", DECOR_FLOOR, 20, 18, FALSE);
+		else if (Decor_Try(13)) Decor_Is("qdc_fallen", DECOR_FLOOR, 14, 0, TRUE);
+		else if (Decor_Try(4)) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
 		else Decor_Is("qdc_pile", DECOR_FLOOR, 30, 0, TRUE);
 		return;
 	}
 	if (lv == 2)
 	{
-		if (r < 0.20) Decor_Is("qdc_gibbet", DECOR_HANG, 0, 0, FALSE);
-		else if (r < 0.40) Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
-		else if (r < 0.54) Decor_Is("qdc_tomb", DECOR_FLOOR, 20, 22, FALSE);
-		else if (r < 0.66) Decor_Is("qdc_stocks", DECOR_FLOOR, 18, 14, FALSE);
-		else if (r < 0.76) Decor_Is("qdc_hung", DECOR_HANG, 0, 0, TRUE);
-		else if (r < 0.86) Decor_Is("qdc_fallen", DECOR_FLOOR, 14, 0, TRUE);
-		else if (r < 0.94) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
+		if (Decor_Try(17)) Decor_Is("qdc_banner", DECOR_WALL, 0, 0, FALSE);
+		else if (Decor_Try(14)) Decor_Is("qdc_statue", DECOR_FLOOR, 18, 16, FALSE);
+		else if (Decor_Try(14)) Decor_Is("qdc_candles", DECOR_FLOOR, 22, 8, FALSE);
+		else if (Decor_Try(11)) Decor_Is("qdc_gibbet", DECOR_HANG, 0, 0, FALSE);
+		else if (Decor_Try(9)) Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
+		else if (Decor_Try(8)) Decor_Is("qdc_tomb", DECOR_FLOOR, 20, 22, FALSE);
+		else if (Decor_Try(7)) Decor_Is("qdc_stocks", DECOR_FLOOR, 18, 14, FALSE);
+		else if (Decor_Try(5)) Decor_Is("qdc_hung", DECOR_HANG, 0, 0, TRUE);
+		else if (Decor_Try(6)) Decor_Is("qdc_fallen", DECOR_FLOOR, 14, 0, TRUE);
+		else if (Decor_Try(5)) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
 		else Decor_Is("qdc_skin", DECOR_FLOOR, 26, 24, TRUE);
 		return;
 	}
 	if (lv == 3)
 	{
-		if (r < 0.10) Decor_Is("qdc_cross", DECOR_FLOOR, 12, 16, TRUE);
-		else if (r < 0.23) Decor_Is("qdc_downcross", DECOR_FLOOR, 12, 16, TRUE);
-		else if (r < 0.32) Decor_Is("qdc_xcross", DECOR_FLOOR, 12, 16, TRUE);
-		else if (r < 0.43) Decor_Is("qdc_hung", DECOR_HANG, 0, 0, TRUE);
-		else if (r < 0.51) Decor_Is("qdc_skin", DECOR_FLOOR, 26, 24, TRUE);
-		else if (r < 0.60) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
-		else if (r < 0.69) Decor_Is("qdc_pile", DECOR_FLOOR, 30, 0, TRUE);
-		else if (r < 0.79) Decor_Is("qdc_crawler", DECOR_HANG, 0, 0, TRUE);      // out in the open, like the hanging ones
-		else if (r < 0.82) Decor_Is("qdc_ribs", DECOR_FLOOR, 14, 0, FALSE);
-		else if (r < 0.87) Decor_Is("qdc_tendrils", DECOR_FLOOR, 20, 0, TRUE);
-		else if (r < 0.90) Decor_Is("qdc_sac", DECOR_FLOOR, 24, 0, TRUE);
+		if (Decor_Try(9)) Decor_Is("qdc_cross", DECOR_FLOOR, 12, 16, TRUE);
+		else if (Decor_Try(11)) Decor_Is("qdc_downcross", DECOR_FLOOR, 12, 16, TRUE);
+		else if (Decor_Try(8)) Decor_Is("qdc_xcross", DECOR_FLOOR, 12, 16, TRUE);
+		else if (Decor_Try(9)) Decor_Is("qdc_altar", DECOR_FLOOR, 18, 24, FALSE);
+		else if (Decor_Try(9)) Decor_Is("qdc_heart", DECOR_FLOOR, 34, 22, TRUE);
+		else if (Decor_Try(6)) Decor_Is("qdc_candles", DECOR_FLOOR, 22, 8, FALSE);
+		else if (Decor_Try(9)) Decor_Is("qdc_hung", DECOR_HANG, 0, 0, TRUE);
+		else if (Decor_Try(6)) Decor_Is("qdc_skin", DECOR_FLOOR, 26, 24, TRUE);
+		else if (Decor_Try(7)) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
+		else if (Decor_Try(6)) Decor_Is("qdc_pile", DECOR_FLOOR, 30, 0, TRUE);
+		else if (Decor_Try(7)) Decor_Is("qdc_crawler", DECOR_HANG, 0, 0, TRUE);      // out in the open, like the hanging ones
+		else if (Decor_Try(3)) Decor_Is("qdc_tendrils", DECOR_FLOOR, 20, 0, TRUE);
+		else if (Decor_Try(3)) Decor_Is("qdc_sac", DECOR_FLOOR, 24, 0, TRUE);
 		else Decor_Is("qdc_wallface", DECOR_WALL, 0, 0, TRUE);
 		return;
 	}
-	if (r < 0.26) Decor_Is("qdc_obelisk", DECOR_FLOOR, 22, 16, FALSE);
-	else if (r < 0.54) Decor_Is("qdc_charred", DECOR_FLOOR, 24, 12, TRUE);
-	else if (r < 0.68) Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
-	else if (r < 0.80) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
-	else if (r < 0.90) Decor_Is("qdc_gibbet", DECOR_HANG, 0, 0, FALSE);
+	if (Decor_Try(21)) Decor_Is("qdc_crystal", DECOR_FLOOR, 24, 16, FALSE);
+	else if (Decor_Try(15)) Decor_Is("qdc_idol", DECOR_FLOOR, 20, 16, FALSE);
+	else if (Decor_Try(15)) Decor_Is("qdc_obelisk", DECOR_FLOOR, 22, 16, FALSE);
+	else if (Decor_Try(16)) Decor_Is("qdc_charred", DECOR_FLOOR, 24, 12, TRUE);
+	else if (Decor_Try(9)) Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
+	else if (Decor_Try(9)) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
+	else if (Decor_Try(8)) Decor_Is("qdc_gibbet", DECOR_HANG, 0, 0, FALSE);
 	else Decor_Is("qdc_downcross", DECOR_FLOOR, 12, 16, TRUE);
+}
+
+// Some things give off steam, or sparks. (The light is in src/csqc/glow.qc.)
+float Decor_Breathes(string mdl)
+{
+	return mdl == "qdc_valve" || mdl == "qdc_crystal" || mdl == "qdc_heart" || mdl == "qdc_sigil";
+}
+
+void Decor_Breathe()
+{
+	Think_In(0.3 + random() * 0.4);
+	if (!Player_Near(self.origin, 700))
+		return;
+	if (self.netname == "qdc_valve")
+	{
+		// It leaks in bursts
+		if (sin(time * 0.9 + self.origin_x) < 0)
+			return;
+		Think_In(0.12);
+		makevectors([0, self.angles_y, 0]);
+		particle(self.origin + [0, 0, 60] + v_forward * 6 - v_right * 22, v_forward * 2.6 + '0 0 1', 10, 9);
+	}
+	else if (self.netname == "qdc_crystal")
+		particle(self.origin + [crandom() * 24, crandom() * 24, 20 + random() * 50], '0 0 1.4', 234, 2);
+	else if (self.netname == "qdc_heart")
+		particle(self.origin + [crandom() * 12, crandom() * 12, 34], [crandom(), crandom(), 1.5], 70, 4);
+	else
+		particle(self.origin + [crandom() * 60, crandom() * 60, 2], '0 0 1.8', 234, 2);
 }
 
 void Decor_Calm()
 {
 	self.colormod = self.qdc_tint;
 	self.flash_until = 0;
+	if (Decor_Breathes(self.netname))
+	{
+		self.think = Decor_Breathe;
+		Think_In(0.1);
+	}
 }
 
 // Hanging meat can be hit. It doesn't fight back.
@@ -276,6 +329,8 @@ void Decor_Burst(entity attacker, float overkill, float heavy)
 		ThrowGib((i & 1) ? "progs/gib1.mdl" : ((i & 2) ? "progs/gib2.mdl" : "progs/gib3.mdl"), org, dir, 260);
 	// What it was hanging on goes with it, but not the stain.
 	setmodel(self, "progs/qdc_blood1.mdl");
+	self.netname = "";
+	self.think = SUB_Null;
 	self.colormod = self.qdc_tint;
 	self.flash_until = 0;
 	self.solid = SOLID_NOT;
@@ -308,6 +363,11 @@ void qdc_decor()
 		self.health = self.max_health = 45;
 		self.th_pain = Decor_Hurt;
 		self.th_die = Decor_Burst;
+	}
+	if (Decor_Breathes(self.netname))
+	{
+		self.think = Decor_Breathe;
+		Think_In(0.5 + random());
 	}
 	Light_Update(self);
 	self.abslight += (level_num == 3) ? 0.3 : 0.13;        // blood should show, even in the dark

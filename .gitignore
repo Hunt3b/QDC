@@ -27,3 +27,4 @@ qdc/csqccore.txt
 qdc/csprogsvers/
 qdc/data/qdc_settings.txt
 __pycache__/
+maps/*.pts

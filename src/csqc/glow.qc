@@ -1,0 +1,103 @@
+// glow.qc
+// The light that scenery gives off: lamps, candles, crystals. The server only
+// says where the scenery is; which pieces shine, and how, is decided here.
+// Only the nearest few are lit, because a level has dozens of them.
+
+#define GLOW_KINDS 9
+#define GLOW_MAX 10          // lit at the same time
+#define GLOW_SEEN 160        // pieces known in this level
+
+float glow_model[GLOW_KINDS];
+float glow_reach[GLOW_KINDS];
+float glow_up[GLOW_KINDS];         // how high the light sits
+float glow_flicker[GLOW_KINDS];
+vector glow_color[GLOW_KINDS];
+float glow_ready;
+
+float glow_n, glow_at, glow_look;
+vector glow_org[GLOW_SEEN];
+float glow_kind[GLOW_SEEN];
+float glow_near[GLOW_SEEN];
+
+void Glow_Is(float i, string mdl, float reach, float up, float flicker, vector c)
+{
+	glow_model[i] = getmodelindex(strcat("progs/qdc_", mdl, ".mdl"));
+	glow_reach[i] = reach;
+	glow_up[i] = up;
+	glow_flicker[i] = flicker;
+	glow_color[i] = c;
+}
+
+void Glow_Setup()
+{
+	glow_ready = TRUE;
+	Glow_Is(0, "worklamp", 250, 60, 0, '1 0.95 0.8');
+	Glow_Is(1, "candles", 210, 62, 1, '1 0.62 0.28');
+	Glow_Is(2, "altar", 210, 52, 1, '1 0.45 0.22');
+	Glow_Is(3, "crystal", 220, 40, 0.4, '1 0.42 0.12');
+	Glow_Is(4, "sigil", 190, 26, 0.5, '0.9 0.28 0.1');
+	Glow_Is(5, "servers", 130, 44, 0, '0.3 0.5 0.8');
+	Glow_Is(6, "idol", 130, 44, 0.4, '0.8 0.4 0.15');
+	Glow_Is(7, "statue", 110, 70, 0, '0.25 0.5 0.7');
+	Glow_Is(8, "heart", 150, 34, 0, '0.9 0.15 0.1');
+}
+
+// Look through what the server has told us about, a little every frame.
+void Glow_Look()
+{
+	float last = getentity(0, GE_MAXENTS), i, k, stop = glow_look + 150;
+	for (i = glow_look; i < stop; i++)
+	{
+		if (i >= last)
+		{
+			glow_n = glow_at;
+			glow_at = 0;
+			glow_look = 1;
+			return;
+		}
+		if (!(float)getentity(i, GE_ACTIVE))
+			continue;
+		float m = getentity(i, GE_MODELINDEX);
+		for (k = 0; k < GLOW_KINDS; k++)
+			if (m == glow_model[k] && glow_at < GLOW_SEEN)
+			{
+				glow_org[glow_at] = (vector)getentity(i, GE_ORIGIN) + [0, 0, glow_up[k]];
+				glow_kind[glow_at] = k;
+				glow_at++;
+			}
+	}
+	glow_look = i;
+}
+
+void Glow_Draw()
+{
+	float i, k, n, best;
+	if (!glow_ready)
+		Glow_Setup();
+	Glow_Look();
+	for (i = 0; i < glow_n; i++)
+	{
+		vector d = glow_org[i] - player_org;
+		d_z = 0;
+		glow_near[i] = vlen(d);
+	}
+	for (n = 0; n < GLOW_MAX; n++)
+	{
+		best = -1;
+		for (i = 0; i < glow_n; i++)
+			if (glow_near[i] < 900 && (best < 0 || glow_near[i] < glow_near[best]))
+				best = i;
+		if (best < 0)
+			return;
+		k = glow_kind[best];
+		float s = 1;
+		if (glow_flicker[k])
+			s += glow_flicker[k] * (0.07 * sin(time * 11 + best * 3) + 0.05 * sin(time * 17.3 + best));
+		else if (k == 8)
+			s = 0.75 + 0.5 * pow(max(0, sin(time * 6.3)), 3);       // the heart
+		// Fade in from far away, so that none of them pops
+		s *= bound(0, (900 - glow_near[best]) / 200, 1);
+		dynamiclight_add(glow_org[best], glow_reach[k] * (0.8 + 0.2 * s), glow_color[k] * s * 1.5);
+		glow_near[best] = 9999;
+	}
+}

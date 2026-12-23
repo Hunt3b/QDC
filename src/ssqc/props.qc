@@ -408,3 +408,104 @@ void qdc_bigflame()
 	self.effects = EF_FULLBRIGHT;
 	makestatic(self);
 }
+
+// ---------------------------------------------------------------------------
+// Lifts. Stand on one and it takes you to the other floor. It comes back down
+// when everybody has got off, so nobody is left behind.
+//   height   how far it travels
+//   spot     where its top is when it is down
+// Made by Gen_Lifts in generate.qc from the brushes in tools/rooms.py.
+// ---------------------------------------------------------------------------
+#define LIFT_DOWN 0
+#define LIFT_RISING 1
+#define LIFT_UP 2
+#define LIFT_SINKING 3
+#define LIFT_SPEED 62
+.float lift_used;        // it has just carried someone: they must step off before it goes again
+
+void Lift_Go(float state)
+{
+	self.trap_state = state;
+	self.velocity = [0, 0, (state == LIFT_RISING) ? LIFT_SPEED : -LIFT_SPEED];
+	sound(self, CHAN_VOICE, "plats/medplat1.wav", 0.8, ATTN_NORM);
+}
+
+void Lift_Think()
+{
+	Think_In(0.05);
+	entity p;
+	float riders = 0, under = FALSE;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		if (p.health <= 0)
+			continue;
+		vector d = p.origin - self.origin;
+		if (fabs(d_x) > 84 || fabs(d_y) > 84)
+			continue;
+		if (p.origin_z + p.mins_z > self.origin_z - 8 && d_z < 70)
+		{
+			if (fabs(d_x) < 58 && fabs(d_y) < 58)
+				riders++;
+		}
+		else if (p.origin_z + p.mins_z < self.origin_z - 8)
+			under = TRUE;
+	}
+
+	if (self.trap_state == LIFT_RISING || self.trap_state == LIFT_SINKING)
+	{
+		float goal = self.qdc_pos_z + ((self.trap_state == LIFT_RISING) ? self.height : 0);
+		float left = (goal - self.origin_z) * ((self.trap_state == LIFT_RISING) ? 1 : -1);
+		if (left > LIFT_SPEED * 0.05)
+			return;
+		if (left > 0.1)
+		{
+			// The last bit, at the speed that ends exactly there
+			self.velocity_z = (goal - self.origin_z) / 0.05;
+			return;
+		}
+		self.velocity = '0 0 0';
+		self.trap_state = (self.trap_state == LIFT_RISING) ? LIFT_UP : LIFT_DOWN;
+		self.lift_used = TRUE;
+		self.count = 0;
+		self.attack_finished = time + 3;
+		sound(self, CHAN_VOICE, "plats/medplat2.wav", 0.8, ATTN_NORM);
+		return;
+	}
+
+	if (!riders)
+	{
+		self.lift_used = FALSE;
+		self.count = 0;
+		if (self.trap_state == LIFT_UP && (time > self.attack_finished || under))
+			Lift_Go(LIFT_SINKING);
+		return;
+	}
+	if (self.trap_state == LIFT_UP)
+		self.attack_finished = time + 1.5;
+	if (self.lift_used)
+		return;
+	self.count += 0.05;
+	if (self.count > 0.35)
+		Lift_Go((self.trap_state == LIFT_DOWN) ? LIFT_RISING : LIFT_SINKING);
+}
+
+// Something is in the way: go back.
+void Lift_Blocked()
+{
+	if (self.trap_state == LIFT_SINKING)
+		Lift_Go(LIFT_RISING);
+	else if (self.trap_state == LIFT_RISING)
+		Lift_Go(LIFT_SINKING);
+}
+
+void qdc_lift()
+{
+	setmodel(self, self.model);
+	self.solid = SOLID_BSP;
+	self.movetype = MOVETYPE_PUSH;
+	self.classname = "lift";
+	self.qdc_pos = self.origin;
+	self.blocked = Lift_Blocked;
+	self.think = Lift_Think;
+	Think_In(0.2 + random() * 0.1);
+}

@@ -1105,7 +1105,8 @@ entity Mon_Create(float t, vector org, float elite, float arrive)
 		e.m_flinch = e.m_flinch * 0.4;
 	}
 	// More players and later runs, tougher monsters.
-	e.health = e.health * autocvar_qdc_enemy_health * (1 + 0.4 * max(0, party_size - 1)) * Threat_Health(Threat());
+	e.health = e.health * autocvar_qdc_enemy_health * Threat_Health(Threat());
+	Party_Ready(e);
 	e.max_health = e.health;
 	e.xp_base = 4 + pow(mon_basehealth, 0.75) * 0.32;
 	e.netname = Mon_Name(t);
@@ -1259,8 +1260,15 @@ void Count_Monsters()
 	next_count = time + 0.5;
 	entity e;
 	enemies_alive = 0;
+	Party_Count();
 	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
+	{
 		enemies_alive++;
+		Party_Adjust(e);
+	}
 	for (e = find(world, classname, "monster_waiting"); e; e = find(e, classname, "monster_waiting"))
+	{
 		enemies_alive++;
+		Party_Adjust(e);
+	}
 }
