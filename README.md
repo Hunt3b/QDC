@@ -1,16 +1,19 @@
-# QDC: Quake Dungeon Crawler (prototype, round 5)
+# QDC: Quake Dungeon Crawler (prototype, round 6)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 5:**
+**New in round 6:**
 
-- **Random levels.** Every level is put together afresh each time you enter it: rooms, route, keys, switches, secrets, monsters and loot.
-- **Two to three times larger**, with about 15 rooms and 160 monsters each.
-- **Strange attacks.** Twenty new ones, from walking lightning to meteors, handed out to ordinary monsters at random. Their names warn you.
-- **Mixed packs**, and monsters that **ride other monsters**.
-- **Launchers with a twist**: triple, cluster, seeking, vortex, plague, freezing and bouncing. Nine new legendaries that turn heavy attacks into the same sort of trouble.
+- **Hallowmere**, a walled medieval town in open country, with the portal in its square. Its people wander about and will tell you what happened.
+- **The country outside the gates**: fields, marsh, graveyard, forest and the place where the marines came through, with five new kinds of monster and stars that fall out of the sky and hatch.
+- **Hero levels, a skill tree and three abilities** for each class, on E, R and F. K opens the skills.
+- **The Hexblade fights with two weapons.**
+- **A different boss every time**: seven kinds of horror stitched together at random, or the Furnace God.
+- **Corridors, caves and odd-shaped rooms** between the halls.
+- **Slower power curve.** Weapons grow less, monsters grow more, and every run is harder with better loot.
+- **Item comparison**: hover over anything in the inventory or a shop to see what you would gain and lose.
 
-**The basics:** four levels (Outpost 9, The Sunken Dungeon, The Flesh Temple, The Molten Deep and its boss), four classes, keys, switches, traps, secret rooms, a pixel-art inventory and a see-through minimap.
+**The basics:** a town, four random levels (Outpost 9, The Sunken Dungeon, The Flesh Temple, The Molten Deep and its boss), four classes, keys, switches, traps, secret rooms, a pixel-art inventory and a see-through minimap.
 
 ## Set it up on Windows (about 10 minutes)
 
@@ -54,6 +57,8 @@ C:\QDC\
 | Left click on a loot label | Walk over and pick it up. Gold is picked up just by walking over it |
 | Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
+| E, R, F (or 2, 3, 4) | Your three abilities, once learned |
+| K | Skills: spend a point each time you level up |
 | 1 or Q | Drink a healing potion |
 | M | Show or hide the minimap |
 | O | Settings: minimap, camera, screen shake, music, darkness, help text |
@@ -62,7 +67,8 @@ C:\QDC\
 | ~ | Open the console |
 
 In the inventory: left click an item to equip it (or take it off), right click
-to drop it (or sell it, at a vendor). Hover over an item to see its stats.
+to drop it (or sell it, at a vendor). Hover over an item to see its stats, what
+would change if you put it on, and what you are wearing now.
 
 **Moving the minimap:** press O, then drag the minimap anywhere with the mouse.
 The sliders change its size, how solid it is and how much it shows. Settings are
@@ -70,18 +76,49 @@ remembered in `qdc\data\qdc_settings.txt`.
 
 ## Classes
 
-Pick one in the village: click its card, press 1 to 4, or step onto its shrine.
-Then walk into the gate at the north end.
+Pick one in the town: click its card, press 1 to 4, or step onto its shrine.
+Then step into the portal in the middle of the square.
 
 | Class | Weapons | How it plays | Health | Extra |
 |---|---|---|---|---|
 | Warden | Great axe, cleaver, mace | Slow swings that hit a wide arc | 200 | 3 armour, slightly slower walk |
-| Hexblade | Longsword, Hellblade | Quick swings | 150 | Heals 6% of damage dealt, 2 armour |
+| Hexblade | Two longswords, or a Hellblade | Quick swings, one from each hand | 150 | Heals 6% of damage dealt, 2 armour |
 | Voidcaller | Rune Staff, Storm Rod | Lightning that jumps between enemies | 110 | Mid range |
 | Stalker | Bolt Caster, Repeater | Blue laser bolts | 120 | Long range, +10% crit, faster walk |
 
+**Two weapons.** The Hexblade can hold a one-handed weapon in each hand
+(Longsword, Cleaver, Mace). The off hand hits for 70% and quickens both. A
+two-handed weapon takes both hands and has stronger bonuses.
+
 Every third attack in a row is a heavy one: the third pip lights up and says
 HEAVY READY.
+
+## Levels, skills and abilities
+
+Killing things earns experience. Each level gives a little health and damage and
+one skill point. Press **K** to spend it. Skills open at certain levels, and
+each can be raised five times.
+
+| Class | E | R | F |
+|---|---|---|---|
+| Warden | Whirlwind | Ground Slam | War Cry |
+| Hexblade | Blood Dash | Hell Blades | Blood Nova |
+| Voidcaller | Frost Nova | Blink | Storm Call |
+| Stalker | Volley | Shadow Roll | Rain of Bolts |
+
+The other six skills in each tree make you stronger all the time or change what
+an ability does.
+
+## Hallowmere and the country around it
+
+Stop beside somebody and they talk. Elder Maren, by the portal, tells the story
+from the start.
+
+You are safe inside the walls: the wards on the gates strike down anything that
+follows you in. Outside, every direction is different: farms to the south, marsh
+to the west, graves to the north, forest to the east, and the marines' dead
+portal to the south-east. There is treasure in each. When a ring appears
+on the ground, a star is about to land in it. You don't have to go out there at all.
 
 ## Loot
 
@@ -122,7 +159,6 @@ HEAVY READY.
 
 - Found weapons go in their own slot. Rockets feed the grenade and rocket
   launchers, nails feed the nailgun.
-- Finishing a level makes you stronger: +15% damage and +15 health.
 - Dying costs a quarter of your gold and one of the team's three lives. Out of
   lives, the level starts again with what you brought into it.
 
@@ -156,7 +192,7 @@ on foot.
 
 ## Vendors and further runs
 
-Beat the boss and the gate takes you back to the village, where the stalls are
+Beat the boss and the gate takes you back to the town, where the stalls are
 now open. Walk up to one to trade:
 
 - **Grim, the Smith**: weapons and armour, and he can cut another socket into the weapon you're holding.
@@ -164,8 +200,7 @@ now open. Walk up to one to trade:
 - **Old Wen, the Alchemist**: potions, ammunition, launchers with an element, and mystery parcels.
 
 Right click your own things to sell them while a shop is open. Then walk into the
-gate again. On each new run monsters have 55% more health and hit 22% harder,
-and items are 22% stronger.
+gate again. Each new run is harder than the last, and what drops is better.
 
 ## Exploring
 
@@ -181,7 +216,8 @@ and items are 22% stronger.
   a weapon *of Detonation*. The top left corner counts the secrets.
 - **Acid and lava** cost health and put you back on solid ground.
 - **Spike floors** click before they fire, and **blades** can be jumped. Both hurt monsters too.
-- **The boss**: walk into the storm pylons to stun it, and step out of the
+- **The boss** is a different horror each time, with its own name, body and
+  attacks. Walk into the storm pylons to stun it, and step out of the
   glowing rings.
 
 ## Difficulty and feel (no coding needed)
@@ -200,7 +236,8 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_density` | 1 | How many weak monsters there are (0.5 = half, 0 = no monsters at all) |
 | `qdc_seed` | 0 | 0 = a new level every time. Any other number always gives the same levels |
 | `qdc_lives` | 3 | Lives per level |
-| `qdc_boss_health` | 6500 | Boss health |
+| `qdc_boss_health` | 11000 | Boss health on the first run |
+| `qdc_boss` | 0 | 0 = a random boss. 1 to 8 always gives the same kind (8 is the Furnace God) |
 | `qdc_movespeed` | 115 | Your walking speed before class and items |
 | `qdc_swing_time` / `qdc_heavy_time` | 0.55 / 0.8 | Seconds per normal / heavy attack |
 | `qdc_regen` | 1 | Health regained per second out of combat |
@@ -211,12 +248,13 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_gib_overkill` / `qdc_gib_count` | 30 / 12 | How easily bodies burst, and into how many pieces |
 
 **For testing**, type these in the console: `impulse 21` to `impulse 24` jump to
-levels 1 to 4 (`impulse 20` is the village), `impulse 12` drops a random item,
+levels 1 to 4 (`impulse 20` is the town), `impulse 12` drops a random item,
 `impulse 13`, `14` and
-`15` give a grenade launcher, nailgun or rocket launcher with ammo (if that slot is empty), `impulse 101` to `impulse 112`
+`15` give a grenade launcher, nailgun or rocket launcher with ammo (if that slot is empty), `impulse 101` to `impulse 117`
 spawn one of each monster, `impulse 121` to `impulse 132` the named ones and `133` a random one.
 `impulse 16` drops a legendary and two gems and gives you 5000 gold.
-`impulse 25` takes you to the village with the vendors open.
+`impulse 25` takes you to the town with the vendors open.
+`impulse 26` gives you a level, `impulse 28` (on level 4) goes straight to the boss.
 `impulse 17` kills everything near you, `impulse 141` to `160` bring a monster with each
 strange attack, `impulse 171` to `195` put on each legendary, and `impulse 201` to `212`
 bring a rider on each kind of mount.
@@ -242,7 +280,10 @@ The game is written in QuakeC, Quake's own scripting language.
   - `items.qc`: items, bonuses, drops and the inventory.
   - `legends.qc`: the legendaries. `named.qc`: the named monsters. `vendor.qc`: the shops.
   - `effects.qc`: burning, freezing and poison.
-  - `monsters.qc`, `boss.qc`: every monster's numbers and behaviour.
+  - `monsters.qc`: every monster's numbers and behaviour.
+  - `boss.qc`, `horrors.qc`: the Furnace God, and the bosses that are put together at random.
+  - `growth.qc`: how fast monsters, loot and heroes grow. `skills.qc`: the abilities.
+  - `town.qc`: the townsfolk and everything they say, the wards, the falling stars.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
   - `props.qc`: crates, barrels, cracked walls, doors, switches, keys.
   - `generate.qc`: puts each random level together: the route, locks, packs, loot.
@@ -251,7 +292,8 @@ The game is written in QuakeC, Quake's own scripting language.
   - `traps.qc`, `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `ents.qc` (loot on the floor).
-- `src\shared\grid.qc` is the level plan that both sides read.
+- `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
+  skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you.
 
 To rebuild after an edit:
@@ -263,18 +305,21 @@ To rebuild after an edit:
 
 ## Maps and art
 
-- `tools\rooms.py` holds the rooms that levels are made from: 24 for each of the
-  four themes, drawn as 16 by 16 grids of letters, plus the boss hall. To add a
-  room, draw another grid. `tools\make_levels.py` describes the village.
+- `tools\rooms.py` holds the rooms that levels are made from: 18 for each of the
+  four themes, drawn as 16 by 16 grids of letters, plus the boss halls. To add a
+  room, draw another grid. `tools\passages.py` holds the corridors, caves and odd rooms.
+  `tools\town.py` describes the town.
   `tools/build_map.sh` compiles them (needs Python and
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
+- `tools\make_models.py` builds the new models (townsfolk, monsters, weapons, trees,
+  parts of bosses) out of tubes and balls.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
   Python with numpy, and ffmpeg). To use your own, replace the files in `qdc\music`.
 - Textures come from LibreQuake (BSD licence, see
   `maps\LICENSE-LibreQuake-textures.txt`). The repository contains no files from
-  id Software's Quake data; monsters and sounds come from your own copy.
+  id Software's Quake data; the other monsters and all sounds come from your own copy.
 
 ## Notes and known limits
 
