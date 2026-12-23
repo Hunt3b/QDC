@@ -193,6 +193,7 @@ float dk_mount;
 float dk_deep;               // how far its middle stands from the wall
 float dk_wide;               // half its width; 0 = walk through it
 float dk_body;               // it bleeds
+float dk_long, dk_brk;       // see Decor_Named
 
 void Decor_Is(string mdl, float mount, float deep, float wide, float bleeds)
 {
@@ -201,6 +202,71 @@ void Decor_Is(string mdl, float mount, float deep, float wide, float bleeds)
 	dk_deep = deep;
 	dk_wide = wide;
 	dk_body = bleeds;
+	dk_long = 0;
+	dk_brk = -1;
+}
+
+// The same by name, for the places in tools/plans.py. dk_long: half its length
+// across, when it's longer than it is deep. dk_brk: not scenery but something to break.
+void Decor_Named(string what)
+{
+	string m = strcat("qdc_", what);
+	dk_long = 0;
+	dk_brk = -1;
+	Decor_Is(m, DECOR_FLOOR, 20, 16, FALSE);
+	switch (what)
+	{
+	case "crate": dk_model = what; dk_brk = BRK_CRATE; break;
+	case "barrel": dk_model = what; dk_brk = BRK_BARREL; break;
+	case "urn": dk_model = what; dk_brk = BRK_URN; break;
+	case "sigil": Decor_Is(m, DECOR_FLAT, 0, 0, FALSE); break;
+	case "console": Decor_Is(m, DECOR_FLOOR, 16, 22, FALSE); break;
+	case "servers": Decor_Is(m, DECOR_FLOOR, 16, 20, FALSE); break;
+	case "valve": Decor_Is(m, DECOR_FLOOR, 18, 20, FALSE); break;
+	case "worklamp": Decor_Is(m, DECOR_FLOOR, 24, 10, FALSE); break;
+	case "pod": Decor_Is(m, DECOR_FLOOR, 18, 15, FALSE); break;
+	case "drums": Decor_Is(m, DECOR_FLOOR, 20, 18, FALSE); break;
+	case "fallen": Decor_Is(m, DECOR_FLOOR, 14, 0, TRUE); break;
+	case "impaled": Decor_Is(m, DECOR_FLOOR, 30, 10, TRUE); break;
+	case "pile": Decor_Is(m, DECOR_FLOOR, 30, 0, TRUE); break;
+	case "banner": Decor_Is(m, DECOR_WALL, 0, 0, FALSE); break;
+	case "statue": Decor_Is(m, DECOR_FLOOR, 18, 16, FALSE); break;
+	case "candles": Decor_Is(m, DECOR_FLOOR, 22, 8, FALSE); break;
+	case "gibbet": Decor_Is(m, DECOR_HANG, 0, 0, FALSE); break;
+	case "skulls": Decor_Is(m, DECOR_FLOOR, 24, 0, FALSE); break;
+	case "tomb": Decor_Is(m, DECOR_FLOOR, 20, 22, FALSE); break;
+	case "stocks": Decor_Is(m, DECOR_FLOOR, 18, 14, FALSE); break;
+	case "hung": Decor_Is(m, DECOR_HANG, 0, 0, TRUE); break;
+	case "skin": Decor_Is(m, DECOR_FLOOR, 26, 24, TRUE); break;
+	case "cross": Decor_Is(m, DECOR_FLOOR, 12, 16, TRUE); break;
+	case "downcross": Decor_Is(m, DECOR_FLOOR, 12, 16, TRUE); break;
+	case "xcross": Decor_Is(m, DECOR_FLOOR, 12, 16, TRUE); break;
+	case "altar": Decor_Is(m, DECOR_FLOOR, 18, 24, FALSE); break;
+	case "heart": Decor_Is(m, DECOR_FLOOR, 34, 22, TRUE); break;
+	case "crawler": Decor_Is(m, DECOR_HANG, 0, 0, TRUE); break;
+	case "tendrils": Decor_Is(m, DECOR_FLOOR, 20, 0, TRUE); break;
+	case "sac": Decor_Is(m, DECOR_FLOOR, 24, 0, TRUE); break;
+	case "wallface": Decor_Is(m, DECOR_WALL, 0, 0, TRUE); break;
+	case "crystal": Decor_Is(m, DECOR_FLOOR, 24, 16, FALSE); break;
+	case "idol": Decor_Is(m, DECOR_FLOOR, 20, 16, FALSE); break;
+	case "obelisk": Decor_Is(m, DECOR_FLOOR, 22, 16, FALSE); break;
+	case "charred": Decor_Is(m, DECOR_FLOOR, 24, 12, TRUE); break;
+	case "bunk": Decor_Is(m, DECOR_FLOOR, 30, 28, FALSE); dk_long = 15; break;
+	case "mess": Decor_Is(m, DECOR_FLOOR, 26, 24, FALSE); dk_long = 56; break;
+	case "slab": Decor_Is(m, DECOR_FLOOR, 31, 28, TRUE); dk_long = 14; break;
+	case "reactor": Decor_Is(m, DECOR_FLOOR, 40, 38, FALSE); dk_long = 0; break;
+	case "rack": Decor_Is(m, DECOR_FLOOR, 12, 14, FALSE); dk_long = 0; break;
+	case "pew": Decor_Is(m, DECOR_FLOOR, 16, 14, FALSE); dk_long = 58; break;
+	case "shelf": Decor_Is(m, DECOR_FLOOR, 14, 14, FALSE); dk_long = 56; break;
+	case "font": Decor_Is(m, DECOR_FLOOR, 30, 28, FALSE); dk_long = 0; break;
+	case "watcher": Decor_Is(m, DECOR_FLOOR, 20, 14, FALSE); dk_long = 0; break;
+	case "monolith": Decor_Is(m, DECOR_FLOOR, 16, 16, FALSE); dk_long = 0; break;
+	case "pilgrim": Decor_Is(m, DECOR_FLOOR, 20, 14, FALSE); dk_long = 0; break;
+	case "lonedoor": Decor_Is(m, DECOR_FLOOR, 14, 12, FALSE); dk_long = 0; break;
+	case "hands": Decor_Is(m, DECOR_FLOOR, 24, 0, FALSE); dk_long = 0; break;
+	case "orrery": Decor_Is(m, DECOR_FLOOR, 40, 30, FALSE); dk_long = 0; break;
+	case "bed": Decor_Is(m, DECOR_FLOOR, 31, 28, FALSE); dk_long = 14; break;
+	}
 }
 
 // What each level has to choose from, and how often. r: 0 to 1.
@@ -260,20 +326,22 @@ void Decor_Pick(float lv, float r)
 		else Decor_Is("qdc_wallface", DECOR_WALL, 0, 0, TRUE);
 		return;
 	}
-	if (Decor_Try(21)) Decor_Is("qdc_crystal", DECOR_FLOOR, 24, 16, FALSE);
-	else if (Decor_Try(15)) Decor_Is("qdc_idol", DECOR_FLOOR, 20, 16, FALSE);
-	else if (Decor_Try(15)) Decor_Is("qdc_obelisk", DECOR_FLOOR, 22, 16, FALSE);
-	else if (Decor_Try(16)) Decor_Is("qdc_charred", DECOR_FLOOR, 24, 12, TRUE);
-	else if (Decor_Try(9)) Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
-	else if (Decor_Try(9)) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
-	else if (Decor_Try(8)) Decor_Is("qdc_gibbet", DECOR_HANG, 0, 0, FALSE);
+	if (Decor_Try(13)) Decor_Is("qdc_crystal", DECOR_FLOOR, 24, 16, FALSE);
+	else if (Decor_Try(7)) Decor_Is("qdc_idol", DECOR_FLOOR, 20, 16, FALSE);
+	else if (Decor_Try(10)) Decor_Is("qdc_obelisk", DECOR_FLOOR, 22, 16, FALSE);
+	else if (Decor_Try(8)) Decor_Is("qdc_charred", DECOR_FLOOR, 24, 12, TRUE);
+	else if (Decor_Try(14)) Decor_Named("watcher");
+	else if (Decor_Try(15)) Decor_Named("hands");
+	else if (Decor_Try(12)) Decor_Named("pilgrim");
+	else if (Decor_Try(9)) Decor_Named("monolith");
+	else if (Decor_Try(6)) Decor_Named("lonedoor");
 	else Decor_Is("qdc_downcross", DECOR_FLOOR, 12, 16, TRUE);
 }
 
 // Some things give off steam, or sparks. (The light is in src/csqc/glow.qc.)
 float Decor_Breathes(string mdl)
 {
-	return mdl == "qdc_valve" || mdl == "qdc_crystal" || mdl == "qdc_heart" || mdl == "qdc_sigil";
+	return mdl == "qdc_valve" || mdl == "qdc_crystal" || mdl == "qdc_heart" || mdl == "qdc_sigil" || mdl == "qdc_monolith";
 }
 
 void Decor_Breathe()
@@ -324,9 +392,10 @@ void Decor_Burst(entity attacker, float overkill, float heavy)
 	vector org = self.origin + [0, 0, self.maxs_z * 0.6], dir = FlatDir(attacker.origin, self.origin);
 	float i;
 	sound(self, CHAN_AUTO, "player/udeath.wav", 0.8, ATTN_NORM);
-	Blood_Spray(org, dir, 60);
-	for (i = 0; i < 7; i++)
-		ThrowGib((i & 1) ? "progs/gib1.mdl" : ((i & 2) ? "progs/gib2.mdl" : "progs/gib3.mdl"), org, dir, 260);
+	Blood_Spray(org, dir, 34);
+	Gore_Set(self, "zombie", BLOOD_RED);
+	for (i = 0; i < 5; i++)
+		Gib_Piece(self, i, org, dir, 260);
 	// What it was hanging on goes with it, but not the stain.
 	setmodel(self, "progs/qdc_blood1.mdl");
 	self.netname = "";
@@ -348,7 +417,13 @@ void qdc_decor()
 	self.pvsflags = PVSF_IGNOREPVS;
 	if (dk_wide)
 	{
-		setsize(self, [-dk_wide, -dk_wide, 0], [dk_wide, dk_wide, 70]);
+		float wx = dk_wide, wy = dk_long ? dk_long : dk_wide;
+		if (self.angles_y % 180 == 90)
+		{
+			wx = wy;
+			wy = dk_wide;
+		}
+		setsize(self, [-wx, -wy, 0], [wx, wy, 70]);
 		self.solid = SOLID_BBOX;
 	}
 	else

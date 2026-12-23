@@ -70,6 +70,7 @@ float Map_LoadLayout()
 	string l = plan_layout;
 	if (l == "" || !Kit_Load(mapname) || !Layout_Read(l))
 		return FALSE;
+	Places_Load(mapname);
 	mm_w = gd_w;
 	mm_h = gd_h;
 	mm_ox = gd_ox;

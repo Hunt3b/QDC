@@ -8,7 +8,7 @@
 string shop_name, shop_greeting;
 float shop_base[SHOP_MAX], shop_rarity[SHOP_MAX], shop_price[SHOP_MAX], shop_used[SHOP_MAX];
 string shop_item[SHOP_MAX], shop_desc[SHOP_MAX], shop_cmp[SHOP_MAX];
-vector tip_at;                  // corner of the last tooltip drawn
+                  // corner of the last tooltip drawn
 float shop_hover, shop_rows;
 vector shop_pos, shop_size;
 
@@ -27,23 +27,29 @@ vector Gem_Color(float g)
 	return '0.95 0.97 1';
 }
 
-// The box that explains an item. pos is where its corner should go; it is
-// moved to stay on the screen.
-void Tip_Draw(vector pos, float side, string name, string desc, float rarity, string foot, float w, float h, float u)
+// The box that explains an item. Tip_Size says how big it would be, so the
+// caller can find a place where it hides nothing.
+#define TIP_FS 5.2
+vector Tip_Size(string name, string desc, string foot, float u)
 {
 	float lines = tokenizebyseparator(desc, "\n");
-	float fs = 6.5 * u, k, foots = foot != "";
+	float fs = TIP_FS * u, k;
 	float tw = stringwidth(name, FALSE, [fs + u, fs + u, 0]);
 	for (k = 0; k < lines; k++)
 		tw = max(tw, stringwidth(argv(k), FALSE, [fs, fs, 0]));
-	tw = max(tw, stringwidth(foot, FALSE, [5 * u, 5 * u, 0]));
-	vector tsz = [max(tw + 12 * u, 130 * u), (lines + 1) * (fs + 2 * u) + (foots ? 20 : 10) * u, 0];
+	if (foot != "")
+		tw = max(tw, stringwidth(foot, FALSE, [4.4 * u, 4.4 * u, 0]));
+	return [max(tw + 10 * u, 90 * u), (lines + 1) * (fs + 1.6 * u) + ((foot != "") ? 16 : 7) * u, 0];
+}
+
+void Tip_Draw(vector pos, string name, string desc, float rarity, string foot, float w, float h, float u)
+{
+	float fs = TIP_FS * u, k, foots = (foot != "");
+	vector tsz = Tip_Size(name, desc, foot, u);
+	float lines = tokenizebyseparator(desc, "\n");
 	vector tpos = pos;
-	if (side < 0)
-		tpos_x -= tsz_x;
 	tpos_x = bound(2 * u, tpos_x, w - tsz_x - 2 * u);
 	tpos_y = bound(2 * u, tpos_y, h - tsz_y - 2 * u);
-	tip_at = tpos;
 	vector rc = Rarity_Color(rarity);
 	drawfill(tpos - [u, u, 0], tsz + [2 * u, 2 * u, 0], rc * 0.6, 1, 0);
 	drawfill(tpos, tsz, '0.06 0.05 0.04', 1, 0);
@@ -60,7 +66,7 @@ void Tip_Draw(vector pos, float side, string name, string desc, float rarity, st
 		if (c == "=")
 		{
 			// The line between the item and what it would change
-			drawfill(tpos + [5 * u, 4 * u + (k + 1.35) * (fs + 2 * u) + 3 * u, 0], [tsz_x - 10 * u, u, 0], '0.4 0.31 0.21', 1, 0);
+			drawfill(tpos + [5 * u, 4 * u + (k + 1.35) * (fs + 1.6 * u) + 3 * u, 0], [tsz_x - 10 * u, u, 0], '0.4 0.31 0.21', 1, 0);
 			continue;
 		}
 		if (c == "^")
@@ -73,10 +79,10 @@ void Tip_Draw(vector pos, float side, string name, string desc, float rarity, st
 			line = substring(line, 1, -1);
 			lc = '1 0.7 0.25';
 		}
-		drawstring(tpos + [5 * u, 4 * u + (k + 1) * (fs + 2 * u) + 3 * u, 0], line, [fs, fs, 0], lc, 1, 0);
+		drawstring(tpos + [5 * u, 4 * u + (k + 1) * (fs + 1.6 * u) + 3 * u, 0], line, [fs, fs, 0], lc, 1, 0);
 	}
 	if (foots)
-		drawstring(tpos + [5 * u, tsz_y - 8 * u, 0], foot, [5 * u, 5 * u, 0], '0.7 0.62 0.5', 1, 0);
+		drawstring(tpos + [5 * u, tsz_y - 8 * u, 0], foot, [4.4 * u, 4.4 * u, 0], '0.7 0.62 0.5', 1, 0);
 }
 
 string Shop_Pic(float b)
@@ -162,15 +168,6 @@ void Shop_Draw(float w, float h, float u)
 			(getstatf(STAT_QDC_GOLD) >= shop_price[i]) ? '0.88 0.68 0.36' : '1 0.35 0.3');
 		y += row;
 	}
-}
-
-// The description of whatever the mouse is over, on top of everything else.
-void Shop_Tip(float w, float h, float u)
-{
-	if (shop_open && !set_open && shop_hover >= 0)
-		Tip_Draw([shop_pos_x + shop_size_x + 6 * u, cursor_pos_y, 0], 1, shop_item[shop_hover],
-			(shop_cmp[shop_hover] != "") ? strcat(shop_desc[shop_hover], "\n=\n", shop_cmp[shop_hover]) : shop_desc[shop_hover], shop_rarity[shop_hover],
-			strcat("Click to buy for ", ftos(shop_price[shop_hover]), " gold"), w, h, u);
 }
 
 float Shop_Click(float button)

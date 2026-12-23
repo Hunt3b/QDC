@@ -1,0 +1,43 @@
+place|L|The Landing Bay|commons hall|gggG|flank:worklamp stack:crate north:drums
+place|C|Cargo Hold|barricades blocks highway gantry quarry|ggggggEG;dddddddD;(GO)ggggg;ddddggggO*|stack:crate stack:crate sides:drums flank:worklamp
+place|B|Barracks|commons|ggggggEG;gggggEE*;ggggggggG*;(GD)(GD)gggg|rows:bunk flank:rack north:impaled
+place|K|Mess Hall|commons|zzzzzgggG;gggddddGD;ddddggggO*|rows:mess stack:barrel north:fallen
+place|M|The Infirmary|wards crypt nooks|zzzzzgggG;zzzzzzzE*;ggggggEG|sides:slab north:console flank:worklamp
+place|O|Control Room|throne terrace altar|gggggEE*;eeeddddE*;(EO)ddd|north:console sides:servers flank:console
+place|R|The Reactor|well span pool islands arenapit|ggggggEG;eeeddddE*;gggggSS;(EO)ddd|mid:reactor sides:valve north:servers
+place|W|Coolant Works|trenches canal river flooded|gggggSS;dddddddD;zzzzzgggG|sides:valve north:drums flank:drums
+place|S|Specimen Lab|cloister nooks perches keep|zzzzzzzE*;(GO)ggggg;dddddddD;zzzzzgggG|north:pod sides:pod mid:slab
+place|A|The Armoury|wards crypt hall|gggggEE*;(EO)ddd;ggggggggG*|north:rack sides:rack stack:crate
+place|Q|Quarantine|arena cloister|ggggggEG;(EO)ddd;gggggEE*|flank:worklamp quad:pod north:impaled
+place|G|The Slipgate|throne nave||flank:servers quad:worklamp sides:console
+place|v|Sealed Store|hall wards||stack:crate north:pile
+plan 6 5 2
+:A.=AV    v? QG+GE 
+:|        %  2     
+:c.    R.=R. c.-S2 
+:|     "  "  |     
+:W.=W.-R.=R.1O. v? 
+:   |     |     %  
+:M1-c.-cN-c.    K. 
+:   |  |        |  
+:C.=CV LS-c.-B.=BV 
+plan 6 5 2
+:GE+QG2c.-O.-S2 v? 
+:         |  "  %  
+:MV-M.-c.1cN S.=S. 
+:   "  |           
+:v?%M.-c.-R.=R.-K. 
+:      |  "  "  "  
+:   AV-c.-R.=R. K. 
+:      |        |  
+:CV=C.-LS-c.-B.-B1 
+plan 6 5 2
+:SV-S.-c.1c.-O.-O2 
+:   |  |  |        
+:W.=W. cN c.-K. v? 
+:|     |     "  %  
+:W1 v? R.=R. K.=B. 
+:|  %  "  "     "  
+:c.-c.-R.=R.    B. 
+:   |  |        2  
+:CV=C.-LS-AV GE+QG 

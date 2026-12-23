@@ -8,7 +8,6 @@
 
 #define COMBO_WINDOW 1.5  // seconds between swings before the combo resets
 
-.float death_time;
 .float pain_anim_end;
 .float regen_accum;
 .float debug_time;
@@ -391,9 +390,10 @@ void Player_Die(entity attacker, float overkill, float heavy)
 		vector dir = FlatDir(attacker.origin, self.origin);
 		float i;
 		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
-		Blood_Spray(self.origin, dir, 60);
+		Blood_Spray(self.origin, dir, 40);
+		Gore_Set(self, "soldier", BLOOD_RED);
 		for (i = 0; i < autocvar_qdc_gib_count; i++)
-			ThrowGib((random() < 0.5) ? "progs/gib1.mdl" : "progs/gib3.mdl", self.origin, dir, 400);
+			Gib_Piece(self, i, self.origin, dir, 400);
 		setmodel(self, "progs/h_player.mdl");
 		setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);
 		self.frame = 0;

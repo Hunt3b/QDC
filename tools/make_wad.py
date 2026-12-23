@@ -109,15 +109,16 @@ TEXTURES = {
     "fle_doorx": "lq_metal/gig1_skull.png",
     "fle_eye": "lq_flesh/may_eat_eye_fbr.png",
     "fle_crack": ("lq_flesh/may_flesh1_b.png", "cracks"),
-    # level 4: lava
-    "lav_floor": "lq_terra/rock1_1.png",
-    "lav_floor2": "lq_terra/med_cracks1.png",
-    "lav_wall": "lq_medieval/med_csl_brk11.png",
-    "lav_wall2": "lq_terra/med_rock1.png",
-    "lav_trim": "lq_medieval/med_trim4_1.png",
-    "lav_pillar": "lq_medieval/med_ebrick13.png",
-    "lav_door": "lq_metal/met_blu_door1.png",
-    "lav_crack": ("lq_medieval/med_csl_brk11.png", "cracks"),
+    # level 4: the Hollow Star
+    "voi_floor": ("drawn", "voi_floor"),
+    "voi_floor2": ("drawn", "voi_floor2"),
+    "voi_wall": ("drawn", "voi_wall"),
+    "voi_wall2": ("drawn", "voi_wall2"),
+    "voi_trim": ("drawn", "voi_trim"),
+    "voi_pillar": ("drawn", "voi_pillar"),
+    "voi_door": ("drawn", "voi_door"),
+    "voi_crack": ("drawn", "voi_crack"),
+    "*lava_void": ("drawn", "void"),
 }
 
 
@@ -220,8 +221,110 @@ def shade(v, *colours):
     return c[i] + (c[i + 1] - c[i]) * (p - i)[..., None]
 
 
+def cells(n, count, seed, wide=1.0):
+    """Cracked slabs that tile: distance to the nearest edge, which slab, and how far from its middle."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:n, 0:n].astype(float)
+    x += (fog(n, seed + 50, 4, 2) - .5) * 14; y += (fog(n, seed + 51, 4, 2) - .5) * 14
+    d = []
+    for px, py in rng.random((count, 2)) * n:
+        dx, dy = np.abs(x - px) % n, np.abs(y - py) % n
+        d.append(np.hypot(np.minimum(dx, n - dx) * wide, np.minimum(dy, n - dy)))
+    d = np.array(d)
+    near = np.sort(d, axis=0)
+    return near[1] - near[0], d.argmin(0), near[0]
+
+
+def eyeball(rgb, cx, cy, r, look=(0, 0), shut=False, seed=0, pupil=(6, 2, 10), iris=((70, 20, 110), (190, 110, 255))):
+    """One eye with lids, drawn into a texture that wraps round."""
+    n = rgb.shape[0]
+    y, x = np.mgrid[0:n, 0:n]
+    dx, dy = (x - cx + n / 2) % n - n / 2, (y - cy + n / 2) % n - n / 2
+    lid = np.clip(1 - (dx / (r * 1.55)) ** 2, 0, 1) * r * (.12 if shut else .82)
+    ball = (np.abs(dy) < lid) & (np.abs(dx) < r * 1.55)
+    rim = (np.abs(dy) < lid + r * .28) & (np.abs(dx) < r * 1.75) & ~ball
+    rgb[rim] = rgb[rim] * .3 + np.array((52, 26, 46)) * (.6 + .4 * (dy[rim] < 0))[:, None]
+    if shut:
+        rgb[ball] = (8, 4, 10)
+        return
+    white = shade(np.clip(1 - np.hypot(dx, dy) / (r * 1.5), 0, 1), (70, 40, 44), (150, 126, 116), (206, 196, 176))
+    rgb[ball] = white[ball]
+    ix, iy = dx - look[0], dy - look[1]
+    d = np.hypot(ix, iy)
+    ring = ball & (d < r * .58)
+    rgb[ring] = shade(np.clip(d / (r * .58), 0, 1) * .8 + .2 * np.sin(np.arctan2(iy, ix) * 11), *iris)[ring]
+    rgb[ball & (d < r * .26 + r * .16 * (np.abs(iy) > np.abs(ix) * 1.6))] = pupil
+    rgb[ball & (np.hypot(ix + r * .2, iy + r * .22) < r * .1)] = (236, 230, 240)
+
+
 def drawn(what):
     rng = np.random.default_rng(11)
+    out = lambda rgb, glow=False: (Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), glow)
+    if what in ("voi_floor", "voi_floor2"):       # slabs with nothing under them but stars
+        n = 128
+        gap, slab, _ = cells(n, 13 if what == "voi_floor" else 7, 71 if what == "voi_floor" else 75)
+        tone = np.random.default_rng(72).random(20)[slab]
+        rgb = shade(.25 + .35 * tone + .5 * (fog(n, 73, 6, 2) - .4), (16, 14, 24), (44, 40, 58), (82, 74, 98), (118, 108, 128))
+        rgb *= (.45 + .55 * np.clip((gap - 3) / 5, 0, 1))[..., None]
+        if what == "voi_floor2":                  # carved with rings that don't quite close
+            y, x = np.mgrid[0:n, 0:n] - 63.5
+            a, r = np.arctan2(y, x), np.hypot(x, y)
+            for k in range(4):
+                cut = (np.abs(r - 13 - k * 13 - 3 * np.sin(a * (k + 2))) < 1.5) & (np.sin(a + k * 1.7) < .9)
+                rgb[cut] *= .3
+                rgb[np.roll(cut, 1, 0) & ~cut] *= 1.35
+        rgb[gap < 3] = (6, 4, 12)
+        for _ in range(26):
+            a, b = rng.integers(0, n, 2)
+            if gap[a, b] < 2:
+                rgb[a, b] = (190, 180, 230)
+        return out(rgb)
+    if what in ("voi_wall", "voi_wall2", "voi_pillar", "voi_crack"):
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        wob = (fog(n, 81, 4, 1) - .5) * 22
+        cords = 4 if what == "voi_pillar" else 6
+        u = ((x + wob + (y * .5 if what == "voi_pillar" else 0)) * cords / n) % 1          # cords, side by side, running upward
+        v = np.sin(u * math.pi) ** .7
+        rgb = shade(.12 + .62 * v + .4 * (fog(n, 82, 6, 2) - .5) + .07 * np.sin(y * math.tau / 8 + 5 * wob / 22), (8, 6, 14), (38, 28, 52), (78, 56, 88), (128, 98, 128))
+        rgb[u < .06] = (5, 3, 9)
+        if what == "voi_wall2":
+            for i, (cx, cy, r) in enumerate(((30, 34, 13), (84, 22, 8), (100, 66, 15), (54, 76, 7), (22, 98, 10), (72, 106, 12), (118, 112, 6), (62, 48, 6), (6, 62, 7))):
+                eyeball(rgb, cx, cy, r, ((i * 7 % 5 - 2) * r * .13, r * .14), shut=i in (3, 6))
+        elif what == "voi_wall":
+            for cx, cy, r in ((40, 88, 9), (98, 38, 7)):
+                eyeball(rgb, cx, cy, r, shut=True)
+        img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+        return (add_cracks(img, 9) if what == "voi_crack" else img), False
+    if what == "voi_trim":                        # teeth, or keys
+        n = 64
+        y, x = np.mgrid[0:n, 0:n]
+        k = (x % 16) / 16
+        rgb = shade(.2 + .7 * np.sin(k * math.pi) ** .6 * (.6 + .4 * fog(n, 85, 4, 1)) - .25 * ((y % 32) / 32), (20, 14, 26), (84, 70, 86), (156, 142, 142), (200, 190, 180))
+        rgb[(y % 32) < 3] = (10, 6, 14)
+        rgb[(x % 16) < 1] = (10, 6, 14)
+        return out(rgb)
+    if what == "voi_door":
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        rgb = shade(.3 + .4 * (fog(n, 87, 6, 2) - .3), (10, 8, 16), (40, 34, 54), (78, 68, 96))
+        rgb[(np.abs(x - 63.5) > 57) | (np.abs(y - 63.5) > 57)] *= .55
+        turned = np.transpose(rgb, (1, 0, 2)).copy()          # an eye that opens sideways, as a door does
+        eyeball(turned, 64, 64, 30, iris=((120, 30, 20), (255, 150, 60)))
+        rgb = np.transpose(turned, (1, 0, 2))
+        rgb[:, 63:65] *= .3
+        return out(rgb)
+    if what == "void":                            # the hazard: a sky, underfoot
+        n = 128
+        a = fog(n, 91, 5, 1); b = fog(n, 92, 5, 1)
+        rgb = shade(np.clip(a * 1.7 - .72, 0, 1), (1, 1, 5), (18, 7, 38), (64, 20, 92), (150, 74, 160))
+        rgb += shade(np.clip(b * 1.8 - 1.12, 0, 1), (0, 0, 0), (6, 26, 58), (30, 84, 130))
+        for i in range(70):
+            p, q = rng.integers(0, n, 2)
+            rgb[p, q] = np.array((235, 225, 255) if i % 3 else (150, 175, 255)) * rng.uniform(.35, 1)
+            if i % 14 == 0:
+                rgb[(p + 1) % n, q] = rgb[(p - 1) % n, q] = rgb[p, (q + 1) % n] = rgb[p, (q - 1) % n] = (120, 105, 165)
+        return out(rgb)
     if what == "timber":            # plaster between dark oak beams
         n = 128
         y, x = np.mgrid[0:n, 0:n]
@@ -329,7 +432,7 @@ def drawn(what):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
 
 
-CEILINGS = ("tec_floor2", "dun_wall2", "fle_wall", "lav_wall")
+CEILINGS = ("tec_floor2", "dun_wall2", "fle_wall", "voi_wall")
 
 
 def main():
@@ -365,7 +468,8 @@ def main():
     # The ceilings of the four levels, drawn by src/csqc/ceiling.qc. (The maps
     # have none, so that you can look into them from above.)
     for i, name in enumerate(CEILINGS, 1):
-        img = Image.open(lq_root / "texture-wads" / TEXTURES[name]).convert("RGB")
+        rel = TEXTURES[name]
+        img = drawn(rel[1])[0] if rel[0] == "drawn" else Image.open(lq_root / "texture-wads" / rel).convert("RGB")
         img.save(Path(__file__).parent.parent / f"qdc/gfx/qdc/ceil{i}.tga")
     print(f"wrote {out_path} with {len(lumps)} textures")
 

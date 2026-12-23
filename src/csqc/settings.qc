@@ -2,7 +2,7 @@
 // The settings screen (O). While it's open you can also drag the minimap
 // anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 16
+#define SET_COUNT 18
 #define SET_FILE "qdc_settings.txt"
 
 float set_drag;          // what the mouse is holding: 0 nothing, 1..n a slider, 100 the minimap
@@ -30,6 +30,8 @@ string Set_Name(float i)
 	case 14: return "Always sprint";
 	case 15: return "Status bar size";
 	case 16: return "Life as a number too";
+	case 17: return "Always show item names";
+	case 18: return "Madness effects";
 	}
 	return "";
 }
@@ -53,6 +55,8 @@ string Set_Cvar(float i)
 	case 14: return "qdc_run";
 	case 15: return "qdc_hud";
 	case 16: return "qdc_lifenum";
+	case 17: return "qdc_names";
+	case 18: return "qdc_insane";
 	}
 	return (i == SET_COUNT + 1) ? "qdc_map_x" : "qdc_map_y";     // the last two have no slider
 }
@@ -114,6 +118,8 @@ void Set_Load()
 void Set_Reset()
 {
 	cvar_set("qdc_map", "1");
+	cvar_set("qdc_names", "0");
+	cvar_set("qdc_insane", "1");
 	cvar_set("qdc_map_x", "1");
 	cvar_set("qdc_map_y", "0");
 	cvar_set("qdc_map_size", "0.36");

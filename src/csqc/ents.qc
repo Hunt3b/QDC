@@ -238,8 +238,8 @@ void CSQC_Ent_Remove()
 // Labels
 // ---------------------------------------------------------------------------
 
+float alt_down;       // input.qc
 entity hover_loot;    // loot label under the cursor this frame
-entity near_loot;     // first person: what is nearest the middle of the view, last frame
 
 // Screen rectangle of a loot label. Returns FALSE if it's off screen.
 vector label_pos;
@@ -272,16 +272,75 @@ float Loot_LabelRect(entity e, float u)
 #define LAB_MAX 32
 vector lab_pos[LAB_MAX], lab_size[LAB_MAX];
 
+// Names show for a moment after something drops, while Alt is held, and for
+// whatever is under the cursor. (qdc_names 1 keeps them all up.)
+var float autocvar_qdc_names = 0;
+#define NAME_TIME 4
+#define NAME_FADE 0.8
+float Loot_NameAlpha(entity e)
+{
+	if (alt_down || autocvar_qdc_names)
+		return 1;
+	return bound(0, (NAME_TIME - (time - e.spawntime)) / NAME_FADE, 1);
+}
+
+float Cursor_On(vector p, vector s)
+{
+	return (cursor_pos_x >= p_x && cursor_pos_x <= p_x + s_x && cursor_pos_y >= p_y && cursor_pos_y <= p_y + s_y);
+}
+
+void Loot_DrawName(entity e, vector p, float over, float alpha, float u)
+{
+	vector col = Loot_LabelColor(e);
+	if (e.loot_kind != 1)
+	{
+		// Supplies need no clicking, so they get no box.
+		drawstring(p + [2 * u, 1.5 * u, 0], e.label, [5 * u, 5 * u, 0], col, 0.8 * alpha, 0);
+		return;
+	}
+	if (e.it_rarity == 3)
+		drawfill(p - [u, u, 0], label_size + [2 * u, 2 * u, 0], col, (0.5 + 0.3 * sin(time * 6)) * alpha, 0);
+	drawfill(p, label_size, over ? '0.3 0.25 0.1' : '0 0 0', (over ? 0.85 : 0.55) * alpha, 0);
+	drawstring(p + [2 * u, 1.5 * u, 0], e.label, [6 * u, 6 * u, 0], col, alpha, 0);
+}
+
 void Labels_Draw(float u)
 {
-	entity e;
-	float n = 0, i, moved, guard;
-	entity nearest = world;
-	float neard = 110 * u;        // aiming at the floor need not be exact
-	hover_loot = world;
+	entity e, nearest = world, under = world;
+	float n = 0, i, moved, guard, alpha, d;
+	float neard = 110 * u;        // first person: aiming at the floor need not be exact
+	float underd = 13 * u;
+	vector p;
+
+	// What is the cursor on? The thing itself counts, whether or not its name is showing.
 	for (e = find(world, classname, "loot"); e; e = find(e, classname, "loot"))
 	{
-		if (!Loot_LabelRect(e, u))
+		if (e.loot_kind != 1 || Map_Hidden(e.base_org))
+			continue;
+		p = project(e.base_org + (cam_first ? '0 0 12' : '0 0 6'));
+		if (p_z <= 0)
+			continue;
+		d = vlen([p_x - cursor_pos_x, p_y - cursor_pos_y, 0]);
+		if (cam_first)
+		{
+			if (d < neard && vlen(e.base_org - player_org) < LOOT_REACH - 10 && Loot_LabelRect(e, u))
+			{
+				nearest = e;
+				neard = d;
+			}
+		}
+		else if (d < underd)
+		{
+			under = e;
+			underd = d;
+		}
+	}
+	hover_loot = cam_first ? nearest : world;
+
+	for (e = find(world, classname, "loot"); e; e = find(e, classname, "loot"))
+	{
+		alpha = Loot_NameAlpha(e);
+		if (alpha <= 0 || !Loot_LabelRect(e, u))
 			continue;
 		// Loot that lands in a pile would put its labels on top of each other:
 		// nudge each new label up until it clears the ones already drawn
@@ -307,45 +366,17 @@ void Labels_Draw(float u)
 			lab_size[n] = label_size;
 			n++;
 		}
-		float over = (cursor_pos_x >= label_pos_x && cursor_pos_x <= label_pos_x + label_size_x
-			&& cursor_pos_y >= label_pos_y && cursor_pos_y <= label_pos_y + label_size_y);
-		if (cam_first)
-		{
-			vector np = project(e.base_org + '0 0 12');
-			float nd = vlen([np_x - cursor_pos_x, np_y - cursor_pos_y, 0]);
-			if (nd < neard && e.loot_kind != 2 && vlen(e.base_org - player_org) < LOOT_REACH - 10)
-			{
-				nearest = e;
-				neard = nd;
-			}
-			over = (e == near_loot);
-		}
-		if (over)
+		if (!cam_first && e.loot_kind == 1 && Cursor_On(label_pos, label_size))
 			hover_loot = e;
-		// Gold needs no clicking, so it gets no box.
-		if (e.loot_kind == 2)
-		{
-			hover_loot = (hover_loot == e) ? world : hover_loot;
-			drawstring(label_pos + [2 * u, 1.5 * u, 0], e.label, [5 * u, 5 * u, 0], Loot_LabelColor(e), 0.8, 0);
-			continue;
-		}
-		if (!over && !cam_first)
-		{
-			// Clicking the thing itself works as well as clicking its name.
-			vector tp = project(e.base_org + '0 0 6');
-			if (fabs(tp_x - cursor_pos_x) < 11 * u && fabs(tp_y - cursor_pos_y) < 11 * u && !hover_loot)
-			{
-				hover_loot = e;
-				over = TRUE;
-			}
-		}
-		if (e.it_rarity == 3)
-			drawfill(label_pos - [u, u, 0], label_size + [2 * u, 2 * u, 0], Loot_LabelColor(e), 0.5 + 0.3 * sin(time * 6), 0);
-		drawfill(label_pos, label_size, over ? '0.3 0.25 0.1' : '0 0 0', over ? 0.85 : 0.55, 0);
-		drawstring(label_pos + [2 * u, 1.5 * u, 0], e.label, [6 * u, 6 * u, 0], Loot_LabelColor(e), 1, 0);
+		if (e == under || (cam_first && e == nearest))
+			continue;               // drawn below, on top of the rest
+		Loot_DrawName(e, label_pos, e == hover_loot, alpha, u);
 	}
-
-	near_loot = nearest;
+	if (!hover_loot)
+		hover_loot = under;
+	e = cam_first ? nearest : under;
+	if (e && Loot_LabelRect(e, u))
+		Loot_DrawName(e, label_pos, e == hover_loot, 1, u);
 
 	for (e = find(world, classname, "vendor"); e; e = find(e, classname, "vendor"))
 	{
@@ -357,7 +388,7 @@ void Labels_Draw(float u)
 
 	for (e = find(world, classname, "shrine"); e; e = find(e, classname, "shrine"))
 	{
-		vector p = project(e.origin + '0 0 50');
+		p = project(e.origin + '0 0 50');
 		if (p_z <= 0 || (cam_first && vlen(e.origin - player_org) > 600))
 			continue;
 		string t = Class_Title(e.shrine_class);

@@ -3,8 +3,8 @@
 // says where the scenery is; which pieces shine, and how, is decided here.
 // Only the nearest few are lit, because a level has dozens of them.
 
-#define GLOW_KINDS 9
-#define GLOW_MAX 10          // lit at the same time
+#define GLOW_KINDS 16
+var float autocvar_qdc_glow = 8;      // lit at the same time (fewer is faster)
 #define GLOW_SEEN 160        // pieces known in this level
 
 float glow_model[GLOW_KINDS];
@@ -34,12 +34,19 @@ void Glow_Setup()
 	Glow_Is(0, "worklamp", 250, 60, 0, '1 0.95 0.8');
 	Glow_Is(1, "candles", 210, 62, 1, '1 0.62 0.28');
 	Glow_Is(2, "altar", 210, 52, 1, '1 0.45 0.22');
-	Glow_Is(3, "crystal", 220, 40, 0.4, '1 0.42 0.12');
+	Glow_Is(3, "crystal", 220, 40, 0.4, '0.6 0.3 1');
 	Glow_Is(4, "sigil", 190, 26, 0.5, '0.9 0.28 0.1');
 	Glow_Is(5, "servers", 130, 44, 0, '0.3 0.5 0.8');
 	Glow_Is(6, "idol", 130, 44, 0.4, '0.8 0.4 0.15');
 	Glow_Is(7, "statue", 110, 70, 0, '0.25 0.5 0.7');
 	Glow_Is(8, "heart", 150, 34, 0, '0.9 0.15 0.1');
+	Glow_Is(9, "reactor", 330, 56, 0.6, '0.4 1 0.35');
+	Glow_Is(10, "slab", 170, 66, 0.3, '1 0.92 0.75');
+	Glow_Is(11, "watcher", 130, 60, 0.3, '0.6 0.35 1');
+	Glow_Is(12, "monolith", 150, 50, 0.6, '0.55 0.25 1');
+	Glow_Is(13, "lonedoor", 140, 12, 0.2, '0.85 0.8 1');
+	Glow_Is(14, "orrery", 260, 60, 0.3, '0.65 0.4 1');
+	Glow_Is(15, "obelisk", 170, 34, 0.4, '0.6 0.3 1');
 }
 
 // Look through what the server has told us about, a little every frame.
@@ -81,7 +88,7 @@ void Glow_Draw()
 		d_z = 0;
 		glow_near[i] = vlen(d);
 	}
-	for (n = 0; n < GLOW_MAX; n++)
+	for (n = 0; n < autocvar_qdc_glow; n++)
 	{
 		best = -1;
 		for (i = 0; i < glow_n; i++)

@@ -555,10 +555,11 @@ void Horror_Think()
 			{
 				self.hz_next = p.hz_next;
 				te_explosion(p.origin);
-				particle(p.origin, '0 0 4', 73, 120);
-				ThrowGib("progs/gib1.mdl", p.origin, randomvec(), 300);
-				ThrowGib("progs/gib2.mdl", p.origin, randomvec(), 300);
-				ThrowGib("progs/gib3.mdl", p.origin, randomvec(), 300);
+				Blood_Kind(BLOOD_GREEN, p.origin, '0 0 1', 60);
+				Gore_Set(self, "horror", BLOOD_GREEN);
+				float bit;
+				for (bit = 0; bit < 4; bit++)
+					Gib_Piece(self, bit, p.origin, randomvec(), 300);
 				remove(p);
 			}
 			else

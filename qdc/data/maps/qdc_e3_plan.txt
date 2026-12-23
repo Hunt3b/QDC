@@ -1,0 +1,49 @@
+place|M|The Mouth|arena hall|bbb|flank:tendrils north:wallface
+place|N|The Nave|nave throne colonnade|kkkkkkFF;(SF)zzzzz;kkkkkkkHH*;kkkkkkV|rows:pew north:downcross flank:candles hang:hung mid:altar
+place|X|Avenue of Crosses|wards colonnade hall|kkkkkkFF;bbbbkkkkF*;(BF)(BF)kkkk;zzzzzzzVS|sides:cross quad:downcross flank:impaled
+place|L|The Larder|crypt wards cells|zzzzzzzVS;(SF)zzzzz;zzzzssssO*|hang:hung sides:skin north:pile stack:barrel
+place|K|The Skinning Rooms|wards keep nooks|(SF)zzzzz;kkkkkkFF;zzzzssssO*|sides:slab north:skin hang:hung
+place|W|The Nursery|-rlobes -rcave cloister nooks|bbbbbbBB*;(BF)(BF)kkkk;fffSS|sides:sac quad:sac north:tendrils
+place|B|The Font|pool well span islands|ssssssHH*;bbbbbbBB*;kkkkkkV|mid:font sides:candles north:wallface
+place|Y|The Ossuary|crypt -rrotunda catwalk|zzzzzzzVS;ssssssHH*;kkkkkkkHH*|north:pile sides:skulls flank:skulls quad:impaled
+place|H|The Heart|cloister altar arenapit ziggurat|bbbbkkkkF*;kkkkkkFF;(HF)kkkkk|mid:heart quad:heart sides:tendrils
+place|O|The Choir|perches terrace nave|ssssssHH*;(SF)zzzzz;ssssssHH*|north:wallface quad:xcross hang:crawler flank:candles
+place|Q|The Last Rite|throne arena altar|(HF)kkkkk;kkkkkkkHH*;kkkkkkFF|sides:cross flank:downcross floor:sigil
+place|G|The Open Wound|well throne||quad:tendrils sides:heart north:wallface
+place|v|Something Sewn Shut|-rcave hall||north:sac sides:skin
+plan 7 6 3
+:      GE+QG          
+:         3           
+:   v?    N.    HV    
+:   %     "     |     
+:W2=W.-N.=N.=N.2Y.=Y3 
+:         1           
+:v?%K.    X.          
+:   "     "           
+:   KN    X.    c.%v? 
+:   |     "     |     
+:LV-L.-c.-MS-c.-B.-B1 
+plan 7 6 3
+:      GE+QG          
+:         3           
+:v?       N.=N.-OV    
+:%        "  "        
+:Y3=Y.-c.-X.=X.=X.    
+:               2     
+:H2=H.-cN-c.-B.=B.    
+:         1  %        
+:WV       L. v? KN    
+:"        "     |     
+:W1=W.-c.-L.=L.-c.-MS 
+plan 7 6 3
+:         QG+GE       
+:         3           
+:   v?%L. N. Y.%v?    
+:      "  "  "        
+:HV    LN X. YN    OV 
+:"     "  "  "     "  
+:H2=K.-L.1X.2Y.-O.=O3 
+:         "           
+:WV       X.       v? 
+:"        |        %  
+:W1=W.-c.-MS-c.-B.-BV 

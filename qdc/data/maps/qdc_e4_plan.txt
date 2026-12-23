@@ -1,0 +1,48 @@
+place|T|The Threshold|arena hall|ulu|flank:lonedoor north:monolith
+place|E|Hall of Eyes|well islands colonnade|llllL;uuuuuLL*;ssssllLV;(LX)uuu|sides:watcher quad:watcher north:watcher
+place|C|The Congregation|nave throne|kkkkkkOO*;uuuuuuuM*;kkkkkkkHV;hhhhkkkkH*|rows:pilgrim north:monolith flank:candles floor:sigil
+place|O|The Orrery|cloister arenapit pool ziggurat|llllssL*;fffffF*;cccccTT;ssssllLV|mid:orrery quad:obelisk sides:crystal
+place|U|The Unfinished Room|causeway split highway catwalk|uuuuuuTT;(MO)uuuu;tttuuuT*;bbbbbssssV*|north:lonedoor sides:monolith flank:obelisk
+place|A|The Asylum|commons wards|uuuuuuuM*;mmmmM*;zzzzzuuuuX|rows:bed hang:hung sides:hands flank:candles
+place|H|Garden of Hands|-rcave -rlobes terrace|cccccTT;tttuuuT*;(SF)(SF)uuuu;cccccccC*|sides:hands quad:hands north:hands mid:idol
+place|L|The Library of Skin|commons blocks|uuuuLLL;mmmmM*;uuuuuuuM*;(HX)uuuu|north:shelf rows:shelf sides:skin flank:hands
+place|R|The Room You Were Born In|hall -rrotunda wards|uuuuuuTT;zzzzzzzzUU*;(VO)bbbbb|mid:bed ring:candles sides:lonedoor north:watcher
+place|P|Pilgrims' Way|colonnade span river|uuuuuuuM*;mmmmM*;kkkkkeeeeM*;hhhhkkkkH*|sides:pilgrim north:idol flank:monolith
+place|Z|The Antechamber|throne arena|mmmmM*;(LX)uuu;hhhhkkkkH*|sides:watcher flank:monolith floor:sigil
+place|v|Nowhere|hall split||north:lonedoor mid:hands
+plan 6 6 3
+:v?%RV ZX3c. O3    
+:   |     |  "     
+:U2-UN-c. c.-O.-OV 
+:      1  2        
+:v?    E.=E.    HV 
+:%     "  "     "  
+:H.-c.-E.=E.-c.-H. 
+:   |  |           
+:   CV cN    P1    
+:   "  |     "     
+:   C.-TS-c.-P.    
+plan 6 6 3
+:v?       ZX       
+:%        3        
+:R3-RN    O.=O.-OV 
+:   |     "        
+:v?%L.=L.-cN    U. 
+:         2     "  
+:A1    HV-H.-c.-U2 
+:"        1        
+:AV    E.=E.    P. 
+:|     "  "     |  
+:TS-c.-E.=E.-c.-P. 
+plan 6 6 3
+:v?    ZX          
+:%     3           
+:R3=R.-c.-cN-C.-CV 
+:            2     
+:U2=U.-c.-O.=O.%v? 
+:   1              
+:LV-E.=E.=E.       
+:      |           
+:HV    cN    A.=AV 
+:"     |     |     
+:H.=H1-c.-P.-P.-TS 

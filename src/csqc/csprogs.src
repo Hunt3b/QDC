@@ -30,6 +30,7 @@ glow.qc
 	settings.qc
 	input.qc
 	skilltree.qc
+	madness.qc
 	hud.qc
 	main.qc
 #endlist

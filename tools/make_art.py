@@ -460,6 +460,11 @@ def ability(n):
             a.oval(x - 12, 14, x + 12, 38, m, 5, bright=(-0.1 + k * 0.08))
         a.line(arc(31, 26, 7, -150, 110), 2.6, "green", 1, bright=0.4)
         a.poly([(27, 36), (34, 30), (35, 38)], "green", 1, bright=0.4)
+    elif n == 13:   # Circle of Mending
+        a.ring(4, 26, 44, 45, 3.5, "green", 2, bright=0.3)
+        for x, y, r in ((12, 24, 2), (37, 20, 2.4), (33, 30, 1.7)):
+            a.oval(x - r, y - r, x + r, y + r, "green", 1, bright=0.5)
+        a.poly([(20, 4), (28, 4), (28, 13), (37, 13), (37, 21), (28, 21), (28, 35), (20, 35), (20, 21), (11, 21), (11, 13), (20, 13)], "bone", 3, bright=0.25)
     else:           # Rain of Bolts
         for x, y in ((10, 12), (24, 9), (38, 12), (17, 28), (31, 28)):
             arrow(a, x, y, 0.8, 82)
@@ -767,6 +772,31 @@ def faces(name, hurt):
     return sheet
 
 
+def hurt(level):
+    """What happens to the face on the bar as it goes badly: runs of blood from
+    the hairline, then dirt and more of it. Laid over the hero's own head."""
+    n = 68
+    r = random.Random(40)
+    a = Art(n, n, 71)
+    for i in range((0, 3, 7, 13, 18)[level]):
+        x, y = r.uniform(17, 51), r.uniform(12, 30)
+        w, l = r.uniform(1.4, 3.0), r.uniform(6, 16) * (0.7 + level * 0.2)
+        a.poly([(x - w, y), (x + w, y), (x + w * .5, y + l * .6), (x + r.uniform(-1, 1), y + l), (x - w * .5, y + l * .6)], "blood", 1.6, bright=-0.12)
+        if i % 3 == 0:
+            a.oval(x - w * 2, y - w * 1.6, x + w * 2, y + w * 1.6, "blood", 2, bright=-0.18)
+    return a
+
+
+def eyes():
+    """Two of them, side by side, out in the dark."""
+    a = Art(64, 32, 72)
+    for x in (4, 36):
+        a.oval(x, 9, x + 24, 23, "bone", 2, bright=-0.1)
+        a.oval(x + 7, 9, x + 17, 23, "blood", 1.5)
+        a.oval(x + 10, 9, x + 14, 23, "blood", 1, bright=-0.6)
+    return a
+
+
 def bar_frame():
     a = Art(320, 28, 6)
     frame(a, 8, 4, 312, 24, 5, "rust")
@@ -844,7 +874,9 @@ def main():
     pics.update({f"item{19 + i}": rune(i, m) for i, m in enumerate(("blood", "blue", "green", "gold", "violet", "steel"))})
     pics.update({f"num{c}": numeral(c, "bone") for c in STROKES})
     pics.update({f"numr{c}": numeral(c, "blood") for c in STROKES})
-    pics.update({f"ab{i + 1}": ability(i + 1) for i in range(12)})
+    pics.update({f"ab{i + 1}": ability(i + 1) for i in range(13)})
+    pics.update({f"hurt{i}": hurt(i) for i in range(1, 5)})
+    pics["eyes"] = eyes()
     pics.update({f"ps_{k}": bonus(k) for k in ("dmg", "arm", "hp", "crit", "leech", "spd")})
     pics = {k: v.image() for k, v in pics.items()}
     pics.update({f"face{c + 1}_{h}": faces(n, h) for c, n in enumerate(FACES) for h in range(5)})

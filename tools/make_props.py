@@ -756,7 +756,7 @@ def qdc_drums(m):
 
 
 # ---------------------------------------------------------------------------
-# The Molten Deep
+# The Hollow Star
 # ---------------------------------------------------------------------------
 @model
 def qdc_obelisk(m):
@@ -774,7 +774,7 @@ def qdc_obelisk(m):
                     rgb[s] = hexc("#ff8a20"); g[s] = True
     m.mat("rune", "bark", ["#060507", "#141116", "#262129", "#3a333e"], 50, paint=runes)
     stuff(m, "stone")
-    m.mat("lava", "plain", ["#a01804", "#ff6a10", "#ffd060"], 51, glow=("#ff9030", 9))
+    m.mat("lava", "plain", ["#4a14a0", "#a050ff", "#e0b0ff"], 51, glow=("#d0a0ff", 9))
     m.box((-15, -15, 0), (15, 15, 6), "root", "stone", taper=.9)
     m.tube([(0, 0, 5, 13.6), (0, 0, 7, 13.2)], "root", "lava", 4, cap=(False, False))
     m.box((-10, -10, 6), (10, 10, 74), "root", "rune", taper=.62)
@@ -1257,12 +1257,12 @@ def qdc_crystal(m):
         """Hot at the root, and lit from inside along the edges."""
         for y in range(64):
             k = y / 63
-            rgb[y] = np.array(hexc("#6a1204")) * k + np.array(hexc("#ff9a30")) * (1 - k)
+            rgb[y] = np.array(hexc("#1c0844")) * k + np.array(hexc("#b070ff")) * (1 - k)
         for x in range(1, 64, 12):
-            rgb[:, x:x + 2] = hexc("#ffc860"); g[:, x:x + 2] = True
+            rgb[:, x:x + 2] = hexc("#e0c8ff"); g[:, x:x + 2] = True
         g[:14] = True
-    m.mat("shard", "plain", ["#5a1004", "#c83c08", "#ff8a20", "#ffd070"], 74, paint=veins)
-    m.mat("cold", "metal", ["#140a10", "#3a1a24", "#6c3038", "#a85848"], 75)
+    m.mat("shard", "plain", ["#1c0844", "#5020a8", "#9858f0", "#d8b8ff"], 74, paint=veins)
+    m.mat("cold", "metal", ["#0c0a18", "#241c3c", "#443866", "#7864a0"], 75)
     m.ball((0, 0, 1), (20, 18, 7), "root", "stone", 6, 11, lumps=.22, seed=8)
     rng = np.random.default_rng(76)
     for i in range(11):
@@ -1319,6 +1319,353 @@ def qdc_sigil(m):
         p = [(rng.uniform(-3, 3), rng.uniform(-3, 3)) for _ in range(4)]
         stroke([(c * (43 + u) - s * v, s * (43 + u) + c * v) for u, v in p], .8)
     stroke([(-9, 0), (0, 6), (9, 0), (0, -6), (-9, 0)], 1.2)
+
+
+# ---------------------------------------------------------------------------
+# Furniture for the places in tools/plans.py. Long things run along y.
+# ---------------------------------------------------------------------------
+@model
+def qdc_bunk(m):
+    """Two up, two down, and nobody made theirs."""
+    stuff(m, "steel", "gore")
+    m.mat("sheet", "cloth", ["#1c1e18", "#3c4032", "#606650", "#8a8e74"], 100)
+    m.mat("pillow", "cloth", ["#3c3a34", "#726e62", "#a09a88"], 101)
+    for x in (-23, 23):
+        for y in (-12, 12):
+            m.box((x - 1, y - 1, 0), (x + 1, y + 1, 50), "root", "steel")
+    for z, slip in ((13, 0), (39, 5)):
+        m.box((-23, -12, z), (23, 12, z + 2), "root", "steel")
+        m.box((-22, -11, z + 2), (22, 11, z + 6), "root", "sheet")
+        m.ball((-17, 0, z + 7), (4.5, 8, 2.2), "root", "pillow", 5, 8)
+        m.ball((6, slip, z + 6), (14, 10, 2.6), "root", "sheet", 5, 9, lumps=.25, seed=int(z))
+        m.box((2, 11 + slip * .2, z - 9), (16, 12.6, z + 5), "root", "sheet", taper=.8)
+    m.ball((-4, -3, 21.2), (7, 6, .8), "root", "gore", 3, 9, lumps=.3)
+
+
+@model
+def qdc_mess(m):
+    """A long table and its benches. Dinner was interrupted."""
+    stuff(m, "plank", "iron", "gore", "bone", "gut")
+    m.box((-10, -48, 24), (10, 48, 27), "root", "plank")
+    for y in (-38, 38):
+        m.box((-8, y - 2, 0), (8, y + 2, 24), "root", "plank")
+    for x in (-18, 18):
+        m.box((x - 4, -44, 12), (x + 4, 44, 14), "root", "plank")
+        for y in (-36, 36):
+            m.box((x - 3, y - 1.5, 0), (x + 3, y + 1.5, 12), "root", "plank")
+    rng = np.random.default_rng(103)
+    for i in range(8):
+        x, y = (-5 if i % 2 else 5), -40 + i * 11 + rng.uniform(-3, 3)
+        m.tube([(x, y, 27, 3.4), (x, y, 27.8, 4)], "root", "iron", 9)
+        if i % 3:
+            m.ball((x, y, 28.2), (2.4, 2.6, 1.6), "root", ("gut", "gore")[i % 2], 4, 7, lumps=.3, seed=i)
+        else:
+            m.tube([(x - 3, y, 28.4, .9), (x + 3, y + 2, 28.6, .7)], "root", "bone", 5)
+    m.ball((2, 8, 27.3), (7, 12, .5), "root", "gore", 3, 10, lumps=.3)
+
+
+@model
+def qdc_slab(m):
+    """They were still awake for some of it."""
+    stuff(m, "steel", "iron")
+    m.box((-24, -11, 18), (24, 11, 21), "root", "steel")
+    m.box((-5, -6, 0), (5, 6, 18), "root", "iron", taper=.8)
+    flayed(m)
+    for x in (-13, 15):
+        m.tube([(x, -11.5, 21, 1), (x, -7, 27.6, 1), (x, 7, 27.6, 1), (x, 11.5, 21, 1)], "root", "iron", 4, flat=.5)
+    m.tube([(-20, 14, 0, 1.2), (-20, 14, 52, 1), (-10, 6, 58, 1), (-2, 2, 56, 1)], "root", "steel", 5)
+    m.mat("bulb", "plain", ["#fff0c0", "#ffffff"], 64, glow=("#fff4d0", 9))
+    m.tube([(-2, 2, 57, 5), (-2, 2, 54, 6.5)], "root", "steel", 9)
+    m.tube([(-2, 2, 53.8, 5.4), (-2, 2, 53.4, 5.4)], "root", "bulb", 9)
+    puddle(m, 26, seed=105, at=(4, 4))
+    m.anim("twitch", 8, lambda t: dict(hips=(0, -90, 0, -1, 0, 24), chest=(3 * W(t), -4 - 3 * abs(W(t, 2)), 0), head=(20 * W(t), -8, 0), arml=(12, -6 + 5 * W(t, 2), 0), armr=(-12, -6, 0),
+                                       forel=(0, -8, 0), forer=(0, -14 * abs(W(t, 2, .2)), 0), legl=(4, 0, 0), legr=(-4, -5 * abs(W(t, 1, .1)), 0), shinl=(0, 4, 0), shinr=(0, 8, 0)))
+    m.loop = .14
+
+
+@model
+def qdc_reactor(m):
+    """The heart of the outpost. It should not be that colour."""
+    stuff(m, "steel", "iron", "black")
+    m.mat("core", "plain", ["#1c8c28", "#50e060", "#c8ffb0"], 106, glow=("#b0ff90", 9))
+    m.mat("band", "metal", ["#2c2408", "#6a5814", "#a48c28", "#d0bc50"], 47)
+    m.tube([(0, 0, 0, 34), (0, 0, 8, 31)], "root", "steel", 14)
+    m.tube([(0, 0, 8, 22), (0, 0, 14, 17)], "root", "iron", 14)
+    m.tube([(0, 0, 78, 17), (0, 0, 88, 24), (0, 0, 104, 21)], "root", "steel", 14)
+    m.tube([(0, 0, 14, 9), (0, 0, 46, 11), (0, 0, 78, 9)], "root", "core", 10)
+    for i in range(6):
+        c, s_ = math.cos(i * math.tau / 6), math.sin(i * math.tau / 6)
+        m.tube([(c * 28, s_ * 28, 6, 3), (c * 19, s_ * 19, 28, 2.4), (c * 19, s_ * 19, 64, 2.4), (c * 23, s_ * 23, 90, 3)], "root", "steel", 5)
+        m.tube([(c * 31, s_ * 31, 3, 2), (c * 40, s_ * 40, 1.4, 1.6)], "root", "black", 5)
+    for k in range(3):
+        m.bone(f"r{k}", "root", (0, 0, 0))
+        n = 18
+        pts = [(math.cos(i * math.tau / n) * 14, math.sin(i * math.tau / n) * 14, 0, 1.5) for i in range(n + 1)]
+        m.tube(pts, f"r{k}", "band", 4)
+    m.anim("hum", 16, lambda t: {f"r{k}": (6 * W(t, 1, k / 3), 6 * W(t, 1, k / 3 + .25), 0, 0, 0, 46 + (k - 1) * 14 + 9 * W(t, 1, k * .21)) for k in range(3)})
+    m.loop = .07
+
+
+@model
+def qdc_rack(m):
+    """Mostly empty."""
+    stuff(m, "plank", "steel", "iron")
+    m.box((-4, -26, 0), (4, 26, 5), "root", "plank")
+    for y in (-26, 26):
+        m.box((-4, y - 2, 0), (0, y + 2, 58), "root", "plank")
+    for z in (24, 48):
+        m.box((-4, -26, z), (-1, 26, z + 4), "root", "plank")
+    m.tube([(1.5, -17, 5, 1.1), (.4, -17, 56, 1.1)], "root", "plank", 5)
+    m.box((-.4, -24, 46), (1.6, -17, 58), "root", "steel", taper=.7)
+    m.box((0, -5, 14), (1.4, -1, 52), "root", "steel", taper=.6)
+    m.box((-1, -8, 11), (2.4, 2, 13.6), "root", "iron")
+    m.tube([(.7, -3, 4, 1), (.7, -3, 12, 1)], "root", "plank", 5)
+    m.tube([(3, 11, 5, 1.0), (.6, 14, 62, 1.0)], "root", "plank", 5)
+    m.tube([(.6, 14, 60, 2.2), (.2, 14.6, 72, .1)], "root", "steel", 5)
+
+
+@model
+def qdc_pew(m):
+    """Worn smooth by kneeling."""
+    stuff(m, "plank", "gore")
+    m.box((-8, -48, 13), (6, 48, 15.4), "root", "plank")
+    m.box((-10, -48, 15), (-7.6, 48, 34), "root", "plank")
+    for y in (-48, 0, 48):
+        m.box((-10, y - 1.6, 0), (6, y + 1.6, 15 if y == 0 else 26), "root", "plank")
+    m.box((9, -46, 6), (14, 46, 8), "root", "plank")
+    for y in (-40, 40):
+        m.box((9, y - 1, 0), (13, y + 1, 6), "root", "plank")
+    m.ball((-1, 22, 15.6), (6, 12, .5), "root", "gore", 3, 9, lumps=.3)
+
+
+@model
+def qdc_shelf(m):
+    """Some of the books are bound in something else."""
+    stuff(m, "plank", "hide", "bone")
+
+    def books(rgb, g):
+        rng = np.random.default_rng(110)
+        rgb[:] = hexc("#0c0806")
+        for y in range(0, 42, 20):
+            x = 0
+            while x < 62:
+                w, h = int(rng.integers(3, 7)), int(rng.integers(12, 19))
+                c = np.array(hexc(("#5a1c14", "#2c3a24", "#54401c", "#2a2436", "#7c5a44", "#1c2c38")[int(rng.integers(0, 6))])) * rng.uniform(.7, 1.3)
+                rgb[y + 20 - h:y + 20, x:x + w] = np.clip(c, 0, 255)
+                rgb[y + 20 - h:y + 20, x] = np.clip(c * .5, 0, 255)
+                rgb[y + 23 - h, x:x + w] = np.clip(c * 1.8, 0, 255)
+                x += w + int(rng.random() < .12) * 4
+            rgb[y + 20:y + 21] = hexc("#5c3f24")
+    m.mat("books", "plain", ["#0c0806", "#5a1c14"], 110, paint=books)
+    m.box((-9, -46, 0), (-6, 46, 80), "root", "plank")
+    for y in (-46, -15.4, 15.4, 46):
+        m.box((-9, y - 1.5, 0), (8, y + 1.5, 82), "root", "plank")
+    for z in (0, 27, 53, 79):
+        m.box((-9, -46, z), (8, 46, z + 2.4), "root", "plank")
+    for k in range(3):
+        y = -30.7 + k * 30.7
+        m.box((-6, y - 14, 2.4), (5, y + 14, 79), "root", "books")
+    m.ball((7, -30, 32), 3.4, "root", "bone", 5, 8)
+
+
+@model
+def qdc_font(m):
+    """It fills itself."""
+    stuff(m, "stone", "gore", "bone")
+    m.tube([(0, 0, 0, 22), (0, 0, 6, 20)], "root", "stone", 8)
+    m.tube([(0, 0, 6, 9), (0, 0, 18, 7), (0, 0, 26, 12)], "root", "stone", 8)
+    m.tube([(0, 0, 26, 14), (0, 0, 31, 25), (0, 0, 37, 26)], "root", "stone", 12)
+    m.bone("b", "root", (0, 0, 0))
+    m.tube([(0, 0, 36.6, 23), (0, 0, 37.6, 23)], "b", "gore", 14)
+    for i in range(5):
+        a = i * 1.3 + .4
+        c, s_ = math.cos(a), math.sin(a)
+        m.tube([(c * 24, s_ * 24, 37, 2.4), (c * 26.6, s_ * 26.6, 32, 1.8), (c * 20, s_ * 20, 26, 1.4), (c * 12, s_ * 12, 20 - i * 2, 1.0)], "root", "gore", 5)
+    for k in range(3):
+        m.bone(f"u{k}", "root", (0, 0, 0))
+        m.ball((-8 + k * 8, (k % 2) * 9 - 4, 36), (3.4, 3.4, 2.6), f"u{k}", "gore", 5, 8)
+    puddle(m, 34, seed=113)
+    m.anim("fill", 12, lambda t: dict(b=(0, 0, 0, 0, 0, .6 * W(t)), **{f"u{k}": (0, 0, 0, 0, 0, 2.4 * W(t, 1, k / 3)) for k in range(3)}))
+    m.loop = .1
+
+
+# ---------------------------------------------------------------------------
+# The Hollow Star
+# ---------------------------------------------------------------------------
+VOID = ["#050409", "#141020", "#2a2340", "#4c4268"]
+PALE = ["#241e2c", "#5c5264", "#948a98", "#cdc4cc"]
+
+
+def eye(rgb, g):
+    """An iris in the middle of the skin's front half, and veins running to it."""
+    rng = np.random.default_rng(120)
+    y, x = np.mgrid[0:64, 0:64]
+    rgb[:] = hexc("#c8bcae")
+    for i in range(26):
+        a, px, py = rng.uniform(0, math.tau), 32.0, 32.0
+        px += math.cos(a) * 12; py += math.sin(a) * 12
+        for _ in range(26):
+            a += rng.normal(0, .3)
+            px += math.cos(a); py += math.sin(a)
+            if 0 <= px < 64 and 0 <= py < 64:
+                rgb[int(py), int(px)] = hexc("#a02424")
+
+
+@model
+def qdc_watcher(m):
+    """It was already looking at you when you came in."""
+    m.mat("stalk", "flesh", VOID, 121)
+    m.mat("lid", "flesh", ["#1c1020", "#442a48", "#7a5474", "#a88098"], 122)
+    m.mat("white", "plain", ["#a89c90", "#e0d4c4"], 123, paint=eye)
+    m.mat("iris", "plain", ["#7020ff", "#c080ff"], 124, glow=("#c890ff", 9))
+    stuff(m, "black")
+    m.ball((0, 0, 2), (15, 16, 7), "root", "stalk", 6, 11, lumps=.2, seed=3)
+    m.bone("s", "root", (0, 0, 4)); m.bone("e", "s", (0, 0, 52))
+    m.tube([(0, 0, 2, 7), (-5, 1, 18, 4.6), (-3, -2, 34, 3.8), (-2, 0, 46, 4.6)], "s", "stalk", 8)
+    for i, (x, y, _) in enumerate(around(7, 14)):
+        m.tube([(x * .6, y * .6, 4, 2.4), (x * 1.3, y * 1.3, 6 + i % 3 * 3, 1.8), (x * 1.8, y * 1.8, 1, .4)], "root", "stalk", 5)
+    m.ball((0, 0, 56), 12.5, "e", "white", 9, 13)
+    m.ball((-2, 0, 57), (13, 13.6, 13.4), "e", "lid", 7, 12, lumps=.05)
+    m.ball((9.5, 0, 56), (4, 6.4, 6.4), "e", "iris", 6, 11)
+    m.ball((12.4, 0, 56), (1.6, 1.7, 4.6), "e", "black", 5, 8)
+    m.anim("look", 24, lambda t: dict(s=(5 * W(t), 4 * W(t, 1, .3), 0), e=(0, 14 + 6 * W(t, 2), 34 * max(-1, min(1, 1.8 * W(t))))))
+    m.loop = .1
+
+
+@model
+def qdc_monolith(m):
+    """Nobody carried it in."""
+    m.mat("slab", "stone", ["#020205", "#0a0a12", "#181824", "#2c2c40"], 125)
+
+    def runes(rgb, g):
+        rng = np.random.default_rng(126)
+        rgb[:] = hexc("#06060c")
+        for y in range(5, 60, 8):
+            for x in range(8, 56, 8):
+                if rng.random() < .75:
+                    for _ in range(3):
+                        a, b = int(rng.integers(0, 5)), int(rng.integers(0, 5))
+                        if rng.random() < .5: rgb[y + a, x:x + 5] = hexc("#b070ff"); g[y + a, x:x + 5] = True
+                        else: rgb[y:y + 5, x + b] = hexc("#b070ff"); g[y:y + 5, x + b] = True
+    m.mat("runes", "plain", ["#06060c", "#b070ff"], 126, paint=runes)
+    m.box((-7, -15, 0), (7, 15, 96), "root", "slab", taper=.8)
+    m.box((5.6, -10, 14), (6.9, 10, 78), "root", "runes", turn=(0, -1.0, 0))
+    for x, y, _ in around(5, 17):
+        m.ball((x, y, 1), (5, 6, 3.4), "root", "slab", 4, 7, lumps=.2, seed=int(x + 30))
+
+
+@model
+def qdc_pilgrim(m):
+    """They came a long way to kneel here. Look under the hood."""
+    m.mat("robe", "cloth", ["#0a080c", "#1e1822", "#38303c", "#544a58"], 127)
+    m.mat("skin", "flesh", PALE, 128)
+    stuff(m, "black", "bone")
+    m.ball((-3, 0, 6), (15, 12.5, 9), "root", "robe", 7, 12, lumps=.12, seed=5)
+    m.bone("t", "root", (-4, 0, 10)); m.bone("h", "t", (3, 0, 32))
+    m.tube([(-4, 0, 8, 11), (-3, 0, 20, 9), (0, 0, 29, 7), (2, 0, 33, 4)], "t", "robe", 10)
+    m.ball((4, 0, 37), (6.4, 6, 7.4), "h", "robe", 7, 10, lumps=.05)
+    m.ball((7.4, 0, 36.4), (4, 4.4, 5.4), "h", "black", 6, 9)
+    for k in (-1, 1):
+        m.tube([(0, k * 8, 27, 3.4), (7, k * 9, 20, 3.4), (12, k * 3, 23, 2.6)], "t", "robe", 7)
+        m.ball((14, k * 1.7, 25), (1.6, 1.5, 3), "t", "skin", 5, 7)
+        for q in range(3):
+            m.tube([(14, k * 1.7, 27, .6), (14.6 + q * .5, k * (1.4 + q * .8), 31 - q * .6, .4)], "t", "skin", 4)
+    for i in range(5):
+        m.tube([(10, (i - 2) * 1.6, 33, .8), (12, (i - 2) * 2.2, 27, .7), (11 + i % 2 * 2, (i - 2) * 2.6, 20 - i % 3 * 3, .2)], "h", "skin", 5)
+    m.anim("rock", 16, lambda t: dict(t=(0, 10 + 9 * W(t), 0), h=(4 * W(t, 2), 8 + 6 * W(t, 1, .2), 0)))
+    m.loop = .12
+
+
+@model
+def qdc_lonedoor(m):
+    """A door, standing by itself. There is light under it, and somebody walks past."""
+    stuff(m, "plank", "iron")
+    m.mat("light", "plain", ["#e0d0ff", "#ffffff"], 129, glow=("#f0e0ff", 9))
+    for y in (-20, 20):
+        m.box((-5, y - 3, 0), (5, y + 3, 84), "root", "plank")
+    m.box((-5, -23, 80), (5, 23, 87), "root", "plank")
+    m.box((-1.6, -17, 3.4), (1.6, 17, 80), "root", "plank")
+    for z in (18, 56):
+        for y in (-8, 8):
+            m.box((1.4, y - 5.6, z - 11), (2.4, y + 5.6, z + 12), "root", "plank", taper=.9)
+    m.box((-1, -17, .2), (4, 17, 3.2), "root", "light")
+    m.ball((3.6, 12.5, 39), 1.9, "root", "iron", 5, 7)
+    m.bone("f", "root", (0, 0, 0))
+    for y in (-3, 3):
+        m.box((3.6, y - 2, .3), (4.4, y + 2, 3.2), "f", "iron")
+    m.anim("steps", 20, lambda t: dict(f=(0, 0, 0, 0, max(-14, min(14, 40 * W(t))), 0 if abs(W(t)) < .34 else -30)))
+    m.loop = .15
+
+
+@model
+def qdc_hands(m):
+    """Under the floor, more of them than there is floor."""
+    m.mat("skin", "flesh", PALE, 130)
+    m.mat("hole", "plain", ["#010103", "#08060e"], 131)
+    puddle(m, 24, mat="hole", seed=132)
+    rng = np.random.default_rng(133)
+    for i in range(9):
+        a, r = i * 2.4, 3 + i * 2.1
+        x, y, h = math.cos(a) * r, math.sin(a) * r, 26 - i * 1.4 + rng.uniform(-3, 3)
+        b = f"a{i}"
+        m.bone(b, "root", (x, y, 0)); m.bone(b + "h", b, (x, y, h))
+        m.tube([(x, y, -1, 2.3), (x + rng.uniform(-2, 2), y + rng.uniform(-2, 2), h * .5, 2.0), (x, y, h, 1.4)], b, "skin", 6)
+        m.ball((x, y, h + 2), (1.4, 2.7, 3.0), b + "h", "skin", 5, 7)
+        for q in range(5):
+            f = (q - 2) * 1.2
+            l = 5.6 - abs(q - 1.6) * .9
+            m.tube([(x, y + f * .9, h + 3.8, .75), (x + .6, y + f * 1.5, h + 3.8 + l * .6, .65), (x + 2.4, y + f * 1.7, h + 3.8 + l, .35)], b + "h", "skin", 4)
+    m.anim("reach", 16, lambda t: {k: v for i in range(9) for k, v in ((f"a{i}", (15 * W(t, 1, i * .37), 14 * W(t, 1, i * .61), 30 * i)), (f"a{i}h", (20 * W(t, 2, i * .3), 24 * W(t, 1, i * .5), 0)))})
+    m.loop = .1
+
+
+@model
+def qdc_orrery(m):
+    """A model of the sky, with one thing in it too many."""
+    m.mat("brass", "metal", ["#1c1408", "#4c3814", "#8a6c2c", "#c8a858"], 134)
+    m.mat("star", "plain", ["#a060ff", "#e8d0ff"], 135, glow=("#d8b0ff", 9))
+    m.mat("rock", "stone", VOID, 136)
+    stuff(m, "black", "stone")
+    m.tube([(0, 0, 0, 26), (0, 0, 7, 23)], "root", "stone", 10)
+    m.tube([(0, 0, 7, 8), (0, 0, 20, 3.4), (0, 0, 46, 3)], "root", "brass", 8)
+    m.ball((0, 0, 56), 9.5, "root", "black", 8, 12)
+    for i, (x, y, _) in enumerate(around(9, 11.5)):
+        m.tube([(x * .7, y * .7, 56, 1.4), (x * 1.5, y * 1.5, 56 + (i % 3 - 1) * 6, .2)], "root", "star", 4)
+    for k, (r, tilt, z) in enumerate(((22, 14, 56), (32, -10, 54), (42, 6, 58))):
+        m.bone(f"o{k}", "root", (0, 0, z))
+        n = 24
+        ring = [(math.cos(i * math.tau / n) * r, math.sin(i * math.tau / n) * r, z + math.sin(i * math.tau / n) * r * math.tan(math.radians(tilt)), .9) for i in range(n + 1)]
+        m.tube(ring, f"o{k}", "brass", 4)
+        m.ball((r, 0, z), 3.4 + k, f"o{k}", ("rock", "star", "rock")[k], 6, 9, lumps=.08)
+    m.ball((-42, 0, 58), (2, 3.6, 3.6), "o2", "star", 5, 8)
+    m.anim("turn", 32, lambda t: {f"o{k}": (0, 0, (-1 if k == 1 else 1) * 360 * t) for k in range(3)})
+    m.loop = .1
+
+
+@model
+def qdc_bed(m):
+    """Straps, and the shape of somebody."""
+    stuff(m, "iron", "belt")
+    m.mat("sheet", "cloth", ["#3a3638", "#6e686a", "#a09a98", "#c4beb8"], 137)
+    m.mat("stain", "flesh", ["#1a1208", "#3c2a14", "#5a4224"], 138)
+    for x, h in ((-25, 40), (25, 26)):
+        for y in (-12, 12):
+            m.tube([(x, y, 0, 1.1), (x, y, h, 1.1)], "root", "iron", 5)
+        m.tube([(x, -12, h, 1.1), (x, 12, h, 1.1)], "root", "iron", 5)
+        for y in (-7, 0, 7):
+            m.tube([(x, y, 16, .7), (x, y, h, .7)], "root", "iron", 4)
+    m.box((-24, -11.6, 15), (24, 11.6, 19), "root", "sheet")
+    m.bone("b", "root", (0, 0, 19))
+    m.ball((-16, 0, 21), (5, 7, 2.4), "root", "sheet", 5, 8)
+    m.ball((-15, 0, 23), (4, 4, 4), "b", "sheet", 6, 9)
+    m.ball((0, 0, 21), (13, 7.6, 4.4), "b", "sheet", 7, 10, lumps=.12, seed=4)
+    for k in (-1, 1):
+        m.tube([(8, k * 3, 21, 3.4), (20, k * 3.4, 21, 2.6), (23, k * 3.6, 23, 2.6)], "b", "sheet", 7)
+    for x in (-6, 12):
+        m.tube([(x, -12.4, 17, 1.3), (x, -7, 25.6, 1.3), (x, 7, 25.6, 1.3), (x, 12.4, 17, 1.3)], "root", "belt", 4, flat=.4)
+    m.ball((-15.4, 0, 26.4), (2.0, 2.6, 1.0), "b", "stain", 4, 7)
+    m.anim("breathe", 12, lambda t: dict(b=(3 * W(t, 2), 0, 0, 0, 0, .9 * W(t))))
+    m.loop = .1
 
 
 def main():

@@ -43,12 +43,13 @@ FLESH = dict(
     crate=[("fle_door", "crate_c")], hazard="*slime_blood", hazard_light=170, hazard_color="1 0.2 0.15",
     torch_color="1 0.45 0.3", torch=310, ambient=392, ambient_color="1 0.55 0.6", minlight=28, wall_mix=0.2,
     decor=dict(tex="fle_eye", w=48, d=6, h=48, z=60, scale=0.75))
-LAVA = dict(
-    deck=("qdc_grate", "lav_trim"),
-    floor="lav_floor", floor2="lav_floor2", metal="lav_trim", side="lav_wall", wall="lav_wall", wall2="lav_wall2",
-    trim="lav_trim", pillar="lav_pillar", door="lav_door", cracked="lav_crack",
-    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_qdc", hazard_light=260, hazard_color="1 0.45 0.12",
-    torch_color="1 0.55 0.25", torch=290, ambient=385, ambient_color="0.8 0.65 0.95", minlight=28)
+VOID = dict(
+    deck=("qdc_grate", "voi_trim"),
+    floor="voi_floor", floor2="voi_floor2", metal="voi_floor2", side="voi_wall", wall="voi_wall", wall2="voi_wall2",
+    trim="voi_trim", pillar="voi_pillar", door="voi_door", door_x="voi_door", cracked="voi_crack",
+    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_void", hazard_light=230, hazard_color="0.62 0.3 1",
+    torch_color="0.75 0.45 1", torch=300, ambient=350, ambient_color="0.55 0.6 1", minlight=22, wall_mix=0.22)
+
 
 
 # ---------------------------------------------------------------------------
@@ -70,7 +71,7 @@ def stall(m, x, y, kind, cloth, light):
 
 
 KITS = (("qdc_e1", 1, "Outpost 9", BASE), ("qdc_e2", 2, "The Sunken Dungeon", DUNGEON),
-        ("qdc_e3", 3, "The Flesh Temple", FLESH), ("qdc_e4", 4, "The Molten Deep", LAVA))
+        ("qdc_e3", 3, "The Flesh Temple", FLESH), ("qdc_e4", 4, "The Hollow Star", VOID))
 
 
 def main():

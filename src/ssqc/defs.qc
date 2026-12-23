@@ -29,9 +29,9 @@ var float autocvar_qdc_hitstop_heavy = 0.14;
 
 // Gore
 var float autocvar_qdc_gib_overkill = 30;      // damage past zero health that turns a body into gibs
-var float autocvar_qdc_gib_count = 12;         // gibs per explosion
-var float autocvar_qdc_gib_scale = 1.35;        // size of gibs (1 = vanilla Quake)
-var float autocvar_qdc_gib_time = 60;          // seconds before gibs fade away
+var float autocvar_qdc_gib_count = 6;          // gibs per explosion
+var float autocvar_qdc_gib_scale = 1.0;         // size of gibs
+var float autocvar_qdc_gib_time = 14;          // seconds before gibs fade away
 var float autocvar_qdc_corpse_health = 30;     // hit a corpse this hard and it bursts too
 
 // Difficulty. 1 is the intended challenge; 0.7 is relaxed, 1.5 is brutal.
@@ -110,6 +110,7 @@ var float autocvar_qdc_respawn_delay = 2.5;
 .float qdc_kills;
 .float qdc_alive;
 
+.float death_time;           // when this player died
 .float respawn_time;         // dead player comes back at this time
 .float pain_finished;        // no new pain reaction before this
 

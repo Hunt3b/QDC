@@ -188,7 +188,6 @@ void Inv_Text(vector p, string s, float sz, vector rgb)
 	drawstring(p, s, [sz, sz, 0], rgb, 1, 0);
 }
 
-void Tip_Worn(string cmp, float w, float h, float u);
 void Inv_Draw(float w, float h, float u)
 {
 	inv_hover = -1;
@@ -270,24 +269,6 @@ void Inv_Draw(float w, float h, float u)
 		Inv_Text(tp + [0, i * 9 * u, 0], argv(i), ss, i ? '0.82 0.75 0.62' : Class_Color(getstatf(STAT_QDC_CLASS)));
 	}
 
-	// Tooltip
-	if (inv_hover >= 0 && !inv_held)
-	{
-		i = inv_hover;
-		string foot = inv_equip[i] ? "Click: take off" : "Click: equip";
-		if (inv_base[i] >= 19)
-			foot = "Click: pick up to socket";
-		if (shop_open)
-			foot = strcat(foot, "   Right click: sell for ", ftos(inv_value[i]));
-		else
-			foot = strcat(foot, "   Right click: drop");
-		string d = inv_desc[i];
-		if (inv_cmp[i] != "")
-			d = strcat(d, "\n=\n", inv_cmp[i]);
-		Tip_Draw(cursor_pos - [6 * u, 0, 0], -1, inv_name[i], d, inv_rarity[i], foot, w, h, u);
-		if (inv_cmp[i] != "")
-			Tip_Worn(inv_cmp[i], w, h, u);
-	}
 	if (inv_held)
 	{
 		drawpic(cursor_pos - [c * 0.5, c * 0.5, 0], Gfx(strcat("item", ftos(inv_heldbase))), [c, c, 0], '1 1 1', 1, 0);
@@ -296,18 +277,79 @@ void Inv_Draw(float w, float h, float u)
 	}
 }
 
-// Beside the item you point at: the one you're wearing now.
-void Tip_Worn(string cmp, float w, float h, float u)
+// Everything there is to say about one item, and beside it the one you wear
+// now. They stand in the strip from x1 to x2, which is clear of the thing you
+// are pointing at: against x2 if side is -1, against x1 if it is 1. If both
+// don't fit next to each other, one goes above the other, and then the
+// writing gets smaller.
+void Tip_Pair(float x1, float x2, float side, float y, string name, string desc, float rarity, string foot, string cmp, float w, float h, float u)
 {
-	string nm = substring(cmp, 11, -1);       // "Instead of <name>"
-	float i = strstrofs(nm, "\n");
-	nm = substring(nm, 0, i);
-	for (i = 0; i < inv_count; i++)
-		if (inv_equip[i] && inv_name[i] == nm)
-		{
-			Tip_Draw(tip_at - [5 * u, 0, 0], -1, inv_name[i], strcat("(wearing now)\n", inv_desc[i]), inv_rarity[i], "", w, h, u);
-			return;
-		}
+	float worn = -1, i;
+	string wd = "";
+	if (cmp != "")
+	{
+		desc = strcat(desc, "\n=\n", cmp);
+		string nm = substring(cmp, 11, -1);       // "Instead of <name>"
+		nm = substring(nm, 0, strstrofs(nm, "\n"));
+		for (i = 0; i < inv_count && worn < 0; i++)
+			if (inv_equip[i] && inv_name[i] == nm)
+				worn = i;
+	}
+	if (worn >= 0)
+		wd = strcat("(wearing now)\n", inv_desc[worn]);
+	float gap = 4 * u, stack = FALSE;
+	x1 += gap;
+	x2 -= gap;
+	vector a = '0 0 0', b = '0 0 0';
+	for (i = 0; i < 12; i++)
+	{
+		a = Tip_Size(name, desc, foot, u);
+		b = (worn >= 0) ? Tip_Size(inv_name[worn], wd, "", u) : '0 0 0';
+		stack = FALSE;
+		if (worn < 0 && a_x <= x2 - x1 && a_y < h)
+			break;
+		if (worn >= 0 && a_x + b_x + gap <= x2 - x1 && max(a_y, b_y) < h - 4 * u)
+			break;
+		stack = (worn >= 0);
+		if (stack && max(a_x, b_x) <= x2 - x1 && a_y + b_y + gap < h - 6 * u)
+			break;
+		u = u * 0.94;
+	}
+	vector p = [(side < 0) ? x2 - a_x : x1, y, 0], q = p;
+	if (stack)
+	{
+		p_y = bound(2 * u, y - (a_y + b_y) / 2, h - a_y - b_y - gap - 3 * u);
+		q_y = p_y + a_y + gap;
+		q_x = (side < 0) ? x2 - b_x : x1;
+	}
+	else
+	{
+		p_y = bound(2 * u, y - 20 * u, h - max(a_y, b_y) - 2 * u);
+		q = p + [(side < 0) ? -b_x - gap : a_x + gap, 0, 0];
+	}
+	Tip_Draw(p, name, desc, rarity, foot, w, h, u);
+	if (worn >= 0)
+		Tip_Draw(q, inv_name[worn], wd, inv_rarity[worn], "", w, h, u);
+}
+
+// The description of whatever the mouse is over, on top of everything else.
+void Shop_Tip(float w, float h, float u)
+{
+	if (shop_open && !set_open && shop_hover >= 0)
+		Tip_Pair(shop_pos_x + shop_size_x, inv_open ? inv_panel_pos_x : w, 1, cursor_pos_y, shop_item[shop_hover], shop_desc[shop_hover], shop_rarity[shop_hover],
+			strcat("Click to buy for ", ftos(shop_price[shop_hover]), " gold"), shop_cmp[shop_hover], w, h, u);
+	if (inv_hover >= 0 && inv_open && !inv_held)
+	{
+		float i = inv_hover;
+		string foot = inv_equip[i] ? "Click: take off" : "Click: equip";
+		if (inv_base[i] >= 19)
+			foot = "Click: pick up to socket";
+		if (shop_open)
+			foot = strcat(foot, "   Right click: sell for ", ftos(inv_value[i]));
+		else
+			foot = strcat(foot, "   Right click: drop");
+		Tip_Pair(0, inv_panel_pos_x, -1, cursor_pos_y, inv_name[i], inv_desc[i], inv_rarity[i], foot, inv_cmp[i], w, h, u);
+	}
 }
 
 // Mouse clicks while the screen is open. Returns TRUE if the click was ours.

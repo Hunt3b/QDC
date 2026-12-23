@@ -14,6 +14,31 @@ void Leech(entity p, float dealt)
 		p.health = min(p.max_health, p.health + min(dealt * p.st_leech / 100, p.max_health * 0.05));
 }
 
+// Lifeline: some of what a Voidcaller does to monsters goes to whoever needs
+// it most.
+.float line_next;
+void Lifeline(entity p, float dealt)
+{
+	entity q, best = world;
+	float low = 0.995;
+	for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
+		if (q.health > 0 && q.max_health > 0 && q.health / q.max_health < low && vlen(q.origin - p.origin) < 800)
+		{
+			low = q.health / q.max_health;
+			best = q;
+		}
+	if (!best)
+		return;
+	best.health = min(best.max_health, best.health + min(dealt * Sk(p, 10) / 100, best.max_health * 0.04));
+	if (time > p.line_next)
+	{
+		p.line_next = time + 0.35;
+		pointparticles(particleeffectnum("qdc.heal"), best.origin, '0 0 30', 6);
+	}
+}
+
+.float ward_until, ward;       // Last Light: % less damage
+
 // Deal damage. dir is the flat direction of the blow (attacker -> target).
 // knockback is speed in units per second. stop is hit stop duration.
 void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
@@ -33,7 +58,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 			core.hz_hits = 0;
 		}
 		core.hz_hits += 1;
-		Blood_Spray(targ.origin + '0 0 12' - dir * 8, dir, 12);
+		Blood_Kind(BLOOD_GREEN, targ.origin + '0 0 12' - dir * 8, dir, 12);
 		T_Damage(core, attacker, damage * ((core.hz_hits > 1) ? 0.15 : 0.8), dir, 0, 0, heavy);
 		return;
 	}
@@ -91,6 +116,9 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 			damage = damage * (1 + Sk(attacker, 6) / 100);
 	}
 
+	if (time < targ.ward_until)
+		damage = damage * (1 - targ.ward / 100);
+
 	// Armour blocks a share of every hit: 5 blocks 20%, 10 blocks 33%, 20 blocks 50%.
 	if (targ.st_armor > 0)
 		damage = max(1, damage * (20 + 3 * Threat()) / (20 + 3 * Threat() + targ.st_armor));
@@ -115,6 +143,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		return;
 	}
 
+	if (attacker.classname == "player" && attacker.sk[10] && targ.classname == "enemy")
+		Lifeline(attacker, min(damage, targ.health));
 	targ.health = targ.health - damage;
 
 	// Last Breath: a killing blow doesn't, once in a while.
@@ -135,7 +165,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	targ.flash_until = time + 0.09;
 
 	// Blood where the blow landed.
-	Blood_Spray(targ.origin + '0 0 12' - dir * 8, dir, heavy ? 30 : 14);
+	Blood_Kind(targ.blood, targ.origin + '0 0 12' - dir * 8, dir, heavy ? 20 : 10);
 
 	// Knockback: push away and a little up so it leaves the ground.
 	vector kick = dir * knockback + '0 0 1' * (knockback * 0.35);
@@ -196,7 +226,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 
 void Corpse_Die(entity attacker, float overkill, float heavy)
 {
-	GibExplode(self, self.noise, FlatDir(attacker.origin, self.origin), heavy ? 520 : 320);
+	GibExplode(self, self.noise, FlatDir(attacker.origin, self.origin), heavy ? 380 : 240);
 }
 
 void Corpse_Pain(entity attacker, float damage)

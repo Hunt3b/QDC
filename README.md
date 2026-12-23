@@ -1,14 +1,20 @@
-# QDC: Quake Dungeon Crawler (prototype, round 13)
+# QDC: Quake Dungeon Crawler (prototype, round 15)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 14:**
+**New in round 15:**
 
-- **The heroes are the original Quake ranger**, his model and his skin, with what has happened to each of them added on top. He belongs to id Software, so he isn't in this download: the first time the game starts it takes him from your own copy of Quake, makes the four classes out of him and keeps them in `qdc\data`. With a stand-in such as LibreQuake you get the bodies from round 13 instead.
-- **No more see-through walls that lead nowhere.** Odd-shaped rooms used to keep a dent in the wall where a way out could have been; now it is solid. And light no longer falls on a wall that has faded out so you can see past it.
-- **Bridges** over slime, water, blood and lava: walkways across a pit, a high road over it, a crossing from one raised floor to the next, plank bridges in the corridors.
-- **Traps are part of the building.** They sit in doorways, between pillars, in the narrow part of a room, along bridges and in front of chests. Lightning fences and fire grates fill the gap from wall to wall, blades and mouths have a frame in the floor, and tentacles come up out of the blood beside the bridge.
-- **Your life is a jaw full of blood.** It drains from the right, slops about when you are hit and beats when you are nearly empty. If you want the number as well, there is a switch for it in the settings (O).
+- **The levels are planned now.** Each one has three floor plans drawn by hand, and every room in them is a place with a name: a barracks with bunks, a chapel with pews, a reactor. What stands in it and who is waiting there belong together. The game picks a plan, may mirror it, and still deals the details fresh every time.
+- **Level 4 is now The Hollow Star**, and it is not well. Walls breathe, rooms are wrong, and every so often your own mind joins in. Slow, heavy doom music with feedback and screams, then death metal when the last boss wakes. If the visions are too much, switch off "Madness effects" in the settings (O).
+- **Everything bleeds its own colour and leaves its own pieces**: red for soldiers, knights and ogres, green, violet and other colours for things that were never human. The pieces are smaller and there are fewer of them in the way.
+- **Loot names fade after a few seconds.** Hold **Alt** to see them all again.
+- **Ammo and medkits are picked up by walking over them**, like gold.
+- **The Voidcaller can heal the team**: a fourth column of skills, with Circle of Mending on T.
+- **Smaller item windows** that sit next to each other instead of on top of each other.
+- **The portrait in the status bar is your hero**, live, and it gets bloodier as you do.
+- **Shamblers are weaker**, most of all in the first two levels.
+
+**From round 14:** heroes made from the original Quake ranger (he comes out of your own copy of Quake the first time the game starts, and is kept in `qdc\data`), solid walls, bridges, traps that are part of the building, and a jaw full of blood for a life bar.
 
 **From round 13:** grimier heroes who are growing things, and a country outside the town twice the size.
 
@@ -24,7 +30,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Six new traps**: fireballs from faces in the walls, crushing walls set off by floor plates, grates that breathe fire, lightning fences, mouths in the floor and tentacles.
 - **Scenery**, most of it horrible, and most of that in the Flesh Temple: flayed men on crosses, skins on frames, bodies on chains, faces in the walls. Each level has its own.
 - **The Flesh Temple is worse.** People begging in the music, crosses turned upside down, and rooms where the walls and the ceiling bleed.
-- **New music in the four levels and for the boss.** Outpost 9 is electronic and nearly three minutes long, the Sunken Dungeon is ambience with hardly a beat, the screaming is all in the Flesh Temple, the Molten Deep pounds, and the boss brings a riff.
+- **New music in the four levels and for the boss.** Outpost 9 is electronic and nearly three minutes long, the Sunken Dungeon is ambience with hardly a beat, the screaming is all in the Flesh Temple, the fourth level pounds, and the boss brings a riff.
 - **Skill points come more slowly again.**
 
 **From round 7:** a model for every weapon, swings of their own for one, two and two-handed weapons, and music that changes at the town gates and for bosses.
@@ -40,7 +46,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Slower power curve.** Weapons grow less, monsters grow more, and every run is harder with better loot.
 - **Item comparison**: hover over anything in the inventory or a shop to see what you would gain and lose.
 
-**The basics:** a town, four random levels (Outpost 9, The Sunken Dungeon, The Flesh Temple, The Molten Deep and its boss), four classes, keys, switches, traps, secret rooms, a grimy inventory and a see-through minimap.
+**The basics:** a town, four random levels (Outpost 9, The Sunken Dungeon, The Flesh Temple, The Hollow Star and its boss), four classes, keys, switches, traps, secret rooms, a grimy inventory and a see-through minimap.
 
 ## Set it up on Windows (about 10 minutes)
 
@@ -83,14 +89,16 @@ C:\QDC\
 | Shift (hold) | Sprint |
 | Ctrl + left click | Attack where you stand, toward the cursor |
 | V | First person on or off |
-| Left click on a loot label | Walk over and pick it up. Gold is picked up just by walking over it |
+| Left click on a loot label | Walk over and pick it up. Gold, ammo and medkits are picked up just by walking over them |
+| Alt (hold) | Show the names of everything on the floor |
 | Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
 | E, R, F (or 2, 3, 4) | Your three abilities, once learned |
+| T (or 5) | The Voidcaller's fourth ability, once learned |
 | K | Skills: spend a point each time you level up |
 | 1 or Q | Use a medkit |
 | M | Show or hide the minimap |
-| O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size |
+| O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size, item names, madness effects |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
 | ~ | Open the console |
@@ -144,7 +152,11 @@ the four dungeons. Press **K** to spend it. Skills open at certain levels, and e
 | Voidcaller | Frost Nova | Blink | Storm Call |
 | Stalker | Volley | Shadow Roll | Rain of Bolts |
 
-The other six skills in each tree make you stronger all the time or change what
+The Voidcaller has a fourth ability on T, **Circle of Mending**: pale light on the floor that heals
+everyone standing in it. Two skills under it heal the worst hurt hero with every hit, and stand the
+fallen up again inside the circle.
+
+The other skills in each tree make you stronger all the time or change what
 an ability does.
 
 ## Hallowmere and the country around it
@@ -243,8 +255,8 @@ gate again. Each new run is harder than the last, and what drops is better.
 
 ## Exploring
 
-- **Every visit is different.** The rooms are shuffled each time a level starts,
-  including when the team runs out of lives. There is always a way through, and
+- **Every visit is different.** Each level has three floor plans, and the rooms, the loot
+  and the monsters are dealt again each time it starts, including when the team runs out of lives. There is always a way through, and
   what opens a door is always on your side of it.
 - **Keys** are shared by the team. Silver opens the silver lock, gold the gold one.
 - **Switches**: walk up to them. A message says what opened.
@@ -281,7 +293,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_enemy_health` | 1 | Monster health (set it before entering a level) |
 | `qdc_enemy_speed` | 1 | Monster walking speed |
 | `qdc_max_shooters` | 2 | How many monsters may shoot at one player at the same moment |
-| `qdc_rooms` | 1 | Size of the levels (0.6 = smaller, 1.3 = larger) |
+| `qdc_rooms` | 1 | 1 = the hand-drawn floor plans. Any other number shuffles the rooms at random instead (0.6 = smaller, 1.3 = larger) |
 | `qdc_density` | 1 | How many weak monsters there are (0.5 = half, 0 = no monsters at all) |
 | `qdc_seed` | 0 | 0 = a new level every time. Any other number always gives the same levels |
 | `qdc_lives` | 3 | Lives per level |
@@ -295,6 +307,8 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_fp_fov` / `qdc_fp_sens` | 95 / 1 | First person: field of view, and mouse speed (on the settings screen as Look speed) |
 | `qdc_run` | 0 | 1 = always sprint, and Shift walks |
 | `qdc_dark` | 1 | How dark the edges of the screen are (0 = off; also on the settings screen) |
+| `qdc_glow` | 8 | How many lamps, candles and crystals near you give off light. Try 3 if the game runs slowly |
+| `qdc_insane` | 1 | 0 = no visions on level 4 (also on the settings screen) |
 | `qdc_cursor` | 1 | Size of the axe pointer (also on the settings screen) |
 | `qdc_hud` | 0.78 | Size of the status bar (also on the settings screen) |
 | `qdc_party_health` / `qdc_party_boss` | 0.45 / 0.65 | Extra health for monsters / the boss, for each hero after the first |
@@ -382,7 +396,8 @@ To rebuild after an edit:
 - `tools\rooms.py` holds the rooms that levels are made from: 25 for each of the
   four themes, drawn as 16 by 16 grids of letters, plus the boss halls. To add a
   room, draw another grid. `tools\passages.py` holds the corridors, caves and odd rooms.
-  `tools\town.py` describes the town.
+  `tools\plans.py` holds the floor plans and what each place in them contains: they are drawn
+  with letters too, and running it checks them. `tools\town.py` describes the town.
   `tools/build_map.sh` compiles them (needs Python and
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
@@ -397,7 +412,7 @@ To rebuild after an edit:
 - `tools\make_voices.py` made the voices in the Flesh Temple (kept in `tools\voices`). They come from a speech
   synthesiser, [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), and are nobody's real voice.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
-  Python with numpy, and ffmpeg). To use your own, replace the files in `qdc\music`.
+  Python with numpy, and ffmpeg), and `tools\make_sounds.py` the whispers. To use your own, replace the files in `qdc\music`.
 - Textures come from LibreQuake (BSD licence, see
   `maps\LICENSE-LibreQuake-textures.txt`). The repository contains no files from
   id Software's Quake data; the other monsters and all sounds come from your own copy.

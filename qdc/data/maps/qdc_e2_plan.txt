@@ -1,0 +1,49 @@
+place|G|The Gatehouse|arena hall colonnade|kkk|flank:statue north:banner
+place|K|The Great Hall|commons nave|kkkkkkKK;kkkkkkH*;kkkkkddO;kkkkkkkkKK*;zzzzkkkkF|rows:mess north:banner flank:candles
+place|C|Cell Block|cells wards crypt|zzzzzzzZZ*;zzzzzbbbb;kkkkkddO;(ZO)(ZO)kkk|sides:stocks north:skin hang:gibbet
+place|T|The Question Chamber|nooks keep wards|kkkkkSSS;zzzzzzzZZ*;(ZO)(ZO)kkk;gggggkkkkO*|mid:slab sides:stocks north:impaled hang:hung
+place|Y|The Crypt|crypt -rrotunda cloister|zzzzzzzZZ*;(SO)zzzzz;ssssssSS*;zzzzzbbbb|rows:tomb flank:candles north:skulls
+place|H|The Drowned Chapel|nave -rchapel altar causeway|ssssssSS*;kkkkkSSS;kkkkkkH*;zzzzkkkkF|rows:pew north:banner flank:candles mid:font
+place|L|The Library|commons blocks|kkkkkSSS;ssssssSS*;kkkkkkKK|north:shelf rows:shelf flank:candles
+place|W|The Cistern|flooded canal islands river gorge|zzzzzbbbb;(SO)zzzzz;zzzzzzzZZ*|sides:skulls north:statue
+place|A|The Armoury|wards hall commons|kkkkkkKK;(KD)(KD)(KD)kkk;kkkkkkkkKK*|north:rack sides:rack flank:banner stack:crate
+place|F|The Forge|trenches spine catwalk|kkkkkddO;(KD)(KD)(KD)kkk;gggggkkkkO*|sides:rack stack:barrel north:drums
+place|Q|The Warden's Court|throne arena|kkkkkkkkKK*;kkkkkkH*;kkkkkddO|flank:statue north:banner quad:candles
+place|P|The Descent|well throne nave||quad:candles flank:statue north:tomb
+place|v|Walled Up|crypt hall||north:skulls mid:tomb
+plan 7 6 3
+:v?       QG+PE       
+:%        |           
+:Y2       c.    v?%L3 
+:|        3        "  
+:T.       K.       L. 
+:"        "        |  
+:T.-cN1K.=K.=K.2cN-L. 
+:         |           
+:C1=C.    cN    WV    
+:   "     |     |     
+:   C.-c.-GS-c.-A.-AV 
+plan 7 6 3
+:      v?             
+:      %              
+:v?%Y3 H.=H.3QG+PE    
+:   "  "  "           
+:   Y.-H.=H.-cN-L.-LV 
+:         2           
+:F2-F.-c.-cN-T.=TV    
+:         1           
+:AV-A. W.=W.    C.%v? 
+:   |  "  "     "     
+:GS-c.-W.=W.-c.-C1    
+plan 7 6 3
+:T3-T.       Y.-YV v? 
+:   "        |     %  
+:   T.-c.-H.=H.-cN2L. 
+:      3           "  
+:      QG+PE       LV 
+:                  |  
+:         F2=F.-cN-c. 
+:                  1  
+:AV=A1 v?          W. 
+:   |  %           "  
+:GS-c.-K.=K.-c.-W.-W. 

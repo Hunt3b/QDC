@@ -16,7 +16,7 @@ void Music_Update()
 	if (!getstatf(STAT_QDC_MAXHP))
 		return;             // stats haven't arrived yet
 	float lv = getstatf(STAT_QDC_LEVEL), isboss = (getstatf(STAT_QDC_BOSSHP) > 0);
-	string want = isboss ? "qdc_boss" : (lv ? strcat("qdc_e", ftos(lv)) : ((getstatf(STAT_QDC_INVILLAGE) == 2) ? "qdc_wilds" : "qdc_village"));
+	string want = isboss ? ((lv == 4) ? "qdc_boss4" : "qdc_boss") : (lv ? strcat("qdc_e", ftos(lv)) : ((getstatf(STAT_QDC_INVILLAGE) == 2) ? "qdc_wilds" : "qdc_village"));
 	if (want != music_want)
 	{
 		music_want = strzone(want);

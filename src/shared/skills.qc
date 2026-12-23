@@ -1,6 +1,7 @@
 // skills.qc
 // The skill trees, shared by the server (which applies them) and the client
-// (which draws them). Every class has nine skills in three columns:
+// (which draws them). Every class has nine skills in three columns, and the
+// Voidcaller has a fourth column, for looking after the others:
 //
 //   top row      an ability with a key of its own (E, R, F) and a cooldown
 //   middle row   a lasting bonus
@@ -10,12 +11,21 @@
 // numbers that matter are in Skill_Num: change them there and both the game
 // and the text on the screen follow.
 
-#define SKILLS 9
+#define SKILLS 12              // 9, 10 and 11 are the Voidcaller's fourth column
 #define SKILL_MAX 5            // points a skill can take
 #define LEVEL_MAX 40
 
-#define SK_COL(i) ((i) % 3)
-#define SK_ROW(i) floor((i) / 3)
+float SK_COL(float i) { return (i > 8) ? 3 : i % 3; }
+float SK_ROW(float i) { return (i > 8) ? i - 9 : floor(i / 3); }
+
+// Does this class have it?
+float Skill_Exists(float c, float i) { return (i >= 0 && i < 9) || (i < SKILLS && i >= 0 && c == 3); }
+
+// The skill above it, -1 = it's an ability, at the top
+float Skill_Above(float i) { return (i < 3 || i == 9) ? -1 : ((i > 9) ? i - 1 : i - 3); }
+
+// Which skill the keys E, R, F and T use (0 to 3)
+float Skill_OnKey(float n) { return (n == 3) ? 9 : n; }
 
 // The level you need for each skill
 float Skill_Level(float i)
@@ -30,6 +40,9 @@ float Skill_Level(float i)
 	case 5: return 6;
 	case 6: return 4;
 	case 7: return 6;
+	case 9: return 2;
+	case 10: return 4;
+	case 11: return 6;
 	}
 	return 8;
 }
@@ -40,6 +53,9 @@ float Level_Need(float l) { return 400 + 620 * (l - 1); }
 
 string Skill_Name(float c, float i)
 {
+	if (i == 9) return "Circle of Mending";
+	if (i == 10) return "Lifeline";
+	if (i == 11) return "Last Light";
 	switch (c * 10 + i)
 	{
 	case 10: return "Whirlwind";
@@ -87,6 +103,9 @@ float Skill_Num(float c, float i, float r)
 {
 	if (r < 1)
 		return 0;
+	if (i == 9) return 3 + r;          // % of full health a second
+	if (i == 10) return 1.5 * r;       // % of the damage dealt
+	if (i == 11) return 7 * r;         // % less damage taken
 	switch (c * 10 + i)
 	{
 	case 10: return 40 + 8 * r;       // % of your damage, four times a second
@@ -131,6 +150,9 @@ float Skill_Num(float c, float i, float r)
 
 string Skill_Text(float c, float i)
 {
+	if (i == 9) return "A circle of pale light where you point, for 7 seconds. Every hero standing in it gets back #% of their health a second and stops burning or being poisoned.";
+	if (i == 10) return "#% of the damage you do goes to whichever hero nearby is worst hurt, you included.";
+	if (i == 11) return "Heroes in your Circle of Mending take #% less damage, and one who has fallen gets up again there at once. It costs the team no life.";
 	switch (c * 10 + i)
 	{
 	case 10: return "Spin through the crowd for 2 seconds, striking everything around you four times a second for #% damage. You can walk while you spin.";
@@ -176,6 +198,7 @@ string Skill_Text(float c, float i)
 // Seconds before an ability is ready again
 float Skill_Cooldown(float c, float i, float r)
 {
+	if (i == 9) return 18;
 	switch (c * 10 + i)
 	{
 	case 10: return 9;

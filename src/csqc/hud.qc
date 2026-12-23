@@ -106,7 +106,7 @@ string Level_Title(float n)
 	if (n == 1) return "Outpost 9";
 	if (n == 2) return "The Sunken Dungeon";
 	if (n == 3) return "The Flesh Temple";
-	return "The Molten Deep";
+	return "The Hollow Star";
 }
 
 // Darkness closes in away from the hero. The picture is a soft hole in black;
@@ -174,6 +174,65 @@ void Hud_Num(vector p, float n, float digits, float dw, string set)
 float face_look, face_next;      // which way the face looks: 0 left, 1 ahead, 2 right
 float face_health, face_ouch;
 
+// The face on the bar is the hero's own model, seen from the front. This must
+// come after everything that uses project(), because it moves the camera.
+vector face_at, face_tint;
+float face_size, face_hurt, face_yaw;
+entity face_ent;
+float face_drawn, face_drawn_c;
+void Hud_Portrait()
+{
+	float c = getstatf(STAT_QDC_CLASS);
+	if (!face_size || !c)
+		return;
+	if (!face_ent)
+	{
+		face_ent = spawn();
+		face_ent.classname = "portrait";
+		shaderforname("qdc_facepic", "{\nnomipmaps\n{\nmap $rt:qdc_face\nrgbgen vertex\n}\n}");
+	}
+	float want = (face_look - 1) * -34, f = floor(time * 5) % HA_STANDN;
+	face_yaw += (want - face_yaw) * min(1, frametime * 10);
+	if (face_hurt == 4)
+		face_yaw = 20;
+	// A new picture 14 times a second is plenty, and a second view isn't free.
+	if (time > face_drawn + 0.07 || face_drawn > time || face_drawn_c != c)
+	{
+		face_drawn = time;
+		face_drawn_c = c;
+		entity e = face_ent;
+		setmodel(e, Hero_Model(c, ""));
+		e.frame = Hero_Local(c, Hero_Set(c, 0, 0) + f);
+		e.origin = '0 0 0';
+		e.angles = [0, face_yaw, (face_hurt == 4) ? 24 : ((face_hurt == 3) ? 7 : 0)];
+		e.colormod = face_tint * (1.9 - face_hurt * 0.14);
+		e.effects = 0;
+		e.drawflags = 6;            // as bright as it takes to see him
+		e.abslight = 1;
+
+		// Into a picture of its own first: the engine won't draw a view this small
+		clearscene();
+		setproperty(VF_RT_DESTCOLOUR, "qdc_face", 1f, '160 160 0');
+		setproperty(VF_RT_DEPTH, "qdc_face_d", 5f, '160 160 0');
+		setproperty(VF_DRAWWORLD, 0);
+		setproperty(VF_MIN, '0 0 0');
+		setproperty(VF_SIZE, '160 160 0');
+		setproperty(VF_MINDIST, 8);
+		setproperty(VF_FOV, '19 19 0');
+		setproperty(VF_ORIGIN, (c == 3) ? '46 0 27.5' : '46 0 26.5');
+		setproperty(VF_ANGLES, '0 180 0');
+		drawfill('0 0 0', '160 160 0', '0.05 0.045 0.05', 1, 0);
+		addentity(e);
+		renderscene();
+		setproperty(VF_RT_DEPTH, "");
+		setproperty(VF_RT_DESTCOLOUR, "");
+	}
+	drawpic(face_at, "qdc_facepic", [face_size, face_size, 0], '1 1 1', 1, 0);
+	if (face_hurt)
+		drawpic(face_at, Gfx(strcat("hurt", ftos(face_hurt))), [face_size, face_size, 0], '1 1 1', 0.95, 0);
+	face_size = 0;
+}
+
 void Hud_Face(vector p, float sz, float health, float frac, float u)
 {
 	if (time > face_next || face_next > time + 10)
@@ -194,6 +253,15 @@ void Hud_Face(vector p, float sz, float health, float frac, float u)
 	{
 		p += [crandom(), crandom(), 0] * 1.5 * u;
 		tint = '1.7 0.7 0.6';
+	}
+	if (ranger_ok)
+	{
+		// The hero himself, drawn at the end of the frame (Hud_Portrait)
+		face_at = p;
+		face_size = sz;
+		face_hurt = hurt;
+		face_tint = tint;
+		return;
 	}
 	drawsubpic(p, [sz, sz, 0], Gfx(strcat("face", ftos(getstatf(STAT_QDC_CLASS)), "_", ftos(hurt))), [face_look / 3, 0, 0], [1 / 3, 1, 0], tint, 1, 0);
 }
@@ -380,6 +448,8 @@ void Hud_Draw(float w, float h)
 		Inv_Text([(w - stringwidth(bn, FALSE, [9 * u, 9 * u, 0])) / 2, 48 * u, 0], bn, 9 * u, '1 0.65 0.35');
 	}
 
+	Mad_Draw(w, h, u);
+	Place_Draw(w, h, u);
 	if (!inv_open && !set_open)
 		Say_Draw(w, h, u);
 
@@ -403,12 +473,13 @@ void Hud_Draw(float w, float h)
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
 		string help = cam_first ? "W A S D: move    Mouse: look|Left click: attack / pick up|Right click: found weapon|" : "Left click: move / attack / pick up|Right click: found weapon|Ctrl+click: attack in place|";
-		help = strcat(help, "Hold Shift: sprint|V: first person / overhead|Space: jump|E R F: abilities    K: skills|I: inventory    Q: medkit|O: settings    M: minimap|F1: hide this");
+		help = strcat(help, "Hold Shift: sprint|V: first person / overhead|Space: jump    Alt: show item names|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    Q: medkit|O: settings    M: minimap|F1: hide this");
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.72 0.66 0.56');
 	}
 
+	Hud_Portrait();
 	Class_Cards_Draw(w, h, u);
 	Sk_Draw(w, h, u);
 	Shop_Draw(w, h, u);

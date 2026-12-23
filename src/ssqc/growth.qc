@@ -9,7 +9,7 @@
 .float xp, xp_level;           // experience towards the next level, and the level
 .float sk[SKILLS];             // points in each skill
 .float qdc_xpstat, qdc_lvlstat, qdc_ptstat, qdc_sk1stat, qdc_sk2stat;
-.float qdc_cd1, qdc_cd2, qdc_cd3;    // when each ability is ready again
+.float qdc_cd1, qdc_cd2, qdc_cd3, qdc_cd4;    // when each ability is ready again
 
 float item_power;              // multiplies item numbers
 
@@ -45,7 +45,7 @@ void Growth_Stats(entity p)
 	p.qdc_xpstat = (p.xp_level >= LEVEL_MAX) ? 1 : p.xp / Level_Need(p.xp_level);
 	p.qdc_ptstat = Skill_Points(p);
 	p.qdc_sk1stat = p.sk[0] + p.sk[1] * 8 + p.sk[2] * 64 + p.sk[3] * 512 + p.sk[4] * 4096;
-	p.qdc_sk2stat = p.sk[5] + p.sk[6] * 8 + p.sk[7] * 64 + p.sk[8] * 512;
+	p.qdc_sk2stat = p.sk[5] + p.sk[6] * 8 + p.sk[7] * 64 + p.sk[8] * 512 + p.sk[9] * 4096 + p.sk[10] * 32768 + p.sk[11] * 262144;
 }
 
 void Inv_Changed(entity p);
@@ -91,9 +91,9 @@ void Xp_Kill(entity m)
 
 void Skill_Buy(entity p, float i)
 {
-	if (i < 0 || i >= SKILLS || !p.qdc_class || Skill_Points(p) < 1 || p.sk[i] >= SKILL_MAX)
+	if (!p.qdc_class || !Skill_Exists(p.qdc_class, i) || Skill_Points(p) < 1 || p.sk[i] >= SKILL_MAX)
 		return;
-	if (p.xp_level < Skill_Level(i) || (i >= 3 && !p.sk[i - 3]))
+	if (p.xp_level < Skill_Level(i) || (Skill_Above(i) >= 0 && !p.sk[Skill_Above(i)]))
 		return;
 	p.sk[i] += 1;
 	sound(p, CHAN_ITEM, "misc/medkey.wav", 1, ATTN_NORM);
@@ -125,11 +125,11 @@ float Hero_Load(entity p, string s)
 {
 	if (substring(s, 0, 2) != "S|")
 		return FALSE;
-	tokenizebyseparator(s, "|");
+	float n = tokenizebyseparator(s, "|");
 	p.xp_level = max(1, stof(argv(1)));
 	p.xp = stof(argv(2));
 	float i;
 	for (i = 0; i < SKILLS; i++)
-		p.sk[i] = stof(argv(3 + i));
+		p.sk[i] = (3 + i < n) ? stof(argv(3 + i)) : 0;      // older saves have nine
 	return TRUE;
 }

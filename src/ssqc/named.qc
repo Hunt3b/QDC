@@ -190,7 +190,7 @@ void Named_Make(entity e, float n)
 	}
 	// The biggest monsters are tough enough already.
 	float base = e.health;
-	e.health = base * ((base > 700) ? 2 : ((base > 220) ? 3 : 4.6));
+	e.health = base * ((base > 500) ? 2 : ((base > 220) ? 3 : 4.6));
 	e.max_health = e.health;
 	e.scale = Mon_Big(e.qdc_mon) ? 1.25 : 1.45;
 	e.m_flinch = 0.08;

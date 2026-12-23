@@ -51,6 +51,9 @@ void Player_Respawn()
 
 	Fx_Clear(self);
 	Class_ApplyLook(self);
+	if (self.raise_at != '0 0 0' && Skill_CanStand(self, self.raise_at))
+		where = self.raise_at;           // Last Light
+	self.raise_at = '0 0 0';
 	setorigin(self, where);
 	self.safe_org = where;
 	self.angles = '0 90 0';

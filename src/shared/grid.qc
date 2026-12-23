@@ -36,6 +36,7 @@ float cw, ch;                   // cells
 float cell_room[CELLS_MAX];     // which room, -1 = nothing here
 float cell_e[CELLS_MAX], cell_n[CELLS_MAX];    // link to the cell east / north
 float cell_secret[CELLS_MAX];
+float cell_place[CELLS_MAX];    // what sort of place: a letter from tools/plans.py, 'c' = just a passage
 
 float gd_w, gd_h, gd_ox, gd_oy; // tiles, and where the first one is
 #ifdef CSQC
@@ -215,10 +216,10 @@ void Grid_Build()
 		}
 }
 
-// The layout as text: "w h rooms east north secret", then map marks.
+// The layout as text: "w h rooms east north secret places", then map marks.
 string Layout_Write()
 {
-	string a = "", e = "", n = "", s = "";
+	string a = "", e = "", n = "", s = "", p = "";
 	float i;
 	for (i = 0; i < cw * ch; i++)
 	{
@@ -226,17 +227,18 @@ string Layout_Write()
 		e = strcat(e, ftos(cell_e[i]));
 		n = strcat(n, ftos(cell_n[i]));
 		s = strcat(s, ftos(cell_secret[i]));
+		p = strcat(p, chr2str(cell_place[i] ? cell_place[i] : 'c'));
 	}
-	return strcat(ftos(cw), " ", ftos(ch), " ", strcat(a, " ", e, " ", n, " ", s));
+	return strcat(ftos(cw), " ", ftos(ch), " ", strcat(a, " ", e, " ", n, " ", strcat(s, " ", p)));
 }
 
 float Layout_Read(string l)
 {
-	if (tokenizebyseparator(l, " ") < 6)
+	if (tokenizebyseparator(l, " ") < 7)
 		return FALSE;
 	cw = stof(argv(0));
 	ch = stof(argv(1));
-	string a = argv(2), e = argv(3), n = argv(4), s = argv(5);
+	string a = argv(2), e = argv(3), n = argv(4), s = argv(5), p = argv(6);
 	float i;
 	for (i = 0; i < cw * ch; i++)
 	{
@@ -244,6 +246,7 @@ float Layout_Read(string l)
 		cell_e[i] = str2chr(e, i) - 48;
 		cell_n[i] = str2chr(n, i) - 48;
 		cell_secret[i] = str2chr(s, i) - 48;
+		cell_place[i] = str2chr(p, i);
 	}
 	Grid_Build();
 	return TRUE;
@@ -276,4 +279,33 @@ vector Grid_Ray(vector p, vector dir)
 		p = p + dir * 8;
 	}
 	return p;
+}
+
+
+// --- places (tools/plans.py) ---------------------------------------------------
+// What the plan file says about each letter: name, rooms, packs, what stands there.
+#define PLACES_MAX 64
+string place_name[PLACES_MAX], place_rooms[PLACES_MAX], place_packs[PLACES_MAX], place_stuff[PLACES_MAX];
+#define Place_Slot(c) ((c) - 64)
+float Places_Load(string map)
+{
+	string s;
+	float i;
+	float f = fopen(strcat("maps/", map, "_plan.txt"), FILE_READ);
+	if (f < 0)
+		return FALSE;
+	for (i = 0; i < PLACES_MAX; i++)
+		place_name[i] = place_rooms[i] = place_packs[i] = place_stuff[i] = "";
+	while ((s = fgets(f)))
+		if (substring(s, 0, 6) == "place|")
+		{
+			tokenizebyseparator(s, "|");
+			i = Place_Slot(str2chr(argv(1), 0));
+			place_name[i] = strzone(argv(2));
+			place_rooms[i] = strzone(strcat(argv(3), " "));
+			place_packs[i] = strzone(argv(4));
+			place_stuff[i] = strzone(argv(5));
+		}
+	fclose(f);
+	return TRUE;
 }

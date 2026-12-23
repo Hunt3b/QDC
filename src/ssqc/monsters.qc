@@ -159,36 +159,42 @@ void Mon_Setup(entity e, float t)
 	switch (t)
 	{
 	case MON_KNIGHT:
+		Gore_Set(e, "knight", BLOOD_RED);
 		e.health = 120; e.m_speed = 9; e.m_melee = 46;
 		Mon_Frames(e, 0, 9, 9, 8, 28, 3); e.fr_stag = 31; e.fn_stag = 11;
 		Mon_DeathFrames(e, 76, 10, 86, 11);
 		Mon_Sounds(e, "knight/ksight.wav", "knight/khurt.wav", "knight/kdeath.wav", "progs/h_knight.mdl");
 		break;
 	case MON_GRUNT:
+		Gore_Set(e, "soldier", BLOOD_RED);
 		e.health = 70; e.m_speed = 7; e.m_far = 480; e.m_cool = 2.7;
 		Mon_Frames(e, 0, 8, 73, 8, 40, 6); e.fr_stag = 46; e.fn_stag = 14;
 		Mon_DeathFrames(e, 8, 10, 18, 11);
 		Mon_Sounds(e, "soldier/sight1.wav", "soldier/pain1.wav", "soldier/death1.wav", "progs/h_guard.mdl");
 		break;
 	case MON_ENFORCER:
+		Gore_Set(e, "enforcer", BLOOD_RED);
 		e.health = 110; e.m_speed = 8; e.m_far = 560; e.m_cool = 2.4;
 		Mon_Frames(e, 0, 7, 23, 8, 66, 4); e.fr_stag = 75; e.fn_stag = 8;
 		Mon_DeathFrames(e, 41, 14, 55, 11);
 		Mon_Sounds(e, "enforcer/sight1.wav", "enforcer/pain1.wav", "enforcer/death1.wav", "progs/h_guard.mdl");
 		break;
 	case MON_DOG:
+		Gore_Set(e, "dog", BLOOD_RED);
 		e.health = 45; e.m_speed = 14; e.m_melee = 40; e.m_far = 190; e.m_near = 90; e.m_cool = 3;
 		Mon_Frames(e, 69, 9, 48, 12, 26, 6);
 		Mon_DeathFrames(e, 8, 9, 17, 9);
 		Mon_Sounds(e, "dog/dsight.wav", "dog/dpain1.wav", "dog/ddeath.wav", "progs/h_dog.mdl");
 		break;
 	case MON_ZOMBIE:
+		Gore_Set(e, "zombie", BLOOD_RED);
 		e.health = 100; e.m_speed = 4; e.m_far = 420; e.m_cool = 2.6; e.m_flinch = 0.35; e.m_revives = 2;
 		Mon_Frames(e, 0, 15, 34, 18, 91, 12); e.fr_stag = 91;
 		Mon_DeathFrames(e, 162, 11, 162, 11);
 		Mon_Sounds(e, "zombie/z_idle.wav", "zombie/z_pain.wav", "zombie/z_fall.wav", "progs/h_zombie.mdl");
 		break;
 	case MON_OGRE:
+		Gore_Set(e, "ogre", BLOOD_RED);
 		e.health = 260; e.m_speed = 7; e.m_melee = 44; e.m_far = 520; e.m_near = 110; e.m_cool = 3; e.m_flinch = 0.3;
 		e.m_heavybody = 0.45;
 		Mon_Frames(e, 0, 9, 25, 8, 67, 5); e.fr_stag = 81; e.fn_stag = 16;
@@ -196,12 +202,14 @@ void Mon_Setup(entity e, float t)
 		Mon_Sounds(e, "ogre/ogwake.wav", "ogre/ogpain1.wav", "ogre/ogdth.wav", "progs/h_ogre.mdl");
 		break;
 	case MON_SCRAG:
+		Gore_Set(e, "scrag", BLOOD_RED);
 		e.health = 90; e.m_speed = 8; e.m_far = 460; e.m_cool = 1.9; e.m_flinch = 0.7;
 		Mon_Frames(e, 0, 15, 15, 14, 42, 4);
 		Mon_DeathFrames(e, 46, 8, 46, 8);
 		Mon_Sounds(e, "wizard/wsight.wav", "wizard/wpain.wav", "wizard/wdeath.wav", "progs/h_wizard.mdl");
 		break;
 	case MON_FIEND:
+		Gore_Set(e, "fiend", BLOOD_RED);
 		e.health = 300; e.m_speed = 11; e.m_melee = 48; e.m_far = 330; e.m_near = 110; e.m_cool = 2.6; e.m_flinch = 0.2;
 		e.m_heavybody = 0.4;
 		Mon_Frames(e, 0, 13, 21, 6, 39, 6);
@@ -209,12 +217,14 @@ void Mon_Setup(entity e, float t)
 		Mon_Sounds(e, "demon/sight2.wav", "demon/dpain1.wav", "demon/ddeath.wav", "progs/h_demon.mdl");
 		break;
 	case MON_SPAWN:
+		Gore_Set(e, "spawn", BLOOD_RED);
 		e.health = 80; e.m_speed = 8; e.m_far = 420; e.m_cool = 0.7; e.m_flinch = 0;
 		Mon_Frames(e, 0, 25, 25, 25, 0, 2);
 		Mon_DeathFrames(e, 60, 1, 60, 1);
-		Mon_Sounds(e, "blob/sight1.wav", "blob/hit1.wav", "blob/death1.wav", "progs/gib1.mdl");
+		Mon_Sounds(e, "blob/sight1.wav", "blob/hit1.wav", "blob/death1.wav", "");
 		break;
 	case MON_VORE:
+		Gore_Set(e, "vore", BLOOD_RED);
 		e.health = 340; e.m_speed = 6; e.m_far = 700; e.m_cool = 4.2; e.m_flinch = 0.25;
 		e.m_heavybody = 0.35;
 		Mon_Frames(e, 23, 1, 23, 12, 11, 5);
@@ -222,13 +232,15 @@ void Mon_Setup(entity e, float t)
 		Mon_Sounds(e, "shalrath/sight.wav", "shalrath/pain.wav", "shalrath/death.wav", "progs/h_shal.mdl");
 		break;
 	case MON_SHAMBLER:
-		e.health = 900; e.m_speed = 8; e.m_melee = 60; e.m_far = 560; e.m_near = 130; e.m_cool = 3.4; e.m_flinch = 0;
-		e.m_heavybody = 0.12;
+		Gore_Set(e, "shambler", BLOOD_RED);
+		e.health = 520; e.m_speed = 7; e.m_melee = 60; e.m_far = 520; e.m_near = 130; e.m_cool = 4.2; e.m_flinch = 0.12;
+		e.m_heavybody = 0.2;
 		Mon_Frames(e, 0, 17, 29, 6, 77, 6);
 		Mon_DeathFrames(e, 83, 11, 83, 11);
 		Mon_Sounds(e, "shambler/ssight.wav", "shambler/shurt2.wav", "shambler/sdeath.wav", "progs/h_shams.mdl");
 		break;
 	case MON_HELLKNIGHT:
+		Gore_Set(e, "hellknight", BLOOD_RED);
 		e.health = 280; e.m_speed = 9; e.m_melee = 50; e.m_far = 420; e.m_near = 100; e.m_cool = 3; e.m_flinch = 0.25;
 		e.m_heavybody = 0.7;
 		e.qdc_tint = '0.75 0.6 0.95';
@@ -237,25 +249,30 @@ void Mon_Setup(entity e, float t)
 		Mon_Sounds(e, "hknight/sight1.wav", "hknight/pain1.wav", "hknight/death1.wav", "progs/h_hellkn.mdl");
 		break;
 	case MON_HUSK:
+		Gore_Set(e, "husk", BLOOD_BILE);
 		e.health = 85; e.m_speed = 7; e.m_melee = 44; e.m_far = 330; e.m_near = 120; e.m_cool = 3.4;
-		Mon_Sounds(e, "zombie/z_idle.wav", "zombie/z_pain.wav", "zombie/z_fall.wav", "progs/h_zombie.mdl");
+		Mon_Sounds(e, "zombie/z_idle.wav", "zombie/z_pain.wav", "zombie/z_fall.wav", "");
 		break;
 	case MON_CRAB:
+		Gore_Set(e, "crab", BLOOD_GREEN);
 		e.health = 60; e.m_speed = 12; e.m_melee = 42; e.m_far = 240; e.m_near = 100; e.m_cool = 3;
-		Mon_Sounds(e, "shalrath/sight.wav", "shalrath/pain.wav", "shalrath/death.wav", "progs/gib1.mdl");
+		Mon_Sounds(e, "shalrath/sight.wav", "shalrath/pain.wav", "shalrath/death.wav", "");
 		break;
 	case MON_TREANT:
+		Gore_Set(e, "treant", BLOOD_AMBER);
 		e.health = 420; e.m_speed = 5; e.m_melee = 60; e.m_far = 460; e.m_near = 90; e.m_cool = 3.6; e.m_flinch = 0;
 		e.m_heavybody = 0.15;
-		Mon_Sounds(e, "shambler/ssight.wav", "shambler/shurt2.wav", "shambler/sdeath.wav", "progs/gib3.mdl");
+		Mon_Sounds(e, "shambler/ssight.wav", "shambler/shurt2.wav", "shambler/sdeath.wav", "");
 		break;
 	case MON_FLOATER:
+		Gore_Set(e, "floater", BLOOD_VIOLET);
 		e.health = 75; e.m_speed = 6; e.m_far = 460; e.m_cool = 2.6; e.m_flinch = 0.7;
-		Mon_Sounds(e, "wizard/wsight.wav", "wizard/wpain.wav", "wizard/wdeath.wav", "progs/h_wizard.mdl");
+		Mon_Sounds(e, "wizard/wsight.wav", "wizard/wpain.wav", "wizard/wdeath.wav", "");
 		break;
 	case MON_MARINE:
+		Gore_Set(e, "marine", BLOOD_GREEN);
 		e.health = 130; e.m_speed = 8; e.m_far = 540; e.m_cool = 2.5;
-		Mon_Sounds(e, "enforcer/sight1.wav", "enforcer/pain1.wav", "enforcer/death1.wav", "progs/h_guard.mdl");
+		Mon_Sounds(e, "enforcer/sight1.wav", "enforcer/pain1.wav", "enforcer/death1.wav", "");
 		break;
 	}
 }
@@ -522,7 +539,7 @@ void Mon_AttackFrame(float f)
 		}
 		else if (t == MON_SHAMBLER)
 		{
-			if (f == 8) { Mon_Hit(74, 45, 380); sound(self, CHAN_WEAPON, "shambler/smack.wav", 1, ATTN_NORM); }
+			if (f == 8) { Mon_Hit(70, 27, 280); sound(self, CHAN_WEAPON, "shambler/smack.wav", 1, ATTN_NORM); }
 		}
 		else if (t == MON_HELLKNIGHT)
 		{
@@ -688,7 +705,7 @@ void Mon_AttackFrame(float f)
 				vector rel = p.origin - from;
 				float along = bound(0, rel * dir, vlen(end - from));
 				if (p.takedamage && vlen(from + dir * along - p.origin) < 40)
-					T_Damage(p, self, Mon_Dmg(15), FlatDir(from, p.origin), 60, 0, FALSE);
+					T_Damage(p, self, Mon_Dmg(8), FlatDir(from, p.origin), 40, 0, FALSE);
 			}
 		}
 	}
@@ -1045,7 +1062,7 @@ void Mon_Die(entity attacker, float overkill, float heavy)
 	if (gib || self.m_state == MS_DOWN || t == MON_SPAWN)
 	{
 		self.classname = "gib";
-		GibExplode(self, self.m_head, dir, heavy ? 560 : 380);
+		GibExplode(self, self.m_head, dir, heavy ? 380 : 240);
 		if (t == MON_SPAWN)
 			Explode(org, self, 45, 130, self);
 	}

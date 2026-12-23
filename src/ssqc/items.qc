@@ -6,7 +6,7 @@
 //   - gold and healing potions (drink with 1 or Q)
 //   - found weapons (grenade launcher and friends) in their own slot, right click to fire
 //   - drops are shared: one item on the floor, first to click it gets it.
-//     Only gold is picked up by walking over it
+//     Gold, medkits and ammunition are picked up by walking near them
 //   - gems go into sockets for good
 //
 // Rarity tiers: Common (white), Enchanted (blue, 1-2 affixes), Accursed
@@ -984,6 +984,7 @@ float Loot_Send(entity to, float sendflags)
 }
 
 // A player takes something off the floor.
+entity Mon_Create(float t, vector org, float elite, float arrive);
 void Loot_Take(entity p, entity l)
 {
 	if (l.loot_kind == LOOT_GOLD)
@@ -999,6 +1000,8 @@ void Loot_Take(entity p, entity l)
 	}
 	if (l.loot_kind == LOOT_ROCKETS || l.loot_kind == LOOT_NAILS)
 	{
+		if ((l.loot_kind == LOOT_ROCKETS) ? p.qdc_rockets >= 30 : p.qdc_nails >= 250)
+			return;                 // no room: leave it for somebody else, or for later
 		if (l.loot_kind == LOOT_ROCKETS) p.qdc_rockets = min(30, p.qdc_rockets + l.loot_amount);
 		else p.qdc_nails = min(250, p.qdc_nails + l.loot_amount);
 		sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
@@ -1008,10 +1011,7 @@ void Loot_Take(entity p, entity l)
 	if (l.loot_kind == LOOT_POTION)
 	{
 		if (p.qdc_potions >= 6)
-		{
-			centerprint(p, "You can't carry more medkits");
 			return;
-		}
 		p.qdc_potions += 1;
 		sound(p, CHAN_ITEM, "items/itembk2.wav", 1, ATTN_NORM);
 		remove(l);
@@ -1040,10 +1040,11 @@ void Loot_Take(entity p, entity l)
 	Inv_Changed(p);
 }
 
-// Walking over loot only picks up gold.
+// Gold, medkits and ammunition come along when you walk past. Equipment has
+// to be clicked.
 void Loot_Touch()
 {
-	if (other.classname == "player" && other.health > 0 && self.loot_kind == LOOT_GOLD)
+	if (other.classname == "player" && other.health > 0 && self.loot_kind != LOOT_ITEM)
 		Loot_Take(other, self);
 }
 
@@ -1085,6 +1086,11 @@ void Loot_Place(entity l, vector org)
 	self = l;
 	droptofloor();
 	self = oself;
+	if (l.loot_kind != LOOT_ITEM)
+	{
+		setsize(l, '-30 -30 0', '30 30 32');       // near is near enough
+		setorigin(l, l.origin);
+	}
 	l.SendFlags = 1;
 	l.pvsflags = PVSF_IGNOREPVS;
 }
@@ -1459,6 +1465,20 @@ void SV_ParseClientCommand(string cmd)
 		string wanted = argv(1);
 		float nth = stof(argv(2));
 		entity g2 = world;
+		if (wanted == "place")
+		{
+			// or in the nth room of a sort:  qdc_goto place R 1
+			float pl = str2chr(argv(2), 0), pc;
+			nth = stof(argv(3));
+			for (pc = 0; pc < cw * ch; pc++)
+				if (cell_place[pc] == pl && --nth == 0)
+				{
+					vector po = [gd_ox + ((pc % cw) * CELL + 8) * QDC_TILE + stof(argv(4)), gd_oy + (floor(pc / cw) * CELL + 3.5) * QDC_TILE + stof(argv(5)), 0];
+					setorigin(self, [po_x, po_y, Grid_Height(Grid_AtPoint(po)) + 30]);
+				}
+			Goto_Plan();
+			return;
+		}
 		if (wanted == "tile")
 		{
 			// or in front of the nth square of a kind:  qdc_goto tile n 3
@@ -1484,6 +1504,36 @@ void SV_ParseClientCommand(string cmd)
 		}
 		else
 			sprint(self, "none of those here\n");
+		return;
+	}
+	if (c == "qdc_mob" && cvar("sv_cheats"))
+	{
+		// Testing: monsters from kind a to kind b in rows in front of you, and
+		// qdc_kill to blow up everything within reach.
+		float mk, last = stof(argv(2)), mi = 0;
+		for (mk = stof(argv(1)); mk <= last; mk++)
+		{
+			Mon_Create(mk, self.origin + [(mi % 5 - 2) * 90, 90 + floor(mi / 5) * 100, 10], 0, FALSE);
+			mi++;
+		}
+		return;
+	}
+	if (c == "qdc_pack" && cvar("sv_cheats"))
+	{
+		// Testing: a pack with some of everything in it. Experience too.
+		float pi, pn = stof(argv(1));
+		Xp_Give(self, stof(argv(2)));
+		for (pi = 0; pi < pn; pi++)
+			Inv_Give(self, Item_Create(1 + (pi * 5) % 23, 1 + pi % 3), pi < 5);
+		Inv_Changed(self);
+		return;
+	}
+	if (c == "qdc_kill" && cvar("sv_cheats"))
+	{
+		entity mv;
+		for (mv = findradius(self.origin, 600); mv; mv = mv.chain)
+			if (mv.flags & FL_MONSTER)
+				T_Damage(mv, self, mv.health + 200, normalize(mv.origin - self.origin), 0, 0, 0);
 		return;
 	}
 	if (c == "qdc_spill" && cvar("sv_cheats"))

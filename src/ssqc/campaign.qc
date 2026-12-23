@@ -17,7 +17,7 @@ string Level_Name(float n)
 	if (n == 1) return "Outpost 9";
 	if (n == 2) return "The Sunken Dungeon";
 	if (n == 3) return "The Flesh Temple";
-	if (n == 4) return "The Molten Deep";
+	if (n == 4) return "The Hollow Star";
 	return "The Village";
 }
 

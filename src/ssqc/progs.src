@@ -36,6 +36,7 @@ combat.qc
 	player.qc
 	campaign.qc
 	generate.qc
+	places.qc
 	village.qc
 	town.qc
 	vendor.qc

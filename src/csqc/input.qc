@@ -7,11 +7,12 @@
 //   Shift                      sprint while held
 //   Right click                fire your found weapon (grenade launcher etc.)
 //   Space                      jump
+//   Alt                        show the names of everything lying about, while held
 //   W A S D                    walk directly (optional; overrides clicking)
 //   I or Tab                   inventory;  1 or Q  drink a potion
 //   O                          settings (minimap, camera)
 //   M                          show or hide the minimap
-//   E, R, F (or 2, 3, 4)       the three abilities
+//   E, R, F (or 2, 3, 4)       the three abilities;  T (or 5)  the Voidcaller's fourth
 //   K                          the skill tree
 //   1-4 (before picking a class)  choose a class
 //   V                          first person on or off
@@ -106,6 +107,11 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			ctrl_down = TRUE;
 			return TRUE;
 		}
+		if (scanx == K_LALT || scanx == K_RALT)
+		{
+			alt_down = TRUE;
+			return TRUE;
+		}
 		if (scanx == 'v')
 		{
 			cvar_set("qdc_fp", autocvar_qdc_fp ? "0" : "1");
@@ -148,8 +154,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			set_open = inv_open = FALSE;
 			return TRUE;
 		}
-		float ab = (scanx == 'e' || scanx == '2') ? 0 : ((scanx == 'r' || scanx == '3') ? 1 : ((scanx == 'f' || scanx == '4') ? 2 : -1));
-		if (ab >= 0 && getstatf(STAT_QDC_CLASS))
+		float ab = (scanx == 'e' || scanx == '2') ? 0 : ((scanx == 'r' || scanx == '3') ? 1 : ((scanx == 'f' || scanx == '4') ? 2 : ((scanx == 't' || scanx == '5') ? 3 : -1)));
+		if (ab >= 0 && getstatf(STAT_QDC_CLASS) && Skill_Exists(getstatf(STAT_QDC_CLASS), Skill_OnKey(ab)))
 		{
 			localcmd(strcat("cmd qdc_cast ", ftos(ab), "\n"));
 			return TRUE;
@@ -176,6 +182,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			shift_down = FALSE;
 		if (scanx == K_LCTRL || scanx == K_RCTRL)
 			ctrl_down = FALSE;
+		if (scanx == K_LALT || scanx == K_RALT)
+			alt_down = FALSE;
 		return FALSE;
 	}
 	return FALSE;

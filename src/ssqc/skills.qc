@@ -2,7 +2,7 @@
 // What the abilities do. The trees themselves (names, numbers, cooldowns)
 // are in shared/skills.qc.
 //
-// The client sends "cmd qdc_cast 0", 1 or 2 when a key is pressed; where the
+// The client sends "cmd qdc_cast 0" to 3 when a key is pressed; where the
 // ability goes is wherever the cursor was in the last input packet.
 
 .float spin_until, spin_next;         // Whirlwind
@@ -298,6 +298,86 @@ entity Skill_Sky(entity p, vector o, float kind, float r, float dmg, float secs)
 	return e;
 }
 
+// Circle of Mending: heroes standing in it heal.
+#define MEND_RADIUS 150
+.vector raise_at;              // get up here instead of at the start
+void Mending_Think()
+{
+	entity p = self.owner, q;
+	if (time > self.attack_finished || p.classname != "player")
+	{
+		remove(self);
+		return;
+	}
+	self.nextthink = time + 0.25;
+	self.count += 1;
+	self.angles_y += 6;
+	self.alpha = 0.55 + 0.2 * sin(time * 5);
+	float i;
+	for (i = 0; i < 5; i++)
+	{
+		float a = random() * 6.283, d = sqrt(random()) * MEND_RADIUS;
+		pointparticles(particleeffectnum("qdc.heal"), self.origin + [cos(a) * d, sin(a) * d, -14], '0 0 34', 2);
+	}
+	for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
+	{
+		if (FlatDist(q.origin, self.origin) > MEND_RADIUS || fabs(q.origin_z - self.origin_z) > 90)
+			continue;
+		if (q.health <= 0)
+		{
+			// Last Light. The life the team lost comes back.
+			if (self.mi_heavy && q.deadflag && q.raise_at == '0 0 0' && !level_ending && time > q.death_time + 0.8)
+			{
+				q.raise_at = self.origin;
+				q.respawn_time = time;
+				team_lives += 1;
+				Team_Print(strcat(q.netname, " gets up again"));
+				sound(q, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NORM);
+			}
+			continue;
+		}
+		if (q.health < q.max_health)
+		{
+			q.health = min(q.max_health, q.health + q.max_health * self.mi_damage / 400);
+			pointparticles(particleeffectnum("qdc.heal"), q.origin, '0 0 40', 5);
+		}
+		q.fx_burn_until = min(q.fx_burn_until, time);
+		q.fx_pois_until = min(q.fx_pois_until, time);
+		if (self.mi_heavy)
+		{
+			q.ward = self.mi_heavy;
+			q.ward_until = time + 0.4;
+		}
+	}
+}
+
+void Mending_Cast(entity p)
+{
+	entity e = spawn();
+	e.classname = "mending";
+	e.owner = p;
+	setmodel(e, "progs/qdc_ring.mdl");
+	e.solid = SOLID_NOT;
+	e.movetype = MOVETYPE_NOCLIP;
+	e.pvsflags = PVSF_IGNOREPVS;
+	e.colormod = '0.25 1.2 0.7';
+	e.effects = EF_FULLBRIGHT | EF_DIMLIGHT;
+	e.scale = MEND_RADIUS / 16;
+	e.alpha = 0.7;
+	e.mi_damage = Sk(p, 9);
+	e.mi_heavy = Sk(p, 11);
+	e.attack_finished = time + 7;
+	vector at = Skill_Aim(p, 460);
+	traceline(at + '0 0 40', at - '0 0 120', MOVE_NOMONSTERS, p);
+	if (trace_fraction < 1 && !trace_startsolid)
+		at_z = trace_endpos_z + 24;
+	setorigin(e, at - '0 0 10');
+	e.think = Mending_Think;
+	e.nextthink = time + 0.05;
+	sound(p, CHAN_AUTO, "items/protect.wav", 0.8, ATTN_NORM);
+	pointparticles(particleeffectnum("qdc.heal"), at, '0 0 80', 60);
+}
+
 // ---------------------------------------------------------------------------
 // Dashes
 // ---------------------------------------------------------------------------
@@ -422,21 +502,23 @@ void Skill_Do(entity p, float n);
 
 void Skill_Cast(entity p, float n)
 {
-	if (n < 0 || n > 2 || p.deadflag || p.health <= 0 || !p.qdc_class || level_ending)
+	float i = Skill_OnKey(n);
+	if (n < 0 || !Skill_Exists(p.qdc_class, i) || n > 3 || p.deadflag || p.health <= 0 || !p.qdc_class || level_ending)
 		return;
-	if (!p.sk[n])
+	if (!p.sk[i])
 	{
-		sprint(p, strcat(Skill_Name(p.qdc_class, n), " isn't learned yet: press K\n"));
-		centerprint(p, strcat(Skill_Name(p.qdc_class, n), "\n\nNot learned yet: press K"));
+		sprint(p, strcat(Skill_Name(p.qdc_class, i), " isn't learned yet: press K\n"));
+		centerprint(p, strcat(Skill_Name(p.qdc_class, i), "\n\nNot learned yet: press K"));
 		return;
 	}
-	float ready = (n == 0) ? p.qdc_cd1 : ((n == 1) ? p.qdc_cd2 : p.qdc_cd3);
+	float ready = (n == 0) ? p.qdc_cd1 : ((n == 1) ? p.qdc_cd2 : ((n == 2) ? p.qdc_cd3 : p.qdc_cd4));
 	if (time < ready || p.dash_until || time < p.spin_until)
 		return;
-	ready = time + Skill_Cooldown(p.qdc_class, n, p.sk[n]);
+	ready = time + Skill_Cooldown(p.qdc_class, i, p.sk[i]);
 	if (n == 0) p.qdc_cd1 = ready;
 	else if (n == 1) p.qdc_cd2 = ready;
-	else p.qdc_cd3 = ready;
+	else if (n == 2) p.qdc_cd3 = ready;
+	else p.qdc_cd4 = ready;
 	entity oself = self;
 	self = p;
 	if (p.qdc_class * 10 + n != 10 && p.qdc_class * 10 + n != 20 && p.qdc_class * 10 + n != 41)
@@ -452,6 +534,11 @@ void Skill_Do(entity p, float n)
 	float dmg = p.st_dmg * Sk(p, n) / 100, i, a, k;
 	vector at, d;
 	entity e, m;
+	if (n == 3)
+	{
+		Mending_Cast(p);
+		return;
+	}
 	Hit_Elements(p.st_fire, p.st_cold, p.st_pois, TRUE);
 	switch (p.qdc_class * 10 + n)
 	{

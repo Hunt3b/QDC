@@ -16,12 +16,16 @@ float Sk_Rank(float i)
 
 float Sk_CanBuy(float i)
 {
-	return getstatf(STAT_QDC_POINTS) > 0 && Sk_Rank(i) < SKILL_MAX && getstatf(STAT_QDC_LVL) >= Skill_Level(i) && (i < 3 || Sk_Rank(i - 3) > 0);
+	return getstatf(STAT_QDC_POINTS) > 0 && Sk_Rank(i) < SKILL_MAX && getstatf(STAT_QDC_LVL) >= Skill_Level(i) && (Skill_Above(i) < 0 || Sk_Rank(Skill_Above(i)) > 0);
 }
 
 // Each skill's picture. Abilities have their own; bonuses share a few.
 string Sk_Icon(float c, float i)
 {
+	if (i == 9 || i == 11)
+		return Gfx("ab13");
+	if (i == 10)
+		return Gfx("ps_hp");
 	if (i < 3)
 		return Gfx(strcat("ab", ftos((c - 1) * 3 + i + 1)));
 	if (i >= 6)
@@ -37,7 +41,7 @@ string Sk_Icon(float c, float i)
 	return Gfx("ps_spd");
 }
 
-string Sk_Key(float i) { return (i == 0) ? "E" : ((i == 1) ? "R" : "F"); }
+string Sk_Key(float i) { return (i == 0) ? "E" : ((i == 1) ? "R" : ((i == 2) ? "F" : "T")); }
 
 // Text with # swapped for the skill's number at a rank
 string Sk_Describe(float c, float i, float r)
@@ -59,7 +63,7 @@ void Sk_Draw(float w, float h, float u)
 		sk_open = FALSE;
 	if (!sk_open)
 		return;
-	sk_size = [236 * u, 300 * u, 0];
+	sk_size = [((c == 3) ? 308 : 236) * u, 300 * u, 0];
 	sk_pos = [(w - sk_size_x) / 2, max(4 * u, (h - 44 * u - sk_size_y) * 0.4), 0];
 	drawfill(sk_pos + [4 * u, 5 * u, 0], sk_size, '0 0 0', 0.45, 0);
 	drawpic(sk_pos, Gfx("panel"), sk_size, '1 1 1', 0.98, 0);
@@ -75,11 +79,13 @@ void Sk_Draw(float w, float h, float u)
 	float is = 40 * u;
 	for (i = 0; i < SKILLS; i++)
 	{
+		if (!Skill_Exists(c, i))
+			break;
 		float col = SK_COL(i), row = SK_ROW(i);
 		r = Sk_Rank(i);
 		vector p = sk_pos + [(26 + col * 72) * u, (38 + row * 62) * u, 0];
 		if (row)     // the line from the skill above
-			drawfill(p + [is / 2 - 1.5 * u, -20 * u, 0], [3 * u, 20 * u, 0], Sk_Rank(i - 3) ? '0.62 0.38 0.18' : '0.25 0.21 0.18', 1, 0);
+			drawfill(p + [is / 2 - 1.5 * u, -20 * u, 0], [3 * u, 20 * u, 0], Sk_Rank(Skill_Above(i)) ? '0.62 0.38 0.18' : '0.25 0.21 0.18', 1, 0);
 		float buy = Sk_CanBuy(i), over = Inv_CursorIn(p, [is, is, 0]);
 		if (over)
 			sk_hover = i;
@@ -117,7 +123,7 @@ void Sk_Draw(float w, float h, float u)
 	r = Sk_Rank(i);
 	Inv_Text(tp + [2 * u, 0, 0], Skill_Name(c, i), 8 * u, '0.87 0.7 0.45');
 	t = strcat(ftos(r), " of ", ftos(SKILL_MAX));
-	if (i < 3)
+	if (Skill_Above(i) < 0)
 		t = strcat("Every ", ftos(Skill_Cooldown(c, i, max(1, r))), " seconds    ", t);
 	Inv_Text(tp + [bw - stringwidth(t, FALSE, [6 * u, 6 * u, 0]), u, 0], t, 6 * u, '0.7 0.65 0.58');
 	float y = 12 * u + Hud_Wrap(tp + [2 * u, 12 * u, 0], Sk_Describe(c, i, max(1, r)), 6 * u, bw - 4 * u, '0.84 0.77 0.65');
@@ -129,8 +135,8 @@ void Sk_Draw(float w, float h, float u)
 	}
 	if (lv < Skill_Level(i))
 		need = strcat("Needs level ", ftos(Skill_Level(i)));
-	else if (i >= 3 && !Sk_Rank(i - 3))
-		need = strcat("Needs a point in ", Skill_Name(c, i - 3));
+	else if (Skill_Above(i) >= 0 && !Sk_Rank(Skill_Above(i)))
+		need = strcat("Needs a point in ", Skill_Name(c, Skill_Above(i)));
 	else if (Sk_CanBuy(i))
 		need = strcat((need != "") ? strcat(need, "    ") : "", "Click to learn");
 	Inv_Text(tp + [2 * u, min(y + 2 * u, 55 * u), 0], need, 6 * u, Sk_CanBuy(i) ? '0.5 0.95 0.45' : '1 0.45 0.35');
@@ -149,25 +155,35 @@ float Sk_Click(float button)
 	return TRUE;
 }
 
-// The three abilities on the status bar, in wells ss wide
+// One ability in a well ss wide. n is its key, 0 to 3.
+void Sk_Slot(vector p, float n, float ss, float u)
+{
+	float c = getstatf(STAT_QDC_CLASS), i = Skill_OnKey(n);
+	float r = Sk_Rank(i);
+	float left = max(0, getstatf(STAT_QDC_CD1 + n) - time);
+	float ready = (left <= 0 && r);
+	float lit = r ? (ready ? 1 : 0.45) : 0.2;
+	drawpic(p + [u, u, 0], Sk_Icon(c, i), [ss - 2 * u, ss - 2 * u, 0], [lit, lit, lit], 1, 0);
+	if (left > 0)
+	{
+		float k = bound(0, left / Skill_Cooldown(c, i, max(1, r)), 1);
+		drawfill(p, [ss, ss * k, 0], '0 0 0', 0.65, 0);
+		string t = (left < 1) ? sprintf("%.1f", left) : ftos(ceil(left));
+		Inv_Text(p + [(ss - stringwidth(t, FALSE, [9 * u, 9 * u, 0])) / 2, ss * 0.36, 0], t, 9 * u, '0.95 0.88 0.74');
+	}
+	Inv_Text(p + [4 * u, 3 * u, 0], Sk_Key(n), 5 * u, r ? '0.87 0.7 0.45' : '0.5 0.45 0.4');
+}
+
+// The three abilities on the status bar, and the Voidcaller's fourth on top of it
 void Sk_Hud(vector p, float ss, float step, float u)
 {
-	float c = getstatf(STAT_QDC_CLASS), i;
+	float i;
 	for (i = 0; i < 3; i++)
+		Sk_Slot(p + [i * step, 0, 0], i, ss, u);
+	if (Skill_Exists(getstatf(STAT_QDC_CLASS), Skill_OnKey(3)))
 	{
-		float r = Sk_Rank(i);
-		float left = max(0, getstatf(STAT_QDC_CD1 + i) - time);
-		float ready = (left <= 0 && r);
-		float lit = r ? (ready ? 1 : 0.45) : 0.2;
-		drawpic(p + [u, u, 0], Sk_Icon(c, i), [ss - 2 * u, ss - 2 * u, 0], [lit, lit, lit], 1, 0);
-		if (left > 0)
-		{
-			float k = bound(0, left / Skill_Cooldown(c, i, max(1, r)), 1);
-			drawfill(p, [ss, ss * k, 0], '0 0 0', 0.65, 0);
-			string t = (left < 1) ? sprintf("%.1f", left) : ftos(ceil(left));
-			Inv_Text(p + [(ss - stringwidth(t, FALSE, [9 * u, 9 * u, 0])) / 2, ss * 0.36, 0], t, 9 * u, '0.95 0.88 0.74');
-		}
-		Inv_Text(p + [4 * u, 3 * u, 0], Sk_Key(i), 5 * u, r ? '0.87 0.7 0.45' : '0.5 0.45 0.4');
-		p_x += step;
+		p += [2 * step, -(ss + 7 * u), 0];
+		drawpic(p - [3 * u, 3 * u, 0], Gfx("slot"), [ss + 6 * u, ss + 6 * u, 0], '1 1 1', 1, 0);
+		Sk_Slot(p, 3, ss, u);
 	}
 }

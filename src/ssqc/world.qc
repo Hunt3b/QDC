@@ -17,8 +17,9 @@ void Precache_All()
 		s = strcat("progs/", argv(i), ".mdl");
 		precache_model(s);
 	}
+	Gore_Precache();
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil";
+	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -130,6 +131,7 @@ void worldspawn()
 	clientstat(STAT_QDC_CD1, EV_FLOAT, qdc_cd1);
 	clientstat(STAT_QDC_CD2, EV_FLOAT, qdc_cd2);
 	clientstat(STAT_QDC_CD3, EV_FLOAT, qdc_cd3);
+	clientstat(STAT_QDC_CD4, EV_FLOAT, qdc_cd4);
 
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");

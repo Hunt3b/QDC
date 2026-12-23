@@ -43,6 +43,12 @@ float lock_n;                   // locks on this level
 float lock_kind[6];             // 1 silver key, 2 gold key, 3 switch, 4 guardians
 float gen_start, gen_exit, gen_done;
 string gen_marks;
+float plan_drawn;               // from a drawn plan (places.qc), not grown at random
+
+float Plan_Drawn();
+float Place_Room(float c, float links);
+string Place_Pack(float c);
+void Place_Dress(float c);
 
 // --- random numbers of our own, so a seed always gives the same level --------
 // (Three small generators added together, so the numbers stay small enough
@@ -96,7 +102,7 @@ float Plan_Try()
 	float i, c, d, n, rows = (level_num == 4) ? ch - 2 : ch;
 	for (i = 0; i < cw * ch; i++)
 	{
-		cell_used[i] = cell_deep[i] = cell_region[i] = cell_kids[i] = cell_role[i] = cell_lock[i] = cell_named[i] = 0;
+		cell_used[i] = cell_deep[i] = cell_region[i] = cell_kids[i] = cell_role[i] = cell_lock[i] = cell_named[i] = cell_place[i] = 0;
 		cell_e[i] = cell_n[i] = cell_secret[i] = 0;
 		cell_from[i] = -1;
 		cell_room[i] = -1;
@@ -334,9 +340,17 @@ void Plan_Rooms()
 			continue;
 		float best = -1, score = 999;
 		float links = Cell_Links(i), open = Cell_Open(i);
+		if (plan_drawn && (r = Place_Room(i, links)) >= 0)
+		{
+			cell_room[i] = r;
+			room_dealt[r] += 1;
+			continue;
+		}
 		// What sort of place: a corridor, an odd-shaped room or a hall.
 		float sort = Rnd(), role = cell_role[i], corr = 0;
-		if (role == ROLE_PLAIN && links != 1 && links != 2 && links != 4 && links != 8)
+		if (plan_drawn)
+			corr = 9;                   // the plan says it's a passage
+		else if (role == ROLE_PLAIN && links != 1 && links != 2 && links != 4 && links != 8)
 			corr = open ? 0.25 : 0.62;
 		sort = (sort < corr) ? 1 : ((Rnd() < (open ? 0.25 : 0.6)) ? 2 : 0);
 		for (r = 0; r < plain; r++)
@@ -772,11 +786,12 @@ entity Put_Monster(float mon, float x, float y, float lesser)
 // Each pack is a recipe. A letter is one monster, small letters are weak ones:
 //   K knight  G grunt  E enforcer  D hound  Z zombie  O ogre  S scrag
 //   F fiend  B spawn (blob)  V vore  H hell knight  X shambler
+//   U husk  C crab  T treant  L floater  M marine
 // (GO) means the first one rides on the second. * gives the whole pack's
 // strong ones the same strange attack (see mutants.qc).
 float Pack_Kind(string l)
 {
-	return strstrofs("KGEDZOSFBVHX", strtoupper(l), 0) + 1;
+	return strstrofs("KGEDZOSFBVHXUCTLM", strtoupper(l), 0) + 1;
 }
 
 string Pack_Pick()
@@ -838,7 +853,12 @@ string Pack_Pick()
 	}
 	if (lv == 4)
 	{
-		r = RndInt(13);
+		r = RndInt(18);
+		if (r == 13) return "uuuuuuTT";
+		if (r == 14) return "llllL*";
+		if (r == 15) return "cccccccC*";
+		if (r == 16) return "mmmmM*";
+		if (r == 17) return "tttuuuL";
 		if (r == 0) return "kkkkkkOO*";
 		if (r == 1) return "ggggddddX";
 		if (r == 2) return "(EO)(EO)gggg";
@@ -854,6 +874,8 @@ string Pack_Pick()
 		return "zzzzzzzzXX";
 	}
 	r = RndInt(12);
+	if (level_num < 3 && (r == 0 || r == 1 || r == 10))
+		r = 5;                                  // no shamblers or vores before the third level
 	if (r == 0) return "(DX)ddddd";
 	if (r == 1) return "(XX)zzz";               // it happens
 	if (r == 2) return "(BO)(BO)bbbb";
@@ -878,7 +900,23 @@ string Pack_Few()
 		return (r == 0) ? "kkk" : ((r == 1) ? "zzzz" : ((r == 2) ? "K*" : ((r == 3) ? "ddd" : ((r == 4) ? "ssk" : "(KD)k"))));
 	if (level_num == 3)
 		return (r == 0) ? "bbb" : ((r == 1) ? "kkkk" : ((r == 2) ? "F" : ((r == 3) ? "zzzz" : ((r == 4) ? "ssS*" : "(SF)"))));
-	return (r == 0) ? "ffk" : ((r == 1) ? "kkkkH" : ((r == 2) ? "O*" : ((r == 3) ? "eeee" : ((r == 4) ? "bbbb" : "(ZF)z"))));
+	return (r == 0) ? "ffk" : ((r == 1) ? "uuuu" : ((r == 2) ? "O*" : ((r == 3) ? "ccc" : ((r == 4) ? "llu" : "(ZF)z"))));
+}
+
+// A place in the ranks: the strong ones in the middle, the rest in lines in
+// front of them, with the same number left and right.
+float pack_formed;
+float Pack_Rank(float c, float n)
+{
+	float row = floor(n / 5), i = n % 5;
+	float x = ((i & 1) ? -1 : 1) * ceil(i / 2) * 2, y = row * 2 * ((row & 1) ? 1 : -1);
+	float gx = Cell_X(c) * CELL + 8 + x - (x > 0), gy = Cell_Y(c) * CELL + 9 - y;
+	float k = Grid_At(gx, gy);
+	if (tile_used[gy * gd_w + gx] || Grid_Solid(k) || k == '~' || k == 'm' || k == 'w' || k == 'L' || k == 'l' || Grid_Bridge(k))
+		return FALSE;
+	spot_x = gx;
+	spot_y = gy;
+	return TRUE;
 }
 
 void Put_Pack(float c, string p, float group)
@@ -890,7 +928,7 @@ void Put_Pack(float c, string p, float group)
 		mutant = Mut_Random();
 	}
 	// Sometimes a pack is thinner or thicker than its recipe.
-	float hx = -1, hy = -1, tries;
+	float hx = -1, hy = -1, tries, rank = 0;
 	for (i = 0; i < n; i++)
 	{
 		string l = substring(p, i, 1);
@@ -907,6 +945,8 @@ void Put_Pack(float c, string p, float group)
 			continue;
 		// Stay near the first one, so it reads as a pack.
 		float found = FALSE;
+		for (tries = 0; tries < 6 && pack_formed && !found; tries++)
+			found = Pack_Rank(c, rank++);
 		for (tries = 0; tries < 6 && !found; tries++)
 			if (Gen_Spot(c, SPOT_ANY) && (hx < 0 || fabs(spot_x - hx) + fabs(spot_y - hy) < 5 + tries * 2))
 				found = TRUE;
@@ -1323,6 +1363,7 @@ void Put_Bleeding(float c)
 	}
 }
 
+void Put_Stains(float c);
 void Put_Decor(float c)
 {
 	float corridor = Cell_Corridor(c), i, n, tries = 0;
@@ -1400,9 +1441,15 @@ void Put_Decor(float c)
 			Gen_As(e, qdc_decor);
 		}
 	}
+	Put_Stains(c);
+}
+
+void Put_Stains(float c)
+{
+	float i, n;
+	entity e;
 	if (level_num == 3 && Rnd() < 0.36)
 		Put_Bleeding(c);
-	// Stains
 	n = (level_num == 3) ? 2 + RndInt(3) : ((Rnd() < 0.4) ? 1 : 0);
 	for (i = 0; i < n; i++)
 	{
@@ -1520,8 +1567,14 @@ void Gen_Fill(float c)
 		Gen_As(e, qdc_monster);
 	}
 
+	float corridor = Cell_Corridor(c), dressed = FALSE;
+	if (plan_drawn && !corridor && place_name[Place_Slot(cell_place[c])] != "" && cell_place[c] != 'c')
+	{
+		dressed = TRUE;
+		Place_Dress(c);
+	}
+
 	// Traps
-	float corridor = Cell_Corridor(c);
 	if (role != ROLE_START && role != ROLE_SECRET && role != ROLE_EXIT)
 	{
 		if (Rnd() < 0.44 + level_num * 0.06)
@@ -1531,7 +1584,7 @@ void Gen_Fill(float c)
 	}
 
 	// Things to break
-	n = corridor ? RndInt(4) : 3 + RndInt(5);
+	n = corridor ? RndInt(4) : (dressed ? RndInt(3) : 3 + RndInt(5));
 	for (i = 0; i < n; i++)
 	{
 		// Two things side by side would block a corridor.
@@ -1577,7 +1630,10 @@ void Gen_Fill(float c)
 			Gen_As(e, qdc_chest);
 		}
 	}
-	Put_Decor(c);
+	if (!dressed)
+		Put_Decor(c);
+	else if (level_num == 3)
+		Put_Stains(c);
 
 	if (role == ROLE_START || role == ROLE_EXIT || role == ROLE_SECRET || autocvar_qdc_density <= 0)
 		return;
@@ -1590,8 +1646,10 @@ void Gen_Fill(float c)
 			Put_Spikes(Cell_Org(c) + [(kit_px[cell_room[c]] + 1) * QDC_TILE, (kit_py[cell_room[c]] + 1) * QDC_TILE, 0]);
 		return;
 	}
-	Put_Pack(c, Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
-	if (role == ROLE_GUARD || (cell_named[c] <= 0 && Rnd() < 0.2 + level_num * 0.05 + run_num * 0.08))
+	pack_formed = dressed;              // standing in ranks where the plan put them
+	Put_Pack(c, dressed ? Place_Pack(c) : Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
+	pack_formed = FALSE;
+	if (role == ROLE_GUARD || (cell_named[c] <= 0 && Rnd() < 0.08 + level_num * 0.05 + run_num * 0.08))
 		Put_Pack(c, Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
 }
 
@@ -1614,6 +1672,7 @@ void Gen_Ambush(vector o, float mon, string tn)
 	Gen_As(e, qdc_monster);
 }
 
+void Place_BossHall(vector pit);
 void Gen_Boss()
 {
 	vector o = Cell_Org(gen_exit + cw);
@@ -1666,6 +1725,7 @@ void Gen_Boss()
 		e.qdc_kind = (i < 4) ? BRK_BARREL : BRK_URN;
 		Gen_As(e, qdc_breakable);
 	}
+	Place_BossHall(pit);
 }
 
 // Which hand-made named monsters live here
@@ -1710,7 +1770,8 @@ void Gen_Level()
 		return;
 	cw = (level_num == 1 || level_num == 4) ? 6 : 7;
 	ch = (level_num == 4) ? 8 : ((level_num == 1) ? 5 : 6);
-	for (tries = 0; tries < 400; tries++)
+	plan_drawn = (autocvar_qdc_rooms == 1 && Plan_Drawn());
+	for (tries = 0; tries < 400 && !plan_drawn; tries++)
 		if (Plan_Try())
 			break;
 	dprint("generate: plan ", ftos(tries), "\n");
@@ -1722,7 +1783,7 @@ void Gen_Level()
 	// Homes for the named ones: whoever holds a key, the guards, then anywhere.
 	float n = RndInt(12), left = 3 + (level_num > 2) + min(3, run_num);
 	for (i = 0; i < cw * ch; i++)
-		if (cell_role[i] == ROLE_GUARD && left > 0)
+		if ((cell_role[i] == ROLE_GUARD || cell_named[i] == 100) && left > 0)
 		{
 			cell_named[i] = Gen_NamedFor(n);
 			n++;
@@ -1737,6 +1798,10 @@ void Gen_Level()
 		n++;
 		left--;
 	}
+
+	for (i = 0; i < cw * ch; i++)
+		if (cell_named[i] == 100)
+			cell_named[i] = 0;
 
 	Gen_Models();
 	gen_marks = "";

@@ -4,6 +4,7 @@
 !!permu LIGHTSTYLED
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
+!!cvarf qdc_madness
 !!samps diffuse
 !!samps =FULLBRIGHT fullbright
 !!samps lightmap
@@ -27,6 +28,7 @@
 
 uniform float cvar_qdc_cut_ahead;
 uniform float cvar_qdc_cut_drop;
+uniform float cvar_qdc_madness;     // the last level: walls that won't keep still (madness.qc)
 
 varying vec2 tc;
 varying vec2 lm0;
@@ -88,7 +90,14 @@ void main()
 		}
 	}
 
-	vec4 col = texture2D(s_diffuse, tc);
+	vec2 at = tc;
+	if (cvar_qdc_madness > 0.0)
+	{
+		float m = cvar_qdc_madness * (cut_floor > 0.5 ? 0.35 : 1.0);
+		at += m * 0.055 * vec2(sin(tc.y * 5.1 + e_time * 0.9) + 0.5 * sin(tc.y * 11.7 - e_time * 1.7),
+			sin(tc.x * 4.3 + e_time * 0.7) + 0.4 * sin((tc.x + tc.y) * 7.9 + e_time * 1.3));
+	}
+	vec4 col = texture2D(s_diffuse, at);
 	vec3 light;
 	#ifdef LIGHTSTYLED
 		light = texture2D(s_lightmap0, lm0).rgb * e_lmscale[0].rgb;
@@ -98,9 +107,11 @@ void main()
 	#else
 		light = texture2D(s_lightmap, lm0).rgb * e_lmscale.rgb;
 	#endif
+	if (cvar_qdc_madness > 0.0)          // and the light breathes
+		light *= 1.0 + cvar_qdc_madness * 0.22 * sin(e_time * 1.1 + tc.x * 0.8 + tc.y * 0.6);
 	col.rgb *= light * shade;
 	#ifdef FULLBRIGHT
-		vec4 glow = texture2D(s_fullbright, tc);
+		vec4 glow = texture2D(s_fullbright, at);
 		col.rgb += glow.rgb * glow.a * shade;
 	#endif
 	gl_FragColor = fog4(col * e_colourident);
