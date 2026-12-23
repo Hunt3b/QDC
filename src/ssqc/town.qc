@@ -37,6 +37,16 @@ void qdc_tree()
 	makestatic(self);
 }
 
+// Map entity: one of the models from make_props.py, standing about for good.
+void qdc_scenery()
+{
+	string s = strcat("progs/qdc_", self.netname, ".mdl");
+	precache_model(s);
+	setmodel(self, s);
+	self.scale = self.height;
+	makestatic(self);
+}
+
 // ---------------------------------------------------------------------------
 // The wards. Anything that follows you in through a gate is struck down, so
 // the town is always safe. It drops nothing: do your own killing.

@@ -27,6 +27,7 @@ import sys
 
 import numpy as np
 
+import mdl
 import make_models as mm
 from make_models import CELL, GOLD, STEEL, WOOD, body, face, metals
 from mdl import Model, hexc, rot
@@ -357,274 +358,314 @@ def person(m, bulk):
         m.hands[s] = np.array((2, y * 9.2 * bulk, -1.6))
 
 
-# They are marines who came through the portals and can't get home. Under
-# everything is the same issue suit: ribbed undersuit, plate, helmet, power
-# pack. On top is what each has had to pick up here to stay alive.
-def suit(m, b, plate, seed, under=("#0c0d0f", "#1e2024", "#33363c", "#4d5158"), lamp=("#ffb040", 9), visor=("#a84808", "#ff9a28", "#ffe09a"), heavy=1.0, stripe="#c8b890"):
-    """The issue suit. plate: five colours, dark to light."""
-    def hazard(rgb, g):                                      # a painted band, chipped by now
-        n = rgb.shape[0]
+# They are soldiers who came through the portals and can't get home. Under
+# everything are the same fatigues, a dented vest, straps, wraps and boots,
+# none of it cleaned in months. On top is what each has had to cut off the
+# things that live here to stay alive, and what has started growing on them.
+RUST = ["#1c0f08", "#3a1f10", "#5a3218"]
+BLOOD = ["#1a0404", "#340807", "#4c0f0b"]
+BONE = ["#2c2418", "#5e5038", "#8f7d5a", "#b8a67e"]
+HORROR = ["#120e10", "#2c2224", "#4a3a38", "#6c584e", "#8a7664"]       # the colour of their hides
+SKIN = ["#2c1a12", "#5a3a28", "#855a40", "#a8785a", "#c0937a"]
+
+
+def grime(seed, rust=.0, blood=.0, low=.45):
+    """Dirt that gathers towards the bottom, with rust and dried blood in patches."""
+    def paint(rgb, g):
         rng = np.random.default_rng(seed)
-        chip = rng.random((n, n)) < .8
-        band = np.zeros((n, n), bool); band[int(n * .40):int(n * .56), :] = True
-        rgb[band & chip] = hexc(stripe) * .85
-    m.mat("plate", "metal", list(plate), seed)
-    m.mat("mark", "metal", list(plate), seed + 1, paint=hazard)
-    m.mat("under", "scales", list(under), seed + 2)
-    m.mat("glove", "cloth", ["#0c0a08", "#221d18", "#3b332a", "#564b3e"], seed + 3)
-    m.mat("boot", "metal", ["#0b0b0c", "#1f1f22", "#38383d", "#56565e"], seed + 4)
-    m.mat("belt", "cloth", ["#161009", "#382816", "#5a4326", "#7c6038"], seed + 5)
-    m.mat("steel", "metal", ["#101114", "#2b2d33", "#4c4f58", "#777b86", "#b4b8c2"], seed + 6)
-    m.mat("rubber", "plain", ["#060607", "#131316", "#25252a"], seed + 7)
-    m.mat("lamp", "plain", [visor[0], visor[1], visor[2]], seed + 8, glow=lamp)
-    m.mat("visor", "plain", [visor[0], visor[1], visor[2]], seed + 9, glow=(visor[1], 9))
-    body(m, "under", "under", head="under", hands="glove", bulk=b)
+        n = rgb.shape[0]
+        y = np.mgrid[0:n, 0:n][0] / n
+        v = mdl.noise(rng, octaves=(3, 6, 12))
+        rgb *= (1 - low * np.clip(y - .45 + .4 * v, 0, .6))[..., None]
+        for amount, cols, sd in ((rust, RUST, 1), (blood, BLOOD, 2)):
+            if amount:
+                w = mdl.noise(np.random.default_rng(seed + sd), octaves=(3, 5, 11))
+                hit = w > np.quantile(w, 1 - amount)
+                pick = rng.integers(0, len(cols), (n, n))
+                rgb[hit] = np.array([hexc(c) for c in cols])[pick][hit] * .8 + rgb[hit] * .2
+    return paint
+
+
+def suit(m, b, plate, seed, cloth=("#0e0c09", "#25211a", "#3e382c", "#575040"), bare=False, pack=True, rust=.2, **_):
+    """The issue kit. plate: the colours of the vest, dark to light. bare: no sleeves left."""
+    def lived_in(rgb, g):
+        grime(seed + 11, blood=.05)(rgb, g)
+        n = np.random.default_rng(seed).random(rgb.shape[:2])
+        rgb[34:52, 20:44] *= np.where(n[34:52, 20:44] < .6, .62, .82)[..., None]     # stubble
+        rgb[26:32, 22:42] *= .8                                                       # no sleep
+    m.mat("plate", "worn", list(plate), seed, paint=grime(seed, rust, .06))
+    m.mat("mark", "worn", list(plate), seed + 1, paint=grime(seed + 1, rust * 1.5, .12))
+    m.mat("under", "cloth", list(cloth), seed + 2, paint=grime(seed + 2, 0, .08))
+    m.mat("skin", "plain", SKIN, seed + 10, paint=grime(seed + 10, 0, .06, .7))
+    m.mat("face", "plain", SKIN, seed + 11, paint=lambda rgb, g: (face(rgb, g, white="#9a8c74"), lived_in(rgb, g)))
+    m.mat("glove", "cloth", ["#0c0a08", "#201a14", "#352b20", "#4a3d2e"], seed + 3)
+    m.mat("boot", "worn", ["#0a0806", "#1e1711", "#33281d", "#483a2a"], seed + 4, paint=grime(seed + 4))
+    m.mat("belt", "cloth", ["#120c07", "#2c1f12", "#46321d", "#5e4629"], seed + 5)
+    m.mat("steel", "worn", ["#0e0d0c", "#262420", "#403d36", "#5c574c", "#787264"], seed + 6, paint=grime(seed + 6, .3))
+    m.mat("wrap", "cloth", ["#1e1810", "#463a28", "#6a5a40", "#887656"], seed + 7, paint=grime(seed + 7, 0, .25))
+    m.mat("bone", "plain", BONE, seed + 8, paint=grime(seed + 8, 0, .08))
+    arms = "skin" if bare else "under"
+    body(m, "under", "under", head="skin", hands="glove", bulk=b, sleeves=arms, nosed=False)
     person(m, b)
-    k = b * heavy
-    # chest: breastplate in two halves, stomach plates, a collar the helmet sits in
-    m.tube([(0, 0, 8.5, 5.9 * b), (0, 0, 12, 7.3 * k), (0, 0, 18, 7.6 * k), (0, 0, 20.4, 6.0 * b)], "chest", "plate", 8, flat=.82, up=(1, 0, 0))
+    # a vest: one dented plate in front, one behind, held by straps over the shoulders
+    m.tube([(0, 0, 4.5, 5.3 * b), (0, 0, 9, 6.1 * b), (0, 0, 14.5, 7.2 * b), (0, 0, 17.6, 6.9 * b)], "chest", "plate", 10, flat=.78, up=(1, 0, 0))
+    m.box((3.6 * b, -4.4 * b, 10.4), (6.5 * b, 4.4 * b, 17.2), "chest", "mark", taper=.82)
+    for z in (5.4, 7.9):                                     # two lames over the stomach
+        m.box((3.0 * b, -3.6 * b, z), (5.4 * b, 3.6 * b, z + 2.0), "chest", "plate", taper=.92)
     for y in (1, -1):
-        m.box((4.6 * k, y * .5 if y > 0 else -5.4 * k, 11.5), (7.4 * k, 5.4 * k if y > 0 else -.5, 18.5), "chest", "plate", taper=.8)
-    m.box((3.2 * b, -3.0 * b, 6.2), (5.2 * b, 3.0 * b, 8.8), "chest", "steel", taper=.9)
-    m.box((3.4 * b, -2.5 * b, 3.0), (5.0 * b, 2.5 * b, 5.7), "chest", "steel", taper=.9)
-    m.tube([(.2, 0, 19.6, 5.4), (.2, 0, 22.4, 4.9)], "chest", "steel", 10, cap=(False, False))
-    # power pack
-    m.box((-10.4 * k, -5.2 * k, 8.5), (-4.8 * k, 5.2 * k, 20.5), "chest", "steel", taper=.85)
-    for z in (11.0, 13.4, 15.8):
-        m.box((-11.0 * k, -2.6 * k, z), (-10.0 * k, 2.6 * k, z + 1.1), "chest", "lamp")
-    for y in (1, -1):
-        m.tube([(-7.6 * k, y * 4.0 * k, 19, 1.7), (-8.4 * k, y * 4.0 * k, 23.6, 1.7)], "chest", "rubber", 7)
-        m.tube([(-7 * k, y * 4.6 * k, 9, .8), (-3, y * 7.4 * b, 5.5, .8), (3, y * 5.4 * b, 6.5, .8)], "chest", "rubber", 5)
-    # belt and pouches
-    m.tube([(0, 0, -.6, 5.5 * b), (0, 0, 1.9, 5.5 * b)], "hips", "belt", 10, flat=.78, up=(1, 0, 0), cap=(False, False))
-    for y in (-3.6, 3.6):
-        m.box((3.0 * b, y - 1.5, -2.6), (5.6 * b, y + 1.5, 1.4), "hips", "belt", taper=.9)
-    m.box((3.8 * b, -1.2, -.4), (5.0 * b, 1.2, 2.0), "hips", "steel")
+        m.tube([(5.6 * b, y * 3.6 * b, 16, 1.0), (3, y * 4.4 * b, 19.6, 1.1), (-3, y * 4.4 * b, 19.6, 1.1), (-5.6 * b, y * 3.6 * b, 15, 1.0)], "chest", "belt", 5)
+    m.tube([(0, 0, 18.4, 5.0), (.2, 0, 21.6, 3.7)], "chest", "wrap", 9, cap=(False, False))      # a scarf, stiff with something
+    if pack:                                                 # bedroll and satchel
+        m.tube([(-7.4 * b, -5.6 * b, 16.4, 2.3), (-7.4 * b, 5.6 * b, 16.4, 2.3)], "chest", "wrap", 8)
+        for y in (-3, 3):
+            m.tube([(-7.4 * b, y - .5, 16.4, 2.6), (-7.4 * b, y + .5, 16.4, 2.6)], "chest", "belt", 8)
+        m.box((-9.0 * b, -3.9 * b, 6.5), (-4.4 * b, 3.9 * b, 14), "chest", "belt", taper=.88)
+        m.box((-9.5 * b, -1.0, 8.0), (-8.6 * b, 1.0, 11), "chest", "steel")
+    # belt, pouches, a shell bag
+    m.tube([(0, 0, -.6, 5.5 * b), (0, 0, 1.7, 5.5 * b)], "hips", "belt", 10, flat=.78, up=(1, 0, 0), cap=(False, False))
+    for y in (-3.7, 3.4):
+        m.box((3.0 * b, y - 1.4, -2.8), (5.3 * b, y + 1.4, 1.2), "hips", "belt", taper=.88)
+    m.box((3.8 * b, -1.1, -.4), (4.9 * b, 1.1, 1.8), "hips", "steel")
     for s, y in (("l", 1), ("r", -1)):
-        m.tube([(.4, y * 9.1 * b, 8, 3.1 * heavy), (1.4, y * 9.2 * b, 1.4, 2.6 * heavy)], "fore" + s, "plate", 7)
-        m.tube([(.2, y * 3.3, -1, 3.9 * heavy), (.3, y * 3.6, -8, 3.4 * heavy)], "leg" + s, "plate", 7)
-        m.box((1.6, y * 3.6 - 2.1, -14.4), (4.9, y * 3.6 + 2.1, -9.8), "shin" + s, "steel", taper=.8)
-        m.tube([(.6, y * 3.6, -13.6, 3.5 * heavy), (.6, y * 3.7, -21, 3.1 * heavy)], "shin" + s, "plate", 7)
-        m.box((-3.0, y * 3.7 - 2.6, -24), (6.0, y * 3.7 + 2.6, -20.8), "shin" + s, "boot", taper=.78)
+        m.tube([(.8, y * 9.1 * b, 5.6, 2.75), (1.5, y * 9.2 * b, .6, 2.2)], "fore" + s, "wrap", 7)     # bandaged wrists
+        m.tube([(.6, y * 3.6, -15.5, 3.0), (.6, y * 3.7, -21, 2.8)], "shin" + s, "boot", 7)
+        m.box((-2.8, y * 3.7 - 2.4, -24), (5.8, y * 3.7 + 2.4, -20.8), "shin" + s, "boot", taper=.74)
+    m.box((1.4, 3.6 - 2.0, -14.6), (4.2, 3.6 + 2.0, -10.2), "shinl", "steel", taper=.74)              # only one knee pad left
+    m.tube([(.2, 3.5, -4.5, 3.6), (.2, 3.6, -7.0, 3.4)], "legl", "wrap", 7, cap=(False, False))
 
 
-def pad(m, b, side, mat="mark", size=1.0, rim="steel"):
-    """A shoulder plate."""
+def pad(m, b, side, mat="mark", size=1.0, rim="belt"):
+    """A shoulder guard: bent plates laid over each other, on a strap."""
     y = 1 if side == "l" else -1
-    m.ball((0, y * 9.9 * b, 19.0), (5.4 * size, 4.7 * size, 4.6 * size), "chest", mat, 5, 9)
-    m.tube([(0, y * 10.6 * b, 15.6, 4.9 * size), (0, y * 10.9 * b, 14.6, 5.1 * size)], "chest", rim, 9, cap=(False, False))
+    for k, (up, out, r) in enumerate(((19.6, 7.6, 3.7), (17.6, 9.3, 3.8), (15.4, 10.3, 3.5))):
+        m.tube([(-3.1 * size, y * out * b, up - .5, r * size * .8), (0, y * (out + .4) * b, up, r * size), (3.1 * size, y * out * b, up - .5, r * size * .8)],
+               "chest", mat, 7, flat=.55, up=(0, y * .55, 1))
+    m.tube([(2.6, y * 6.0 * b, 20.4, .8), (0, y * 7.4 * b, 22.0 * 1.0, .8), (-2.6, y * 6.0 * b, 20.4, .8)], "chest", rim, 5)
 
 
-def helmet(m, shape="round", mat="plate"):
-    """slit, wide, goggles or dome: what the visor looks like."""
-    m.ball((.2, 0, 27.4), (5.5, 4.9, 5.7), "head", mat, 8, 12)
-    m.tube([(.4, 0, 21.8, 4.2), (.4, 0, 25, 5.2)], "head", "steel", 10)
-    if shape == "wide":
-        m.box((3.6, -3.9, 25.6), (6.2, 3.9, 28.8), "head", "visor", taper=.86)
-        m.box((3.2, -4.6, 28.6), (6.8, 4.6, 30.0), "head", mat, taper=.9)
-    if shape == "slit":
-        m.box((4.2, -3.9, 27.2), (5.9, 3.9, 28.3), "head", "visor")
-        m.box((4.2, -.6, 24.6), (5.9, .6, 27.4), "head", "visor")
-    if shape in ("wide", "slit", "goggles"):                 # respirator
-        m.box((3.8, -2.0, 21.6), (6.9, 2.0, 25.0), "head", "steel", taper=.75)
-        for y in (1, -1):
-            m.tube([(5.4, y * 1.9, 23, 1.3), (6.0, y * 4.4, 22.4, 1.3)], "head", "rubber", 7)
-    for y in (1, -1):                                        # ears
-        m.tube([(0, y * 4.4, 27, 2.0), (0, y * 5.8, 27, 1.7)], "head", "steel", 7)
+def head(m):
+    """Somebody who has seen too much of it."""
+    m.ball((.9, 0, 26.6), (4.7, 4.1, 5.2), "head", "face", 8, 12)
+    mm.nose(m, 5.5, 25.5, "skin")
+
+
+def cut(m, keep):
+    """Throw away the triangles of the last part whose middle fails keep(x, y, z)."""
+    bn, v, t, u, mt = m.parts[-1]
+    m.parts[-1] = (bn, v, np.array([k for k in t if keep(*v[k].mean(0))]), u, mt)
+
+
+def arc(m, mat, c, rx, ry, a0, a1, r, bone="head", n=8, dip=0):
+    """A thick line bent round a head. Angles from the front, in degrees."""
+    pts = []
+    for i in range(n + 1):
+        a = math.radians(a0 + (a1 - a0) * i / n)
+        pts.append((c[0] + rx * math.cos(a), c[1] + ry * math.sin(a), c[2] - dip * (1 - math.cos(a)), r))
+    m.tube(pts, bone, mat, 5)
+
+
+def helmet(m, shape="open", mat="plate"):
+    """An open-faced helmet with a battered brow. closed: a riot mask is still down over the face."""
+    head(m)
+    m.ball((.1, 0, 27.6), (5.7, 5.2, 5.6), "head", mat, 8, 12)
+    cut(m, lambda x, y, z: x < 1.6 or z > 29.4)
+    arc(m, "steel", (.2, 0, 29.2), 5.9, 5.3, -80, 80, .75, dip=.6)
+    for y in (1, -1):                                        # cheek pieces
+        m.tube([(1.4, y * 4.9, 28.4, 1.5), (2.4, y * 4.5, 24.6, 1.5), (3.4, y * 3.4, 22.2, .8)], "head", mat, 6, flat=.5, up=(0, 1, 0))
+    if shape in ("closed", "wide"):
+        m.box((3.8, -3.4, 21.8), (6.4, 3.4, 26.0), "head", "steel", taper=.8)
+
+
+def feeler(m, pts, r, bone, mat="feeler", n=6):
+    """A limb with no bones in it, thinning to nothing."""
+    k = len(pts) - 1
+    m.tube([(*p, max(.12, r * (1 - i / k) ** .8)) for i, p in enumerate(pts)], bone, mat, n)
+
+
+def eye(m, c, r, to, bone, lid=None):
+    """An eye that looks along `to`. m needs the materials eye and pupil."""
+    c, d = np.array(c, float), np.array(to, float)
+    d /= np.linalg.norm(d)
+    if lid:
+        m.ball(tuple(c - d * r * .35), (r * 1.3,) * 3, bone, lid, 5, 8, lumps=.08)
+    m.ball(tuple(c), (r,) * 3, bone, "eye", 5, 8)
+    m.ball(tuple(c + d * r * .62), (r * .52,) * 3, bone, "pupil", 4, 6)
+
+
+def eyes(m, seed, cols=("#4a2a10", "#8a6420", "#b89438"), pupil=("#040202", "#120806"), glow=None):
+    m.mat("eye", "plain", list(cols), seed, glow=glow)
+    m.mat("pupil", "plain", list(pupil), seed + 1)
 
 
 def h_warden(m):
-    """Heavy trooper. The left shoulder plate was lost; a shield does the job now."""
-    b = 1.18
-    suit(m, b, ["#12151b", "#2c343f", "#4a5768", "#717f92", "#b2bcc8"], 201, heavy=1.12)
-    m.mat("fur", "bark", ["#241d16", "#4e4336", "#7d6d58", "#a8967a"], 212)
-    m.mat("wood", "bark", ["#20140a", "#4a3018", "#74502c", "#94703f"], 213)
-    m.mat("iron", "metal", ["#141210", "#3a342e", "#635a4e", "#8f8473"], 214)
-    m.mat("bone", "plain", ["#4a3c28", "#8c7750", "#cdb88a", "#efe4c4"], 215)
-    m.mat("cape", "cloth", ["#0c1228", "#1a274c", "#2c4074", "#4c6296"], 216)
-    helmet(m, "wide")
-    m.box((-4, -1.0, 31.4), (4.4, 1.0, 33.6), "head", "mark", taper=.8)                        # a ridge along the crown
-    pad(m, b, "r", size=1.3)
-    # the shield: planks and an iron rim, bolted where the plate was
-    m.tube([(0, 12.0, 19.0, 8.4), (0, 14.2, 20.2, 8.0)], "chest", "wood", 12)
-    m.tube([(0, 11.6, 18.8, 8.9), (0, 14.4, 20.3, 8.6)], "chest", "iron", 12, cap=(False, False))
-    m.ball((0, 14.4, 20.3), (2.6, 1.9, 2.6), "chest", "iron", 5, 8)
-    # what was the back of something that lived here
-    m.ball((-2.6, -.6, 20.6), (6.4, 9.0, 2.7), "chest", "fur", 5, 11, lumps=.16)
-    for y in (-4.5, -2.8, -1.2):                             # teeth off the same thing, on a cord
-        m.tube([(7.8, y, 13.6 - abs(y + 3) * .3, .75), (8.8, y, 10.4, .05)], "chest", "bone", 5)
-    m.box((4.8, -3.0, -13), (5.5, 3.0, 1), "hips", "cape", taper=1.0)                          # colours, cut from a banner
-    m.box((-7.0, -4.5, -15), (-6.2, 4.5, 1), "hips", "cape", taper=1.0)
-    for s in "lr":
-        y = 1 if s == "l" else -1
-        m.tube([(.3, y * 9.1 * b, 6.8, 4.0), (.7, y * 9.1 * b, 5.2, 4.0)], "fore" + s, "iron", 7, cap=(False, False))
-        m.tube([(.9, y * 9.1 * b, 3.6, 3.8), (1.2, y * 9.1 * b, 2.2, 3.7)], "fore" + s, "iron", 7, cap=(False, False))
+    """Heavy trooper. Carries the back plate of something enormous. It isn't quite dead."""
+    b = 1.16
+    suit(m, b, ["#0e1012", "#23282c", "#3a4248", "#525c62", "#6c767a"], 201, cloth=["#0d0c0b", "#23211e", "#3a3732", "#524d46"], rust=.3)
+    m.mat("shell", "bark", ["#100c0a", "#2c231d", "#4a3d31", "#6c5b48", "#8a785e"], 212, paint=grime(212, 0, .10))
+    m.mat("meat", "muscle", ["#180606", "#3c1210", "#5e211a", "#7c3a2a"], 213)
+    m.mat("banner", "cloth", ["#0b0d12", "#1b212c", "#2c3542", "#434e5c"], 216, paint=grime(216, 0, .12))
+    eyes(m, 217)
+    helmet(m, "closed")
+    m.tube([(5.0, 0, 30.2, .9), (.6, 0, 33.4, 1.2), (-4.4, 0, 30.8, .9)], "head", "steel", 5)                # a welded ridge
+    m.tube([(-4.6, 0, 29, 4.0), (-5.8, 0, 24, 5.0), (-5.0, 0, 20.4, 5.4)], "head", "wrap", 8, flat=.35, up=(1, 0, 0))
+    pad(m, b, "r", size=1.25)
+    # the shield: shell, ribs and all, strapped where the shoulder plate was
+    m.ball((0, 13.0, 18.4), (8.4, 3.2, 9.6), "chest", "shell", 8, 12, lumps=.10)
+    for k in range(5):                                       # ridges across it
+        z = 11.6 + k * 3.4
+        w = 8.0 * math.sqrt(max(.08, 1 - ((z - 18.4) / 9.4) ** 2))
+        m.tube([(-w, 13.6, z, .5), (-w * .4, 16.0, z + .8, 1.0), (w * .4, 16.0, z + .8, 1.0), (w, 13.6, z, .5)], "chest", "shell", 5)
+    for x, z, l in ((-6.4, 25.0, 4.4), (-1.4, 28.0, 5.4), (4.4, 26.4, 4.6), (7.6, 20.8, 3.6), (-8.0, 18.6, 3.4)):
+        m.tube([(x * .85, 13.4, z - 1.4, 1.3), (x * 1.15, 14.6, z + l * .55, .8), (x * 1.2, 16.4, z + l, .08)], "chest", "bone", 5)
+    m.ball((.4, 15.8, 19.4), (3.6, 1.6, 2.6), "chest", "meat", 5, 9)
+    eye(m, (.4, 16.6, 19.4), 1.9, (.25, 1, .55), "chest")
+    m.tube([(5.2, 12, 14, .9), (6.6, 5, 11.5, .9), (4.8, -5.6, 8, .9)], "chest", "belt", 5)
+    for y, z in ((3.4, 10.8), (1.2, 10.2), (-1.0, 9.6)):     # teeth off the same thing, on the strap
+        m.tube([(7.2, y, z, .8), (8.0, y, z - 3.6, .05)], "chest", "bone", 5)
+    m.box((4.7, -2.6, -12), (5.3, 2.8, 1), "hips", "banner", taper=1.0)
+    m.box((-6.6, -4.2, -14), (-6.0, 4.0, 1), "hips", "banner", taper=1.0)
+    m.tube([(.4, -9.1 * b, 8.4, 3.2), (1.2, -9.2 * b, 3.0, 2.9)], "forer", "plate", 7)
+    m.tube([(.4, 9.1 * b, 8.4, 3.0), (1.2, 9.2 * b, 3.0, 2.8)], "forel", "shell", 7)
+    m.tube([(.4, -3.4, -2.4, 3.8), (.4, -3.6, -8, 3.5)], "legr", "mark", 7)
     return False
 
 
-def cape(m, mat, wide, low, back=-6.0):
-    rows = []
-    for k in range(6):
-        t = k / 5
-        z = 20 + (low - 20) * t
-        r = []
-        n = 8
-        for i in range(n):
-            y = (i / (n - 1) * 2 - 1) * wide * (.8 + .45 * t)
-            r.append((back - 4.5 * t - 1.2 * math.cos(i * 2.2) * t + abs(y / wide) * 2.4, y, z))
-        rows.append(r)
-    verts, uv, tris = [], [], []
-    for side in (0, 1):
-        for k, r in enumerate(rows):
-            for i, p in enumerate(r):
-                verts.append((p[0] - side * .4, p[1], p[2]))
-                uv.append((i / 7, k / 5))
-    for side in (0, 1):
-        o = side * 48
-        for k in range(5):
-            for i in range(7):
-                a, b, c, d = o + k * 8 + i, o + k * 8 + i + 1, o + k * 8 + i + 8, o + k * 8 + i + 9
-                t = [(a, c, b), (b, c, d)]
-                tris += t if side == 0 else [(x, z, y) for x, y, z in t]
-    m.add(verts, tris, uv, "chest", mat)
-
-
 def h_hexblade(m):
-    """Assault marine. The right arm has been touched by something, and is growing."""
-    b = 1.05
-    suit(m, b, ["#1c0608", "#4a1012", "#7c2220", "#a84434", "#d88a6c"], 221, visor=("#a01804", "#ff5a18", "#ffd080"), lamp=("#ff6a20", 9), stripe="#1c1012")
-
-    def scored(rgb, g):                                      # words, cut in with a knife, that glow
-        rng = np.random.default_rng(7)
-        n = rgb.shape[0]
-        for cx in range(6, n - 6, 9):
-            for _ in range(3):
-                x, y0 = cx + int(rng.integers(-2, 3)), int(rng.integers(int(n * .3), int(n * .55)))
-                L = int(rng.integers(3, 9))
-                for q in range(L):
-                    xx = x + (q if rng.random() < .5 else 0) // 2
-                    rgb[y0 + q, xx:xx + 1] = hexc("#ff9040"); g[y0 + q, xx:xx + 1] = True
-    m.mat("runes", "metal", ["#1c0608", "#4a1012", "#7c2220", "#a84434"], 232, paint=scored)
-    m.mat("bone", "plain", ["#3c3024", "#84725a", "#c8b48e", "#eee2c2"], 233)
-    m.mat("flesh", "scales", ["#1c0a0c", "#4c1c1e", "#7e3a34", "#aa6250"], 234)
-    m.mat("rag", "cloth", ["#160608", "#3c0c0e", "#661614", "#8c2a22"], 235)
-    m.mat("chain", "metal", ["#141416", "#38383e", "#66666e", "#9a9aa4"], 236)
-    helmet(m, "slit")
-    m.tube([(-4.4, 0, 27.5, 1.0), (-3.2, 0, 32.4, 1.3), (1.6, 0, 33.6, 1.1), (4.6, 0, 31.6, .5)], "head", "rag", 6)       # a strip of red for a crest
-    pad(m, b, "l", mat="runes", size=1.08)
-    # the other shoulder has burst its plate
-    m.ball((0, -10.6, 19.4), (5.0, 4.6, 4.4), "chest", "flesh", 6, 9, lumps=.12)
-    for dx, l, o in ((-3, 7, 0), (0, 10, 1.5), (3, 6.5, 0)):
-        m.tube([(dx, -11.6, 21.6, 1.35), (dx * 1.8, -14.5 - o, 23 + l * .6, .8), (dx * 2.0, -15 - o, 21 + l, .05)], "chest", "bone", 6)
-    m.tube([(.4, -9.1 * b, 8.4, 3.5), (1.4, -9.2 * b, 1.2, 2.9)], "forer", "flesh", 7)
-    for z in (6.5, 3.6):
-        m.tube([(-1, -11.4 * b, z, .9), (-4.4, -13.2 * b, z + 2.6, .05)], "forer", "bone", 5)
-    m.tube([(5.8, 5.4, 18.5, .8), (7.6, 0, 13, .8), (5.4, -5.2, 7, .8)], "chest", "chain", 5)
-    for y in (-3, 3):                                        # a torn half-skirt over the thigh plates
-        m.tube([(-3.4, y, 1, 3.4), (-5.4, y * 1.3, -8, 3.4), (-6.4, y * 1.4, -14, 2.2)], "hips", "rag", 6, flat=.35, up=(1, 0, 0))
-    m.ball((5.4, 5.0, -2.8), (2.0, 1.8, 2.3), "hips", "bone", 5, 7)                              # somebody's skull on the belt
+    """Shock trooper. The right arm has been touched by something, and it is spreading."""
+    b = 1.04
+    suit(m, b, ["#120806", "#2c1510", "#48241a", "#643628", "#7e4c3a"], 221, cloth=["#0d0807", "#241512", "#3a221c", "#50342b"], bare=True, rust=.15)
+    m.mat("meat", "muscle", ["#160606", "#38120e", "#58241a", "#7a4030"], 234)
+    m.mat("hide", "flesh", ["#1a0a0a", "#40201c", "#643a30", "#80564a"], 235, paint=grime(235, 0, .2))
+    m.mat("rag", "cloth", ["#120706", "#281210", "#3e1e18", "#543026"], 236, paint=grime(236))
+    m.mat("chain", "worn", ["#0e0d0c", "#2a2825", "#48443e", "#66605a"], 237)
+    m.mat("scar", "plain", ["#7a1804", "#c03c0c", "#ff8030"], 238, glow=("#ff7020", 9))
+    eyes(m, 239, ("#6a2008", "#b8480c", "#f08020"))
+    # bald, a strip of rag for a gag, and it has reached the scalp
+    head(m)
+    m.tube([(.9, 0, 22.6, 3.9), (1.0, 0, 25.0, 4.8)], "head", "rag", 10, flat=.92, up=(0, 1, 0))
+    m.tube([(-3.6, .6, 24.4, 1.4), (-6.6, 1.6, 21.6, 1.2), (-8.0, 1.0, 16.8, .3)], "head", "rag", 5, flat=.4, up=(1, 0, 0))
+    m.ball((-1.2, -1.6, 28.2), (3.9, 3.3, 3.9), "head", "hide", 6, 9, lumps=.14)
+    for p, q in (((-.4, -2.6, 31.2), (-1.8, -5.0, 35.4)), ((-3.0, -1.6, 30.6), (-6.4, -3.4, 33.6))):
+        m.tube([(*p, 1.1), ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - .6, (p[2] + q[2]) / 2, .7), (*q, .05)], "head", "bone", 5)
+    pad(m, b, "l", size=1.0)
+    # the arm: skin gone, half again as big, with a row of spines and an eye that opened in it
+    m.ball((-.2, -9.2, 18.4), (4.8, 4.6, 4.6), "chest", "meat", 7, 10, lumps=.12)
+    m.tube([(0, -8.2 * b, 17, 3.5), (0, -9.0 * b, 9, 3.3)], "armr", "meat", 8)
+    m.tube([(.2, -9.1 * b, 9.6, 3.7), (.8, -9.3 * b, 5.6, 4.0), (1.6, -9.2 * b, .4, 2.8)], "forer", "meat", 8)
+    for z, l in ((8.6, 4.6), (5.8, 5.2), (3.0, 3.8)):
+        m.tube([(-1.8, -11.2 * b, z, 1.1), (-4.6, -13.4 * b, z + l * .4, .6), (-5.6, -13.8 * b, z + l, .05)], "forer", "bone", 5)
+    for x, y, z, l in ((-3.0, -11.4, 21.0, 4.6), (.4, -12.4, 21.8, 6.4), (3.2, -11.4, 20.8, 4.0)):
+        m.tube([(x, y, z, 1.2), (x * 1.5, y - 2.8, z + l * .55, .8), (x * 1.7, y - 2.6, z + l, .05)], "chest", "bone", 5)
+    eye(m, (2.8, -10.8, 19.2), 1.6, (1, -.5, .5), "chest", "hide")
+    for pts in (((1, -5.0, 19.8), (4.4, -3.6, 17.4), (6.6, -1.0, 15.0), (7.0, 2.0, 11.6)), ((3, -6.6, 16), (6.4, -4.6, 12.6), (6.6, -2.6, 8.4)),
+                ((-3, -5.6, 19.2), (-6.2, -3.2, 17), (-7.0, .8, 13.6))):
+        feeler(m, pts, 1.1, "chest", "meat", 5)              # roots of it, across the vest
+    for z in (7.4, 4.4):                                     # it is hot in there
+        m.tube([(3.4, -10.2 * b, z + 1, .35), (4.2, -9.4 * b, z - .4, .45), (3.8, -8.2 * b, z - 1.6, .3)], "forer", "scar", 4)
+    m.tube([(5.2, 5.4, 17.5, .75), (7.4, 1, 11, .75), (5.0, -4.6, 5, .75)], "chest", "chain", 5)
+    m.tube([(.4, 9.1 * b, 7.0, 2.7), (.6, 9.1 * b, 5.8, 2.7)], "forel", "chain", 7)
+    for y in (-3, 3):                                        # what is left of a coat
+        m.tube([(-3.4, y, 1, 3.2), (-5.4, y * 1.3, -7, 3.2), (-6.0, y * 1.4, -12.5, 1.8)], "hips", "rag", 6, flat=.3, up=(1, 0, 0))
+    m.ball((5.0, 5.0, -3.4), (1.9, 1.7, 2.2), "hips", "bone", 5, 7)                              # somebody's skull on the belt
     return False
 
 
 def h_voidcaller(m):
-    """Signals officer. The set on their back picks up something that isn't a radio station."""
-    b = .97
-    suit(m, b, ["#141020", "#312748", "#524274", "#7a68a0", "#b0a2cc"], 241, visor=("#7a30e0", "#b070ff", "#f0d8ff"), lamp=("#c890ff", 9), stripe="#c8b470")
-    m.mat("robe", "cloth", ["#0e0a1a", "#22183a", "#3a2b5e", "#5a4884", "#8a78b0"], 252)
-    m.mat("trim", "metal", GOLD, 253)
-    m.mat("coil", "metal", ["#1c1008", "#4a2c18", "#7a5030", "#a87c54"], 254)
-    m.mat("rune", "plain", ["#7a30e0", "#b070ff", "#f0d8ff"], 255, glow=("#d0a0ff", 9))
-    m.mat("paper", "plain", ["#6a5838", "#a8925e", "#d8c890", "#f0e6bc"], 256)
-    # a sealed dome, with light in it, and a hood over that
-    m.ball((1.0, 0, 27.0), (5.2, 4.7, 5.0), "head", "visor", 7, 11)
-    m.tube([(.4, 0, 21.8, 4.4), (.4, 0, 24.2, 5.3)], "head", "steel", 10)
-    m.tube([(5.9, 0, 23.6, .5), (6.3, 0, 27, .55), (5.0, 0, 31, .5)], "head", "steel", 5)                   # bars over the glass
-    for y in (1, -1):
-        m.tube([(4.6, y * 3.0, 23.4, .5), (5.2, y * 3.0, 27, .55), (3.8, y * 2.6, 31, .5)], "head", "steel", 5)
-    m.ball((-1.4, 0, 27.6), (6.0, 5.8, 6.6), "head", "robe", 7, 11)
-    bn, v, t, u, mt = m.parts[-1]
-    keep = [k for k in t if v[k].mean(0)[0] < 1.4 or v[k].mean(0)[2] > 32]
-    m.parts[-1] = (bn, v, np.array(keep), u, mt)
-    # the set: three coils standing up out of the pack
-    for y, h in ((-4.2, 31), (0, 35), (4.2, 31)):
-        m.tube([(-8.6, y, 19, 1.1), (-10.4, y * 1.5, h, .8)], "chest", "steel", 6)
-        for q in (.35, .55, .75):
-            z = 19 + (h - 19) * q
-            m.tube([(-8.6 - 1.8 * q, y * (1 + .5 * q), z, 2.0), (-8.6 - 1.8 * q, y * (1 + .5 * q), z + 1.1, 2.0)], "chest", "coil", 8)
-        m.ball((-10.5, y * 1.52, h + 1), 1.7, "chest", "rune", 5, 7)
-    for s, y in (("l", 1), ("r", -1)):
-        pad(m, b, s, mat="mark", size=.86, rim="trim")
-        m.tube([(-7, y * 4.6, 12, .7), (-4, y * 10.4, 10, .7), (-1, y * 10.6, 5, .7)], "chest", "coil", 5)     # leads down to the hands
-        m.tube([(.8, y * 9.2 * b, 5.0, 3.7), (1.0, y * 9.2 * b, 3.6, 3.7)], "fore" + s, "rune", 8, cap=(False, False))
-    # the greatcoat: their own, with the hem let down in the local cloth
-    m.tube([(0, 0, 3, 5.7), (0, 0, -6, 6.9), (0, 0, -14.5, 8.2), (0, 0, -19, 8.8)], "hips", "robe", 12, flat=.85, up=(1, 0, 0), cap=(False, False))
-    m.tube([(0, 0, -19.4, 9.0), (0, 0, -17.8, 8.8)], "hips", "trim", 12, flat=.85, up=(1, 0, 0), cap=(False, False))
-    m.box((5.3, -2.0, -15), (7.4, 2.0, 1), "hips", "under")
-    m.tube([(.6, 0, 18.4, 7.7), (.4, 0, 20.8, 6.2)], "chest", "robe", 11, flat=.86, up=(1, 0, 0), cap=(False, False))
-    m.box((-3, 5.4, -6), (2.4, 8.0, 1), "hips", "belt")                                         # a book that was not issued
-    m.box((-2.7, 5.9, -5.8), (2.7, 7.6, .8), "hips", "paper")
-    m.box((6.6, 1.6, 12), (7.8, 3.2, 16.4), "chest", "paper")                                    # and pages of it, pinned on
-    m.box((6.6, -4.2, 10.6), (7.7, -2.4, 15), "chest", "paper")
+    """Signals officer. Answered something on the set. The set is gone; the answer stayed."""
+    b = .95
+    suit(m, b, ["#0e0b12", "#221c2a", "#383042", "#50465a", "#685e70"], 241, cloth=["#0b090e", "#1c1824", "#302a3a", "#443c50"], pack=False)
+    m.mat("robe", "cloth", ["#08060c", "#181222", "#2a2038", "#40324f", "#584868"], 252, paint=grime(252, 0, .05))
+    m.mat("feeler", "flesh", ["#120c16", "#2e2234", "#4c3a50", "#6a566a", "#86727e"], 253)
+    m.mat("rune", "plain", ["#4a1c80", "#7a40c0", "#b080f0"], 255, glow=("#a060f0", 9))
+    m.mat("paper", "plain", ["#3e341f", "#6c5c3a", "#94825a", "#b0a078"], 256, paint=grime(256, 0, .12))
+    m.mat("dark", "plain", ["#020203", "#08060a"], 257)
+    eyes(m, 258, ("#5a2a90", "#9050d8", "#d0a0ff"), glow=("#b070ff", 9))
+    # a deep cowl. What hangs out of it isn't a beard
+    m.ball((.6, 0, 26.6), (4.4, 3.9, 5.0), "head", "dark", 7, 10)
+    for y, z, r in ((1.7, 27.6, .75), (-1.7, 27.6, .75), (.5, 29.5, .5), (-2.4, 29.2, .4)):
+        m.ball((4.6 - abs(y) * .3, y, z), (r * .7, r, r * .8), "head", "rune", 4, 6)
+    for i, (y, l) in enumerate(((-2.6, 6), (-1.3, 9), (0, 7.5), (1.3, 10), (2.6, 6.5))):
+        feeler(m, [(3.6, y * .8, 25.0), (6.0, y, 23.4), (6.6 + .5 * (i % 2), y * 1.3, 23 - l * .5), (6.2 + 1.2 * (i % 2), y * 1.6, 23 - l)], 1.15, "head")
+    m.ball((-1.2, 0, 27.4), (6.1, 5.6, 6.5), "head", "robe", 8, 12)
+    cut(m, lambda x, y, z: x < 2.4 or z > 30.8)
+    m.tube([(-5.0, 0, 30.2, 3.4), (-8.6, 0, 28.4, 1.9), (-10.8, 0, 24.6, .3)], "head", "robe", 7)               # the hood's tail
+    # it came up through the back: arms with no bones, one of them with an eye
+    m.ball((-6.0, 0, 15.6), (3.8, 5.0, 5.0), "chest", "feeler", 6, 10, lumps=.16)
+    for y, h, s in ((-4.4, 30, -1), (3.2, 35, 1), (5.6, 26, 1), (-1.6, 25, -1)):
+        feeler(m, [(-6.4, y * .7, 16), (-10.4, y * 1.3, 18.6), (-12.0, y * 1.9, h * .5 + 11), (-10.6, y * 2.5, h - 1.5), (-7.8, y * 2.7, h + .6), (-6.4, y * 2.3 - s, h - 1.4)], 1.9, "chest", n=7)
+    eye(m, (-9.4, -1.6, 17.0), 1.8, (-1, -.3, .7), "chest", "feeler")
+    for s, y in (("l", 1), ("r", -1)):                       # a mantle in layers, and wide sleeves
+        m.tube([(0, y * 5.6, 20.0, 3.4), (0, y * 8.8, 17.4, 4.1), (.2, y * 10.6, 12.6, 3.7)], "chest", "robe", 8, flat=.9, up=(1, 0, 0))
+        m.tube([(.2, y * 9.1 * b, 8.0, 2.9), (1.0, y * 9.2 * b, 3.4, 3.9), (.6, y * 9.2 * b, 1.4, 4.1)], "fore" + s, "robe", 8)
+    feeler(m, [(1.6, 9.2 * b, 4), (3.8, 10.6 * b, 1.0), (1.4, 11.6 * b, -2.6), (3.2, 10.8 * b, -6)], 1.0, "forel")     # it goes all the way down
+    m.tube([(0, 0, 3, 5.6), (0, 0, -6, 6.8), (0, 0, -14.5, 8.0), (0, 0, -19, 8.7)], "hips", "robe", 12, flat=.85, up=(1, 0, 0), cap=(False, False))
+    m.box((5.0, -1.8, -14), (7.0, 1.8, 1), "hips", "under")
+    m.tube([(.4, 0, 18.0, 7.0), (.4, 0, 21.0, 5.6)], "chest", "robe", 11, flat=.86, up=(1, 0, 0), cap=(False, False))
+    m.box((-3, 5.2, -6), (2.4, 7.6, 1), "hips", "belt")                                          # a book that was not issued
+    m.box((-2.7, 5.7, -5.8), (2.7, 7.2, .8), "hips", "paper")
+    m.box((5.4, 1.4, 11), (6.8, 3.0, 15.4), "chest", "paper")                                     # and pages of it, pinned on
     return True
 
 
 def h_stalker(m):
-    """Recon. The hood and the netting are home-made, out of whatever grows here."""
+    """Recon. Wears the head of the last thing that hunted them."""
     b = .95
-    suit(m, b, ["#14130a", "#34321e", "#565332", "#7c784e", "#aaa47c"], 261, visor=("#18a050", "#50ff90", "#d0ffe0"), lamp=("#70ffa0", 9), stripe="#20240f", heavy=.94)
-    m.mat("green", "cloth", ["#0c1008", "#242c14", "#404c22", "#626e36", "#8c9456"], 272)
-    m.mat("leaf", "bark", ["#14160a", "#383a1a", "#5e5c2c", "#8a8248"], 273)
-    m.mat("net", "bark", ["#0c0e06", "#242812", "#3e4420", "#5a6030", "#7c804a"], 276)
-    m.mat("glow", "plain", ["#30c0ff", "#b0f0ff"], 274, glow=("#90d8ff", 9))
-    m.mat("hide", "bark", ["#1a1008", "#402914", "#684828", "#8c6a42"], 275)
-    helmet(m, "goggles")
-    for y, r, l in ((1.9, 1.5, 6.6), (-2.0, 2.0, 8.0)):      # one ordinary lens and one very good one
-        m.tube([(3.6, y, 27.6, r), (l - .4, y, 27.6, r)], "head", "rubber", 8)
-        m.tube([(l - .5, y, 27.6, r * .8), (l, y, 27.6, r * .8)], "head", "visor", 8)
-    m.ball((-1.0, 0, 27.8), (6.2, 5.7, 6.3), "head", "net", 7, 11, lumps=.07)
-    bn, v, t, u, mt = m.parts[-1]
-    keep = [k for k in t if v[k].mean(0)[0] < 1.8 or v[k].mean(0)[2] > 32]
-    m.parts[-1] = (bn, v, np.array(keep), u, mt)
-    m.tube([(0, 0, 15.2, 8.8), (0, 0, 21.8, 5.4)], "chest", "green", 11, flat=.84, up=(1, 0, 0), cap=(False, False))
+    suit(m, b, ["#100f08", "#262416", "#3e3b26", "#575236", "#6e684a"], 261, cloth=["#0d0c07", "#232114", "#3a3722", "#524e32"], pack=False)
+    m.mat("pelt", "bark", ["#0e0d08", "#262416", "#403e26", "#5c5838", "#746e4c"], 272, paint=grime(272, 0, .06))
+    m.mat("hide", "flesh", ["#0e0c08", "#231f15", "#3a3426", "#504836", "#665c44"], 273, paint=grime(273, 0, .08))
+    m.mat("green", "cloth", ["#0a0d07", "#1e2613", "#343f20", "#4c5a30"], 274, paint=grime(274))
+    m.mat("glow", "plain", ["#2c8098", "#70c0d0"], 275, glow=("#70b8d0", 9))
+    eyes(m, 276, ("#1c5030", "#3c9858", "#90e0a0"), glow=("#60d080", 9))
+    head(m)
+    m.tube([(.9, 0, 22.0, 3.8), (1.0, 0, 25.4, 4.9)], "head", "green", 10, flat=.92, up=(0, 1, 0))                # a scarf over the mouth
+    m.tube([(4.2, -1.9, 27.9, 1.5), (6.6, -1.9, 27.9, 1.4)], "head", "steel", 7)                               # one good lens
+    m.tube([(6.4, -1.9, 27.9, 1.0), (6.9, -1.9, 27.9, .9)], "head", "eye", 7)
+    m.tube([(4.4, -2, 28.0, .5), (1.0, -4.6, 28.0, .5), (1.0, 4.4, 28.6, .4), (5.0, 1, 28.6, .4)], "head", "belt", 4)
+    # the hood: a skull and hide, upper jaw over the brow, teeth still in
+    m.ball((-1.0, 0, 28.4), (6.2, 5.6, 5.8), "head", "hide", 8, 12, lumps=.05)
+    cut(m, lambda x, y, z: x < 1.4 or z > 30.4)
+    m.tube([(1.0, 0, 32.4, 4.2), (5.0, 0, 32.4, 3.6), (8.6, 0, 31.6, 2.4)], "head", "hide", 8, flat=.55, up=(0, 0, 1))
+    for i in range(9):
+        a = math.radians(-72 + 18 * i)
+        x, y = 2.2 + 6.0 * math.cos(a), 4.0 * math.sin(a)
+        m.tube([(x, y, 31.4, .7), (x + .4, y * 1.05, 28.6 + .6 * (i % 2), .05)], "head", "bone", 4)
+    for y in (1, -1):                                        # its own eyes have gone; its horns haven't
+        m.ball((4.2, y * 2.9, 33.6), (1.0, 1.0, .9), "head", "pupil", 4, 6)
+        m.tube([(-1.6, y * 4.0, 32.0, 1.5), (-5.0, y * 6.8, 34.4, 1.1), (-9.0, y * 7.0, 34.0, .6), (-11.6, y * 5.6, 32.4, .05)], "head", "bone", 6)
+    m.tube([(-4.4, 0, 28.6, 4.4), (-6.0, 0, 23.6, 4.6), (-6.8, 0, 15, 4.6), (-7.4, 0, 6.6, 1.2)], "chest", "hide", 9, flat=.36, up=(1, 0, 0))
+    for k in range(6):                                       # the spine runs down the back
+        z = 27 - k * 3.4
+        m.tube([(-6.8 - k * .3, 0, z, 1.0), (-10.2 - k * .1, 0, z + 1.2 - k * .3, .06)], "chest", "bone", 5)
+    m.tube([(0, 0, 14.6, 8.2), (0, 0, 21.4, 5.2)], "chest", "pelt", 11, flat=.84, up=(1, 0, 0), cap=(False, False))
     rng = np.random.default_rng(9)
-    m.tube([(-5, 0, 31.5, 3.6), (-9.5, 0, 31.5, 2.0), (-12.5, 0, 28.5, .3)], "head", "net", 7)
-    for i in range(12):                                      # leaves tied into the hood
-        a, z = rng.uniform(.9, math.tau - .9), rng.uniform(28.5, 32)
-        k = math.sqrt(max(.1, 1 - ((z - 27.8) / 6.6) ** 2))
-        x, y = math.cos(a) * 6.3 * k - 1, math.sin(a) * 5.9 * k
-        m.tube([(x * .9, y * .9, z + .8, 1.0), (x * 1.12, y * 1.12, z - .6, 1.2), (x * 1.3 - .8, y * 1.35, z - rng.uniform(3, 5), .15)], "head", "leaf" if i % 2 else "green", 4)
-    for i in range(22):                                      # strips of it hanging all round
+    for i in range(18):                                      # strips of cloth and hair hanging all round
         a = rng.uniform(.7, math.tau - .7)
-        x, y, z = math.cos(a) * 7.2, math.sin(a) * 9.0, rng.uniform(13, 20.5)
-        k = 1.0 + (21 - z) * .03
-        m.tube([(x * .8, y * .8, z + 1, 1.0), (x * k, y * k, z - 1.5, 1.1), (x * k * 1.12, y * k * 1.12, z - rng.uniform(5, 9), .2)], "chest", "leaf" if i % 3 else "green", 4)
-    pad(m, b, "r", size=.92)
-    m.tube([(-9, -3.6, 18, .5), (-10.5, -4.6, 33, .3), (-13, -4.9, 43, .15)], "chest", "steel", 5)              # aerial
-    m.tube([(6.6, 5.4, 18.5, 1.0), (7.9, 0, 12.5, 1.0), (5.2, -5.2, 6, 1.0)], "chest", "belt", 5)
+        x, y, z = math.cos(a) * 6.8, math.sin(a) * 8.6, rng.uniform(13, 18.5)
+        k = 1.0 + (19 - z) * .03
+        m.tube([(x * .8, y * .8, z + 1, 1.0), (x * k, y * k, z - 1.5, 1.0), (x * k * 1.06, y * k * 1.06, z - rng.uniform(4, 8), .2)], "chest", ("pelt", "green", "hide")[i % 3], 4)
+    pad(m, b, "r", size=.85)
+    m.tube([(6.4, 5.2, 17.5, .95), (7.4, 0, 12, .95), (5.0, -4.8, 5.5, .95)], "chest", "belt", 5)
     for k in range(5):                                       # bolts across the chest
         t = (k + .5) / 5
-        x, y, z = 7.4 + 1.0 * math.sin(t * math.pi), 5.0 - 9.6 * t, 17.8 - 11.4 * t
-        m.tube([(x, y, z - 1.5, .55), (x + .3, y, z + 1.6, .55)], "chest", "steel", 5)
-        m.ball((x + .3, y, z + 2.0), .7, "chest", "glow", 4, 5)
-    m.box((-2, -7.4, -9), (2.4, -4.8, -1), "legr", "belt")
-    m.tube([(.4, 8.7, 7.4, 3.3), (.9, 8.7, 3, 3.1)], "forel", "hide", 7, cap=(False, False))
-    m.tube([(.6, 3.6, -14.5, 3.7), (.6, 3.7, -18.5, 3.5)], "shinl", "hide", 7, cap=(False, False))
+        x, y, z = 7.0 + 1.0 * math.sin(t * math.pi), 4.8 - 9.2 * t, 17.0 - 11.0 * t
+        m.tube([(x, y, z - 1.5, .5), (x + .3, y, z + 1.6, .5)], "chest", "steel", 5)
+        m.ball((x + .3, y, z + 1.9), .55, "chest", "glow", 4, 5)
+    m.box((-2, -7.2, -9), (2.4, -4.8, -1), "legr", "belt")
+    m.tube([(.4, 8.7, 7.6, 3.0), (.9, 8.7, 3.6, 2.8)], "forel", "hide", 7)
+    for z in (6.4, 4.2):
+        m.tube([(-.8, 11.0, z, .8), (-3.4, 12.6, z + 1.6, .05)], "forel", "bone", 5)
+    m.tube([(.6, -3.6, -13.5, 3.2), (.6, -3.7, -18.0, 3.0)], "shinr", "hide", 7)
     return False
 
 
 def h_wanderer(m):
-    """Before the shrines: a marine with no orders, no helmet and half a suit."""
+    """Before the shrines: a soldier with no orders and half a kit."""
     b = 1.0
-    suit(m, b, ["#17130d", "#3a3122", "#5d5038", "#857452", "#b4a27a"], 281, stripe="#8a3020")
-    m.mat("skin", "plain", mm.SKIN, 292)
-    m.mat("face", "plain", mm.SKIN, 293, paint=lambda rgb, g: (face(rgb, g), rgb.__setitem__((slice(38, 60), slice(20, 44)), rgb[38:60, 20:44] * .72)))
+    suit(m, b, ["#130e08", "#2c2216", "#473824", "#625036", "#7c6a4c"], 281, bare=True)
     m.mat("hair", "bark", ["#140d08", "#2e2016", "#483424"], 294)
-    m.mat("hood", "cloth", ["#1c1812", "#3c3428", "#5e5442", "#82765e"], 295)
-    m.ball((.9, 0, 26.6), (4.8, 4.2, 5.3), "head", "face", 8, 12)
-    mm.nose(m, 5.6, 25.5, "skin")
+    head(m)
     m.ball((-.4, 0, 28.3), (4.9, 4.5, 4.6), "head", "hair", 6, 10)
     pad(m, b, "l", size=.95)
-    m.tube([(0, 0, 17.6, 7.0), (0, 0, 22.6, 4.8)], "chest", "hood", 10, flat=.86, up=(1, 0, 0), cap=(False, False))
     return False
 
 

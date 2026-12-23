@@ -42,6 +42,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 {
 	// Release the mouse so it moves a cursor instead of turning the view.
 	setcursormode(TRUE);
+	Map_Memory();
 	Camera_Init();
 	precache_model("progs/lavaball.mdl");
 	precache_model("progs/backpack.mdl");

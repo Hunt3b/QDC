@@ -1,15 +1,18 @@
-# QDC: Quake Dungeon Crawler (prototype, round 12)
+# QDC: Quake Dungeon Crawler (prototype, round 13)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 12:**
+**New in round 13:**
 
-- **Rooms with an upstairs and a downstairs.** Seven new kinds of room in every level: towers with a bridge, gantries, stepped pyramids, sunken pits, quarries and platforms you can only reach by lift.
-- **Lifts.** Step on and wait a moment; it takes you up or down, and comes back when you get off.
-- **More to look at**: work lamps, server racks and leaking pipes in the outpost; banners, hooded statues and candles in the dungeon; altars and beating hearts in the temple; crystals and idols in the deep. Lamps, candles and crystals light up the room around them. Walls have skirting, ribs and rails on every side.
-- **Everybody's face is back in the middle of their head.**
-- **It grows with the team**: see [Co-op](#co-op).
-- **The status bar is smaller**, and its size is in the settings (O).
+- **The heroes have been through it.** Dull, rusty vests, straps, bandages, bedrolls and tired faces instead of polished plate and glowing packs, and each is wearing or growing something from this place:
+  - the Warden carries a horror's back plate for a shield, and the eye in it is still open
+  - the Hexblade's right arm has lost its skin, grown spines and is spreading over the vest
+  - the Voidcaller's cowl has something other than a face in it, and there are more limbs coming through the back
+  - the Stalker wears the head and hide of the last thing that hunted them
+- **The country outside the town is twice the size.** An old track runs all the way round the edge, past a hanging crossroads, a drowned chapel, the wreck of the marines' ship, a crystal mine, a ring of stones round an idol, a mill, a mausoleum, a camp that didn't last the night, a lake with a heart in it, and the Spines.
+- **Joining a friend is quicker**: the piece of the game a new player fetches from the host is about an eighth of the size it was.
+
+**From round 12:** rooms with an upstairs and a downstairs, lifts, more scenery with its own lights, monsters that grow with the team, and a smaller status bar (size in the settings, O).
 
 **From round 11:** every wall drawn from both sides, a Quake-style status bar and inventory, distant voices in the Flesh Temple.
 
@@ -17,7 +20,6 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 **From round 8:**
 
-- **The heroes are space marines again**: the same issue suit, helmet and power pack under everything, patched up with what each has found here. The Warden has bolted a shield where a shoulder plate was, the Hexblade's arm is growing spikes, the Voidcaller's radio picks up something it shouldn't, and the Stalker is covered in local leaves.
 - **Chests.** Supplies and treasure are locked up instead of lying on the floor. Click a chest to open it. A few have been rigged.
 - **Six new traps**: fireballs from faces in the walls, crushing walls set off by floor plates, grates that breathe fire, lightning fences, mouths in the floor and tentacles.
 - **Scenery**, most of it horrible, and most of that in the Flesh Temple: flayed men on crosses, skins on frames, bodies on chains, faces in the walls. Each level has its own.
@@ -153,7 +155,8 @@ from the start.
 You are safe inside the walls: the wards on the gates strike down anything that
 follows you in. Outside, every direction is different: farms to the south, marsh
 to the west, graves to the north, forest to the east, and the marines' dead
-portal to the south-east. There is treasure in each. When a ring appears
+portal to the south-east. Beyond them an old track circles the whole country, and
+the worst places are along it. There is treasure in each. When a ring appears
 on the ground, a star is about to land in it. You don't have to go out there at all.
 
 ## Loot

@@ -78,6 +78,13 @@ def skin(kind, cols, seed=1, glow=None):
             a, b = rng.integers(0, CELL, 2)
             for k in range(rng.integers(4, 12)):
                 t[(a + k) % CELL, (b + k // 2) % CELL] += 0.22
+    elif kind == "worn":            # dull plate that has been through it: dents, pitting, no shine at all
+        t = 0.44 + 0.20 * n + 0.08 * noise(rng, octaves=(8, 16)) - np.where(np.abs(noise(rng, octaves=(3, 6))) < 0.045, 0.22, 0)
+        for _ in range(12):         # gouges, bright on one lip and dark on the other
+            a, b = rng.integers(0, CELL, 2)
+            for k in range(rng.integers(3, 9)):
+                t[(a + k) % CELL, (b + k // 2) % CELL] += 0.16
+                t[(a + k + 1) % CELL, (b + k // 2) % CELL] -= 0.16
     elif kind == "stone":
         t = 0.5 + 0.28 * n - np.where(np.abs(noise(rng)) < 0.06, 0.3, 0)
     elif kind == "leaf":

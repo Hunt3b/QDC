@@ -20,24 +20,43 @@ var float autocvar_qdc_map_zoom = 30;     // how many tiles across
 #define MM_SECRET 4
 #define MM_CRACK 5
 
-#define MM_MAX 12288       // tiles
+#define MM_MAX 20736       // tiles
 #define MM_SIGHT 9         // how many tiles around you get filled in
 #define MM_MARKS 32
 
 float mm_w, mm_h, mm_ox, mm_oy;
 float mm_loaded;
-float mm_tile[MM_MAX];
-float mm_seen[MM_MAX];
-float mm_dist[MM_MAX];     // used while exploring
-float mm_queue[MM_MAX];
+// MM_MAX each. Pointers, because the compiler writes 28 bytes to csprogs.dat for
+// every element of an ordinary array, and everyone who joins may have to fetch it.
+float *mm_tile;
+float *mm_seen;
+float *mm_dist;             // used while exploring
+float *mm_queue;
 float mm_lastx, mm_lasty;
 
 // Runs of same-coloured tiles, so a whole row of floor is one rectangle
 float mm_runs;
-float mm_rx[MM_MAX], mm_ry[MM_MAX], mm_rn[MM_MAX], mm_rt[MM_MAX];
+float *mm_rx;
+float *mm_ry;
+float *mm_rn;
+float *mm_rt;
 
 float mm_marks;
 float mm_markx[MM_MARKS], mm_marky[MM_MARKS], mm_markt[MM_MARKS];   // types: letters from the file
+
+void Map_Memory()
+{
+	mm_tile = (float*)memalloc(MM_MAX * sizeof(float));
+	mm_seen = (float*)memalloc(MM_MAX * sizeof(float));
+	mm_dist = (float*)memalloc(MM_MAX * sizeof(float));
+	mm_queue = (float*)memalloc(MM_MAX * sizeof(float));
+	mm_rx = (float*)memalloc(MM_MAX * sizeof(float));
+	mm_ry = (float*)memalloc(MM_MAX * sizeof(float));
+	mm_rn = (float*)memalloc(MM_MAX * sizeof(float));
+	mm_rt = (float*)memalloc(MM_MAX * sizeof(float));
+	gd_t = (float*)memalloc(GRID_MAX * sizeof(float));
+	kit_tile = (float*)memalloc(KIT_TILES * sizeof(float));
+}
 
 vector mm_pos, mm_size;    // where it was drawn, for dragging
 

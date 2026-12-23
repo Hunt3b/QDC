@@ -26,7 +26,11 @@ string kit_name[KIT_MAX];
 float kit_mask[KIT_MAX];        // corridors and odd rooms: the sides they reach (1 east, 2 north, 4 west, 8 south)
 float kit_px[KIT_MAX], kit_py[KIT_MAX];        // the special spot, -1 = none
 float kit_tall[KIT_MAX];        // has more than one floor
+#ifdef CSQC
+float *kit_tile;                // the client keeps the big ones out of csprogs.dat: see Map_Memory
+#else
 float kit_tile[KIT_TILES];
+#endif
 
 float cw, ch;                   // cells
 float cell_room[CELLS_MAX];     // which room, -1 = nothing here
@@ -34,7 +38,11 @@ float cell_e[CELLS_MAX], cell_n[CELLS_MAX];    // link to the cell east / north
 float cell_secret[CELLS_MAX];
 
 float gd_w, gd_h, gd_ox, gd_oy; // tiles, and where the first one is
+#ifdef CSQC
+float *gd_t;
+#else
 float gd_t[GRID_MAX];           // a character per tile, as in rooms.py, plus D door, X cracked wall
+#endif
 
 // Reads a kit's rooms. Lines this doesn't know go to Kit_Line.
 void Kit_Line(string s, float room);

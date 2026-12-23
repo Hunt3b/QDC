@@ -3,25 +3,63 @@
 A walled market town stands in the middle with the portal in its square. Four
 gates lead out to the fields (south), the drowned marsh (west), the graveyard
 (north), the forest (east) and the place where the first strangers came through
-(south-east). Monsters live outside; the wards on the walls keep them there.
+(south-east). Beyond those is an outer ring of country that nobody in the town
+goes to any more, with an old track running all the way round it. Monsters live
+outside; the wards on the walls keep them there.
 """
 import math
 
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, SOLID, TILE, WATER, Level, box, roof
 
-W = H = 100
-# extra ground, by letter
-GROUND = {"b": "vil_blight", "f": "vil_soil", "d": "vil_dirt", "k": "vil_block"}
+# Tiles are counted from the corner of the inner country, which is 100 across;
+# the outer ring lies OUT tiles beyond it on every side.
+OUT = 22
+LO, HI = -OUT, 100 + OUT
+# extra ground, by letter (a-d are sunken floors: see RAISED in qmap.py)
+GROUND = {"x": "vil_blight", "f": "vil_soil", "y": "vil_dirt", "k": "vil_block"}
 TOWN = (30, 32, 40, 38)                         # x, y, w, h of the wall
+
+
+class Shifted(list):
+    """A list that starts at LO."""
+    def __getitem__(self, i):
+        return list.__getitem__(self, i - LO)
+
+    def __setitem__(self, i, v):
+        list.__setitem__(self, i - LO, v)
+
+
+class Ground:
+    def __init__(self, rows):
+        self.rows = [Shifted(r) for r in rows]
+
+    def __getitem__(self, y):
+        return self.rows[y - LO]
 
 
 class Town(Level):
     def __init__(self, theme):
-        super().__init__("qdc_village", 0, "Hallowmere", W, H, dict(theme, tiles=GROUND), 3)
-        self.trees = []
+        super().__init__("qdc_village", 0, "Hallowmere", HI - LO, HI - LO, dict(theme, tiles=GROUND), 3)
+        self.g = Ground(self.g)
+        self.ox += OUT * TILE
+        self.oy += OUT * TILE
+
+    def at(self, x, y):
+        return self.g[y][x] if LO <= x < HI and LO <= y < HI else SOLID
+
+    def settle(self):
+        """Everything is in place: count tiles from the corner of the map, as the rest of the tools do."""
+        self.g = [list(r) for r in self.g.rows]
+        self.ox -= OUT * TILE
+        self.oy -= OUT * TILE
+        self.start, self.exit = [(x + OUT, y + OUT) for x, y in (self.start, self.exit)]
+        self.spots = [(x + OUT, y + OUT) for x, y in self.spots]
+        self.used_tiles = {(x + OUT, y + OUT) for x, y in self.used_tiles}
+        self.marks = [f"{c} {float(x) + OUT:g} {float(y) + OUT:g}" for c, x, y in (k.split() for k in self.marks)]
+        self.at = super().at
 
     def free(self, x, y, w=1, h=1):
-        return all(self.at(i, j) in (FLOOR, ALT, "d", "b") and (i, j) not in self.used_tiles for j in range(y, y + h) for i in range(x, x + w))
+        return all(self.at(i, j) in (FLOOR, ALT, "y", "x") and (i, j) not in self.used_tiles for j in range(y, y + h) for i in range(x, x + w))
 
     def use(self, x, y, w=1, h=1):
         self.used_tiles |= {(i, j) for j in range(y, y + h) for i in range(x, x + w)}
@@ -111,14 +149,14 @@ class Town(Level):
 
     def ruin(self, x, y, w, d):
         """What's left of one."""
-        self.rect("d", x, y, w, d)
+        self.rect("y", x, y, w, d)
         a, b, _ = self.pos(x - 0.5, y - 0.5)
         r = self.rng
         x2, y2 = a + w * TILE, b + d * TILE
         for n in range(w):
             if r.random() < 0.8:
                 self.detail.append(box(a + n * TILE, y2 - 14, 0, a + n * TILE + TILE, y2, r.choice((20, 44, 72, 90)), "vil_castle"))
-                self.g[y + d - 1][x + n] = "d"
+                self.g[y + d - 1][x + n] = "y"
             if n != w // 2 and r.random() < 0.7:
                 self.detail.append(box(a + n * TILE, b, 0, a + n * TILE + TILE, b + 12, r.choice((10, 22, 34)), "vil_castle"))
         for n in range(d):
@@ -238,7 +276,7 @@ class Town(Level):
 
     def fallen(self, x, y, r):
         """Something from the sky, and what it did to the ground."""
-        self.disc("b", x, y, r, only=(FLOOR, ALT, "d", "f"), rough=0.8)
+        self.disc("x", x, y, r, only=(FLOOR, ALT, "y", "f"), rough=0.8)
         px, py, _ = self.pos(x, y)
         s = 14 + r * 5
         for i in range(5):
@@ -276,6 +314,20 @@ class Town(Level):
         self.light_at(x, y, 60, 200, "1 0.85 0.45")
         self.use(int(x) - 1, int(y), 3, 1)
 
+    def scenery(self, what, x, y, size=1.0, angle=None, solid=0, z=0):
+        """One of the models from make_props.py. solid: half the width of the space it takes up."""
+        px, py, _ = self.pos(x, y)
+        self.ents.append(("qdc_scenery", (px, py, self.height(x, y) + z), dict(netname=what, height=size, angle=self.rng.randrange(360) if angle is None else angle)))
+        if solid:
+            self.world.append(box(px - solid, py - solid, 0, px + solid, py + solid, 96, "clip"))
+        n = int(solid // 40)
+        self.use(int(round(x)) - n, int(round(y)) - n, 1 + 2 * n, 1 + 2 * n)
+
+    def tent(self, x, y, w=120, d=92, torn=False):
+        px, py, _ = self.pos(x, y)
+        self.detail.append(roof(px - w / 2, py - d / 2, px + w / 2, py + d / 2, 2, 26 if torn else 62, "vil_banner" if torn else "vil_roof2", "vil_thatch"))
+        self.use(int(x) - 1, int(y) - 1, 3, 2)
+
     def folk(self, kind, x, y, roam=200):
         self.ent("qdc_townsfolk", x, y, 25, qdc_kind=kind, height=roam)
 
@@ -287,22 +339,24 @@ def town(theme, stall):
     m = Town(theme)
     r = m.rng
     # The land: everything inside a ragged ring of cliffs
-    for y in range(2, H - 2):
-        for x in range(2, W - 2):
+    for y in range(LO + 2, HI - 2):
+        for x in range(LO + 2, HI - 2):
             edge = 3.2 + 1.8 * math.sin(x * 0.31) * math.cos(y * 0.23) + 1.4 * math.sin((x + y) * 0.17)
-            if min(x, y, W - 1 - x, H - 1 - y) >= edge:
+            if min(x - LO, y - LO, HI - 1 - x, HI - 1 - y) >= edge:
                 m.g[y][x] = FLOOR
     # --- roads ---
-    for y in range(6, H - 8):
+    for y in range(LO + 6, HI - 8):
         c = round(1.6 * math.sin(y * 0.22)) if not 28 < y < 74 else 0
         for i in range(48, 52):
-            m.g[y][i + c] = "d"
-    for x in range(8, W - 8):
+            m.g[y][i + c] = "y"
+    for x in range(LO + 8, HI - 8):
         c = round(1.6 * math.sin(x * 0.2)) if not 26 < x < 74 else 0
         for j in range(49, 53):
-            m.g[j + c][x] = "d"
+            m.g[j + c][x] = "y"
     for i in range(30):                      # to the place where they came through
-        m.disc("d", 52 + i, 17 + math.sin(i * .25) * 1.5, 1.4, only=(FLOOR,))
+        m.disc("y", 52 + i, 17 + math.sin(i * .25) * 1.5, 1.4, only=(FLOOR,))
+
+    track(m)
 
     # --- the town --------------------------------------------------------------
     tx, ty, tw, th = TOWN
@@ -397,7 +451,7 @@ def town(theme, stall):
     m.fallen(37, 12, 2)
 
     # --- south-east: where they came through ------------------------------------
-    m.disc("b", 81, 17, 9, only=(FLOOR, ALT, "d"), rough=2.4)
+    m.disc("x", 81, 17, 9, only=(FLOOR, ALT, "y"), rough=2.4)
     px, py, _ = m.pos(81, 20)
     D = m.world
     for s in (-1, 1):                      # a dead portal, still lit
@@ -456,7 +510,7 @@ def town(theme, stall):
 
     # --- east: the forest --------------------------------------------------------------
     m.stones(86, 60, 3.2, 9, "vil_block", 90)
-    m.disc("b", 86, 60, 2.4, only=(FLOOR,), rough=.5)
+    m.disc("x", 86, 60, 2.4, only=(FLOOR,), rough=.5)
     m.treasure(86, 60, 2, 90)
     m.light_at(86, 60, 120, 380, "0.6 0.8 1")
     m.fallen(80, 38, 2.6)
@@ -469,9 +523,11 @@ def town(theme, stall):
                 if math.hypot(x - cx, (y - cy) * 1.2) <= rr + r.uniform(-.5, .5) and m.at(x, y) in (FLOOR, ALT) and (x, y) not in m.used_tiles:
                     m.g[y][x] = SOLID
 
+    outer_ring(m)
+
     seen = m.reach(set())
-    for y in range(H):
-        for x in range(W):
+    for y in range(LO, HI):
+        for x in range(LO, HI):
             if not m.solid(x, y) and (x, y) not in seen:
                 m.g[y][x] = SOLID
 
@@ -498,14 +554,20 @@ def town(theme, stall):
     m.monsters(TREANT, (86, 56.4), qdc_elite=1)
     m.pack(88, 32, 5, (TREANT, 1, 0), (FLOATER, 2, 0))
 
+    outer_packs(m)
+    for _ in range(46):                      # the blight is worse further out
+        x, y = r.randrange(LO + 4, HI - 4), r.randrange(LO + 4, HI - 4)
+        if not (4 <= x < 96 and 4 <= y < 96):
+            m.disc("x", x, y, r.uniform(1.4, 2.8), only=(FLOOR,), rough=.6)
+
     # Trees: thick to the east, thin elsewhere, none in the crops or the town
-    for y in range(4, H - 4):
-        for x in range(4, W - 4):
+    for y in range(LO + 4, HI - 4):
+        for x in range(LO + 4, HI - 4):
             inside = tx - 2 <= x < tx + tw + 2 and ty - 2 <= y < ty + th + 2
-            if inside or m.at(x, y) not in (FLOOR, ALT) or any(m.at(x + i, y + j) in ("d", METAL) for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            if inside or m.at(x, y) not in (FLOOR, ALT) or any(m.at(x + i, y + j) in ("y", METAL) for i in (-1, 0, 1) for j in (-1, 0, 1)):
                 continue
             cliff = any(m.at(x + i, y + j) == SOLID for i in range(-2, 3) for j in range(-2, 3))
-            p = 0.16 if cliff else (0.12 if x > 72 and 26 < y < 74 else 0.03)
+            p = 0.13 if cliff else (0.12 if x > 72 and 26 < y < 74 else 0.03)
             if r.random() < p:
                 m.tree(x + r.uniform(-.25, .25), y + r.uniform(-.25, .25))
     for x, y in ((37, 41), (58, 58), (43, 59), (62, 48), (36, 48)):
@@ -514,6 +576,251 @@ def town(theme, stall):
     m.ents.append(("qdc_town", (px, py, 0), dict(qdc_size=f"{tw * TILE} {th * TILE} 0")))
     # lights along the roads
     for x, y in ((46.4, 26), (53, 20), (46, 12), (24, 53.6), (16, 53), (75, 53.6), (83, 51), (46, 74), (53.4, 79), (47, 88), (66, 19)):
-        if m.at(int(round(x)), int(round(y))) in (FLOOR, ALT, "d", "f"):
+        if m.at(int(round(x)), int(round(y))) in (FLOOR, ALT, "y", "f"):
             m.lamp(x, y, light=340)
+    m.settle()
     return m
+
+
+# ---------------------------------------------------------------------------
+# The outer ring. Ten places on a track that goes all the way round; the four
+# roads out of the town cross it.
+# ---------------------------------------------------------------------------
+TRACK = [(50, -9), (76, -12), (101, -7), (113, 10), (110, 31), (113, 51), (108, 70), (112, 88), (104, 104), (78, 112),
+         (50, 109), (22, 112), (-6, 105), (-14, 84), (-9, 66), (-10, 51), (-14, 34), (-11, 14), (-12, -8), (18, -13)]
+
+
+def track(m):
+    for k, (x1, y1) in enumerate(TRACK):
+        x2, y2 = TRACK[(k + 1) % len(TRACK)]
+        n = int(math.hypot(x2 - x1, y2 - y1))
+        for i in range(n):
+            t = i / n
+            w = 1.6 * math.sin(t * math.tau)
+            m.disc("y", x1 + (x2 - x1) * t + w * (y2 - y1) / n, y1 + (y2 - y1) * t - w * (x2 - x1) / n, 1.2, only=(FLOOR,), rough=.35)
+
+
+def outer_ring(m):
+    r = m.rng
+    D, W = m.detail, m.world
+    for x1, y1, x2, y2 in ((40, -17, 60, -3), (-18, -17, 0, -4), (84, -18, 114, 2), (104, 23, 118, 39), (102, 52, 117, 70), (94, 94, 117, 110),
+                           (30, 98, 70, 117), (-17, 94, 0, 110), (-19, 48, -1, 68), (-18, 14, -3, 31)):       # room for all of it
+        for y in range(y1, y2 + 1):
+            for x in range(x1, x2 + 1):
+                if m.at(x, y) == SOLID:
+                    m.g[y][x] = FLOOR
+
+    # South: the crossroads where the town used to hang people
+    m.disc("y", 49.5, -9, 5.5, only=(FLOOR,), rough=.8)
+    for x, y, what in ((44.6, -5.6, "gibbet"), (54.4, -5.6, "hung"), (45.4, -13, "hung"), (53.6, -13, "gibbet")):
+        px, py, _ = m.pos(x, y)                    # a post, and an arm to hang them from
+        D.extend([box(px - 46, py - 5, 0, px - 36, py + 5, 196, "vil_beam"), box(px - 46, py - 4, 186, px + 10, py + 4, 195, "vil_beam"), box(px - 54, py - 12, 0, px - 28, py + 12, 8, "vil_block")])
+        m.scenery(what, x, y, 1, angle=270)
+        m.use(int(round(x)) - 1, int(round(y)), 2, 1)
+    m.scenery("skulls", 41.5, -9.5, 1.3, 0, 24)
+    m.light_at(41.5, -9.5, 50, 240, "1 0.6 0.25", 1)
+    for x, y in ((46.8, -9), (52.2, -9)):
+        m.lamp(x, y, light=320)
+        m.use(int(round(x)), int(round(y)))
+
+    # South-west: a chapel that went under
+    m.disc(WATER, -11, -14, 4.6, only=(FLOOR, ALT, "y"), rough=.7)
+    m.disc(WATER, -5, -15, 3, only=(FLOOR, ALT, "y"), rough=.5)
+    m.ruin(-14, -12, 8, 5)
+    for i in range(3):                             # pillars, two of them still up
+        for y in (-11, -9):
+            px, py, _ = m.pos(-12 + i * 2, y)
+            D.append(box(px - 12, py - 12, 0, px + 12, py + 12, r.choice((34, 60, 104, 132)), "vil_castle"))
+            m.use(-12 + i * 2, y)
+    m.scenery("altar", -8, -10, 1.2, 180, 26)
+    m.scenery("statue", -14.6, -7.4, 1.5, 270, 20)
+    m.scenery("statue", -5.4, -7.4, 1.5, 270, 20)
+    m.light_at(-8.6, -10.4, 60, 320, "1 0.45 0.22", 1)
+    m.treasure(-11, -10, 2, 80)
+
+    # South-east: the ship that brought them, and the furrow it cut
+    for i in range(18):
+        m.disc("x", 88 + i, -15 + i * .55, 2.6 - i * .03, only=(FLOOR, ALT, "y"), rough=.6)
+    m.disc("x", 104, -6, 7.5, only=(FLOOR, ALT, "y"), rough=1.4)
+    px, py, _ = m.pos(105, -4)
+    W.extend([box(px - 250, py - 76, 0, px + 120, py + 76, 92, "tec_wall", top="tec_metal"), box(px - 262, py - 84, 78, px + 126, py + 84, 92, "tec_trim"),
+              box(px - 230, py - 52, 92, px + 40, py + 52, 128, "tec_wall", top="tec_metal"), box(px + 120, py - 50, 0, px + 200, py + 50, 66, "tec_metal"),
+              box(px + 200, py - 26, 0, px + 250, py + 26, 40, "tec_metal")])
+    D.extend([box(px - 60, py - 79, 6, px - 4, py - 76, 72, "qdc_black"), box(px - 70, py - 82, 0, px - 60, py - 74, 78, "tec_trim"), box(px - 4, py - 82, 0, px + 6, py - 74, 78, "tec_trim"),
+              box(px - 200, py + 90, 0, px - 60, py + 170, 14, "tec_wall"), box(px + 10, py - 230, 0, px + 130, py - 190, 10, "tec_wall"),
+              box(px - 320, py - 60, 0, px - 262, py + 10, 30, "tec_metal")])
+    for q in range(-5, 5):
+        for j in range(-2, 3):
+            m.use(105 + q, -4 + j)
+    m.light_at(104.4, -6.2, 50, 300, "1 0.35 0.15", 10)
+    m.scenery("worklamp", 101, -8.4, 1, 80, 12)
+    m.light_at(101, -9, 70, 340, "1 0.95 0.8")
+    m.scenery("drums", 107.4, -7.4, 1, None, 30)
+    m.scenery("servers", 98.6, -7, 1, 250, 24)
+    m.scenery("fallen", 102.6, -9.4, 1, 200)
+    m.scenery("fallen", 108.6, -9.6, 1, 90)
+    m.treasure(105, -7.4, 2, 110)
+    m.fallen(92, -13, 2.6)
+
+    # East: the old mine, and the wood that grows round something
+    m.rect(HOUSE, 110, 34, 7, 4)
+    a, b, _ = m.pos(109.5, 33.5)
+    D.extend([box(a + 6, b + 10, 0, a + 442, b + 250, 120, "vil_castle", top="vil_dirt"), box(a + 60, b + 40, 120, a + 380, b + 240, 170, "vil_castle", top="vil_dirt"),
+              box(a + 164, b + 6, 0, a + 284, b + 10, 88, "qdc_black"), box(a + 150, b - 6, 0, a + 166, b + 12, 100, "vil_beam"), box(a + 282, b - 6, 0, a + 298, b + 12, 100, "vil_beam"),
+              box(a + 140, b - 8, 96, a + 308, b + 12, 112, "vil_beam")])
+    for i in range(7):                             # rails out of it, and what was on them
+        D.append(box(a + 182, b - 30 - i * 40, 0, a + 266, b - 20 - i * 40, 2, "vil_beam"))
+    for q in (198, 246):
+        D.append(box(a + q, b - 280, 2, a + q + 5, b, 5, "qdc_metal", scale=.5))
+    D.append(box(a + 192, b - 210, 5, a + 256, b - 130, 44, "vil_beam", top="vil_dirt"))
+    m.use(112, 29, 3, 5)
+    m.light_at(113, 32.6, 60, 260, "1 0.5 0.2", 1)
+    for x, y, k in ((108, 32, 1.1), (117, 31.6, 1.5), (106.6, 27, .9), (115.6, 25.4, 1.2)):
+        m.scenery("crystal", x, y, k, None, 20)
+        m.light_at(x, y - .5, 50, 230, "1 0.42 0.12")
+    m.crate((109, 29), (109, 30), (115, 33))
+    m.disc("y", 112, 29, 5.5, only=(FLOOR,), rough=1.2)
+    m.treasure(116, 29, 2, 90)
+
+    m.disc("x", 110, 61, 6, only=(FLOOR, ALT, "y"), rough=1.2)
+    m.stones(110, 61, 5.2, 11, "qdc_pylon", 120)
+    m.scenery("idol", 110, 61.6, 2.4, 270, 44)
+    m.scenery("sigil", 110, 59.6, 1.3, 0, z=1)
+    m.scenery("candles", 107.8, 60.6, 1, None, 10)
+    m.scenery("candles", 112.2, 60.6, 1, None, 10)
+    m.light_at(110, 59, 90, 460, "0.45 1 0.6", 1)
+    m.treasure(110, 57.6, 3, 120)
+
+    # North-east: the mill, and what it was last used for
+    m.rect(HOUSE, 104, 98, 3, 3)
+    px, py, _ = m.pos(105, 99)
+    D.append(box(px - 88, py - 84, 0, px + 88, py + 84, 12, "vil_block"))
+    for k, (h, z1, z2) in enumerate(((78, 12, 84), (68, 84, 150), (58, 150, 210))):
+        D.append(box(px - h, py - h, z1, px + h, py + h, z2, "vil_castle" if not k else "vil_timber", scale=.625))
+    D.append(roof(px - 70, py - 70, px + 70, py + 70, 210, 60, "vil_thatch", "vil_timber"))
+    D.append(box(px - 22, py - 81, 12, px + 22, py - 78, 84, "vil_door", scale=.5, ofs=(64, 0)))
+    D.append(box(px - 7, py - 100, 176, px + 7, py - 56, 190, "vil_beam"))
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):   # the sails, stopped for good
+        if dx:
+            D.extend([box(px + min(dx * 8, dx * 140), py - 98, 180, px + max(dx * 8, dx * 140), py - 94, 186, "vil_beam"), box(px + min(dx * 34, dx * 136), py - 97, 186, px + max(dx * 34, dx * 136), py - 95, 212, "vil_banner", scale=.8)])
+        else:
+            D.extend([box(px - 3, py - 98, 183 + min(dz * 8, dz * 140), px + 3, py - 94, 183 + max(dz * 8, dz * 140), "vil_beam"), box(px + 3, py - 97, 183 + min(dz * 34, dz * 136), px + 29, py - 95, 183 + max(dz * 34, dz * 136), "vil_banner", scale=.8)])
+    m.light_at(105, 96.6, 90, 320, "1 0.55 0.25", 1)
+    m.house(110, 103, 5, 4, 2, "vil_roof2", lit=False)
+    m.ruin(96, 106, 6, 4)
+    for x, y, w in ((99.6, 99, "impaled"), (101.4, 97, "cross"), (109, 97.6, "xcross"), (111, 99.6, "impaled")):
+        m.scenery(w, x, y, 1.05, r.choice((250, 270, 290)), 12)
+    for fx, fy, fw, fh in ((90, 96, 8, 7), (108, 90, 8, 5)):
+        for y in range(fy, fy + fh):
+            for x in range(fx, fx + fw):
+                if m.at(x, y) == FLOOR:
+                    m.g[y][x] = "f"
+            if all(m.at(i, y) == "f" for i in range(fx, fx + 5)) and y % 2:
+                a, b, _ = m.pos(fx - .5, y)
+                D.append(box(a + 4, b - 8, 0, a + 5 * TILE - 4, b + 6, 24, "vil_wheat", top="vil_thatch", scale=.375, ofs=(0, 0)))
+    m.treasure(98.6, 108, 2, 80)
+
+    # North: the hill of the old dead, with an avenue up to it
+    m.rect(HOUSE, 45, 114, 10, 4)
+    a, b, _ = m.pos(44.5, 113.5)
+    D.extend([box(a, b, 0, a + 640, b + 250, 14, "vil_block"), box(a + 40, b + 40, 14, a + 600, b + 240, 150, "vil_castle"), box(a + 24, b + 20, 150, a + 616, b + 250, 170, "vil_block"),
+              roof(a + 40, b + 24, a + 600, b + 244, 170, 60, "vil_roof", "vil_castle"), box(a + 276, b + 36, 14, a + 364, b + 40, 118, "qdc_black")])
+    for i in range(6):
+        q = a + 60 + i * 104
+        D.append(box(q - 13, b + 12, 14, q + 13, b + 36, 150, "vil_slab", scale=.5))
+    m.light_at(49.5, 112.4, 80, 420, "0.4 1 0.55", 1)
+    for i in range(3):
+        for x in (45.4, 53.8):
+            m.scenery("statue", x, 98 + i * 4.4, 1.7, 0 if x < 50 else 180, 22)
+    m.scenery("tomb", 40, 109, 1.2, 20, 34)
+    m.scenery("tomb", 59.6, 108, 1.2, 160, 34)
+    for y in range(100, 113, 3):
+        for x in list(range(32, 43, 2)) + list(range(57, 68, 2)):
+            if m.free(x, y) and r.random() < .7:
+                m.grave(x, y)
+    m.treasure(49.5, 111.6, 3, 120)
+
+    # North-west: a camp that was found in the night
+    m.disc("y", -8, 101, 6, only=(FLOOR,), rough=1)
+    for x, y, t in ((-13, 104, 0), (-4, 105, 0), (-3, 98, 1), (-13, 98, 1)):
+        m.tent(x, y, torn=t)
+    px, py, _ = m.pos(-8, 101)
+    D.extend([box(px - 30, py - 5, 0, px + 30, py + 5, 9, "vil_beam"), box(px - 5, py - 26, 0, px + 5, py + 26, 12, "vil_beam")])
+    m.ents.append(("qdc_bigflame", (px, py, 18), {}))
+    m.light_at(-8, 100.6, 70, 440, "1 0.5 0.2", 1)
+    m.use(-9, 100, 3, 3)
+    for x, y, w in ((-11, 102.4, "impaled"), (-5.4, 102.2, "impaled"), (-8, 105.4, "skin"), (-6, 98.4, "pile"), (-10.6, 98, "charred")):
+        m.scenery(w, x, y, 1, 270, 12)
+    m.treasure(-8, 107.4, 2, 90)
+
+    # West: a lake with something in the middle of it
+    m.disc(WATER, -11, 58, 7.5, only=(FLOOR, ALT, "y"), rough=.7)
+    m.disc("x", -11, 58.5, 2.9, only=(WATER,), rough=.3)
+    m.disc(ALT, -11, 58, 9.2, only=(FLOOR,), rough=.6)
+    for x in range(-9, 1):                         # planks out to it
+        if m.at(x, 58) == WATER:
+            m.g[58][x] = "k"
+    m.scenery("heart", -11.6, 59.2, 1.9, 0, 44)
+    m.scenery("tendrils", -14.4, 63, 1.6, None, 16)
+    m.scenery("tendrils", -6.4, 53.6, 1.3, None, 14)
+    m.light_at(-11, 57.4, 70, 420, "0.9 0.15 0.1", 1)
+    m.treasure(-10, 57.4, 2, 100)
+
+    # South-west: the Spines. Nobody knows how much more of it is under there
+    m.disc("x", -11, 22, 7, only=(FLOOR, ALT, "y"), rough=1.6)
+    for i, (x, y, k) in enumerate(((-15, 17.4, 2.2), (-14, 20.4, 2.8), (-13, 23.6, 3.1), (-12.6, 27, 2.6))):
+        m.scenery("ribs", x, y, k, 90, 0)
+        for q in (-1, 0, 1):
+            m.use(int(x) + q, int(y))
+    for x, y, k in ((-7, 19, 1.5), (-6.4, 26, 1.3), (-17, 24.4, 1.3)):
+        m.scenery("obelisk", x, y, k, 0, 22)
+        m.light_at(x, y - .6, 60, 220, "1 0.45 0.15")
+    m.scenery("sac", -9, 22.6, 1.1, None, 34)
+    m.treasure(-9.6, 25.6, 2, 80)
+
+    # Along the way
+    for x, y, w, d in ((24, -10, 5, 3), (74, -17, 5, 4), (28, 104, 5, 4), (76, 104, 6, 4), (106, 78, 5, 4), (-16, 76, 5, 4), (-17, 42, 4, 3)):
+        m.ruin(x, y, w, d)
+    for x, y, k in ((34, -14, 2.6), (66, -6, 2.2), (112, 18, 3), (102, 44, 2), (100, 82, 2.4), (88, 108, 2.4), (14, 106, 3), (-6, 90, 2.4), (-5, 38, 2.2), (4, -8, 2.6)):
+        m.fallen(x, y, k)
+    for x, y, w, k in ((64, -13, "stocks", 1), (84, -9, "gibbet", 1), (30, -8, "downcross", 1.1), (108, 14, "tendrils", 1.4), (106, 42, "impaled", 1), (115, 74, "xcross", 1.1), (108, 84, "skulls", 1.4),
+                       (68, 107, "downcross", 1.1), (12, 114, "tendrils", 1.5), (-11, 92, "cross", 1.1), (-16, 70, "stocks", 1), (-7, 44, "skulls", 1.2), (-16, 5, "impaled", 1), (8, -14, "tomb", 1.2)):
+        if w != "gibbet":
+            m.scenery(w, x, y, k, None if w in ("tendrils", "skulls") else r.choice((240, 270, 300)), 14)
+    for cx, cy, rr in ((-3, 76, 3), (2, 20, 2.6), (-2, 8, 2.8), (3, 96, 3), (18, 99, 2.4), (32, 97, 2), (68, 98, 2.6), (84, 99, 2.4), (97, 91, 2.6), (100, 66, 2.6), (101, 54, 2), (99, 36, 2.6), (100, 22, 3), (96, 4, 2.6),
+                       (80, 1, 2.8), (62, 1, 2), (38, 1, 2.4), (22, 1, 2.6), (6, 2, 3), (-3, 48, 1.8), (1, 32, 2.4), (-17, 12, 2.4), (-18, 90, 2.4), (116, 44, 2), (117, 68, 2), (90, 115, 2.2), (36, 116, 2), (0, 114, 2.2),
+                       (40, -17, 2), (62, -18, 2.2), (14, -18, 2)):
+        for y in range(int(cy - 4), int(cy + 5)):
+            for x in range(int(cx - 4), int(cx + 5)):
+                if math.hypot(x - cx, (y - cy) * 1.2) <= rr + r.uniform(-.5, .5) and m.at(x, y) in (FLOOR, ALT) and (x, y) not in m.used_tiles:
+                    m.g[y][x] = SOLID
+    for x, y in ((46.4, 2), (53.4, 96.4), (2, 53.6), (98, 48.4), (20, -10.6), (78, -9.6), (110.4, 6), (109.6, 46), (105.6, 86), (76, 109.4), (22, 109), (-11.6, 80), (-9, 36), (-9.4, 2)):
+        if m.at(int(round(x)), int(round(y))) in (FLOOR, ALT, "y") and (int(round(x)), int(round(y))) not in m.used_tiles:
+            m.lamp(x, y, light=340)
+            m.use(int(round(x)), int(round(y)))
+
+
+def outer_packs(m):
+    m.pack(49.5, -9, 6, (HUSK, 6, 1), (FLOATER, 1, 0))
+    m.pack(-10, -8, 6, (HUSK, 4, 1), (FLOATER, 3, 0))
+    m.pack(103, -9, 6, (MARINE, 5, 0), (MARINE, 3, 1))
+    m.monsters(MARINE, (104, -10), qdc_elite=1)
+    m.pack(92, -10, 5, (CRAB, 4, 1), (FLOATER, 1, 0))
+    m.pack(112, 28, 5, (HUSK, 5, 1), (CRAB, 2, 0))
+    m.monsters(HUSK, (111, 27), qdc_elite=1)
+    m.pack(110, 56, 6, (TREANT, 3, 0), (HUSK, 5, 1))
+    m.monsters(TREANT, (112, 55), qdc_elite=1)
+    m.pack(105, 94, 6, (HUSK, 7, 1), (TREANT, 1, 0))
+    m.pack(49.5, 106, 7, (HUSK, 6, 1), (FLOATER, 3, 0))
+    m.monsters(HUSK, (49, 109), qdc_elite=1)
+    m.pack(-8, 96, 5, (HUSK, 4, 1), (CRAB, 3, 1), (TREANT, 1, 0))
+    m.pack(-4, 62, 6, (FLOATER, 3, 0), (CRAB, 3, 1))
+    m.monsters(CRAB, (-2, 57), qdc_elite=1)
+    m.pack(-8, 21, 6, (CRAB, 6, 1), (FLOATER, 2, 0))
+    m.monsters(CRAB, (-9, 18), qdc_elite=1)
+    m.pack(26, -8, 5, (HUSK, 4, 1))
+    m.pack(76, -11, 5, (CRAB, 4, 1), (HUSK, 1, 0))
+    m.pack(78, 107, 5, (HUSK, 3, 1), (FLOATER, 1, 0))
+    m.pack(28, 109, 5, (CRAB, 4, 1), (HUSK, 1, 0))
+    m.pack(107, 75, 5, (TREANT, 1, 0), (CRAB, 3, 1))
+    m.pack(-12, 74, 5, (HUSK, 4, 1), (FLOATER, 1, 0))
