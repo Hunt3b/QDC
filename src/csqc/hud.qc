@@ -269,11 +269,11 @@ void Hud_Draw(float w, float h)
 		drawfill(bp + [bw * 0.04, bt * 0.3, 0], [bw * 0.92 * bh, bt * 0.45, 0], '0.85 0.2 0.05', 1, 0);
 		drawfill(bp + [bw * 0.04, bt * 0.3, 0], [bw * 0.92 * bh, bt * 0.12, 0], '1 0.6 0.25', 0.8, 0);
 		drawpic(bp, Gfx("bar"), [bw, bt, 0], '1 1 1', 1, 0);
-		string bn = "THE FURNACE GOD";
-		Inv_Text([(w - stringwidth(bn, FALSE, [9 * u, 9 * u, 0])) / 2, 9 * u, 0], bn, 9 * u, '1 0.65 0.35');
+		string bn = boss_name;
+		Inv_Text([(w - stringwidth(bn, FALSE, [9 * u, 9 * u, 0])) / 2, 48 * u, 0], bn, 9 * u, '1 0.65 0.35');
 	}
 
-	Hud_Target(w, u, (bh > 0) ? 50 * u : 24 * u);
+	Hud_Target(w, u, (bh > 0) ? 64 * u : 24 * u);
 
 	// Minimap, then the level's name and what's left beneath the top edge
 	Map_Draw(w, h, u);

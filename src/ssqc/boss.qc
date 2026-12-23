@@ -12,7 +12,13 @@
 void SUB_UseTargets(entity from, entity activator);
 void Use_All(string tn, entity activator);
 
-var float autocvar_qdc_boss_health = 6500;
+var float autocvar_qdc_boss_health = 11000;
+var float autocvar_qdc_boss = 0;      // testing: 1-8 picks which boss
+
+void Evt_Begin(float type);
+void Evt_End(entity p);
+void Horror_Wake(float k);
+string Horror_Name(float k);
 
 .float bs_phase, bs_next, bs_mode, bs_pillar, bs_close;
 #define BS_HIDDEN 0
@@ -21,6 +27,29 @@ var float autocvar_qdc_boss_health = 6500;
 #define BS_THROW 3
 #define BS_SHOCK 4
 #define BS_DIE 5
+
+// Its name for everyone's screen, sent again now and then for late joiners
+void Boss_Tell()
+{
+	entity p;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		Evt_Begin(EVT_BOSS);
+		WriteString(MSG_MULTICAST, boss.netname);
+		Evt_End(p);
+	}
+}
+
+// It has finished dying: the way out opens.
+void Boss_Gone()
+{
+	entity p;
+	SUB_UseTargets(self, self.enemy);
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		p.qdc_bossstat = 0;
+	boss = world;
+	remove(self);
+}
 
 entity Boss_PickTarget()
 {
@@ -168,11 +197,7 @@ void Boss_Think()
 		if (f == 20)
 		{
 			te_lavasplash(self.origin);
-			SUB_UseTargets(self, self.enemy);
-			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
-				p.qdc_bossstat = 0;
-			boss = world;
-			remove(self);
+			Boss_Gone();
 		}
 		return;
 	}
@@ -296,11 +321,15 @@ void Boss_Wake(entity activator)
 		n++;
 	boss = self;
 	self.classname = "enemy";
-	self.netname = "The Furnace God";
-	setmodel(self, "progs/boss.mdl");
-	setsize(self, '-112 -112 -24', '112 112 256');
-	self.solid = SOLID_SLIDEBOX;
+	self.netname = Horror_Name(self.hz_kind);
 	self.movetype = MOVETYPE_NONE;
+	self.pvsflags = PVSF_IGNOREPVS;
+	if (self.hz_kind == HZ_FURNACE)
+	{
+		setmodel(self, "progs/boss.mdl");
+		setsize(self, '-112 -112 -24', '112 112 256');
+		self.solid = SOLID_SLIDEBOX;
+	}
 	self.flags = FL_MONSTER;
 	self.health = autocvar_qdc_boss_health * autocvar_qdc_enemy_health * (1 + 0.6 * max(0, n - 1)) * Threat_Health(Threat()) / Threat_Health(3);
 	self.max_health = self.health;
@@ -315,10 +344,13 @@ void Boss_Wake(entity activator)
 	self.angles_y = 270;
 	self.think = Boss_Think;
 	self.nextthink = time + 0.1;
+	if (self.hz_kind != HZ_FURNACE)
+		Horror_Wake(self.hz_kind);
+	Boss_Tell();
 	sound(self, CHAN_VOICE, "boss1/sight1.wav", 1, ATTN_NONE);
 	sound(self, CHAN_BODY, "boss1/out1.wav", 1, ATTN_NONE);
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
-		centerprint(p, "The Furnace God wakes\n\nCharge the storm pylons to stun it");
+		centerprint(p, strcat(self.netname, " wakes\n\nCharge the storm pylons to stun it"));
 }
 
 // Map entity: qdc_pos = dry floor where its loot lands, target = what opens when it dies.

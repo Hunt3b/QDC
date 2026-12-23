@@ -248,6 +248,18 @@ void ImpulseCommands()
 		Balance_Report(self);
 		self.qdc_class = 0;         // so that another can be tried
 	}
+	else if (self.impulse == 28)
+	{
+		// Testing: straight to the boss.
+		entity bw = find(world, classname, "boss_waiting");
+		if (bw)
+		{
+			setorigin(self, bw.qdc_pos + '0 -200 16');
+			self.safe_org = self.origin;
+			dprint("boss spot ", vtos(self.origin), " ", ftos(Contents_At(self.origin)), " ", ftos(Contents_At(self.origin - '0 0 60')), "\n");
+			Use_All("boss", self);
+		}
+	}
 	else if (self.impulse == 25)
 	{
 		// Testing: back to the village as if the campaign were beaten.

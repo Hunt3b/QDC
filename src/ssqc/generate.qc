@@ -310,14 +310,20 @@ float bitcount(float m)
 	return (m & 1) + ((m & 2) ? 1 : 0) + ((m & 4) ? 1 : 0) + ((m & 8) ? 1 : 0);
 }
 
+float gen_bosskind;
 void Plan_Rooms()
 {
 	float i, r, bossr = -1, plain = 0;
+	gen_bosskind = 1 + RndInt(8);       // horrors.qc
+	if (autocvar_qdc_boss)
+		gen_bosskind = autocvar_qdc_boss;
 	for (r = 0; r < kit_n; r++)
 	{
 		room_dealt[r] = 0;
-		if (kit_name[r] == "boss")
+		if (kit_name[r] == ((gen_bosskind == HZ_FURNACE) ? "boss" : "boss2"))
 			bossr = r;
+		else if (kit_name[r] == "boss" || kit_name[r] == "boss2")
+			continue;
 		else if (kit_name[r] != "+")
 			plain++;
 	}
@@ -516,10 +522,10 @@ void Gen_Models()
 		for (i = 0; i < tor_n; i++)
 			if (tor_room[i] == r)
 				Gen_Torch(o + tor_org[i]);
-		if (kit_name[r] == "boss")
+		if (kit_name[r] == "boss" || kit_name[r] == "boss2")
 		{
 			for (i = 0; i < tor_n; i++)
-				if (tor_room[i] > r)
+				if (tor_room[i] > r && tor_room[i] < r + 4)
 					Gen_Torch(o + tor_org[i] + [((tor_room[i] - r) & 1) * CELL_UNITS, ((tor_room[i] - r) & 2) * CELL_UNITS / 2, 0]);
 			continue;
 		}
@@ -1072,7 +1078,8 @@ void Gen_Boss()
 	vector o = Cell_Org(gen_exit + cw);
 	vector pit = o + [16 * QDC_TILE, 17 * QDC_TILE, 0];
 	entity e = spawn();
-	setorigin(e, pit - '0 0 56');
+	setorigin(e, pit + ((gen_bosskind == HZ_FURNACE) ? '0 0 -56' : '0 0 24'));
+	e.hz_kind = gen_bosskind;
 	e.targetname = "boss";
 	e.target = "boss_dead";
 	e.qdc_pos = pit + [0, -5 * QDC_TILE, 24];
@@ -1088,11 +1095,14 @@ void Gen_Boss()
 	Gen_As(Gen_Piece("pylon", pit + [5 * QDC_TILE, -4 * QDC_TILE, 0]), qdc_pylon);
 	Gen_As(Gen_Piece("pylon", pit + [0, 5 * QDC_TILE, 0]), qdc_pylon);
 
+	if (gen_bosskind == HZ_FURNACE)
+	{
 	Gen_Ambush(pit + [-8 * QDC_TILE, 5 * QDC_TILE, 26], MON_FIEND, "boss_wave1");
 	Gen_Ambush(pit + [8 * QDC_TILE, 5 * QDC_TILE, 26], MON_FIEND, "boss_wave1");
 	Gen_Ambush(pit + [-8 * QDC_TILE, -5 * QDC_TILE, 26], MON_FIEND, "boss_wave2");
 	Gen_Ambush(pit + [8 * QDC_TILE, -5 * QDC_TILE, 26], MON_FIEND, "boss_wave2");
 	Gen_Ambush(pit + [0, 6.5 * QDC_TILE, 26], MON_HELLKNIGHT, "boss_wave2");
+	}
 
 	// Supplies along the walls
 	float i;

@@ -20,6 +20,23 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 {
 	if (!targ.takedamage || time < targ.protect_until)
 		return;
+	if (targ.hz_core)
+	{
+		// One link of a long thing. A blast that catches many links at once
+		// counts in full only the first time.
+		entity core = targ.hz_core;
+		if (attacker.classname != "player")
+			return;
+		if (core.hz_hittime != time)
+		{
+			core.hz_hittime = time;
+			core.hz_hits = 0;
+		}
+		core.hz_hits += 1;
+		Blood_Spray(targ.origin + '0 0 12' - dir * 8, dir, 12);
+		T_Damage(core, attacker, damage * ((core.hz_hits > 1) ? 0.15 : 0.8), dir, 0, 0, heavy);
+		return;
+	}
 
 	// A burn or poison ticking: no blow, just health draining away.
 	if (dmg_dot)

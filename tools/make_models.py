@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 
-from mdl import CELL, Model, hexc
+from mdl import CELL, Model, hexc, ramp
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "progs")
 MODELS = {}
@@ -494,6 +494,101 @@ def qdc_marine(m):
 
 
 # ---------------------------------------------------------------------------
+# Pieces the random bosses are put together from (src/ssqc/horrors.qc)
+# ---------------------------------------------------------------------------
+@model
+def qdc_eye(m):
+    """An eye the size of a cart. Frames 0-7 look about, 8-15 the lids close and open."""
+    def iris(rgb, g):
+        y, x = np.mgrid[0:CELL, 0:CELL]
+        a, d = np.arctan2(y - 32, x - 32), np.hypot(x - 32, y - 32)
+        rng = np.random.default_rng(3)
+        for k in range(26):         # veins
+            b = rng.uniform(0, math.tau); r = 31.0
+            for _ in range(20):
+                i, j = int(32 + r * math.cos(b)), int(32 + r * math.sin(b))
+                if 0 <= i < CELL and 0 <= j < CELL:
+                    rgb[j, i] = hexc("#9c1c1c")
+                r -= 0.8; b += rng.normal(0, .06)
+        lit = d < 15
+        rgb[lit] = ramp(["#5a1004", "#d85a08", "#ffd040"], 0.5 + 0.35 * np.sin(a * 17) + 0.02 * d)[lit]
+        g[lit] = True
+        slit = (np.abs(x - 32) < 3.4 * np.sqrt(np.clip(1 - ((y - 32) / 13.5) ** 2, 0, 1)))
+        rgb[slit] = 0; g[slit] = False
+    m.mat("white", "plain", ["#8c7c6a", "#d8ccb4", "#efe6d2"], 1, paint=iris)
+    m.mat("lid", "flesh", ["#200a10", "#4a1a24", "#7a3038", "#a8565a"], 2)
+    m.bone("ball", "root", (0, 0, 0)); m.bone("up", "root", (0, 0, 0)); m.bone("low", "root", (0, 0, 0))
+    m.ball((0, 0, 0), 20, "ball", "white", 12, 18)
+    for b, k in (("up", 1), ("low", -1)):
+        rows = []
+        for a in (0, 12, 26, 44, 64, 86):
+            r = math.radians(a)
+            rows.append([(22 * math.cos(t) * math.cos(r) if True else 0, 22 * math.sin(t) * (1 if a else 1), 22 * math.sin(r) * k) for t in np.linspace(-1.9, 1.9, 13)])
+        vs = [(22.4 * math.cos(math.radians(a)) * math.cos(t), 22.4 * math.cos(math.radians(a)) * math.sin(t), 22.4 * math.sin(math.radians(a)) * k) for a in (0, 14, 30, 48, 68, 88) for t in np.linspace(-1.75, 1.75, 14)]
+        tr, uv = [], []
+        for i in range(6):
+            for j in range(14):
+                uv.append((j / 13, i / 5))
+        for i in range(5):
+            for j in range(13):
+                q = i * 14 + j
+                t2 = [(q, q + 14, q + 1), (q + 1, q + 14, q + 15)]
+                tr += t2 if k > 0 else [(x, z, y) for x, y, z in t2]
+        m.add(vs, tr, uv, b, "lid")
+    for i in range(7):               # roots at the back
+        a = i * math.tau / 7
+        m.tube([(-15, 9 * math.cos(a), 9 * math.sin(a), 5), (-25, 13 * math.cos(a), 13 * math.sin(a), 3), (-38, 9 * math.cos(a + .6), 9 * math.sin(a + .6), .4)], "root", "lid", 6)
+    m.anim("look", 8, lambda t: dict(ball=(0, 9 * W(t, 2), 22 * W(t)), up=(0, -52 - 4 * W(t), 0), low=(0, 46, 0)))
+    m.anim("blink", 8, lambda t: dict(ball=(0, 0, 0), up=(0, -52 + 52 * math.sin(t * math.pi), 0), low=(0, 46 - 46 * math.sin(t * math.pi), 0)))
+    m.show = [0, 11]
+
+
+@model
+def qdc_tentacle(m):
+    """Grows up out of the floor. 0-15 swaying, 16-23 a lash forwards."""
+    m.mat("arm", "flesh", ["#1a0a1c", "#42203f", "#744066", "#ab7090"], 5)
+    m.mat("cup", "plain", ["#8a5a68", "#d8a8a8"], 6)
+    tentacle(m, "a", "root", (0, 0, 0), (0, 0, 1), 90, 10, "arm", 9, 9)
+    for i in range(8):
+        r = 10 * (1 - .88 * i / 9)
+        for y in (-.45, .45):
+            m.ball((r * .86, y * r, 90 * (i + .35) / 9), (r * .22, r * .3, r * .3), f"a{i}", "cup", 3, 6)
+    def sway(t):
+        return {f"a{i}": (7 * W(t, 1, -i * .09), 9 * W(t, 1, .25 - i * .11) + (5 if i > 4 else 0), 0) for i in range(9)}
+    m.anim("sway", 16, sway)
+    m.anim("lash", 8, lambda t: {f"a{i}": (0, (-16 if t < .4 else 22) * math.sin(t * math.pi) * (1 if t < .4 else 1.0), 0) for i in range(9)})
+    m.show = [0, 6, 20]
+
+
+@model
+def qdc_maw(m):
+    """A round mouth with too many teeth. 0-7 breathing, 8-15 a bite."""
+    m.mat("gum", "flesh", ["#26060a", "#5a1218", "#8e2a2c", "#c05a50"], 7)
+    m.mat("tooth", "plain", ["#8c7a58", "#cfc096", "#f2ead0"], 8)
+    m.mat("throat", "plain", ["#100204", "#4a0408"], 9, glow=("#c02008", .05))
+    n = 14
+    rows = [[(x, r * math.cos(i * math.tau / n), r * math.sin(i * math.tau / n)) for i in range(n)] for x, r in ((-14, 14), (-8, 21), (1, 24), (6, 21), (6, 17))]
+    m._grid(rows, "root", "gum", cap=(True, False))
+    m._grid([[(x, r * math.cos(i * math.tau / n), r * math.sin(i * math.tau / n)) for i in range(n)] for x, r in ((6, 17), (0, 14), (-8, 7), (-12, .2))], "root", "throat", cap=(False, False))
+    for ring_, (r, c, l) in enumerate(((17.5, 13, 13), (13.5, 10, 9))):
+        for i in range(c):
+            a = i * math.tau / c + ring_ * .3
+            y, z = math.cos(a), math.sin(a)
+            b = m.bone(f"t{ring_}_{i}", "root", (5 - ring_ * 5, y * r, z * r))
+            m.tube([(5 - ring_ * 5, y * r, z * r, 2.4), (5 - ring_ * 5 + l * .8, y * r * .62, z * r * .62, .1)], b, "tooth", 5)
+    def bite(k):
+        f = {}
+        for ring_, c in enumerate((13, 10)):
+            for i in range(c):
+                a = i * math.tau / c + ring_ * .3
+                f[f"t{ring_}_{i}"] = (0, 38 * k * math.sin(a), -38 * k * math.cos(a) * -1 * -1)
+        return f
+    m.anim("breathe", 8, lambda t: bite(.2 * W(t)))
+    m.anim("bite", 8, lambda t: bite(-.5 * math.sin(t * math.pi * 2)))
+    m.show = [0, 10]
+
+
+# ---------------------------------------------------------------------------
 def main():
     args = sys.argv[1:]
     pic = None
@@ -506,8 +601,8 @@ def main():
         v, t, f, size = m.write(os.path.join(OUT, name + ".mdl"))
         print(f"{name}: {v} points, {t} triangles, {f} frames, {size // 1024} KB")
         if pic:
-            for fr in getattr(m, "show", [0]):
-                shots.append((name, m.preview(fr)))
+            for i, fr in enumerate(getattr(m, "show", [0])):
+                shots.append((name, m.preview(fr, view=(50, 205 if i else 30))))
     if pic:
         from PIL import Image, ImageDraw
         cols = min(6, len(shots))

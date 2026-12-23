@@ -20,6 +20,7 @@ checks that.
 """
 from collections import deque
 
+import math
 import passages
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, RAISED, SOLID, TILE, WATER, Level, box
 
@@ -334,6 +335,41 @@ BOSS = """
 #######..#######################
 #######..#######################"""
 
+# An open floor for the horrors that walk (src/ssqc/horrors.qc).
+BOSS2 = """
+################################
+################################
+#####~~..................~~#####
+#####~~..................~~#####
+###~~........======........~~###
+###~~.....==........==.....~~###
+###......=............=......###
+###.....=..............=.....###
+###....=................=....###
+###...=........==........=...###
+###...=......==,,==......=...###
+###.........=,,,,,,=.........###
+###..=.....=,,,,,,,,=.....=..###
+###..=.....=,,,,,,,,=.....=..###
+###..=....=,,,,,,,,,,=....=..###
+###..=....=,,,,,,,,,,=....=..###
+###..=.....=,,,,,,,,=.....=..###
+###..=.....=,,,,,,,,=.....=..###
+###.........=,,,,,,=.........###
+###...=......==,,==......=...###
+###...=........==........=...###
+###....=................=....###
+###.....=..............=.....###
+###......=............=......###
+###.......==........==.......###
+###~~........======........~~###
+###~~......................~~###
+#####~~..................~~#####
+#####~~..................~~#####
+#######..#######################
+#######..#######################
+#######..#######################"""
+
 
 def parse(text):
     rows = text.strip("\n").split("\n")[::-1]          # south row first
@@ -570,6 +606,12 @@ class Kit:
         if w == CELL and not p.free:
             for x in (4.5, 11.5):
                 self.light((ox + x * TILE, oy + 14.6 * TILE, 100), light=self.t.get("torch", 260) * 0.85, _color=self.t["torch_color"], style=1)
+        if name == "boss2":
+            # What walks here is worth seeing.
+            for i in range(8):
+                a = i * math.pi / 4
+                self.light((ox + (16 + 7.5 * math.cos(a)) * TILE, oy + (17 + 7.5 * math.sin(a)) * TILE, 170), light=330, _color=self.t["torch_color"] if i % 2 else "0.7 0.55 1")
+            self.light((ox + 16 * TILE, oy + 17 * TILE, 200), light=420, _color="1 0.45 0.25")
         self.blocker(ox, oy, w * TILE, h * TILE)
         # The tiles, for the generator and the minimap; big rooms as several cells.
         for cy in range(0, h, CELL):
@@ -583,7 +625,7 @@ class Kit:
                 for o in p.torches():
                     if cx * TILE <= o[0] < (cx + CELL) * TILE and cy * TILE <= o[1] < (cy + CELL) * TILE:
                         self.data.append(f"T {o[0] - cx * TILE:g} {o[1] - cy * TILE:g} {o[2]:g}")
-        self.count += 1
+        self.count += (w // CELL) * (h // CELL)     # numbered as the generator counts them
 
     def sides(self):
         """The removable wall sections: 0 closed, 1 doorway, 2 open, 3 closed and decorated."""
@@ -719,4 +761,5 @@ def make_kit(name, number, title, theme):
     kit.props()
     if number == 4:
         kit.room("boss", parse(BOSS), "boss")
+        kit.room("boss2", parse(BOSS2), "boss")
     return kit

@@ -5,6 +5,8 @@
 // Left click an item to equip or unequip it. Right click to drop it.
 // The game does not pause while it's open.
 
+string boss_name;
+
 #define INV_MAX 64
 #define INV_W 10
 #define INV_H 4
@@ -64,6 +66,8 @@ void CSQC_Parse_Event()
 		inv_cmp[i] = readstring();
 		inv_count = i + 1;
 	}
+	else if (type == EVT_BOSS)
+		boss_name = strtoupper(readstring());
 	else if (type == EVT_TARGET)
 	{
 		tgt_name = readstring();

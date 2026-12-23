@@ -68,6 +68,8 @@
 #define EVT_TARGET     3     // name and powers of the monster under the cursor
 #define EVT_SHOP_BEGIN 4     // vendor, item count (255 = the shop closed)
 #define EVT_SHOP_ITEM  5
+#define EVT_BOSS       6     // the name of the boss
+#define EVT_SAY        7     // somebody in the village speaks: entity number, words
 
 // Things on a vendor's shelf that aren't ordinary items
 #define SHOP_POTION  30

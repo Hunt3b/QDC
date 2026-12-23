@@ -23,6 +23,7 @@ vector cam_origin;
 float cam_focus_z;           // smoothed height the camera looks at
 vector cam_forward;
 vector player_org;         // feet-ish position of our player
+float cam_pull;              // 0 to 1: stepped back for a boss
 float cam_mindist;           // walls nearer the camera than this are cut
 float cam_floor;             // height of the floor the hero stands on
 float cut_sent;              // last settings given to the wall shader
@@ -95,8 +96,17 @@ void Camera_Update(float w, float h)
 		cam_focus_z = player_org_z;
 	else
 		cam_focus_z += (player_org_z - cam_focus_z) * min(1, frametime * 2.5);
-	vector focus = [player_org_x, player_org_y, cam_focus_z + 16];
-	cam_origin = focus - v_forward * autocvar_qdc_cam_dist;
+	// Step back when something enormous wakes up.
+	float pull = (getstatf(STAT_QDC_BOSSHP) > 0) ? 1 : 0;
+	if (cam_pull != pull)
+	{
+		cam_pull += bound(-frametime * 0.7, pull - cam_pull, frametime * 0.7);
+		if (fabs(cam_pull - pull) < 0.01)
+			cam_pull = pull;
+	}
+	float ease = cam_pull * cam_pull * (3 - 2 * cam_pull), dist = autocvar_qdc_cam_dist * (1 + 0.28 * ease);
+	vector focus = [player_org_x, player_org_y + 70 * ease, cam_focus_z + 16];
+	cam_origin = focus - v_forward * dist;
 	if (shake && autocvar_qdc_shake)
 		cam_origin = cam_origin + (v_right * crandom() + v_up * crandom()) * shake * 7 * autocvar_qdc_shake;
 
@@ -104,15 +114,15 @@ void Camera_Update(float w, float h)
 	setproperty(VF_ANGLES, ang);
 	setproperty(VF_AFOV, autocvar_qdc_cam_fov);
 	setproperty(VF_MINDIST, 100);
-	cam_mindist = autocvar_qdc_cam_dist - autocvar_qdc_cam_cut;
+	cam_mindist = dist - autocvar_qdc_cam_cut;
 	cam_floor = cam_focus_z - 40;
-	float key = autocvar_qdc_cam_pitch * 7919 + autocvar_qdc_cam_dist * 31 + autocvar_qdc_cam_cut;
+	float key = autocvar_qdc_cam_pitch * 7919 + dist * 31 + autocvar_qdc_cam_cut;
 	if (key != cut_sent)
 	{
 		cut_sent = key;
 		float sp = sin(autocvar_qdc_cam_pitch * M_PI / 180), cp = cos(autocvar_qdc_cam_pitch * M_PI / 180);
 		cvar_set("qdc_cut_depth", ftos(cam_mindist));
-		cvar_set("qdc_cut_drop", ftos(autocvar_qdc_cam_dist * sp + 40));
+		cvar_set("qdc_cut_drop", ftos(dist * sp + 40));
 		cvar_set("qdc_cut_sin", ftos(sp));
 		cvar_set("qdc_cut_cos", ftos(cp));
 	}

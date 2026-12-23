@@ -20,6 +20,13 @@
 #define MON_VORE      10   // homing pods: break line of sight to lose them
 #define MON_SHAMBLER  11   // huge; claws, and lightning at where you were standing
 #define MON_HELLKNIGHT 12  // heavy swordsman, sweeps a fan of fire
+// Out in the fields around the town (models by tools/make_models.py):
+#define MON_HUSK     13    // what's left of a farmhand: flails, coughs up spores
+#define MON_CRAB     14    // scuttles in, pinches, pounces
+#define MON_TREANT   15    // slow; slams the ground, sends roots along it
+#define MON_FLOATER  16    // drifts overhead weeping slow tears of fire
+#define MON_MARINE   17    // one of the first through the portals: plasma and grenades
+#define MON_COUNT    17
 
 #define MS_STAND 0
 #define MS_RUN 1
@@ -47,6 +54,7 @@
 .float m_strafe;
 
 void Mon_Think();
+void Power_Cast(entity by, float p, vector at, float dmg);
 void Light_Update(entity e);
 .float light_time;
 void Named_Frame();
@@ -97,6 +105,11 @@ string Mon_Name(float t)
 	case MON_VORE: return "Vore";
 	case MON_SHAMBLER: return "Shambler";
 	case MON_HELLKNIGHT: return "Hell Knight";
+	case MON_HUSK: return "Blighted Farmhand";
+	case MON_CRAB: return "Star Crab";
+	case MON_TREANT: return "Weeping Oak";
+	case MON_FLOATER: return "Drifter";
+	case MON_MARINE: return "Lost Marine";
 	}
 	return "Monster";
 }
@@ -116,6 +129,11 @@ string Mon_Model(float t)
 	case MON_VORE: return "progs/shalrath.mdl";
 	case MON_SHAMBLER: return "progs/shambler.mdl";
 	case MON_HELLKNIGHT: return "progs/hknight.mdl";
+	case MON_HUSK: return "progs/qdc_husk.mdl";
+	case MON_CRAB: return "progs/qdc_crab.mdl";
+	case MON_TREANT: return "progs/qdc_treant.mdl";
+	case MON_FLOATER: return "progs/qdc_floater.mdl";
+	case MON_MARINE: return "progs/qdc_marine.mdl";
 	}
 	return "progs/knight.mdl";
 }
@@ -123,7 +141,7 @@ string Mon_Model(float t)
 // Big monsters use a wider body.
 float Mon_Big(float t)
 {
-	return (t == MON_OGRE || t == MON_FIEND || t == MON_VORE || t == MON_SHAMBLER);
+	return (t == MON_OGRE || t == MON_FIEND || t == MON_VORE || t == MON_SHAMBLER || t == MON_TREANT);
 }
 
 // All the numbers for one kind of monster.
@@ -131,6 +149,12 @@ void Mon_Setup(entity e, float t)
 {
 	e.m_flinch = 0.6;
 	e.m_cool = 2.5;
+	if (t >= MON_HUSK)
+	{
+		// QDC's own models all share one set of frames.
+		Mon_Frames(e, 0, 8, 8, 8, 24, 4);
+		Mon_DeathFrames(e, 28, 10, 28, 10);
+	}
 	switch (t)
 	{
 	case MON_KNIGHT:
@@ -210,6 +234,27 @@ void Mon_Setup(entity e, float t)
 		Mon_Frames(e, 0, 9, 29, 8, 37, 5);
 		Mon_DeathFrames(e, 42, 12, 54, 9);
 		Mon_Sounds(e, "hknight/sight1.wav", "hknight/pain1.wav", "hknight/death1.wav", "progs/h_hellkn.mdl");
+		break;
+	case MON_HUSK:
+		e.health = 85; e.m_speed = 7; e.m_melee = 44; e.m_far = 330; e.m_near = 120; e.m_cool = 3.4;
+		Mon_Sounds(e, "zombie/z_idle.wav", "zombie/z_pain.wav", "zombie/z_fall.wav", "progs/h_zombie.mdl");
+		break;
+	case MON_CRAB:
+		e.health = 60; e.m_speed = 12; e.m_melee = 42; e.m_far = 240; e.m_near = 100; e.m_cool = 3;
+		Mon_Sounds(e, "shalrath/sight.wav", "shalrath/pain.wav", "shalrath/death.wav", "progs/gib1.mdl");
+		break;
+	case MON_TREANT:
+		e.health = 420; e.m_speed = 5; e.m_melee = 60; e.m_far = 460; e.m_near = 90; e.m_cool = 3.6; e.m_flinch = 0;
+		e.m_heavybody = 0.15;
+		Mon_Sounds(e, "shambler/ssight.wav", "shambler/shurt2.wav", "shambler/sdeath.wav", "progs/gib3.mdl");
+		break;
+	case MON_FLOATER:
+		e.health = 75; e.m_speed = 6; e.m_far = 460; e.m_cool = 2.6; e.m_flinch = 0.7;
+		Mon_Sounds(e, "wizard/wsight.wav", "wizard/wpain.wav", "wizard/wdeath.wav", "progs/h_wizard.mdl");
+		break;
+	case MON_MARINE:
+		e.health = 130; e.m_speed = 8; e.m_far = 540; e.m_cool = 2.5;
+		Mon_Sounds(e, "enforcer/sight1.wav", "enforcer/pain1.wav", "enforcer/death1.wav", "progs/h_guard.mdl");
 		break;
 	}
 }
@@ -410,13 +455,14 @@ float Mon_TryAttack(float d, float sees)
 		else if (t == MON_FIEND) Mon_StartAttack(1, 54, 15, 0.07);
 		else if (t == MON_SHAMBLER) Mon_StartAttack(1, 35, 12, 0.095);
 		else if (t == MON_HELLKNIGHT) Mon_StartAttack(1, (random() < 0.5) ? 112 : 122, 10, 0.09);
+		else if (t >= MON_HUSK) Mon_StartAttack(1, 16, 8, (t == MON_TREANT) ? 0.13 : 0.09);
 		if (t == MON_OGRE) sound(self, CHAN_WEAPON, "ogre/ogsawatk1.wav", 1, ATTN_NORM);
 		if (t == MON_DOG) sound(self, CHAN_VOICE, "dog/dattack1.wav", 1, ATTN_NORM);
 		if (t == MON_SHAMBLER) sound(self, CHAN_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
 		return TRUE;
 	}
 	if (self.m_far && time >= self.m_next && sees && d < self.m_far && d >= self.m_near && Mon_MayShoot()
-		&& !(self.qdc_riding && (t == MON_FIEND || t == MON_DOG || t == MON_SPAWN)))
+		&& !(self.qdc_riding && (t == MON_FIEND || t == MON_DOG || t == MON_SPAWN || t == MON_CRAB)))
 	{
 		self.m_next = time + self.m_cool * (0.8 + random() * 0.5);
 		if (t == MON_GRUNT) Mon_StartAttack(2, 81, 9, 0.11);
@@ -430,6 +476,8 @@ float Mon_TryAttack(float d, float sees)
 		else if (t == MON_FIEND) Mon_StartAttack(3, 27, 4, 0.13);
 		else if (t == MON_DOG) Mon_StartAttack(3, 60, 3, 0.1);
 		else if (t == MON_SPAWN) Mon_StartAttack(3, 50, 6, 0.07);
+		else if (t == MON_CRAB) Mon_StartAttack(3, 16, 4, 0.12);
+		else if (t >= MON_HUSK) Mon_StartAttack(2, 16, 8, (t == MON_TREANT) ? 0.15 : 0.11);
 		return TRUE;
 	}
 	return FALSE;
@@ -481,6 +529,24 @@ void Mon_AttackFrame(float f)
 			if (f == 4) sound(self, CHAN_WEAPON, "hknight/slash1.wav", 1, ATTN_NORM);
 			if (f == 6) Mon_Hit(54, 27, 220);
 		}
+		else if (t == MON_HUSK)
+		{
+			if (f == 3 || f == 6) { Mon_Hit(46, 9, 70); sound(self, CHAN_WEAPON, "zombie/z_shot1.wav", 0.7, ATTN_NORM); }
+			walkmove(self.angles_y, 3);
+		}
+		else if (t == MON_CRAB)
+		{
+			if (f == 4) { Mon_Hit(42, 12, 60); sound(self, CHAN_WEAPON, "weapons/tink1.wav", 1, ATTN_NORM); }
+		}
+		else if (t == MON_TREANT)
+		{
+			if (f == 5)
+			{
+				Mon_Hit(70, 34, 360);
+				sound(self, CHAN_WEAPON, "shambler/smack.wav", 1, ATTN_NORM);
+				particle(self.origin + v_forward * 60 - '0 0 20', '0 0 3', 100, 60);
+			}
+		}
 		return;
 	}
 
@@ -496,6 +562,11 @@ void Mon_AttackFrame(float f)
 			}
 			else if (t == MON_DOG)
 				Mon_Leap(330, 170);
+			else if (t == MON_CRAB)
+			{
+				sound(self, CHAN_VOICE, "demon/djump.wav", 0.6, ATTN_NORM);
+				Mon_Leap(360, 220);
+			}
 			else
 				Mon_Leap(200 + random() * 160, 210 + random() * 90);
 		}
@@ -620,6 +691,59 @@ void Mon_AttackFrame(float f)
 			}
 		}
 	}
+	else if (t == MON_HUSK)
+	{
+		if (f < 4) Mon_Face();
+		if (f == 4)
+		{
+			sound(self, CHAN_WEAPON, "zombie/z_miss.wav", 1, ATTN_NORM);
+			for (i = -1; i <= 1; i++)
+			{
+				m = Mon_Shoot('16 0 20', at, 240 - fabs(i) * 40, "progs/w_spike.mdl", 6, i * 17);
+				m.scale = 1.8;
+				m.mi_pois = 4;
+				m.count = 56;
+				m.noise = "wizard/hit.wav";
+			}
+		}
+	}
+	else if (t == MON_TREANT)
+	{
+		if (f < 4) Mon_Face();
+		if (f == 1) sound(self, CHAN_WEAPON, "shambler/melee1.wav", 1, ATTN_NORM);
+		if (f == 5)
+			Power_Cast(self, PW_SPIKES, self.enemy.origin, Mon_Dmg(15));
+	}
+	else if (t == MON_FLOATER)
+	{
+		Mon_Face();
+		if (f == 2) sound(self, CHAN_WEAPON, "shalrath/attack.wav", 0.8, ATTN_NORM);
+		if (f >= 3 && f <= 6)
+		{
+			m = Mon_Shoot('14 0 4', at, 200 + f * 14, "progs/lavaball.mdl", 9, crandom() * 14);
+			m.scale = 0.35;
+			m.mi_fire = 3;
+			m.count = 234;
+			m.effects = EF_DIMLIGHT;
+		}
+	}
+	else if (t == MON_MARINE)
+	{
+		if (f < 3) { Mon_Face(); self.m_aim = self.enemy.origin; }
+		if (f >= 3 && f <= 6)
+		{
+			// A burst that starts where you were and swings after you
+			sound(self, CHAN_WEAPON, "enforcer/enfire.wav", 0.8, ATTN_NORM);
+			m = Mon_Shoot('30 7 12', self.m_aim + (self.enemy.origin - self.m_aim) * ((f - 3) / 3), 430, "progs/laser.mdl", 8, 0);
+			m.effects = (f == 4) ? EF_DIMLIGHT : EF_FULLBRIGHT;
+			m.colormod = '0.4 1.2 2';
+		}
+		if (f == 7 && random() < 0.4)
+		{
+			sound(self, CHAN_WEAPON, "weapons/grenade.wav", 1, ATTN_NORM);
+			Grenade_Lob(self, self.origin + '0 0 24', self.enemy.origin + self.enemy.velocity * 0.4, 32, 100, 1.5);
+		}
+	}
 	else if (t == MON_HELLKNIGHT)
 	{
 		if (f < 5) Mon_Face();
@@ -733,6 +857,7 @@ void Mon_Brain()
 		self.m_f += 1;
 		if (self.qdc_mon == MON_FIEND) self.frame = 27 + min(4 + self.m_f, 9);
 		else if (self.qdc_mon == MON_DOG) self.frame = 60 + min(3 + self.m_f, 8);
+		else if (self.qdc_mon == MON_CRAB) self.frame = 19 + (self.m_f % 3);
 		else self.frame = 56 + (self.m_f % 4);
 		if ((self.m_f > 2 && (self.flags & FL_ONGROUND)) || time > self.attack_finished)
 		{
@@ -1001,7 +1126,7 @@ entity Mon_Create(float t, vector org, float elite, float arrive)
 	e.nextthink = time + 0.1 + random() * 0.3;
 	entity oself = self;
 	self = e;
-	if (t == MON_SCRAG)
+	if (t == MON_SCRAG || t == MON_FLOATER)
 	{
 		self.flags = self.flags | FL_FLY;
 		setorigin(self, org + '0 0 34');

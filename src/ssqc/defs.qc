@@ -390,3 +390,9 @@ void Think_In(float delay)
 .float st_offbase;           // what that weapon is
 .float cry_until, cry_dmg;   // heroes: War Cry; monsters: dreading one
 .float stun_until;           // monsters: can't move
+
+// Bosses (boss.qc, horrors.qc)
+.entity hz_core;            // hit this and hz_core feels it
+.float hz_kind;             // which boss
+.float hz_hits, hz_hittime;
+#define HZ_FURNACE 8

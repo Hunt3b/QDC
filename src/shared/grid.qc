@@ -160,7 +160,7 @@ void Grid_Build()
 			}
 			for (i = 3; i < 13; i++)
 			{
-				if (substring(kit_name[r], 0, 1) == "+" || kit_name[r] == "boss")
+				if (substring(kit_name[r], 0, 1) == "+" || kit_name[r] == "boss" || kit_name[r] == "boss2")
 				{
 					// The boss's hall has walls of its own; only its way in is a link.
 					continue;
