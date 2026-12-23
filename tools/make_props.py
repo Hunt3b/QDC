@@ -45,11 +45,11 @@ def stuff(m, *names):
 
 
 def skullface(rgb, g):
-    for x in (24, 36):
+    for x in (23, 35):
         rgb[24:32, x:x + 6] = hexc("#0a0405")
-    rgb[33:37, 31:34] = hexc("#160a08")
-    rgb[40:45, 24:42] = hexc("#2a1810")
-    for x in range(25, 42, 3):
+    rgb[33:37, 30:34] = hexc("#160a08")
+    rgb[40:45, 23:41] = hexc("#2a1810")
+    for x in range(24, 41, 3):
         rgb[40:45, x:x + 2] = hexc("#e4d6b2")
 
 

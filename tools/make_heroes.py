@@ -617,12 +617,12 @@ def h_wanderer(m):
     b = 1.0
     suit(m, b, ["#17130d", "#3a3122", "#5d5038", "#857452", "#b4a27a"], 281, stripe="#8a3020")
     m.mat("skin", "plain", mm.SKIN, 292)
-    m.mat("face", "plain", mm.SKIN, 293, paint=lambda rgb, g: (face(rgb, g), rgb.__setitem__((slice(38, 60), slice(20, 45)), rgb[38:60, 20:45] * .72)))
+    m.mat("face", "plain", mm.SKIN, 293, paint=lambda rgb, g: (face(rgb, g), rgb.__setitem__((slice(38, 60), slice(20, 44)), rgb[38:60, 20:44] * .72)))
     m.mat("hair", "bark", ["#140d08", "#2e2016", "#483424"], 294)
     m.mat("hood", "cloth", ["#1c1812", "#3c3428", "#5e5442", "#82765e"], 295)
-    m.ball((.9, 0, 26.6), (4.3, 3.8, 5.0), "head", "face", 8, 12)
-    m.tube([(5.0, 0, 27, .9), (5.9, 0, 25.4, .9)], "head", "skin", 5)
-    m.ball((-.4, 0, 28.2), (4.5, 4.1, 4.3), "head", "hair", 6, 10)
+    m.ball((.9, 0, 26.6), (4.8, 4.2, 5.3), "head", "face", 8, 12)
+    mm.nose(m, 5.6, 25.5, "skin")
+    m.ball((-.4, 0, 28.3), (4.9, 4.5, 4.6), "head", "hair", 6, 10)
     pad(m, b, "l", size=.95)
     m.tube([(0, 0, 17.6, 7.0), (0, 0, 22.6, 4.8)], "chest", "hood", 10, flat=.86, up=(1, 0, 0), cap=(False, False))
     return False

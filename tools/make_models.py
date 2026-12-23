@@ -234,21 +234,31 @@ def qdc_ring(m):
 SKIN = ["#5a3424", "#8d5a3e", "#b98058", "#d6a47a", "#ecc79c"]
 
 
-def face(rgb, g, eyes="#1a1210", glow=False, beard=None, mouth="#5a2a22"):
-    """Paint a face on the front of a head skin (the middle, u = 0.5)."""
-    for ex in (25, 37):
-        rgb[27:31, ex:ex + 4] = hexc(eyes)
+def face(rgb, g, eyes="#1a1210", glow=False, beard=None, mouth="#5a2a22", white="#c8bca8"):
+    """Paint a face on the front of a head skin. The middle of the face is between columns 31 and 32."""
+    for ex in (24, 35):                                     # five wide, either side of the nose
+        rgb[27:31, ex:ex + 5] *= 0.62
+        rgb[28:30, ex:ex + 5] = hexc(eyes) if glow else hexc(white)
+        rgb[28:30, ex + 1 + (ex < 31):ex + 3 + (ex < 31)] = hexc(eyes)
         if glow:
-            g[27:31, ex:ex + 4] = True
-        rgb[24:26, ex - 1:ex + 5] *= 0.55
-    rgb[31:36, 31:34] *= 0.8
-    rgb[39:41, 28:37] = hexc(mouth)
+            g[28:30, ex:ex + 5] = True
+        rgb[24:26, ex - 1:ex + 6] *= 0.5
+    rgb[33:37, 22:26] *= 0.86                               # hollow cheeks
+    rgb[33:37, 38:42] *= 0.86
+    rgb[36:37, 29:35] *= 0.7
+    rgb[39:41, 27:37] = hexc(mouth)
+    rgb[41:42, 28:36] *= 1.12
     if beard:
-        rgb[37:60, 20:45] = np.where(np.random.default_rng(5).random((23, 25, 1)) < 0.75, hexc(beard), hexc(beard) * 0.7)
-        rgb[39:41, 29:36] = hexc(mouth) * 0.6
+        rgb[37:60, 20:44] = np.where(np.random.default_rng(5).random((23, 24, 1)) < 0.75, hexc(beard), hexc(beard) * 0.7)
+        rgb[39:41, 28:36] = hexc(mouth) * 0.6
 
 
-def body(m, shirt, legs, head="head", hands="skin", bulk=1.0, robe=None, sleeves=None, tall=1.0):
+def nose(m, x, z, mat, k=1.0):
+    """Set into the front of a face, with the bridge between the eyes. x, z: the skin at the height of its tip."""
+    m.tube([(x - 1.1 * k, 0, z + 2.5 * k, 0.35 * k), (x - 0.25 * k, 0, z + 1.0 * k, 0.6 * k), (x + 0.2 * k, 0, z, 0.85 * k)], "head", mat, 6)
+
+
+def body(m, shirt, legs, head="head", hands="skin", bulk=1.0, robe=None, sleeves=None, tall=1.0, nosed=True):
     """A person, feet at -24. Bones: hips, chest, head, arm/fore l+r, leg/shin l+r."""
     sleeves = sleeves or shirt
     m.bone("hips", "root", (0, 0, -1))
@@ -270,7 +280,8 @@ def body(m, shirt, legs, head="head", hands="skin", bulk=1.0, robe=None, sleeves
     m.tube([(0, 0, -1, 5.1 * b), (0, 0, 2, 5.2 * b)], "hips", "belt", 10, flat=0.76, up=(1, 0, 0), cap=(False, False))
     m.tube([(0, 0, 20, 2.0), (0.4, 0, 23, 2.0)], "head", hands, 6)
     m.ball((0.8, 0, 26.4), (4.2, 3.7, 4.9), "head", head, 7, 10)
-    m.tube([(4.6, 0, 27, 0.9), (5.6, 0, 25.4, 0.9)], "head", hands, 5)
+    if nosed:
+        nose(m, 4.95, 25.4, hands)
     if robe:
         m.tube([(0, 0, 4, 5.4 * b), (0, 0, -6, 6.6 * b), (0, 0, -16, 8.0 * b), (0, 0, -22.5, 8.8 * b)], "hips", robe, 12, flat=0.85, up=(1, 0, 0), cap=(False, False))
 
@@ -353,9 +364,9 @@ def qdc_monk(m):
     m.mat("robe", "cloth", ["#120c08", "#2c1e13", "#46311e", "#62472c"], 32)
     m.mat("boot", "cloth", ["#150d08", "#2c1c10", "#452e1b"], 33)
     m.mat("belt", "cloth", ["#6a5c3a", "#a08d5c", "#cdbb85"], 34)
-    m.mat("shade", "plain", ["#050404", "#100b08"], 35, paint=lambda rgb, g: face(rgb, g, eyes="#c8b070", mouth="#100b08"))
+    m.mat("shade", "plain", ["#050404", "#100b08"], 35, paint=lambda rgb, g: face(rgb, g, eyes="#c8b070", mouth="#100b08", glow=True))
     m.mat("gold", "metal", GOLD, 36)
-    body(m, "robe", "robe", head="shade", robe="robe", bulk=1.05)
+    body(m, "robe", "robe", head="shade", robe="robe", bulk=1.05, nosed=False)
     # the hood: an open cone round the head
     m.ball((-1.0, 0, 27.2), (5.6, 5.2, 6.2), "head", "robe", 7, 10)
     b, v, t, u, mt = m.parts[-1]
@@ -377,8 +388,8 @@ def qdc_guard(m):
     m.tube([(0, 0, -9, 6.2), (0, 0, 2, 6.0), (0, 0, 10, 6.8), (0, 0, 18, 7.6)], "chest", "tabard", 10, flat=0.72, up=(1, 0, 0), cap=(False, False))
     for y in (1, -1):
         m.ball((0, y * 8.8, 18.5), (4.0, 3.6, 3.2), "chest", "steel", 4, 7)
-    m.tube([(0.4, 0, 27.5, 5.2), (0.4, 0, 31, 4.7), (0.4, 0, 34, 0.4)], "head", "steel", 10, cap=(False, True))
-    m.tube([(0.4, 0, 27.4, 6.4), (0.4, 0, 28.6, 5.0)], "head", "steel", 10, cap=(False, False))
+    m.tube([(0.4, 0, 28.7, 5.2), (0.4, 0, 31.6, 4.7), (0.4, 0, 34.4, 0.4)], "head", "steel", 10, cap=(False, True))
+    m.tube([(0.4, 0, 28.6, 6.4), (0.4, 0, 29.8, 5.0)], "head", "steel", 10, cap=(False, False))
     m.tube([(3, -10.5, -24, 0.9), (3, -10.5, 40, 0.9)], "root", "wood", 6)
     m.blade([(3, 40), (0.6, 43), (3, 52), (5.4, 43)], 0.8, "root", "steel", axis=1)
     b, v, t, u, mt = m.parts[-1]
@@ -441,7 +452,7 @@ def qdc_husk(m):
     m.mat("worm", "flesh", ["#2c0a1c", "#5e1a3a", "#96345a", "#cc6a86"], 66)
     m.mat("eye", "plain", ["#c86a10", "#ffb030"], 67, glow=("#ffb030", 9))
     m.mat("claw", "plain", ["#1a1614", "#4a4238", "#8a7c66"], 68)
-    body(m, "rags", "legs", head="worm", hands="skin", sleeves="skin")
+    body(m, "rags", "legs", head="worm", hands="skin", sleeves="skin", nosed=False)
     for i in range(6):
         a = i * math.tau / 6
         tentacle(m, f"t{i}_", "head", (1.5 + math.cos(a) * 2, math.sin(a) * 2.4, 29), (0.55 + 0.7 * math.cos(a), 0.9 * math.sin(a), 0.9), 17, 1.9, "worm", 4, 5)
@@ -606,7 +617,7 @@ def qdc_marine(m):
     m.mat("worm", "flesh", ["#2c0a1c", "#5e1a3a", "#96345a", "#cc6a86"], 106)
     m.mat("gun", "metal", ["#0c0c10", "#202228", "#3a3e48", "#626874"], 107)
     m.mat("glow", "plain", ["#30c0ff", "#b0f0ff"], 108, glow=("#90d8ff", 9))
-    body(m, "plate", "under", head="visor", hands="boot", sleeves="under", bulk=1.2)
+    body(m, "plate", "under", head="visor", hands="boot", sleeves="under", bulk=1.2, nosed=False)
     for s, y in (("l", 1), ("r", -1)):
         m.ball((0, y * 10, 19), (5.2, 4.6, 4.4), "chest", "plate", 5, 8)
         m.tube([(1, y * 11, 7, 3.6), (1.5, y * 11, 1, 3.2)], "fore" + s, "plate", 7)

@@ -198,7 +198,7 @@ class Model:
                 k2 = 1 + (rng.normal(0, lumps) if 0 < j < lat else 0)
                 v = np.array([math.sin(a) * math.cos(b) * r[0], math.sin(a) * math.sin(b) * r[1], math.cos(a) * r[2]]) * k2
                 ring.append(np.array(c) + R @ v)
-            rows.append(ring[::-1])
+            rows.append(ring[:1] + ring[:0:-1])       # the other way round, and still starting at the back
         self._grid(rows, bone, mat, cap=(False, False), **k)
 
     def box(self, lo, hi, bone, mat, turn=(0, 0, 0), taper=1.0):
