@@ -8,6 +8,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Chests.** Supplies and treasure are locked up instead of lying on the floor. Click a chest to open it. A few have been rigged.
 - **Six new traps**: fireballs from faces in the walls, crushing walls set off by floor plates, grates that breathe fire, lightning fences, mouths in the floor and tentacles.
 - **Scenery**, most of it horrible, and most of that in the Flesh Temple: flayed men on crosses, skins on frames, bodies on chains, faces in the walls. Each level has its own.
+- **The Flesh Temple is worse.** People begging in the music, crosses turned upside down, and rooms where the walls and the ceiling bleed.
 - **New music in the four levels and for the boss.** Outpost 9 is electronic and nearly three minutes long, the Sunken Dungeon is ambience with hardly a beat, the screaming is all in the Flesh Temple, the Molten Deep pounds, and the boss brings a riff.
 - **Skill points come more slowly again.**
 
@@ -339,6 +340,8 @@ To rebuild after an edit:
 - `tools\make_heroes.py` builds the heroes and all their movement, and writes
   `src\csqc\heroanims.qc`, which tells the game where their hands are.
 - `tools\make_props.py` builds the chests, traps and scenery.
+- `tools\make_voices.py` made the voices in the Flesh Temple (kept in `tools\voices`). They come from a speech
+  synthesiser, [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), and are nobody's real voice.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
   Python with numpy, and ffmpeg). To use your own, replace the files in `qdc\music`.
 - Textures come from LibreQuake (BSD licence, see

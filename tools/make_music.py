@@ -4,7 +4,8 @@
     python3 tools/make_music.py              every track
     python3 tools/make_music.py qdc_e3       just one
 
-Needs numpy and ffmpeg. Everything is synthesised from nothing: no samples.
+Needs numpy and ffmpeg. Everything is synthesised from nothing: no samples,
+except the words screamed in the Flesh Temple, which make_voices.py makes.
 Each track is a seamless loop, because every sound (and its echo) that runs
 past the end wraps round to the beginning.
 
@@ -12,7 +13,7 @@ past the end wraps round to the beginning.
   qdc_wilds     outside the walls: the village's tune, slowed and gone wrong
   qdc_e1        electronic: sequencers and a steady kick, no voices
   qdc_e2        dungeon ambience: water, chains, something under the floor
-  qdc_e3        a heartbeat, and men, women and sometimes a child
+  qdc_e3        a heartbeat, and people begging: men, women and sometimes a child
   qdc_e4        driving, with big pulsing bass hits
   qdc_boss      rocking industrial: a drop-tuned riff, a backbeat, a chorus
 """
@@ -354,11 +355,19 @@ def later(b, plan):
     return out
 
 
+def said(name, slower=1.0):
+    """A line from tools/voices. Slower is also deeper."""
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(os.path.dirname(os.path.abspath(__file__)), "voices", name + ".ogg"),
+                          "-ar", str(SR), "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    v = np.frombuffer(raw, "<f4").astype(float)
+    return np.interp(np.arange(0, len(v) - 1, 1 / slower), np.arange(len(v)), v)
+
+
 def cry(rng, dur, kind="woman"):
     """Somebody screaming, properly: their own size of throat, and it breaks."""
     pitch, forms, rough = {
         "man": (rng.uniform(210, 330), ((680, 90, 1), (1150, 120, .8), (2450, 200, .5), (3300, 260, .3)), .9),
-        "woman": (rng.uniform(560, 860), ((950, 140, 1), (1600, 170, .9), (2950, 260, .6), (4100, 330, .35)), .5)}[kind]
+        "woman": (rng.uniform(430, 620), ((950, 140, 1), (1600, 170, .9), (2950, 260, .6), (4100, 330, .35)), .5)}[kind]
     n = int(dur * SR)
     t = np.linspace(0, 1, n)
     hold = rng.uniform(.45, .7)
@@ -531,8 +540,12 @@ def e3():
     for bar, i, sec in plan:
         if sec == "beat":
             b.line(bar, [0, N, N, 0, N, N, 6, N, 0, N, N, 5, N, N, 1, N], 24, 0.28, 1.4, bright=420, bite=1300, drive=4, snap=10)
-        if sec != "heart" and i % 2 == 0:                      # a sick music box
-            b.line(bar, [12, N, N, 11, N, N, 6, N, N, N, 7, N, N, N, N, N], 60, .035, 1.5, .4, .7, .5, bright=1800, bite=4000, square=True, drive=.8, snap=9)
+        if sec != "heart" and i % 2 == 0:                      # something bowed, down in the floor
+            for step, note in ((0, 31), (6, 30), (11, 25)):
+                n = int(b.step * 6 * SR)
+                f = 440 * 2 ** ((note - 69) / 12) * (1 + .012 * np.sin(TAU * 4.1 * np.arange(n) / SR))
+                v = np.tanh(band(saw(f) + saw(f * 1.011) + r.normal(0, .5, n), 40, 620) * 1.6)
+                tr.add(v * env(n, .25, .7), b.at(bar, step), .13, .3 * (-1) ** step, .55)
     b.duck(0.55, 0.3)
     for bar, i, sec in plan:
         n = int(b.step * 16 * SR); s = np.linspace(0, 1, n)
@@ -542,21 +555,30 @@ def e3():
         if sec == "beat":
             b.hit(lambda: snare(r, 140, 0.5, 2), bar, "--------x-------", 0.36, 0, 0.5)
             if i % 4 == 2:
-                b.hit(lambda: anvil(r, 233, 0.7), bar, "------x--x------", 0.12, -0.5, 0.6)
+                b.hit(lambda: anvil(r, 98, 0.9), bar, "------x--x------", 0.16, -0.5, 0.6)
         if i % 2 == 0:                                         # wet things underfoot
             m = int(.3 * SR)
             sq = band(r.normal(0, 1, m), 250, 1500) * np.hanning(m) * (1 + np.sin(TAU * 34 * np.arange(m) / SR))
             tr.add(sq / np.abs(sq).max(), b.at(bar, r.uniform(0, 14)), .13, r.uniform(-.8, .8), .4)
     L = tr.len
     man, woman = lambda: cry(r, r.uniform(1.8, 3.4), "man"), lambda: cry(r, r.uniform(1.6, 3.0), "woman")
-    # Never evenly: they set each other off.
-    scatter(tr, woman, (L * .05, L * .13, L * .27, L * .40, L * .49, L * .66, L * .69, L * .84), .21, .84)
-    scatter(tr, man, (L * .08, L * .15, L * .22, L * .33, L * .42, L * .58, L * .67, L * .76, L * .88), .26, .84)
-    scatter(tr, lambda: scream(r, r.uniform(3, 5), r.uniform(75, 120), "moan"), (L * .02, L * .30, L * .52, L * .72, L * .93), .26, .85)
+    # The ones with words: when (0 to 1), who, how loud, which side, how far down the hall
+    for at, who, g, pan, far in (
+            (.030, "m_letdie", .17, -.5, .55), (.075, "m_ohgod2", .38, .35, .40), (.125, "w_please", .24, -.6, .55), (.170, "m_hurts", .25, .6, .55),
+            (.215, "w_ohgod", .31, -.2, .48), (.262, "m_stop", .27, .5, .50), (.300, "w_kill", .22, -.7, .60), (.345, "m_no", .30, .1, .50),
+            (.400, "w_help", .22, .7, .70), (.435, "m_killme", .27, -.3, .45), (.505, "w_skin", .20, .4, .45), (.545, "m_ohgod", .38, -.5, .40),
+            (.590, "w_no", .25, .3, .60), (.640, "m_hurts", .20, -.8, .75), (.685, "w_kill", .24, .6, .55), (.725, "m_ohgod2", .38, -.1, .40),
+            (.770, "w_please", .20, .8, .75), (.810, "m_stop", .27, -.4, .50), (.850, "w_ohgod", .24, .2, .60), (.895, "m_killme", .27, .5, .45),
+            (.955, "m_letdie", .19, -.2, .45)):
+        tr.add(said(who, r.uniform(1.0, 1.14)), L * at, g * 1.25, pan, far)
+    # The ones past words. Never evenly: they set each other off.
+    scatter(tr, woman, (L * .06, L * .24, L * .41, L * .61, L * .83), .17, .88)
+    scatter(tr, man, (L * .10, L * .19, L * .32, L * .38, L * .57, L * .66, L * .75, L * .87), .24, .84)
+    scatter(tr, lambda: scream(r, r.uniform(3, 5), r.uniform(75, 120), "moan"), (L * .02, L * .30, L * .47, L * .52, L * .70, L * .93), .28, .85)
     for at, d, p in ((.455, 9, -.6), (.91, 8, .65)):           # sometimes, in the quiet parts, a child
         tr.add(sobbing(r, d), L * at, .15, p, .78)
     scatter(tr, lambda: whisper(r, r.uniform(3, 6)), (L * .10, L * .47, L * .80), 0.09, 0.5)
-    tr.render("qdc_e3", 3.6, 3400, -15.5, .9, sub=-4, edge=4)
+    tr.render("qdc_e3", 3.6, 2900, -15.5, .9, sub=-3, edge=2)
 
 
 def rumble(tr, cyc):

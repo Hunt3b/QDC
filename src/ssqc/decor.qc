@@ -228,17 +228,18 @@ void Decor_Pick(float lv, float r)
 	}
 	if (lv == 3)
 	{
-		if (r < 0.16) Decor_Is("qdc_cross", DECOR_FLOOR, 12, 16, TRUE);
-		else if (r < 0.27) Decor_Is("qdc_xcross", DECOR_FLOOR, 12, 16, TRUE);
-		else if (r < 0.38) Decor_Is("qdc_hung", DECOR_HANG, 0, 0, TRUE);
-		else if (r < 0.48) Decor_Is("qdc_skin", DECOR_FLOOR, 26, 24, TRUE);
-		else if (r < 0.57) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
-		else if (r < 0.64) Decor_Is("qdc_pile", DECOR_FLOOR, 30, 0, TRUE);
-		else if (r < 0.70) Decor_Is("qdc_ribs", DECOR_FLOOR, 14, 0, FALSE);
-		else if (r < 0.79) Decor_Is("qdc_tendrils", DECOR_FLOOR, 20, 0, TRUE);
-		else if (r < 0.85) Decor_Is("qdc_sac", DECOR_FLOOR, 24, 0, TRUE);
-		else if (r < 0.95) Decor_Is("qdc_wallface", DECOR_WALL, 0, 0, TRUE);
-		else Decor_Is("qdc_eyes", DECOR_FLOOR, 22, 0, TRUE);
+		if (r < 0.10) Decor_Is("qdc_cross", DECOR_FLOOR, 12, 16, TRUE);
+		else if (r < 0.23) Decor_Is("qdc_downcross", DECOR_FLOOR, 12, 16, TRUE);
+		else if (r < 0.32) Decor_Is("qdc_xcross", DECOR_FLOOR, 12, 16, TRUE);
+		else if (r < 0.43) Decor_Is("qdc_hung", DECOR_HANG, 0, 0, TRUE);
+		else if (r < 0.51) Decor_Is("qdc_skin", DECOR_FLOOR, 26, 24, TRUE);
+		else if (r < 0.60) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
+		else if (r < 0.69) Decor_Is("qdc_pile", DECOR_FLOOR, 30, 0, TRUE);
+		else if (r < 0.79) Decor_Is("qdc_crawler", DECOR_HANG, 0, 0, TRUE);      // out in the open, like the hanging ones
+		else if (r < 0.82) Decor_Is("qdc_ribs", DECOR_FLOOR, 14, 0, FALSE);
+		else if (r < 0.87) Decor_Is("qdc_tendrils", DECOR_FLOOR, 20, 0, TRUE);
+		else if (r < 0.90) Decor_Is("qdc_sac", DECOR_FLOOR, 24, 0, TRUE);
+		else Decor_Is("qdc_wallface", DECOR_WALL, 0, 0, TRUE);
 		return;
 	}
 	if (r < 0.26) Decor_Is("qdc_obelisk", DECOR_FLOOR, 22, 16, FALSE);
@@ -246,7 +247,7 @@ void Decor_Pick(float lv, float r)
 	else if (r < 0.68) Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
 	else if (r < 0.80) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
 	else if (r < 0.90) Decor_Is("qdc_gibbet", DECOR_HANG, 0, 0, FALSE);
-	else Decor_Is("qdc_cross", DECOR_FLOOR, 12, 16, TRUE);
+	else Decor_Is("qdc_downcross", DECOR_FLOOR, 12, 16, TRUE);
 }
 
 void Decor_Calm()
@@ -298,7 +299,7 @@ void qdc_decor()
 	else
 		setsize(self, '-16 -16 0', '16 16 70');
 	if (!self.scale)
-		self.scale = (self.netname == "qdc_cross" || self.netname == "qdc_xcross") ? 1.45 : 1.22;
+		self.scale = (self.netname == "qdc_cross" || self.netname == "qdc_xcross" || self.netname == "qdc_downcross") ? 1.45 : 1.22;
 	setorigin(self, self.origin);
 	if (dk_body)
 	{
@@ -309,5 +310,5 @@ void qdc_decor()
 		self.th_die = Decor_Burst;
 	}
 	Light_Update(self);
-	self.abslight += 0.13;
+	self.abslight += (level_num == 3) ? 0.3 : 0.13;        // blood should show, even in the dark
 }

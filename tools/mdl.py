@@ -85,6 +85,10 @@ def skin(kind, cols, seed=1, glow=None):
     elif kind == "flesh":
         v = np.abs(noise(rng, octaves=(4, 8, 16)))
         t = 0.52 + 0.22 * n - np.where(v < 0.07, 0.22, 0) + 0.1 * np.cos(x * math.tau)
+    elif kind == "muscle":          # fibres running down a limb, bloody hollows, sinew at both ends
+        fib = np.sin(x * math.tau * 9 + 1.6 * n + 3 * np.sin(y * math.pi)) * 0.5 + np.sin(x * math.tau * 23 + 2 * n) * 0.25
+        t = 0.40 + 0.20 * fib + 0.20 * n - np.where(np.abs(noise(rng, octaves=(3, 6, 12))) < 0.10, 0.25, 0)
+        t += 0.55 * np.clip((np.abs(y - 0.5) - 0.40) / 0.1, 0, 1) * (fib > -0.1)
     else:                           # plain
         t = 0.5 + 0.16 * n
     rgb = ramp(cols, t + fine)

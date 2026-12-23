@@ -1082,6 +1082,49 @@ void Put_Trap(float c, float corridor)
 }
 
 // Scenery. The Flesh Temple gets the most.
+// Some of the Flesh Temple's rooms are bleeding: down the walls you can see,
+// and out of the dark overhead.
+void Put_Bleeding(float c)
+{
+	float x, y, d, i, n = 0;
+	entity e;
+	for (y = Cell_Y(c) * CELL; y < Cell_Y(c) * CELL + CELL; y++)
+	for (x = Cell_X(c) * CELL; x < Cell_X(c) * CELL + CELL; x++)
+	{
+		float k = Grid_At(x, y);
+		if (k != '.' && k != ',' && k != '=')
+			continue;
+		for (d = 0; d < 3 && n < 14; d++)
+		{
+			// the north wall, then west and east
+			float dx = (d == 1) ? -1 : ((d == 2) ? 1 : 0), dy = (d == 0);
+			if (Grid_At(x + dx, y + dy) != '#' || Rnd() > (d ? 0.32 : 0.62))
+				continue;
+			e = spawn();
+			setorigin(e, Grid_Pos(x, y) + [dx * 31.5, dy * 31.5, 0]);
+			e.angles = [0, (d == 0) ? 270 : ((d == 1) ? 0 : 180), 0];
+			e.netname = strcat("qdc_bleed", ftos(1 + RndInt(3)));
+			e.scale = 1.07;
+			Decor_Is(e.netname, DECOR_WALL, 0, 0, FALSE);
+			Gen_As(e, qdc_decor);
+			n++;
+		}
+	}
+	n = Cell_Corridor(c) ? 3 : 6 + RndInt(4);
+	for (i = 0; i < n; i++)
+	{
+		if (!Gen_Spot(c, SPOT_ANY))
+			return;
+		e = spawn();
+		setorigin(e, Grid_Pos(spot_x, spot_y) + [(Rnd() - 0.5) * 30, (Rnd() - 0.5) * 30, 0.4]);
+		e.angles = [0, Rnd() * 360, 0];
+		e.scale = 0.8 + Rnd() * 0.6;
+		e.netname = "qdc_drip";
+		Decor_Is(e.netname, DECOR_FLAT, 0, 0, FALSE);
+		Gen_As(e, qdc_decor);
+	}
+}
+
 void Put_Decor(float c)
 {
 	float corridor = Cell_Corridor(c), i, n, tries = 0;
@@ -1135,7 +1178,8 @@ void Put_Decor(float c)
 		vector mid = Grid_Pos(spot_x, spot_y);
 		for (i = -1; i <= 1; i++)
 		{
-			Decor_Is((i == 0 || Rnd() < 0.4) ? "qdc_cross" : "qdc_xcross", DECOR_FLOOR, 0, 12, TRUE);
+			float up = Rnd();
+			Decor_Is((up < 0.5) ? "qdc_downcross" : ((i == 0 || up < 0.75) ? "qdc_cross" : "qdc_xcross"), DECOR_FLOOR, 0, 12, TRUE);
 			e = spawn();
 			setorigin(e, mid + [i * 112, i ? -24 : 16, 0]);
 			e.angles = [0, 270 + (Rnd() - 0.5) * 16, 0];
@@ -1144,8 +1188,10 @@ void Put_Decor(float c)
 			Gen_As(e, qdc_decor);
 		}
 	}
+	if (level_num == 3 && Rnd() < 0.36)
+		Put_Bleeding(c);
 	// Stains
-	n = (level_num == 3) ? 1 + RndInt(3) : ((Rnd() < 0.4) ? 1 : 0);
+	n = (level_num == 3) ? 2 + RndInt(3) : ((Rnd() < 0.4) ? 1 : 0);
 	for (i = 0; i < n; i++)
 	{
 		if (!Gen_Spot(c, SPOT_ANY))
