@@ -15,7 +15,8 @@ entity Leg_Nearest(vector org, float range);
 float IsAlly(entity a, entity b)
 {
 	// Players never hurt players (friendly fire is off), monsters never
-	// hurt monsters with their own attacks.
+	// hurt monsters with their own attacks. Traps don't care.
+	if (substring(a.classname, 0, 5) == "trap_") return FALSE;
 	if (a.classname == "player") return b.classname == "player";
 	return b.classname == "enemy";
 }

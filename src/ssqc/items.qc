@@ -1432,6 +1432,27 @@ void SV_ParseClientCommand(string cmd)
 		Inv_Changed(self);
 		return;
 	}
+	if (c == "qdc_goto" && cvar("sv_cheats"))
+	{
+		// Testing: stand in front of the nth thing of a class, or with a model:
+		// qdc_goto trap_crush 2      qdc_goto progs/qdc_cross.mdl
+		string wanted = argv(1);
+		float nth = stof(argv(2));
+		entity g2 = world;
+		do
+		{
+			g2 = (substring(wanted, 0, 6) == "progs/") ? find(g2, model, wanted) : find(g2, classname, wanted);
+			nth--;
+		} while (g2 && nth > 0);
+		if (g2)
+		{
+			setorigin(self, g2.origin + [stof(argv(3)), stof(argv(4)) - 80, 30]);
+			self.velocity = '0 0 0';
+		}
+		else
+			sprint(self, "none of those here\n");
+		return;
+	}
 	if (c == "qdc_spill" && cvar("sv_cheats"))
 	{
 		// Testing: one of every weapon on the ground, in a ring.

@@ -10,8 +10,11 @@ past the end wraps round to the beginning.
 
   qdc_village   plucked twelve-string guitar, slow 6/8, E minor
   qdc_wilds     outside the walls: the village's tune, slowed and gone wrong
-  qdc_e1..e4    drones, water, breath and screams over slow industrial beats
-  qdc_boss      industrial metal: drop-tuned guitars and a double kick
+  qdc_e1        electronic: sequencers and a steady kick, no voices
+  qdc_e2        dungeon ambience: water, chains, something under the floor
+  qdc_e3        a heartbeat, and men, women and sometimes a child
+  qdc_e4        driving, with big pulsing bass hits
+  qdc_boss      rocking industrial: a drop-tuned riff, a backbeat, a chorus
 """
 import math
 import os
@@ -227,7 +230,7 @@ def snare(rng, tone=180, dur=0.34, dirt=2.0):
     t = np.arange(n) / SR
     v = np.sin(TAU * (tone * t + 1.4 * (1 - np.exp(-t * 40)))) * np.exp(-t * 20) * 0.8
     v += band(rng.normal(0, 1, n), 700, 7000) * np.exp(-t * 15) * 0.9
-    v += peaks(rng.normal(0, 1, n), [(tone * 5.3, 30, 1), (tone * 8.1, 50, 0.7)]) * np.exp(-t * 11) * 6
+    v += peaks(rng.normal(0, 1, n), [(tone * 5.3, 30, 1), (tone * 8.1, 50, 0.7)]) * np.exp(-t * 11) * 3.2
     return np.tanh(v * dirt) * env(n, 0.001, 0.08)
 
 
@@ -351,171 +354,282 @@ def later(b, plan):
     return out
 
 
+def cry(rng, dur, kind="woman"):
+    """Somebody screaming, properly: their own size of throat, and it breaks."""
+    pitch, forms, rough = {
+        "man": (rng.uniform(210, 330), ((680, 90, 1), (1150, 120, .8), (2450, 200, .5), (3300, 260, .3)), .9),
+        "woman": (rng.uniform(560, 860), ((950, 140, 1), (1600, 170, .9), (2950, 260, .6), (4100, 330, .35)), .5)}[kind]
+    n = int(dur * SR)
+    t = np.linspace(0, 1, n)
+    hold = rng.uniform(.45, .7)
+    f0 = pitch * np.interp(t, [0, .08, .2, hold, hold + .15, 1], [.55, .95, 1.12, rng.uniform(1.0, 1.22), rng.uniform(.8, .95), .45])
+    f0 *= 1 + .022 * np.sin(TAU * 5.8 * t * dur) * np.clip(t * 4, 0, 1)
+    k = n // 300 + 2
+    f0 *= 1 + np.interp(np.arange(n), np.arange(k) * 300, rng.normal(0, .014, k))
+    src = saw(f0)
+    # the voice cracking: an octave under, coming and going
+    crack = np.clip(np.interp(np.arange(n), np.linspace(0, n, 9), rng.uniform(-.7, 1, 9)), 0, 1)
+    src += rough * saw(f0 / 2) * crack
+    src += band(rng.normal(0, 1, n), 900, 7000) * (.5 + .9 * t)
+    v = np.tanh(peaks(src, forms) * .9)
+    v = np.tanh(v / (np.abs(v).max() + 1e-9) * 2.4)
+    return v * env(n, .06 * dur, dur * .45, 1.5)
+
+
+def sobbing(rng, dur):
+    """A child crying a long way off: wails, catches of breath, small hiccups."""
+    out = np.zeros(int(dur * SR) + SR)
+    base, at = rng.uniform(430, 540), 0.0
+    while at < dur - .9:
+        wail = rng.uniform(.45, 1.15)
+        n = int(wail * SR)
+        t = np.linspace(0, 1, n)
+        f0 = base * rng.uniform(.92, 1.12) * np.interp(t, [0, .18, .55, 1], [.86, 1.2, 1.08, .74]) * (1 + .03 * np.sin(TAU * 7.5 * t * wail))
+        src = saw(f0) + rng.normal(0, .35, n)
+        a = peaks(src, ((1050, 130, 1), (1750, 170, .7), (3900, 350, .35)))      # "waa"
+        b = peaks(src, ((520, 90, 1), (1500, 170, .4), (3500, 350, .15)))        # "uhh"
+        v = a * (1 - t) + b * t
+        v = v / np.abs(v).max() * env(n, .07, wail * .5) * (1 - .35 * np.clip(np.sin(TAU * 4.6 * t * wail), 0, 1) * t)
+        i = int(at * SR)
+        out[i:i + n] += v[:len(out) - i]
+        at += wail + .05
+        for _ in range(int(rng.integers(1, 4))):                                 # breath catching
+            g = int(.11 * SR)
+            br = band(rng.normal(0, 1, g), 1200, 4800) * np.hanning(g)
+            i = int(at * SR)
+            if i + g < len(out):
+                out[i:i + g] += br / np.abs(br).max() * .22
+            at += rng.uniform(.14, .2)
+        at += rng.uniform(.05, .5)
+    return out * env(len(out), .1, 1.0)
+
+
 def e1():
-    """Outpost 9: generators running with nobody left to mind them. The machines have found a groove."""
-    b = Beat(92, 40, 11)
+    """Outpost 9: nobody left. The machines have the place to themselves, and they have found a groove."""
+    b = Beat(108, 76, 11)
     tr, r = b.tr, b.tr.rng
-    plan = later(b, [(4, "hum"), (8, "beat"), (4, "full"), (4, "hum"), (8, "beat"), (8, "full"), (4, "out")])
-    tr.bed(drone(tr, 36.7, (1, 1.5, 2, 2.12), bright=380), 0.8, 0.25)
-    tr.bed(band(tr.noise(), 90, 260) * tr.lfo(5, 0.2, 1), 0.8, 0.2)
-    seq = [0, N, 0, 12, N, 0, N, 3, 0, N, 0, N, 1, N, 0, 10]
+    plan = later(b, [(4, "hum"), (8, "pulse"), (12, "beat"), (4, "drop"), (12, "full"), (8, "glide"), (4, "pulse"), (12, "beat2"), (8, "full"), (4, "out")])
+    drums = ("beat", "full", "beat2")
+    tr.bed(drone(tr, 36.7, (1, 1.5, 2, 2.12), bright=360), 0.5, 0.25)
+    tr.bed(band(tr.noise(), 90, 240) * tr.lfo(7, 0.2, 1), 0.45, 0.2)
+    up = lambda i: (0, 0, 0, 0, 3, 3, -2, 1)[i % 8]          # the tune moves every bar in the second half of a phrase
+    mv = lambda s, k: [x if x is None else x + k for x in s]
     for bar, i, sec in plan:
-        if sec in ("beat", "full"):
-            b.kick(bar, "x-----x---x-----" if i % 4 < 3 else "x-----x---x--x-o", 0.95)
-        elif sec == "out":
-            b.kick(bar, "x---------------", 0.8)
+        if sec in drums:
+            b.kick(bar, "x---x---x---x---" if i % 4 < 3 else "x---x---x---x-xo", 0.92, f=47, dur=.38)
+        elif sec == "glide":
+            b.kick(bar, "x-----x---x-----", 0.8, f=44)
+        elif sec in ("drop", "out"):
+            b.kick(bar, "x---------------", 0.8, f=42, dur=.8)
+    bass = ([0, N, 0, 0, N, 0, 12, N, 0, N, 0, 0, N, 10, 0, N], [0, N, 0, 0, N, 0, 12, N, 0, 3, N, 0, 1, N, 0, 1])
     for bar, i, sec in plan:
-        if sec != "hum":
-            b.line(bar, seq if i % 4 != 3 else seq[:8] + [6, N, 6, N, 5, N, 3, 1], 26, 0.34, bright=500 if sec == "beat" else 900, bite=1500 if sec == "beat" else 3000)
-        if sec == "full":
-            b.line(bar, [0, N, N, 7, N, N, 8, N, N, 7, N, N, 3, N, 1, N], 50, 0.085, pan=-0.3, echo=0.5, bright=900, bite=3600, square=True, snap=20)
-    b.duck(0.65, 0.3)
+        if sec in ("beat", "full", "beat2"):
+            b.line(bar, mv(bass[i % 2], up(i) if sec != "beat" else 0), 26, 0.38, .8, bright=600, bite=1500 + 220 * i, drive=3, snap=16)
+        elif sec == "glide":
+            b.line(bar, mv([0, N, N, N, N, N, 0, N, N, N, 0, N, N, N, 3, N], up(i)), 26, 0.36, 2.4, bright=420, bite=900, snap=6)
+        # sixteenth-note machines, opening up as a section goes on
+        if sec in ("pulse", "full", "beat2"):
+            arp = [0, 7, 12, 7, 15, 12, 7, 12, 0, 7, 12, 19, 15, 12, 10, 7]
+            b.line(bar, mv(arp, up(i)), 50, 0.10, .7, -.35, .3, .38, bright=700, bite=1300 + 260 * (i % 12), square=True, snap=24)
+        if sec in ("full", "glide"):
+            b.line(bar, mv([0, N, N, N, N, N, 3, N, N, N, 7, N, N, N, 6, N] if i % 2 == 0 else [5, N, N, N, N, N, 3, N, N, N, 1, N, N, N, N, N], 0), 62, 0.11, 3, .3, .5, .45, bright=900, bite=2200, drive=1.6, snap=5)
+    b.duck(0.65, 0.26)
     for bar, i, sec in plan:
-        if sec in ("beat", "full"):
-            b.hit(lambda: snare(r, 160), bar, "----x-------x---", 0.42, 0.05, 0.35)
-            b.hit(lambda: tick(r), bar, "..o...o...o...oo", 0.17, 0.35, 0.1)
-        if sec == "full":
-            b.hit(lambda: anvil(r, 390), bar, "---o------o---.-", 0.13, -0.55, 0.45)
+        if sec in drums:
+            b.hit(lambda: snare(r, 185, .22, 2.4), bar, "----x-------x---" if i % 4 < 3 else "----x-------x-.o", 0.36, 0.04, 0.25)
+            b.hit(lambda: tick(r, .07, 6000, 13500), bar, "--x---x---x---x-", 0.20, 0.3, 0.1)
+            b.hit(lambda: tick(r, .03, 7000, 14000), bar, "x.o.x.o.x.o.x.oo", 0.11, -0.3, 0.1)
+        if sec in ("full", "beat2"):
+            b.hit(lambda: anvil(r, 390, .3), bar, "---o--o----o--.-", 0.09, -0.55, 0.4)
+        if sec in ("pulse", "glide"):
+            b.hit(lambda: tick(r, .03, 7000, 14000), bar, "..o...o...o...o.", 0.12, 0.35, 0.2)
+        # relays and valves
+        if i % 2:
+            tr.add(tick(r, .16, 1800, 5200), b.at(bar, 14), .13, .7, .5)
         if i % 4 == 3:
-            tr.add(metal(r, 61, 5), b.at(bar, 12), 0.30, -0.5, 0.8)
-        b.hit(lambda: metal(r, 92, 1.4, 0.5), bar, "--------x-------", 0.10, 0.4, 0.7)      # the old generator still turns
-    L = tr.len
-    scatter(tr, lambda: scrape(r, r.uniform(3, 6), r.uniform(260, 420), r.uniform(150, 700)), (L * .08, L * .43, L * .62, L * .95), 0.16)
-    scatter(tr, lambda: scream(r, r.uniform(1.8, 3.0), r.uniform(330, 520)), (L * .04, L * .26, L * .42, L * .47, L * .70, L * .90), 0.23, 0.93)
-    scatter(tr, lambda: scream(r, r.uniform(3, 4.5), r.uniform(80, 120), "moan"), (L * .15, L * .55, L * .82), 0.24, 0.9)
-    scatter(tr, lambda: whisper(r, r.uniform(2, 4)), (L * .02, L * .44, L * .92), 0.07, 0.5)
-    tr.render("qdc_e1", 4.0, 2600, -16, sub=-4, edge=6)
+            n = int(b.step * 8 * SR)                          # steam, into the next phrase
+            tr.add(band(r.normal(0, 1, n), 1500, 9000) * np.linspace(0, 1, n) ** 3, b.at(bar, 8), .10, 0, .5)
+        if i % 8 == 0:
+            tr.add(metal(r, 61, 5), b.at(bar, 0), 0.26, -0.5, 0.8)
+    tr.render("qdc_e1", 2.4, 3200, -15.5, .7, sub=-4, edge=6)
 
 
 def e2():
-    """The Sunken Dungeon: slow and wide. The drips keep time, and something answers them."""
-    b = Beat(80, 36, 22)
+    """The Sunken Dungeon: hardly any beat, and nobody there. Water, chains, and something large turning over."""
+    b = Beat(60, 34, 22)                                      # only a ruler to place things by: 136 seconds
     tr, r = b.tr, b.tr.rng
-    plan = later(b, [(4, "still"), (8, "beat"), (8, "full"), (4, "still"), (8, "full"), (4, "beat")])
-    tr.bed(drone(tr, 34.65, (1, 1.498, 2.0, 2.378), bright=300, drive=1.4), 0.75, 0.35)
-    t = np.arange(tr.n) / SR
-    for semis, cyc in ((24, 3), (27, 4), (31, 3), (32, 5)):     # hollow voices
-        f = round(34.65 * 2 ** (semis / 12) * tr.len) / tr.len
-        for d in (0, 1, 2):
-            v = sum(np.sin(TAU * (f + d / tr.len * 9) * k * t + r.uniform(0, 6)) * (1, 0.5, 0.22, 0.1)[k - 1] for k in (1, 2, 3, 4))
-            tr.bed(np.stack([v * tr.lfo(cyc, 0, 1), v * tr.lfo(cyc, 0, 1)]), 0.035, 0.9)
-    for bar, i, sec in plan:
-        if sec != "still":
-            b.kick(bar, "x----------x----" if i % 2 == 0 else "x--x-------x--o-", 0.95, f=42, dur=0.7, click=0.6)
-    for bar, i, sec in plan:
-        if sec != "still":
-            b.line(bar, ([0, N, N, N, N, N, N, 0, N, N, 0, N, N, N, 3, N], [0, N, N, N, N, N, N, 1, N, N, N, N, -2, N, N, N])[i % 2], 25, 0.42, 2.2, bright=420, bite=1000, snap=6)
-        if sec == "full":
-            b.line(bar, [0, N, N, 3, N, N, 7, N, N, N, 8, N, 7, N, 3, N] if i % 4 < 2 else [0, N, N, 3, N, N, 6, N, N, N, 7, N, 6, N, 1, N], 49, 0.075, 0.8, 0.25, 0.4, 0.6, bright=700, bite=2400, square=True, snap=18, drive=1.2)
-    b.duck(0.5, 0.4)
+    L, t = tr.len, np.arange(tr.n) / SR
+    whole = lambda f: round(f * L) / L
+    tr.bed(drone(tr, 32.7, (1, 1.498, 2.0, 2.119), cycles=5, bright=240, drive=1.3), 0.8, 0.35)
+    tr.bed(band(tr.noise(), 120, 420) * tr.lfo(9, 0, 1) ** 2, 0.30, 0.6)          # wind in the drains
+    # Two or three hollow notes hanging in the air, never quite a chord, each sliding a little sour.
+    for semis, cyc, g in ((24, 3, .05), (25, 4, .04), (30, 5, .045), (36, 3, .03), (37, 7, .025), (43, 5, .018)):
+        for ch in (0, 1):
+            f = whole(32.7 * 2 ** (semis / 12))
+            wob = .8 * np.sin(TAU * whole(.11 + .03 * ch) * t + semis)
+            v = sum(np.sin(TAU * f * k * t + k * wob + r.uniform(0, 6)) * a for k, a in ((1, 1), (2, .35), (3, .18), (4, .06)))
+            side = np.zeros((2, tr.n)); side[ch] = v * np.clip(tr.lfo(cyc, -.5, 1), 0, 1)
+            tr.bed(side, g, .9)
+
+    def glass(f, dur):
+        """A wet finger round the rim of something."""
+        n = int(dur * SR); s = np.arange(n) / SR
+        v = sum(np.sin(TAU * f * m * s + 1.5 * np.sin(TAU * 4.7 * s) * m * .3) * a for m, a in ((1, 1), (2.01, .3), (2.99, .22), (5.2, .06)))
+        return v * env(n, dur * .5, dur * .45) * (1 + .3 * np.sin(TAU * 5.3 * s))
+
+    def turnover(dur=6):
+        """The thing under the floor."""
+        n = int(dur * SR); s = np.linspace(0, 1, n)
+        f = np.interp(s, [0, .4, 1], [38, 54, 31]) * (1 + .05 * np.sin(TAU * 3.1 * s * dur))
+        return np.tanh(peaks(saw(f) + r.normal(0, .5, n), ((95, 30, 1), (210, 50, .7), (430, 90, .25))) * 2.5) * env(n, dur * .35, dur * .5)
+
+    def chain():
+        n = int(1.6 * SR); v = np.zeros(n)
+        for _ in range(16):
+            c = anvil(r, r.uniform(1300, 3100), .12); i = int(r.beta(1.5, 2.5) * (n - len(c)))
+            v[i:i + len(c)] += c * r.uniform(.1, .6)
+        return v
 
     def drip(f):
-        n = int(0.2 * SR)
-        s = np.arange(n) / SR
+        n = int(0.2 * SR); s = np.arange(n) / SR
         return np.sin(TAU * (f * s + f * 0.8 * s ** 2)) * np.exp(-s * 34)
-    for bar, i, sec in plan:
-        for k, f in ((2, 830), (5, 1244), (9, 988), (13, 1480)) if i % 2 else ((3, 830), (6, 1108), (10, 1661)):
-            for e in range(4):                              # each with its own echoes
-                tr.add(drip(f), b.at(bar, k + 3 * e), 0.14 * 0.55 ** e, (0.7, -0.7)[e % 2], 0.55)
-        if sec != "still":
-            b.hit(lambda: snare(r, 130, 0.45, 1.4), bar, "--------x-------", 0.45, 0, 0.6)
-            b.hit(lambda: tick(r, 0.04, 6000, 13000), bar, ".-.-..o-.-.-..o.", 0.12, -0.3, 0.2)
-        if i % 4 == 0:
-            tr.add(metal(r, r.uniform(48, 70), 7, 0.7), b.at(bar, 0), 0.30, r.uniform(-0.6, 0.6), 0.85)
-    L = tr.len
-    scatter(tr, lambda: scream(r, r.uniform(3, 5), r.uniform(75, 130), "moan"), (L * .03, L * .21, L * .45, L * .60, L * .86), 0.28, 0.92)
-    scatter(tr, lambda: scream(r, r.uniform(1.6, 2.6), r.uniform(380, 600)), (L * .10, L * .38, L * .58, L * .74), 0.19, 0.96)
-    scatter(tr, lambda: scrape(r, 5, 180, 130), (L * .07, L * .62), 0.18)
-    tr.render("qdc_e2", 6.0, 2400, -16, sub=-3, edge=6)
+
+    def steps():
+        """Somebody else is down here. They stop when you do."""
+        v = np.zeros(int(5.5 * SR))
+        for k in range(int(r.integers(4, 8))):
+            c = band(thud(r, 70, .25), 50, 900); i = int((k * .68 + r.uniform(0, .04)) * SR)
+            v[i:i + len(c)] += c * (.6 + .4 * (k % 2))
+        return v
+    for bar in range(b.bars):                                 # a slow double knock, and only now and then
+        if bar % 8 in (2, 3, 4, 5):
+            tr.add(kick(r, 38, 1.0, .2, 1.4), b.at(bar, 0), .62, 0, .35)
+            tr.add(kick(r, 36, 1.0, .1, 1.4), b.at(bar, 3), .38, 0, .35)
+        for k in range(int(r.integers(2, 5))):
+            at, f, p = b.at(bar, r.uniform(0, 16)), r.choice([660, 830, 1108, 1244, 1480, 1975]), r.uniform(-.9, .9)
+            for e in range(4):
+                tr.add(drip(f), at + e * .37, .13 * .5 ** e, p * (-1) ** e, .75)
+    spread = lambda n, o=0.0: [L * (k + o) / n for k in range(n)]
+    scatter(tr, lambda: glass(r.choice([523, 554, 740, 784, 831]), r.uniform(6, 10)), spread(9, .3), .10, .95)
+    scatter(tr, lambda: turnover(r.uniform(5, 8)), spread(5, .55), .34, .6, .4)
+    scatter(tr, chain, spread(6, .15), .10, .85)
+    scatter(tr, steps, spread(4, .8), .34, .75, .9)
+    scatter(tr, lambda: scrape(r, r.uniform(5, 9), r.uniform(150, 240), r.uniform(100, 200)), spread(5, .1), .17, .85)
+    scatter(tr, lambda: metal(r, r.uniform(44, 74), 9, .6), spread(8, .45), .30, .92)
+    scatter(tr, lambda: metal(r, r.uniform(44, 74), 8, .8)[::-1].copy(), spread(4, .65), .24, .9)      # the same, arriving
+    tr.render("qdc_e2", 7.5, 2300, -17, 1.0, sub=-2, edge=5)
 
 
 def e3():
-    """The Flesh Temple: the heartbeat is the kick drum now, and the walls breathe in time."""
-    b = Beat(100, 40, 33)
+    """The Flesh Temple: the heartbeat, the breathing, and everybody who is still alive in the walls."""
+    b = Beat(84, 44, 33)
     tr, r = b.tr, b.tr.rng
-    plan = later(b, [(4, "heart"), (8, "beat"), (8, "full"), (4, "heart"), (12, "full"), (4, "beat")])
-    tr.bed(drone(tr, 32.7, (1, 1.414, 2, 2.97), bright=340, drive=2.6), 0.8, 0.25)
+    plan = later(b, [(8, "heart"), (12, "beat"), (8, "alone"), (12, "beat"), (4, "alone")])
+    tr.bed(drone(tr, 32.7, (1, 1.414, 2, 2.97), bright=320, drive=2.4), 0.7, 0.25)
     for bar, i, sec in plan:
-        b.kick(bar, "x-o-----x-o-----" if sec == "heart" else ("x-o---x-x-o-----" if i % 2 else "x-o-----x-o---x-"), 0.92, f=44, click=0.3 if sec == "heart" else 0.8)
-    seq = [0, 0, N, 0, N, 0, 0, N, 6, N, 0, 0, N, 5, N, 1]
+        b.kick(bar, "x-o-----x-o-----" if sec != "beat" or i % 2 else "x-o-----x-o---o-", 0.9 if sec != "alone" else .6, f=42, click=0.25, dur=.6)
     for bar, i, sec in plan:
-        if sec != "heart":
-            b.line(bar, seq, 24, 0.33, 0.7, bright=500, bite=1800 if sec == "beat" else 3400, drive=4, snap=20)
-        if sec == "full":
-            up = (0, 0, 1, -2)[(i // 2) % 4]
-            b.line(bar, [x if x is None else x + up for x in [0, N, 6, N, N, 7, N, N, 0, N, 6, N, 11, N, 7, N]], 48, 0.08, 0.6, 0.3, 0.3, 0.45, bright=1200, bite=4200, drive=4, snap=22)
-    b.duck(0.7, 0.24)
+        if sec == "beat":
+            b.line(bar, [0, N, N, 0, N, N, 6, N, 0, N, N, 5, N, N, 1, N], 24, 0.28, 1.4, bright=420, bite=1300, drive=4, snap=10)
+        if sec != "heart" and i % 2 == 0:                      # a sick music box
+            b.line(bar, [12, N, N, 11, N, N, 6, N, N, N, 7, N, N, N, N, N], 60, .035, 1.5, .4, .7, .5, bright=1800, bite=4000, square=True, drive=.8, snap=9)
+    b.duck(0.55, 0.3)
     for bar, i, sec in plan:
-        n = int(b.step * 16 * SR)                          # in, and out, once a bar
-        s = np.linspace(0, 1, n)
+        n = int(b.step * 16 * SR); s = np.linspace(0, 1, n)
         br = peaks(r.normal(0, 1, n), [(300, 90, 1), (700, 140, 0.5), (1700, 300, 0.2)])
         br = br / np.abs(br).max() * (np.exp(-((s - 0.25) / 0.10) ** 2) * 0.6 + np.exp(-((s - 0.70) / 0.14) ** 2))
         tr.add(br, b.at(bar, 0), 0.28, 0.4 * math.sin(bar), 0.45)
-        if sec != "heart":
-            b.hit(lambda: snare(r, 200, 0.26, 3), bar, "----x-------x---" if i % 4 != 3 else "----x-------x-oo", 0.38, 0, 0.3)
-            b.hit(lambda: tick(r, 0.06, 3000, 9000), bar, "x.o.x.o.x.o.x.o.", 0.12, 0.3, 0.15)
-        if sec == "full" and i % 2:
-            b.hit(lambda: anvil(r, 233, 0.7), bar, "------x--x------", 0.16, -0.5, 0.5)
+        if sec == "beat":
+            b.hit(lambda: snare(r, 140, 0.5, 2), bar, "--------x-------", 0.36, 0, 0.5)
+            if i % 4 == 2:
+                b.hit(lambda: anvil(r, 233, 0.7), bar, "------x--x------", 0.12, -0.5, 0.6)
+        if i % 2 == 0:                                         # wet things underfoot
+            m = int(.3 * SR)
+            sq = band(r.normal(0, 1, m), 250, 1500) * np.hanning(m) * (1 + np.sin(TAU * 34 * np.arange(m) / SR))
+            tr.add(sq / np.abs(sq).max(), b.at(bar, r.uniform(0, 14)), .13, r.uniform(-.8, .8), .4)
     L = tr.len
-    scatter(tr, lambda: scream(r, r.uniform(2, 3.6), r.uniform(280, 620)), (L * .05, L * .16, L * .19, L * .35, L * .50, L * .53, L * .55, L * .72, L * .85, L * .95), 0.24, 0.92)
-    scatter(tr, lambda: scream(r, r.uniform(3, 5), r.uniform(70, 110), "moan"), (L * .09, L * .28, L * .44, L * .60, L * .78, L * .90), 0.28, 0.85)
-    scatter(tr, lambda: whisper(r, r.uniform(3, 6)), (L * .03, L * .52, L * .57), 0.10, 0.45)
-    tr.render("qdc_e3", 3.6, 2800, -15.5, sub=-4, edge=4)
+    man, woman = lambda: cry(r, r.uniform(1.8, 3.4), "man"), lambda: cry(r, r.uniform(1.6, 3.0), "woman")
+    # Never evenly: they set each other off.
+    scatter(tr, woman, (L * .05, L * .13, L * .27, L * .40, L * .49, L * .66, L * .69, L * .84), .21, .84)
+    scatter(tr, man, (L * .08, L * .15, L * .22, L * .33, L * .42, L * .58, L * .67, L * .76, L * .88), .26, .84)
+    scatter(tr, lambda: scream(r, r.uniform(3, 5), r.uniform(75, 120), "moan"), (L * .02, L * .30, L * .52, L * .72, L * .93), .26, .85)
+    for at, d, p in ((.455, 9, -.6), (.91, 8, .65)):           # sometimes, in the quiet parts, a child
+        tr.add(sobbing(r, d), L * at, .15, p, .78)
+    scatter(tr, lambda: whisper(r, r.uniform(3, 6)), (L * .10, L * .47, L * .80), 0.09, 0.5)
+    tr.render("qdc_e3", 3.6, 3400, -15.5, .9, sub=-4, edge=4)
 
 
 def rumble(tr, cyc):
     return band(tr.noise(), 26, 95) * tr.lfo(cyc, 0.3, 1) * 5
 
 
+def slam(rng, midi, dur=.42):
+    """A bass hit you feel in the desk: a note, a kick and a door, all at once."""
+    n = int(dur * SR); t = np.arange(n) / SR
+    f = 440 * 2 ** ((midi - 69) / 12)
+    v = np.sin(TAU * (f * t + 1.6 * (1 - np.exp(-t * 30))))
+    v += .5 * np.sin(TAU * f * 2 * t) + .28 * np.sin(TAU * f * 3 * t) + .16 * np.sin(TAU * f * 5 * t) * np.exp(-t * 9)
+    v = np.tanh(v * 2.6) * np.exp(-t * 5.2)
+    return (v + band(rng.normal(0, 1, n), 150, 2400) * np.exp(-t * 55) * .5) * env(n, .002, .12)
+
+
 def e4():
-    """The Molten Deep: a foundry at full tilt, a bell tolling under it."""
-    b = Beat(110, 48, 44)
+    """The Molten Deep: a foundry at full tilt. It drives, and it does not let up."""
+    b = Beat(122, 64, 44)
     tr, r = b.tr, b.tr.rng
-    plan = later(b, [(4, "deep"), (8, "beat"), (12, "full"), (4, "deep"), (4, "beat"), (16, "full")])
-    tr.bed(drone(tr, 30.87, (1, 1.06, 1.5, 2.0, 2.52), bright=460, drive=3.2), 0.8, 0.25)
-    tr.bed(rumble(tr, 6), 0.45, 0.15)
+    plan = later(b, [(4, "deep"), (8, "beat"), (16, "full"), (4, "deep"), (8, "beat"), (8, "bells"), (16, "full")])
+    tr.bed(drone(tr, 30.87, (1, 1.06, 1.5, 2.0, 2.52), bright=430, drive=3), 0.55, 0.25)
+    tr.bed(rumble(tr, 6), 0.3, 0.15)
     crackle = np.zeros((2, tr.n))
-    for _ in range(900):
+    for _ in range(1000):
         crackle[r.integers(0, 2), r.integers(0, tr.n)] += r.uniform(-1, 1) ** 3 * 14
-    tr.bed(band(crackle, 500, 5000), 0.35, 0.2)
+    tr.bed(band(crackle, 500, 5000), 0.3, 0.2)
+    move = lambda i: (0, 0, 0, 0, 3, 3, 1, -2)[i % 8]
+    # the pulse: hits answering the kick on the off-beats, three against four
+    slams = ("--x--x--x--x--x-", "--x--x--x--x-xx-")
+    for bar, i, sec in plan:
+        k = move(i)
+        if sec == "deep":
+            b.kick(bar, "x-------x-------" if i < 3 else "x---x---x-x-xxxx", .85, f=46, dur=.6)
+            for at in (0, 6, 12):
+                tr.add(slam(r, 23, .8), b.at(bar, at), .42, 0, .2)
+            continue
+        b.kick(bar, "x---x---x---x---" if i % 4 != 3 else "x---x---x---x-xo", 0.95, f=49, dur=.34, click=1.3, drive=3)
+        for at, c in enumerate(slams[i % 2]):
+            if c == "x":
+                tr.add(slam(r, 23 + k + (12 if at == 14 else 0)), b.at(bar, at), .50, 0, .06)
+        b.line(bar, [x + k for x in [0, 0, 12, 0, 0, 0, 12, 0, 0, 0, 12, 0, 0, 1, 0, 12]], 35, .15, .6, 0, .1, bright=900, bite=1800 + (i % 8) * 330, drive=4, snap=22)
+        if sec in ("full", "bells"):
+            b.line(bar, [x if x is None else x + k for x in [0, N, N, 7, N, N, 8, N, N, 7, N, N, 3, N, 1, N]], 59, .085, 1.2, .35, .3, .42, bright=1300, bite=3800, drive=3, snap=14)
+        if sec == "full" and i % 8 >= 4 or sec == "bells":
+            for seed, p in ((3, .6), (4, -.6)):
+                tr.add(guitar(35 + k, b.step * 15.5, seed), b.at(bar, 0), .13, p, .3)
+    b.duck(0.6, 0.18)
     for bar, i, sec in plan:
         if sec != "deep":
-            b.kick(bar, "x---x---x---x---" if i % 4 != 3 else "x---x---x---x-xo", 0.92, f=48, click=1.1, drive=3)
-    for bar, i, sec in plan:
-        if sec != "deep":
-            up = (0, 0, 1, 0, 0, 0, 6, 5)[i % 8]
-            b.line(bar, [x if x is None else x + up for x in [N, 0, 0, 12, N, 0, 0, 0, N, 0, 12, 0, N, 0, 0, 1]], 23, 0.36, 0.75, bright=700, bite=2200 if sec == "beat" else 3800, drive=4, snap=18)
-        if sec == "full" and i % 8 >= 4:
-            for k, m in enumerate((47, 48, 53, 52)):
-                if i % 4 == k:
-                    tr.add(guitar(m - 12, b.step * 15, 3), b.at(bar, 0), 0.13, 0.5, 0.35)
-                    tr.add(guitar(m - 12, b.step * 15, 4), b.at(bar, 0), 0.13, -0.5, 0.35)
-    b.duck(0.7, 0.22)
-    for bar, i, sec in plan:
-        if sec != "deep":
-            b.hit(lambda: snare(r, 170, 0.3, 3), bar, "----x-------x---", 0.40, 0, 0.3)
-            b.hit(lambda: tick(r), bar, "--o---o---o---o-", 0.20, 0.25, 0.1)
-            b.hit(lambda: anvil(r, 520, 0.4), bar, "x--x--x---x--x--" if sec == "full" else "------x-------x-", 0.11, -0.45, 0.4)
-        if i % 4 == 0:                                       # a slow toll: root, tritone, minor second
-            tr.add(metal(r, (61.7, 87.3, 65.4)[(bar // 4) % 3], 8, 0.8), b.at(bar, 0), 0.42, (-0.3, 0.3, 0)[(bar // 4) % 3], 0.7)
+            b.hit(lambda: snare(r, 175, 0.28, 3), bar, "----x-------x---" if i % 4 != 3 else "----x--o----x-xx", 0.46, 0, 0.25)
+            b.hit(lambda: tick(r, .06, 5000, 13000), bar, "--x---x---x---x-", 0.24, 0.25, 0.1)
+            b.hit(lambda: tick(r, .03, 7000, 14000), bar, "xoooxoooxoooxooo", 0.08, -0.25, 0.1)
+            b.hit(lambda: anvil(r, 520, 0.35), bar, "x--x--x---x--x--" if sec == "full" else "------x-------x-", 0.10, -0.45, 0.35)
+        if i % 4 == 0:
+            tr.add(metal(r, (61.7, 87.3, 65.4)[(bar // 4) % 3], 7, 0.9), b.at(bar, 0), 0.40, (-0.3, 0.3, 0)[(bar // 4) % 3], 0.65)
+            tr.add(band(r.normal(0, 1, SR * 2), 2500, 13000) * np.exp(-np.arange(SR * 2) / SR * 2.8), b.at(bar, 0), .14, .4, .3)
     L = tr.len
-    scatter(tr, lambda: scream(r, r.uniform(2.2, 4), r.uniform(300, 700)), (L * .04, L * .20, L * .36, L * .51, L * .53, L * .55, L * .66, L * .80, L * .93), 0.24, 0.92)
-    scatter(tr, lambda: scream(r, r.uniform(4, 6), r.uniform(60, 90), "moan"), (L * .02, L * .30, L * .50, L * .75), 0.34, 0.8)
-    scatter(tr, lambda: scrape(r, r.uniform(4, 7), 320, 110), (L * .06, L * .56, L * .88), 0.2)
-    tr.render("qdc_e4", 4.0, 2600, -15.5, sub=-5, edge=6)
+    scatter(tr, lambda: scrape(r, r.uniform(4, 7), 320, 110), (L * .06, L * .36, L * .56), 0.16)
+    tr.render("qdc_e4", 2.2, 3200, -14.5, .7, sub=-3, edge=6)
 
 
 def boss():
-    """Something that size gets guitars. 126 beats a minute, drop-tuned, double kick."""
-    b = Beat(126, 52, 55)
+    """Something that size gets a band. A swaggering drop-tuned riff, a backbeat, a chorus, and machines filling the gaps."""
+    b = Beat(116, 56, 55)
     tr, r = b.tr, b.tr.rng
-    plan = later(b, [(4, "in"), (8, "riff"), (8, "verse"), (8, "riff"), (4, "break"), (8, "half"), (12, "riff")])
+    plan = later(b, [(4, "in"), (8, "riff"), (8, "verse"), (8, "chorus"), (8, "riff"), (4, "break"), (8, "chorus"), (8, "riff")])
     R = 35                                                   # a low B
-    # x muted chug on the root; numbers are ringing chords, semitones up
-    riffs = {"riff": ["xx-xx-xx3-1-xx-x", "xx-xx-xx6-5-3-1-", "xx-xx-xx3-1-xx-x", "0---1---6---5-3-"],
-             "verse": ["x--xx---x--xx---", "x--xx---x--x3-1-", "x--xx---x--xx---", "x--xx---6---5---"],
-             "half": ["0-------1-------", "3-------1---0---", "0-------6-------", "5---3---1---1---"],
-             "in": ["0---------------", "0---------------", "0-----------1---", "0---1---3---xxxx"], "break": ["x-------x-------", "x-------x-----x-", "x---x---x---x---", "x-x-x-x-xxxxxxxx"]}
+    # x muted chug on the root, X the same an octave of nothing: letters are ringing chords, semitones up in hex
+    riffs = {"riff": ["0--x3-x-5-6-5-3-", "0--x3-x-0---a-c-", "0--x3-x-5-6-5-3-", "0--x6---5---3-1-"],
+             "verse": ["x-----x---x-----", "x-----x---x-3-5-", "x-----x---x-----", "x-----x-6-5-3-1-"],
+             "chorus": ["0-------0---0-0-", "8-------8---8-8-", "3-------3---3-3-", "a-------a---6-5-"],
+             "in": ["----------------", "0---------------", "----------------", "0-------xxxxxxxx"], "break": ["x---x---x---x---", "x---x---x-x-x---", "x---x---x---x---", "x-x-x-x-xxxxxxxx"]}
     for bar, i, sec in plan:
         pat = riffs[sec][i % 4]
         for k, c in enumerate(pat):
@@ -524,51 +638,51 @@ def boss():
             ring = 1
             while k + ring < 16 and pat[k + ring] == "-":
                 ring += 1
-            m, mute = (R, True) if c == "x" else (R + int(c), False)
-            ln = b.step * (1.5 if mute else ring * .98)
-            g = .52 if mute else .46
+            m, mute = (R, True) if c == "x" else (R + int(c, 16), False)
+            ln = b.step * (1.6 if mute else min(ring * .97, 8))
             for seed, pan in ((1, -.75), (2, .75)):          # played twice, one each side
-                tr.add(guitar(m, ln, seed, mute), b.at(bar, k) + (seed - 1) * .006, g, pan, .06)
-            tr.add(synth(m - 12, ln, bright=500, bite=1500, drive=4, snap=8), b.at(bar, k), .22, 0, .05)     # bass under it
-        if sec == "verse" or (sec == "riff" and bar >= 40):
-            b.line(bar, [0, 0, 12, 0, 1, 0, 0, 13, 0, 0, 12, 0, 6, 0, 5, 1], R + 12, .075, .7, .2, .2, .4, bright=1500, bite=5000, drive=4, snap=22)
-        if sec == "half":                                    # a siren of a lead
-            for k, m in ((0, (12, 15, 12, 18)[i % 4]), (8, (13, 13, 18, 17)[i % 4])):
-                for pan in (-.4, .4):
-                    tr.add(guitar(R + 12 + m, b.step * 7.8, 5 if pan < 0 else 6, fifth=False), b.at(bar, k), .10, pan, .5)
+                tr.add(guitar(m, ln, seed, mute), b.at(bar, k) + (seed - 1) * .007, .50 if mute else .46, pan, .06)
+            tr.add(synth(m - 12, ln, bright=500, bite=1500, drive=4, snap=8), b.at(bar, k), .27, 0, .05)     # bass under it
+        if sec in ("verse", "in", "break"):                  # the sequencer carries these
+            b.line(bar, [0, 12, 0, 0, 12, 0, 3, 0, 0, 12, 0, 0, 6, 0, 5, 3], R, .17, .7, 0, .1, bright=900, bite=1600 + 500 * (i % 8), drive=4, snap=20)
+        if sec == "riff":
+            b.line(bar, [0, 0, 12, 0, 0, 0, 12, 0, 0, 0, 12, 0, 0, 0, 12, 0], R + 12, .07, .6, .2, .2, bright=1500, bite=5000, drive=4, snap=24)
+        if sec == "chorus":                                  # a tune you could shout
+            tune = ((12, 12, 15), (12, 17, 15), (10, 10, 15), (10, 13, 12))[i % 4]
+            for k, m, d in ((0, tune[0], 5.8), (6, tune[1], 3.8), (10, tune[2], 5.8)):
+                for pan in (-.35, .35):
+                    tr.add(guitar(R + 12 + m, b.step * d, 5 if pan < 0 else 6, fifth=False), b.at(bar, k), .12, pan, .4)
+                tr.add(synth(R + 24 + m, b.step * d, bright=1600, bite=4200, drive=3, snap=5), b.at(bar, k), .06, 0, .4)
     for bar, i, sec in plan:
         if sec == "riff":
-            b.kick(bar, ("xx-xx-xxx-x-xx-x", "xx-xx-xxx-x-x-x-", "xx-xx-xxx-x-xx-x", "x-x-x-x-xxxxxxxx")[i % 4], .85, f=50, dur=.3, click=2.4, drive=3)
+            b.kick(bar, ("x--x--x---x-x---", "x--x--x---x---x-", "x--x--x---x-x---", "x--x--x-x-x-x-x-")[i % 4], .95, f=50, dur=.32, click=2.2, drive=3)
         elif sec == "verse":
-            b.kick(bar, "x--xx---x--xx---", .9, f=50, dur=.35, click=2.2, drive=3)
-        elif sec == "half":
-            b.kick(bar, "x--x--x---x-----" if i % 2 else "x-----x---x---xx", .95, f=46, dur=.45, click=2, drive=3)
+            b.kick(bar, "x---x---x---x---", .92, f=49, dur=.34, click=1.8, drive=3)
+        elif sec == "chorus":
+            b.kick(bar, "x-----x-x-------" if i % 2 == 0 else "x-----x-x-----x-", .95, f=48, dur=.4, click=2, drive=3)
         elif sec == "break":
-            b.kick(bar, ("x---x---x---x---", "x---x---x---x---", "x-x-x-x-x-x-x-x-", "xxxxxxxxxxxxxxxx")[i % 4], .85, f=48, dur=.3, click=2, drive=3)
+            b.kick(bar, ("x---x---x---x---", "x---x---x---x---", "x-x-x-x-x-x-x-x-", "x-x-x-x-xxxxxxxx")[i % 4], .85, f=48, dur=.3, click=2, drive=3)
         else:
-            b.kick(bar, "x---------------" if i < 3 else "x---x---x-x-xxxx", .95, f=44, dur=.6, click=1.5, drive=3)
-    b.duck(0.4, 0.09)
+            b.kick(bar, "x-------x-------" if i < 3 else "x---x---x-x-x-xx", .95, f=46, dur=.5, click=1.5, drive=3)
+    b.duck(0.4, 0.1)
     for bar, i, sec in plan:
-        if sec in ("riff", "verse"):
-            b.hit(lambda: snare(r, 190, .3, 3.2), bar, "----x-------x---" if i % 4 != 3 else "----x-------x-xx", .62, 0, .22)
-            b.hit(lambda: tick(r, .09, 4500, 13000), bar, "x-o-x-o-x-o-x-o-", .22, .3, .1)
-            if i % 2:
-                b.hit(lambda: anvil(r, 610, .3), bar, "--x---x---x---x-", .10, -.5, .3)
-        elif sec == "half":
-            b.hit(lambda: snare(r, 150, .5, 3), bar, "--------x-------", .75, 0, .4)
-            b.hit(lambda: metal(r, 520, .5, 2), bar, "x---x---x---x---", .16, .35, .3)
+        if sec in ("riff", "verse", "chorus"):
+            b.hit(lambda: snare(r, 185, .34, 3.2), bar, "----x-------x---" if i % 4 != 3 else "----x-------x-xx", .72, 0, .24)
+            b.hit(lambda: tick(r, .10, 4500, 13000), bar, "x-x-x-x-x-x-x-x-", .24, .3, .1)
+            b.hit(lambda: tick(r, .04, 7000, 14000), bar, "--o---o---o---o-", .12, -.4, .1)
+            if sec == "verse":
+                b.hit(lambda: anvil(r, 610, .3), bar, "--x--x----x--x--", .13, -.5, .3)
+        if sec == "chorus":
+            b.hit(lambda: metal(r, 520, .5, 2), bar, "x---x---x---x---", .15, .35, .3)
         elif sec == "break":
-            b.hit(lambda: anvil(r, 300, .6), bar, "x--x--x-x--x--x-", .24, 0, .4)
-            if i == 3:
-                b.hit(lambda: snare(r, 190, .2, 3), bar, "--------xxxxxxxx", .5, 0, .2)
-        if (i % 4 == 0 and sec != "break"):                  # crash
-            tr.add(band(r.normal(0, 1, SR * 2), 2500, 13000) * np.exp(-np.arange(SR * 2) / SR * 2.6), b.at(bar, 0), .22, .4, .3)
-            tr.add(metal(r, 58, 5), b.at(bar, 0), .35, -.3, .6)
-        if i % 4 == 3:
-            tr.add(scream(r, 2.4, r.uniform(420, 700)), b.at(bar, 4), .32, r.uniform(-.7, .7), .7)
-    tr.bed(drone(tr, 30.87, (1, 1.06, 1.5, 2), bright=700, drive=5), 0.25, 0.2)
-    scatter(tr, lambda: scream(r, 4, r.uniform(65, 90), "moan"), (3, 30, 57, 80), 0.3, 0.6)
-    tr.render("qdc_boss", 1.6, 4200, -13.5, 0.8, sub=-6, edge=3)
+            b.hit(lambda: anvil(r, 300, .6), bar, "x--x--x-x--x--x-", .26, 0, .4)
+            b.hit(lambda: snare(r, 185, .3, 3), bar, "------------x---" if i < 3 else "----x---xxxxxxxx", .55, 0, .25)
+        if i % 4 == 0 and sec != "in" or sec == "chorus" and i % 2 == 0:      # crash
+            tr.add(band(r.normal(0, 1, SR * 2), 2500, 13000) * np.exp(-np.arange(SR * 2) / SR * 2.4), b.at(bar, 0), .26, .4, .3)
+        if i % 4 == 0:
+            tr.add(metal(r, 58, 5), b.at(bar, 0), .32, -.3, .6)
+    tr.bed(drone(tr, 30.87, (1, 1.06, 1.5, 2), bright=700, drive=5), 0.16, 0.2)
+    tr.render("qdc_boss", 1.4, 4200, -13.5, 0.8, sub=-5, edge=3)
 
 
 # --- the village: a guitar ------------------------------------------------------

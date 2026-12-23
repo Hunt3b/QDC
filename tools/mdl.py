@@ -118,6 +118,7 @@ class Model:
         self.order = []
         self.parts = []             # (bone per vertex, verts, tris, uv, material)
         self.frames = []            # (name, {bone: (rx, ry, rz, tx, ty, tz)})
+        self.loop = 0               # seconds a frame: the engine plays all the frames over and over by itself
         self.bone("root", None, (0, 0, 0))
 
     def bone(self, name, parent, pivot):
@@ -296,12 +297,16 @@ class Model:
         scale = (hi - lo) / 255
         rad = float(np.linalg.norm(every, axis=1).max())
         out = [struct.pack("<4si3f3ff3f", b"IDPO", 6, *scale, *lo, rad, 0, 0, 0),
-               struct.pack("<8if", 1, W, H, base, len(tris), len(poses), 0, flags, 8.0),
+               struct.pack("<8if", 1, W, H, base, len(tris), 1 if self.loop else len(poses), 1 if self.loop else 0, flags, 8.0),
                struct.pack("<i", 0), img.tobytes()]
         for x, y in uv:
             out.append(struct.pack("<3i", 0, x, y))
         for t in tris:
             out.append(struct.pack("<4i", 1, *t))
+        if self.loop:
+            q = np.clip(np.round((every - lo) / scale), 0, 255).astype(int)
+            out.append(struct.pack("<2i4B4B", 1, len(poses), *q.min(0), 0, *q.max(0), 0))
+            out.append(struct.pack(f"<{len(poses)}f", *[self.loop * (i + 1) for i in range(len(poses))]))
         for (nm, _), p in zip(self.frames, poses):
             q = np.clip(np.round((p - lo) / scale), 0, 255).astype(int)
             e1, e2 = p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]]
@@ -312,7 +317,7 @@ class Model:
             vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-9
             ni = (vn @ ANORMS.T).argmax(1)
             lo8, hi8 = q.min(0), q.max(0)
-            out.append(struct.pack("<i4B4B", 0, *lo8, 0, *hi8, 0) + nm.encode()[:15].ljust(16, b"\0"))
+            out.append((b"" if self.loop else struct.pack("<i", 0)) + struct.pack("<4B4B", *lo8, 0, *hi8, 0) + nm.encode()[:15].ljust(16, b"\0"))
             out.append(np.hstack([q, ni[:, None]]).astype(np.uint8).tobytes())
         data = b"".join(out)
         os.makedirs(os.path.dirname(path), exist_ok=True)

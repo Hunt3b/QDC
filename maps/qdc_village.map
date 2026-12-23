@@ -31893,28 +31893,13 @@
 "style" "10"
 }
 {
-"classname" "qdc_pickup"
-"origin" "2016 -1721.6 12"
-"qdc_kind" "1"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "2"
-}
-{
-"classname" "qdc_pickup"
-"origin" "2067.2 -1721.6 12"
-"qdc_kind" "2"
-"qdc_item" "0"
-"count" "90"
-"qdc_elite" "0"
-}
-{
-"classname" "qdc_pickup"
-"origin" "1964.8 -1721.6 12"
-"qdc_kind" "3"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "0"
+"classname" "qdc_chest"
+"origin" "2016 -1721.6 0"
+"angle" "270"
+"ch_gear" "1"
+"ch_rarity" "2"
+"ch_gold" "90"
+"ch_potions" "1"
 }
 {
 "classname" "light"
@@ -31938,28 +31923,13 @@
 "style" "1"
 }
 {
-"classname" "qdc_pickup"
-"origin" "576 2336 12"
-"qdc_kind" "1"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "2"
-}
-{
-"classname" "qdc_pickup"
-"origin" "627.2 2336 12"
-"qdc_kind" "2"
-"qdc_item" "0"
-"count" "70"
-"qdc_elite" "0"
-}
-{
-"classname" "qdc_pickup"
-"origin" "524.8 2336 12"
-"qdc_kind" "3"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "0"
+"classname" "qdc_chest"
+"origin" "576 2336 0"
+"angle" "270"
+"ch_gear" "1"
+"ch_rarity" "2"
+"ch_gold" "70"
+"ch_potions" "1"
 }
 {
 "classname" "light"
@@ -31997,28 +31967,13 @@
 "style" "1"
 }
 {
-"classname" "qdc_pickup"
-"origin" "2336 1952 12"
-"qdc_kind" "1"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "1"
-}
-{
-"classname" "qdc_pickup"
-"origin" "2387.2 1952 12"
-"qdc_kind" "2"
-"qdc_item" "0"
-"count" "60"
-"qdc_elite" "0"
-}
-{
-"classname" "qdc_pickup"
-"origin" "2284.8 1952 12"
-"qdc_kind" "3"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "0"
+"classname" "qdc_chest"
+"origin" "2336 1952 0"
+"angle" "270"
+"ch_gear" "1"
+"ch_rarity" "1"
+"ch_gold" "60"
+"ch_potions" "1"
 }
 {
 "classname" "light"
@@ -32035,28 +31990,13 @@
 "style" "1"
 }
 {
-"classname" "qdc_pickup"
-"origin" "-2400 544 -4"
-"qdc_kind" "1"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "2"
-}
-{
-"classname" "qdc_pickup"
-"origin" "-2348.8 544 -4"
-"qdc_kind" "2"
-"qdc_item" "0"
-"count" "70"
-"qdc_elite" "0"
-}
-{
-"classname" "qdc_pickup"
-"origin" "-2451.2 544 12"
-"qdc_kind" "3"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "0"
+"classname" "qdc_chest"
+"origin" "-2400 544 -16"
+"angle" "270"
+"ch_gear" "1"
+"ch_rarity" "2"
+"ch_gold" "70"
+"ch_potions" "1"
 }
 {
 "classname" "light"
@@ -32066,28 +32006,13 @@
 "style" "0"
 }
 {
-"classname" "qdc_pickup"
-"origin" "2336 672 12"
-"qdc_kind" "1"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "2"
-}
-{
-"classname" "qdc_pickup"
-"origin" "2387.2 672 12"
-"qdc_kind" "2"
-"qdc_item" "0"
-"count" "90"
-"qdc_elite" "0"
-}
-{
-"classname" "qdc_pickup"
-"origin" "2284.8 672 12"
-"qdc_kind" "3"
-"qdc_item" "0"
-"count" "1"
-"qdc_elite" "0"
+"classname" "qdc_chest"
+"origin" "2336 672 0"
+"angle" "270"
+"ch_gear" "1"
+"ch_rarity" "2"
+"ch_gold" "90"
+"ch_potions" "1"
 }
 {
 "classname" "light"

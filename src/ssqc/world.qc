@@ -17,6 +17,11 @@ void Precache_All()
 		s = strcat("progs/", argv(i), ".mdl");
 		precache_model(s);
 	}
+	// Chests, traps and scenery (tools/make_props.py)
+	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface eyes gibbet skulls tomb stocks pod console fallen drums obelisk charred";
+	n = tokenize(mdls);
+	for (i = 0; i < n; i++)
+		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
 	string snds = "soldier/sight1 soldier/pain1 soldier/death1 soldier/sattck1 enforcer/sight1 enforcer/pain1 enforcer/death1 enforcer/enfire enforcer/enfstop dog/dsight dog/dpain1 dog/ddeath dog/dattack1 zombie/z_idle zombie/z_pain zombie/z_fall zombie/z_shot1 ogre/ogwake ogre/ogpain1 ogre/ogdth ogre/ogsawatk1 wizard/wsight wizard/wpain wizard/wdeath wizard/wattack wizard/hit";
 	n = tokenize(snds);
 	for (i = 0; i < n; i++)

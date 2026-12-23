@@ -30,6 +30,7 @@
 	horrors.qc
 	props.qc
 	traps.qc
+	decor.qc
 
 	player.qc
 	campaign.qc

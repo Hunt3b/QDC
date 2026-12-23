@@ -1,0 +1,876 @@
+#!/usr/bin/env python3
+"""Build everything that stands about in the levels: chests, the working parts
+of traps, and what has been done to people.
+
+    python3 tools/make_props.py                 all of them, into qdc/progs
+    python3 tools/make_props.py -p out.png qdc_cross qdc_hung     some, and a picture
+
+These stand on the floor at z = 0 and face +x. A model with m.loop set moves by
+itself. src/ssqc/decor.qc says which level gets which.
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+import make_models as mm
+from make_models import CELL, W, body, curl, tentacle
+from mdl import Model, hexc, rot
+
+MODELS = {}
+
+
+def model(fn):
+    MODELS[fn.__name__] = fn
+    return fn
+
+
+RAW = ["#1c0406", "#4e0c10", "#8a1c1c", "#b83c34", "#dc7a66"]     # no skin on it
+BONE = ["#3a2e20", "#83714f", "#c2ae86", "#ece0c0"]
+HIDE = ["#3a2018", "#7a4c3a", "#b07c60", "#d4a888"]
+IRON = ["#0e0d0d", "#2a2725", "#4a4541", "#746c64"]
+PLANK = ["#160d07", "#382414", "#5c3f24", "#7e5c38"]
+
+
+def stuff(m, *names):
+    """The usual materials, by name."""
+    kinds = dict(raw=("flesh", RAW, 11), bone=("plain", BONE, 12), hide=("flesh", HIDE, 13), iron=("metal", IRON, 14), plank=("bark", PLANK, 15),
+                 gore=("flesh", ["#120203", "#34070a", "#5c0f10", "#841c18"], 16), black=("plain", ["#020102", "#0a0607"], 17),
+                 gut=("flesh", ["#2c0a10", "#6a2028", "#a24a48", "#cc7e70"], 18), stone=("stone", ["#17171b", "#34343c", "#56565f", "#7c7c85"], 19),
+                 boot=("flesh", RAW, 20), belt=("flesh", RAW[:4], 21), steel=("metal", ["#101114", "#2b2d33", "#4c4f58", "#777b86", "#b4b8c2"], 22))
+    for n in names:
+        kind, cols, seed = kinds[n]
+        m.mat(n, kind, cols, seed)
+
+
+def skullface(rgb, g):
+    for x in (24, 36):
+        rgb[24:32, x:x + 6] = hexc("#0a0405")
+    rgb[33:37, 31:34] = hexc("#160a08")
+    rgb[40:45, 24:42] = hexc("#2a1810")
+    for x in range(25, 42, 3):
+        rgb[40:45, x:x + 2] = hexc("#e4d6b2")
+
+
+def flayed(m, bulk=.95):
+    """Somebody without their skin. Ribs showing."""
+    stuff(m, "raw", "bone", "boot", "belt", "gore")
+    m.mat("skull", "flesh", ["#4e0c10", "#8a1c1c", "#c06a58", "#e0b49c"], 30, paint=skullface)
+    body(m, "raw", "raw", head="skull", hands="raw", bulk=bulk)
+    for k in range(5):
+        z = 8 + k * 2.4
+        r = 4.6 + k * .42
+        for y in (1, -1):
+            m.tube([(-1, y * r * 1.28, z + 1.2, .5), (3.2, y * r * 1.0, z + .6, .55), (5.1, y * .8, z - .4, .45)], "chest", "bone", 4)
+    m.tube([(5.0, 0, 7.6, .6), (5.4, 0, 19, .7)], "chest", "bone", 4)
+    m.ball((3.4, 0, 4.6), (2.4, 3.2, 2.6), "chest", "gore", 5, 7, lumps=.2)          # opened, below them
+
+
+def chain(m, a, b, bone="root", mat="iron", r=1.1):
+    a, b = np.array(a, float), np.array(b, float)
+    n = max(2, int(np.linalg.norm(b - a) / 5))
+    d = (b - a) / np.linalg.norm(b - a)
+    side = np.cross(d, (1.0, 0, 0) if abs(d[0]) < .8 else (0, 1.0, 0)); side /= np.linalg.norm(side)
+    other = np.cross(d, side)
+    for i in range(n):
+        c = a + (b - a) * (i + .5) / n
+        s = side if i % 2 else other
+        h = np.linalg.norm(b - a) / n * .62
+        m.tube([(*(c - d * h), r * .45), (*(c + s * r), r * .55), (*(c + d * h), r * .45)], bone, mat, 4)
+        m.tube([(*(c - d * h), r * .45), (*(c - s * r), r * .55), (*(c + d * h), r * .45)], bone, mat, 4)
+
+
+def drips(m, spots, mat="gore", bone="root"):
+    for x, y, z, l in spots:
+        m.tube([(x, y, z, .7), (x, y, z - l * .6, .5), (x, y, z - l, .8)], bone, mat, 4)
+
+
+def puddle(m, r, mat="gore", seed=1, at=(0, 0), z=.35, k=16):
+    """A flat pool with a ragged edge."""
+    rng = np.random.default_rng(seed)
+    ang = np.arange(k) * math.tau / k
+    rad = r * (.75 + .35 * rng.random(k)); rad = (rad + np.roll(rad, 1)) / 2
+    for i in rng.integers(0, k, 3):
+        rad[i] *= 1.35
+    v = [(at[0], at[1], z)] + [(at[0] + math.cos(a) * q, at[1] + math.sin(a) * q, z * .6) for a, q in zip(ang, rad)]
+    uv = [(.5, .5)] + [(.5 + .46 * math.cos(a), .5 + .46 * math.sin(a)) for a in ang]
+    m.add(v, [(0, 1 + (i + 1) % k, 1 + i) for i in range(k)][::1], uv, "root", mat)
+
+
+UP = 24                       # body() stands with its feet at -24
+
+
+# ---------------------------------------------------------------------------
+# The Flesh Temple
+# ---------------------------------------------------------------------------
+@model
+def qdc_cross(m):
+    """Flayed and nailed up, and not quite dead."""
+    stuff(m, "plank", "iron")
+    m.box((-6, -4.5, 0), (-1, 4.5, 92), "root", "plank")
+    m.box((-6.6, -34, 62), (-1.6, 34, 71), "root", "plank")
+    m.box((-1, -5, 21), (4, 5, 23.4), "root", "plank")
+    flayed(m)
+    for s, y in (("l", 1), ("r", -1)):
+        m.tube([(-2, y * 27.5, 66.5, .9), (4.5, y * 27.5, 66.5, .9)], "root", "iron", 5)
+        m.ball((4.8, y * 27.5, 66.5), 1.6, "root", "iron", 3, 6)
+    drips(m, [(3.5, 27, 65, 14), (3.5, -27, 65, 19), (3, 4, 24, 14), (3.4, -3, 23, 11)])
+    puddle(m, 24, seed=3)
+
+    def hang(t):
+        b = .5 + .5 * W(t)
+        return dict(root=(0, 0, 0), hips=(0, 0, 0, 2, 0, UP + 23), chest=(3 * W(t), 6 + 3 * b, 0),
+                    head=(16 + 7 * W(t, 1, .2), 34 + 7 * b, 10 * W(t, 1, .1)), arml=(104, 0, 0), armr=(-104, 0, 0), forel=(8, 0, 0), forer=(-8, 0, 0),
+                    legl=(-4, -16, 0), legr=(5, -10, 0), shinl=(0, 26, 0), shinr=(0, 22, 0))
+    m.anim("hang", 10, hang)
+    m.loop = .22
+
+
+@model
+def qdc_xcross(m):
+    """Two beams crossed, and somebody spread across them with their skin still hanging from the wrists."""
+    stuff(m, "plank", "iron", "hide")
+    for y in (1, -1):
+        m.box((-5.6 + y * .4, -4, -52), (-1.4 + y * .4, 4, 52), "root", "plank", turn=(y * 32, 0, 0))
+    m.parts = [(b, v + (0, 0, 44), t, u, k) for b, v, t, u, k in m.parts]
+    flayed(m)
+    for y in (1, -1):
+        rows = [[(1.6 + .5 * math.sin(i + k), y * (10 + i * 3.4 + k * .5), 60 + i * 3.4 - k * (4.2 + (i % 2) * 1.4)) for i in range(5)] for k in range(6)]
+        vs = [p for r in rows for p in r]
+        uv = [(i / 4, k / 5) for k in range(6) for i in range(5)]
+        tr = []
+        for k in range(5):
+            for i in range(4):
+                q = k * 5 + i
+                tr += [(q, q + 1, q + 5), (q + 1, q + 6, q + 5), (q, q + 5, q + 1), (q + 1, q + 5, q + 6)]
+        m.add(vs, tr, uv, "root", "hide")
+    drips(m, [(2, 21, 58, 16), (2, -22, 60, 22), (3, 0, 30, 9)])
+    puddle(m, 26, seed=5)
+    m.anim("still", 1, lambda t: dict(hips=(0, 0, 0, 2, 0, UP + 19), chest=(0, 4, 0), head=(-20, 26, 12), arml=(134, 0, 0), armr=(-134, 0, 0), forel=(6, 0, 0), forer=(-6, 0, 0),
+                                      legl=(33, 0, 0), legr=(-33, 0, 0), shinl=(2, 6, 0), shinr=(-2, 6, 0)))
+
+
+@model
+def qdc_hung(m):
+    """Head down, on a chain."""
+    stuff(m, "iron")
+    m.bone("swing", "root", (0, 0, 190))
+    chain(m, (0, 0, 98), (0, 0, 190), "swing")
+    m.tube([(0, 0, 100, 1.2), (3.4, 0, 97, 1.2), (3, 0, 92, 1.1), (-1.6, 0, 91, .9), (-3, 0, 95, .2)], "swing", "iron", 6)
+    flayed(m)
+    m.bones["hips"] = ("swing", np.array((0, 0, -1.0)))
+    puddle(m, 28, seed=8)
+
+    def sway(t):
+        return dict(swing=(3.2 * W(t), 2.0 * W(t, 1, .25), 14 * W(t)), hips=(180, 0, 0, 0, 0, 72), legl=(-2, 4, 0), legr=(9, -26, 0), shinr=(0, 62, 0), shinl=(0, 4, 0),
+                    chest=(3 * W(t, 1, .1), 5 * W(t, 1, .2), 0), head=(4 * W(t, 1, .2), -24, 0), arml=(18 + 5 * W(t, 1, .1), -158 - 6 * W(t, 1, .3), 0), armr=(-22 + 5 * W(t, 1, .1), -166 + 6 * W(t, 1, .2), 0),
+                    forel=(0, -10, 0), forer=(0, -12, 0))
+    m.anim("sway", 16, sway)
+    m.loop = .2
+
+
+@model
+def qdc_skin(m):
+    """What was taken off, drying on a frame."""
+    stuff(m, "plank", "iron")
+
+    def markings(rgb, g):
+        rng = np.random.default_rng(4)
+        for x, y, a, b in ((26, 9, 2, 2), (36, 9, 2, 2), (31, 14, 3, 2)):          # what used to be a face
+            yy, xx = np.mgrid[0:CELL, 0:CELL]
+            rgb[((xx - x) / a) ** 2 + ((yy - y) / b) ** 2 < 1.4] = hexc("#0c0405")
+        for _ in range(40):
+            y, x = rng.integers(0, CELL, 2); L = int(rng.integers(3, 12))
+            rgb[y:y + L, x:x + 1] = hexc("#6a1a16")
+    m.mat("hide", "flesh", HIDE, 13, paint=markings)
+    for y in (-27, 27):
+        m.tube([(-4, y, 0, 2.0), (0, y * .93, 78, 1.6)], "root", "plank", 6)
+        m.tube([(-22, y * .8, 0, 1.5), (0, y * .95, 66, 1.4)], "root", "plank", 6)
+    m.tube([(-.4, -31, 72, 1.6), (-.4, 31, 72, 1.6)], "root", "plank", 6)
+    m.tube([(-3, -30, 12, 1.6), (-3, 30, 12, 1.6)], "root", "plank", 6)
+    # the outline of a person, arms and legs pulled to the corners
+    half = [(0, 69), (4.5, 68), (5, 60), (9, 58), (23, 67), (22, 59), (13, 48), (11, 36), (13, 28), (22, 17), (15, 17), (6, 27), (0, 30)]
+    out = half + [(-x, z) for x, z in half[-2:0:-1]]
+    c = (0, 44)
+    vs = [(1.6, *c)] + [(0 - (72 - z) * .04 + (.5 if i % 2 else -.3), y, z) for i, (y, z) in enumerate(out)]
+    uv = [(.5, .5)] + [(.5 + y / 50, 1 - (z - 14) / 58) for y, z in out]
+    n = len(out)
+    tr = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)]
+    m.add(vs, tr, uv, "root", "hide")
+    for y, z, y2, z2 in ((23, 64, 27, 70), (-23, 64, -27, 70), (21, 18, 27, 12), (-21, 18, -27, 12), (0, 68, 0, 72)):
+        m.tube([(0, y, z, .4), (-1, y2, z2, .4)], "root", "iron", 4)
+
+
+@model
+def qdc_impaled(m):
+    """A stake, and what was dropped on it."""
+    stuff(m, "plank")
+    m.tube([(0, 0, 0, 3.4), (.6, 0, 40, 2.6), (0, 0, 78, .2)], "root", "plank", 7)
+    flayed(m)
+    drips(m, [(1, 3, 40, 18), (2, -2, 40, 25)])
+    puddle(m, 26, seed=11)
+    m.anim("still", 1, lambda t: dict(hips=(0, -84, 0, 9, 0, UP + 26), chest=(5, -20, 0), head=(8, -44, 14), arml=(30, 104, 0), armr=(-34, 118, 0), forel=(0, 16, 0), forer=(0, 24, 0),
+                                      legl=(14, 40, 0), legr=(-12, 58, 0), shinl=(0, 14, 0), shinr=(0, 22, 0)))
+
+
+@model
+def qdc_pile(m):
+    """Nobody came to bury them."""
+    stuff(m, "raw", "bone", "gore", "hide", "gut")
+    m.mat("skull", "plain", BONE, 31, paint=skullface)
+    rng = np.random.default_rng(6)
+    puddle(m, 40, seed=6)
+    m.ball((0, 0, 3), (26, 30, 9), "root", "gore", 6, 12, lumps=.14)
+    for i in range(13):                                    # trunks and limbs, heaped
+        a, r = rng.uniform(0, math.tau), rng.uniform(4, 24)
+        x, y, z = math.cos(a) * r, math.sin(a) * r, 13 - r * .35 + rng.uniform(-1, 3)
+        b = rng.uniform(0, math.tau); L = rng.uniform(9, 15)
+        dx, dy, dz = math.cos(b) * L, math.sin(b) * L, rng.uniform(-4, 4)
+        mat = ("raw", "hide", "raw", "gut")[i % 4]
+        m.tube([(x - dx, y - dy, z - dz, 2.6), (x, y, z + 1, 3.4 if i % 3 else 5.6), (x + dx, y + dy, z + dz, 1.8)], "root", mat, 7)
+        if i % 3 == 0:
+            m.ball((x + dx * 1.15, y + dy * 1.15, z + dz), (2.4, 1.8, 1.6), "root", mat, 4, 6)
+    for i in range(6):
+        a = i * 1.1 + .3
+        x, y = math.cos(a) * (12 + i * 2.4), math.sin(a) * (14 + i * 2.2)
+        m.ball((x, y, 14 - i * 1.5), (4.2, 3.7, 4.5), "root", "skull", 6, 9, turn=(rng.uniform(-60, 60), rng.uniform(-40, 40), rng.uniform(0, 360)))
+    for i in range(5):                                     # one whole ribcage on top
+        y = -6 + i * 3
+        for s in (1, -1):
+            m.tube([(0, y, 12, .8), (s * 7, y, 18, .8), (s * 4.5, y + 1, 25, .5), (s * 1, y + 1, 26, .4)], "root", "bone", 4)
+    m.tube([(0, -10, 11, 1.3), (0, 10, 12, 1.3)], "root", "bone", 5)
+
+
+@model
+def qdc_ribs(m):
+    """The temple's own."""
+    stuff(m, "bone", "gut", "gore")
+    for i in range(5):
+        y = -40 + i * 20
+        h = 66 - abs(i - 2) * 9
+        m.tube([(-12, y, -4, 5), (-7, y, h * .45, 4.4), (4, y, h * .82, 3.4), (20, y, h, 2.2), (34, y, h * .88, .2)], "root", "bone", 7)
+        m.ball((-12, y, 2), (9, 9, 7), "root", "gut", 5, 9, lumps=.12, seed=i)
+    for i in range(4):                                     # skin between them
+        y = -40 + i * 20
+        vs, uv = [], []
+        for k in range(5):
+            t = k / 4
+            for j in range(4):
+                u = j / 3
+                vs.append((-12 + 16 * t ** 1.5 - 5 * math.sin(u * math.pi) * (1 - .4 * t), y + 20 * u, 52 * t * (1 - .35 * math.sin(u * math.pi) * t)))
+                uv.append((u, 1 - t))
+        tr = []
+        for k in range(4):
+            for j in range(3):
+                q = k * 4 + j
+                tr += [(q, q + 1, q + 4), (q + 1, q + 5, q + 4), (q, q + 4, q + 1), (q + 1, q + 4, q + 5)]
+        m.add(vs, tr, uv, "root", "gut")
+
+
+@model
+def qdc_tendrils(m):
+    """Looking for something to hold."""
+    m.mat("arm", "flesh", ["#1a0a1c", "#4a1c34", "#863c4c", "#bc7470"], 5)
+    stuff(m, "gut")
+    m.ball((0, 0, 1), (15, 17, 6), "root", "gut", 5, 11, lumps=.16)
+    for i, (x, y, l) in enumerate(((0, 0, 46), (8, 7, 30), (-7, 8, 36), (5, -9, 34), (-8, -6, 26), (10, -1, 20))):
+        tentacle(m, f"t{i}_", "root", (x, y, 2), (x * .04, y * .04, 1), l, 3.6 if i else 4.6, "arm", 5, 6)
+
+    def move(t):
+        f = {}
+        for i in range(6):
+            curl(f, f"t{i}_", 5, 17, 19, t, i * .19)
+        return f
+    m.anim("sway", 14, move)
+    m.loop = .13
+
+
+@model
+def qdc_sac(m):
+    """There is somebody in there."""
+    def veins(rgb, g):
+        rng = np.random.default_rng(12)
+        for _ in range(16):
+            x, y = rng.uniform(0, 64), rng.uniform(0, 64); a = rng.uniform(0, 6)
+            for _ in range(22):
+                i, j = int(y) % 64, int(x) % 64
+                rgb[i, j] = hexc("#5a0c10"); g[i, j] = False
+                x += math.cos(a); y += math.sin(a); a += rng.normal(0, .4)
+    m.mat("sac", "flesh", ["#4c1410", "#a0402a", "#e08a50", "#ffd090"], 33, glow=("#ff9a50", .07), paint=veins)
+    stuff(m, "gut", "gore")
+    puddle(m, 30, seed=13)
+    for i, (x, y, r) in enumerate(((0, 0, 13), (6, 17, 9), (3, -16, 10), (-10, 11, 7), (14, -4, 6))):
+        b = m.bone(f"s{i}", "root", (x, y, 0))
+        m.ball((x, y, r * 1.1), (r, r, r * 1.35), b, "sac", 8, 11, lumps=.03, seed=i)
+        for k in range(5):
+            a = k * 1.257 + i
+            m.tube([(x + math.cos(a) * r * .8, y + math.sin(a) * r * .8, r * .7, r * .16), (x + math.cos(a) * r * 1.15, y + math.sin(a) * r * 1.15, 1, r * .22), (x + math.cos(a) * r * 1.7, y + math.sin(a) * r * 1.7, 0, .3)], "root", "gut", 5)
+    m.ball((9.5, 1, 17), (3.6, 4.4, 5), "s0", "gore", 5, 7)                       # a hand, or a face, against the inside
+    m.anim("beat", 8, lambda t: {f"s{i}": (3 * W(t, 1, i * .2), 3 * W(t, 1, .25 + i * .2), 0, 0, 0, .9 * W(t, 2, i * .2)) for i in range(5)})
+    m.loop = .16
+
+
+@model
+def qdc_wallface(m):
+    """The wall is somebody. Hangs on a wall: the back is at x = 0."""
+    m.mat("skin", "flesh", ["#2a0c0c", "#6a2a24", "#a45a48", "#cc8c70"], 34)
+    stuff(m, "gore", "bone")
+    m.mat("hole", "plain", ["#050102", "#160304"], 35)
+    m.bone("jaw", "root", (4, 0, 62)); m.bone("face", "root", (0, 0, 66)); m.bone("hl", "root", (0, 22, 52)); m.bone("hr", "root", (0, -22, 52))
+    m.ball((0, 0, 58), (3.4, 31, 34), "root", "skin", 8, 14, lumps=.10, seed=3)     # stretched thin
+    m.ball((4, 0, 68), (8, 11, 14), "face", "skin", 8, 12)
+    for y in (4.4, -4.4):
+        m.ball((10.4, y, 71), (2.0, 2.8, 2.3), "face", "hole", 4, 8)
+        m.tube([(10.6, y * .3, 75, 1.0), (10.8, y * 1.7, 74, 1.0)], "face", "skin", 5)
+    m.tube([(11, 0, 71, 1.0), (13.2, 0, 66.5, 1.5)], "face", "skin", 5)
+    m.ball((9.6, 0, 59.5), (3.2, 3.8, 5.4), "jaw", "hole", 5, 9)
+    m.tube([(8, 5, 60, 1.6), (10.6, 0, 52.6, 1.9), (8, -5, 60, 1.6)], "jaw", "skin", 6)
+    for s, y in (("hl", 1), ("hr", -1)):                    # and its hands
+        m.ball((3, y * 22, 50), (4, 5, 6), s, "skin", 5, 8)
+        for k in range(4):
+            q = y * (18.4 + k * 2.6)
+            m.tube([(5, q, 53, 1.2), (8, q, 57.5, 1.1), (7.2, q, 61 - abs(k - 1.5), .7)], s, "skin", 5)
+    for y, z, l in ((24, 34, 16), (-17, 28, 12), (3, 26, 20)):
+        m.tube([(1.5, y, z, 1.2), (1.6, y, z - l * .6, .7), (1.6, y, z - l, 1.0)], "root", "gore", 5)
+    m.anim("push", 14, lambda t: dict(face=(5 * W(t), 0, 11 * W(t, 1, .2), 2.4 + 2.4 * W(t, 2), 0, 0), jaw=(0, 8 + 8 * W(t, 1, .3), 5 * W(t, 1, .2), 2.4 + 2.4 * W(t, 2), 0, -1.6),
+                                      hl=(0, 0, 9 * W(t, 2, .1), 2 + 2 * W(t, 1, .4), 0, 2 * W(t)), hr=(0, 0, 9 * W(t, 2, .5), 2 + 2 * W(t, 1, .8), 0, 2 * W(t, 1, .5))))
+    m.loop = .14
+
+
+@model
+def qdc_eyes(m):
+    """They follow you, or it looks that way."""
+    def iris(rgb, g):
+        yy, xx = np.mgrid[0:CELL, 0:CELL]
+        d = np.hypot((xx - 32) * 1.6, yy - 32)
+        rgb[d < 15] = hexc("#c86a10"); g[d < 15] = True
+        rgb[d < 6.5] = 0; g[d < 6.5] = False
+        rng = np.random.default_rng(3)
+        for _ in range(26):
+            y, x = rng.integers(4, 60, 2); rgb[y:y + 5, x] = hexc("#8c1c18")
+    m.mat("ball", "plain", ["#8c7c6a", "#d8ccb4", "#efe6d2"], 1, paint=iris)
+    stuff(m, "gut")
+    m.ball((0, 0, 0), (17, 21, 7), "root", "gut", 5, 11, lumps=.14)
+    spots = ((0, 0, 30, 6), (7, 11, 18, 4.6), (4, -12, 23, 5), (-8, 6, 36, 4), (11, -3, 11, 4), (-6, -9, 13, 3.6), (9, 17, 8, 3))
+    for i, (x, y, z, r) in enumerate(spots):
+        b = m.bone(f"e{i}", "root", (x, y, z))
+        m.tube([(x * .6, y * .6, 0, r * .75), (x * .8 - 2, y * .8, z * .55, r * .42), (x - r * .7, y, z, r * .5)], "root", "gut", 6)
+        m.ball((x, y, z), r, b, "ball", 7, 10)
+    m.anim("look", 16, lambda t: {f"e{i}": (0, 12 * W(t, 1, i * .3) + 6, 32 * W(t, 1, i * .13)) for i in range(len(spots))})
+    m.loop = .2
+
+
+# ---------------------------------------------------------------------------
+# The Sunken Dungeon
+# ---------------------------------------------------------------------------
+def skeleton(m, bulk=.8):
+    stuff(m, "bone", "black")
+    m.mat("skull", "plain", BONE, 31, paint=skullface)
+    m.mat("boot", "plain", BONE, 32); m.mat("belt", "plain", BONE, 33); m.mat("thin", "plain", BONE, 34)
+    m.bone("hips", "root", (0, 0, -1)); m.bone("chest", "hips", (0, 0, 4)); m.bone("head", "chest", (0, 0, 21))
+    m.tube([(-1, 0, 0, 1.1), (-1.6, 0, 10, 1.1), (-.6, 0, 21, 1.1)], "chest", "bone", 5)
+    m.ball((0, 0, 0), (2.6, 4.8, 2.4), "hips", "bone", 4, 8)
+    m.ball((.8, 0, 26), (4.0, 3.5, 4.6), "head", "skull", 7, 10)
+    for k in range(5):
+        z, r = 9 + k * 2.4, 4.2 + k * .4
+        for y in (1, -1):
+            m.tube([(-1.4, 0, z + 1, .5), (0, y * r, z + .8, .5), (4.2, y * 1.2, z - .6, .4)], "chest", "bone", 4)
+    for s, y in (("l", 1), ("r", -1)):
+        m.bone("arm" + s, "chest", (0, y * 6, 18)); m.bone("fore" + s, "arm" + s, (0, y * 7.2, 9)); m.bone("leg" + s, "hips", (0, y * 3.4, -1)); m.bone("shin" + s, "leg" + s, (0, y * 3.6, -12))
+        m.tube([(0, y * 1, 19, .8), (0, y * 6, 18.6, 1.1), (0, y * 7.2, 9, .8)], "arm" + s, "bone", 5)
+        m.tube([(0, y * 7.2, 9, .9), (1, y * 7.4, 0, .6), (1.6, y * 7.4, -3, 1.2)], "fore" + s, "bone", 5)
+        m.tube([(0, y * 3.2, 0, 1.3), (0, y * 3.6, -12, 1.0)], "leg" + s, "bone", 5)
+        m.tube([(0, y * 3.6, -12, 1.2), (0, y * 3.7, -23, .8), (4, y * 3.7, -23.4, .8)], "shin" + s, "bone", 5)
+
+
+@model
+def qdc_gibbet(m):
+    """An iron cage on a chain, with its last guest."""
+    stuff(m, "iron")
+    m.bone("swing", "root", (0, 0, 190))
+    chain(m, (0, 0, 96), (0, 0, 190), "swing")
+    for z, r in ((30, 12), (52, 14), (74, 13), (88, 7)):
+        m.tube([(math.cos(a) * r, math.sin(a) * r, z, .8) for a in np.linspace(0, math.tau, 13)], "swing", "iron", 4)
+    for i in range(8):
+        a = i * math.tau / 8
+        c, s = math.cos(a), math.sin(a)
+        m.tube([(c * 5, s * 5, 26, .8), (c * 12, s * 12, 30, .8), (c * 14, s * 14, 52, .8), (c * 13, s * 13, 74, .8), (c * 7, s * 7, 88, .8), (0, 0, 97, .8)], "swing", "iron", 4)
+    m.ball((0, 0, 27), (12, 12, 1.4), "swing", "iron", 3, 10)
+    skeleton(m)
+    m.bones["hips"] = ("swing", np.array((0, 0, -1.0)))
+    m.anim("sway", 14, lambda t: dict(swing=(2.6 * W(t), 2.0 * W(t, 1, .25), 18 * W(t, 1, .1)), hips=(0, 0, 0, -3, 0, 36), chest=(6, 14, 0), head=(20, 26, 0), arml=(4, 6, 0), forel=(0, -30, 0),
+                                      armr=(-46, -20, 0), forer=(0, -58, 0), legl=(10, -78, 0), shinl=(0, 104, 0), legr=(-14, -66, 0), shinr=(0, 92, 0)))
+    m.loop = .2
+
+
+@model
+def qdc_skulls(m):
+    """Somebody has been collecting."""
+    m.mat("skull", "plain", BONE, 31, paint=skullface)
+    m.mat("wax", "plain", ["#8a7650", "#c8b484", "#ece0bc"], 36)
+    m.mat("flame", "plain", ["#ff9020", "#ffe08a"], 37, glow=("#ffc850", 9))
+    stuff(m, "bone")
+    rng = np.random.default_rng(2)
+    n = 0
+    for level, (count, r) in enumerate(((9, 17), (6, 10.5), (3, 5), (1, 0))):
+        for i in range(count):
+            a = i * math.tau / count + level * .5
+            m.ball((math.cos(a) * r, math.sin(a) * r, 4 + level * 6.2), (4.6, 4.0, 4.9), "root", "skull", 6, 9, turn=(rng.uniform(-14, 14), rng.uniform(-14, 14), math.degrees(a) + rng.uniform(-25, 25)))
+    for x, y, h in ((17, 10, 9), (20, -7, 13), (-3, 21, 7)):
+        m.tube([(x, y, 0, 2.0), (x, y, h, 1.7)], "root", "wax", 6)
+        m.tube([(x, y, h, 1.0), (x, y, h + 1.6, 1.1), (x, y, h + 4.4, .1)], "root", "flame", 5)
+    for i in range(4):
+        a = rng.uniform(0, 6.28)
+        m.tube([(math.cos(a) * 14, math.sin(a) * 14, 1.4, 1.1), (math.cos(a + .7) * 27, math.sin(a + .7) * 27, 1.0, 1.1)], "root", "bone", 5)
+
+
+@model
+def qdc_tomb(m):
+    """The lid has been pushed aside. From which side is hard to say."""
+    stuff(m, "stone", "black")
+    m.mat("carved", "stone", ["#1d1d22", "#3c3c46", "#63636e", "#8a8a94"], 38)
+    m.box((-17, -34, 0), (17, 34, 5), "root", "stone")
+    m.box((-14, -31, 5), (14, 31, 25), "root", "carved")
+    m.box((-11.5, -28, 24.4), (11.5, 28, 25.6), "root", "black")
+    m.box((-15, -33, 25.5), (15, 33, 31), "root", "stone", turn=(0, 0, 17))
+    v = m.parts[-1]
+    m.parts[-1] = (v[0], v[1] + (9, 7, 0), *v[2:])
+    skeleton(m)
+    drop = ("chest", "hips", "head", "legl", "legr", "shinl", "shinr", "arml", "forel")
+    m.parts = [p for p in m.parts if p[0][0] not in drop]                          # only an arm
+    m.anim("still", 1, lambda t: dict(hips=(0, 0, 90, -4, -23, 13), armr=(0, -70, 0), forer=(0, -20, 0)))
+
+
+@model
+def qdc_stocks(m):
+    """An iron chair with straps on it."""
+    stuff(m, "iron", "plank", "gore")
+    m.box((-12, -11, 14), (10, 11, 17), "root", "plank")
+    m.box((-14, -11, 14), (-11, 11, 58), "root", "plank", turn=(0, -6, 0))
+    for x in (-11, 8):
+        for y in (-10, 10):
+            m.tube([(x, y, 0, 1.4), (x, y, 15, 1.4)], "root", "iron", 5)
+    for y in (-11, 11):
+        m.box((-12, y - 1.6, 27), (9, y + 1.6, 29.4), "root", "plank")
+        m.tube([(5, y - 2.4, 29, .7), (5, y, 32.5, .7), (5, y + 2.4, 29, .7)], "root", "iron", 4)
+    for z in (20, 26, 32, 38, 44, 50):
+        for y in (-7, -2.4, 2.4, 7):
+            m.tube([(-10.4 - (z - 36) * -.10, y, z, .8), (-6.6 - (z - 36) * -.10, y, z, .05)], "root", "iron", 4)
+    puddle(m, 26, seed=21)
+    m.ball((2, 1, 17.4), (7, 8, 1.0), "root", "gore", 3, 9, lumps=.1)
+
+
+# ---------------------------------------------------------------------------
+# Outpost 9
+# ---------------------------------------------------------------------------
+@model
+def qdc_pod(m):
+    """They were growing something. The light is still on."""
+    stuff(m, "steel", "raw", "bone", "boot", "belt", "gore")
+    m.mat("rim", "metal", ["#1c1a12", "#4c4426", "#7e7038", "#a89a58"], 40)
+    m.mat("water", "plain", ["#0c3014", "#1e6a2c", "#3ca048"], 41, glow=("#50e060", 9))
+    m.box((-15, -17, 0), (15, 17, 12), "root", "steel", taper=.88)
+    m.tube([(0, 0, 12, 13.6), (0, 0, 15, 13.6)], "root", "rim", 12)
+    m.tube([(0, 0, 66, 13.6), (0, 0, 74, 9)], "root", "rim", 12)
+    m.box((-14, -9, 12), (-9.4, 9, 70), "root", "steel")
+    m.tube([(-8.8, 0, 15, 8.6), (-8.8, 0, 66, 8.6)], "root", "water", 9, flat=.12, up=(1, 0, 0))         # the lit back of the tank
+    for i in range(7):                                       # what holds the glass, and there is no glass left to see
+        a = -1.9 + i * 3.8 / 6
+        m.tube([(math.cos(a) * 12.8, math.sin(a) * 12.8, 15, .5), (math.cos(a) * 12.8, math.sin(a) * 12.8, 66, .5)], "root", "steel", 4)
+    m.mat("skull", "flesh", ["#4e3c30", "#8a7462", "#b8a28c"], 42, paint=lambda rgb, g: mm.face(rgb, g, eyes="#0a0808", mouth="#0a0405"))
+    m.mat("pale", "flesh", ["#3a3a30", "#74745e", "#a4a488", "#c8c8ac"], 43)
+    body(m, "pale", "pale", head="skull", hands="pale", bulk=.8)
+    m.tube([(3, 0, 23, 1.0), (7, 3, 34, .9), (2, 5, 44, .9)], "chest", "rim", 5)
+    m.anim("float", 12, lambda t: dict(hips=(3 * W(t), 0, 8 * W(t, 1, .2), 0, 0, UP + 17 + 1.6 * W(t)), chest=(0, 12, 0), head=(6 * W(t), 24, 0), arml=(10 + 5 * W(t), -14, 0), armr=(-9 + 5 * W(t, 1, .3), -20, 0), forel=(0, -34, 0), forer=(0, -26, 0),
+                                       legl=(2, -12 + 5 * W(t), 0), legr=(-2, 6 - 5 * W(t), 0), shinl=(0, 26, 0), shinr=(0, 18, 0)))
+    m.loop = .22
+
+
+@model
+def qdc_console(m):
+    """Somebody put a fist through it. It keeps trying."""
+    stuff(m, "steel", "black")
+    m.mat("case", "metal", ["#1a1712", "#3e382a", "#665c44", "#8c805e"], 44)
+
+    def text(rgb, g):
+        rng = np.random.default_rng(8)
+        rgb[:] = hexc("#04140a")
+        for y in range(6, 58, 5):
+            for x in range(5, 58, 4):
+                if rng.random() < .55:
+                    rgb[y:y + 3, x:x + 3] = hexc("#48f070"); g[y:y + 3, x:x + 3] = True
+        rgb[20:44, 34:56] = hexc("#050505"); g[20:44, 34:56] = False
+    m.mat("screen", "plain", ["#04140a", "#0a2a14"], 45, paint=text)
+    m.mat("spark", "plain", ["#60c0ff", "#e0f8ff"], 46, glow=("#c0f0ff", 9))
+    m.box((-14, -26, 0), (8, 26, 26), "root", "case")
+    m.box((-14, -26, 26), (-4, 26, 58), "root", "case", taper=.92)
+    m.box((-4.6, -20, 32), (-3.4, 4, 52), "root", "screen", turn=(0, -6, 0))
+    m.box((-4.6, 8, 34), (-3.6, 20, 50), "root", "steel", turn=(0, -6, 0))
+    m.box((-2, -20, 26), (9, 20, 29), "root", "steel", turn=(0, 10, 0))
+    for i in range(3):
+        m.tube([(-4, 10 + i * 4, 46, .6), (2 + i, 11 + i * 4, 40, .6), (0 + i * 2, 9 + i * 5, 32, .5)], "root", "black", 4)
+    m.bone("s", "root", (2, 13, 35))
+    m.ball((2, 13, 33), (2.2, 2.6, 2.2), "s", "spark", 3, 5)
+    m.anim("flicker", 9, lambda t: dict(s=(0, 0, 400 * t, 0, 0, 0 if int(t * 9) in (1, 2, 6) else -24)))
+    m.loop = .12
+
+
+@model
+def qdc_fallen(m):
+    """One of ours."""
+    import make_heroes as mh
+    mh.suit(m, 1.0, ["#14160f", "#33382a", "#565e46", "#7c8664", "#aab38c"], 301, lamp=("#401008", .02), visor=("#0c0a08", "#201a14", "#3a3228"))
+    mh.pad(m, 1.0, "l"); mh.pad(m, 1.0, "r")
+    mh.helmet(m, "wide")
+    stuff(m, "gore", "gut")
+    m.ball((6.4, 0, 9), (2.0, 4.2, 4.6), "chest", "gore", 5, 9, lumps=.2)
+    for y in (-2, 1, 3):
+        m.tube([(7, y, 8, 1.2), (10, y * 1.6, 2, 1.2), (9, y * 3, -3, .9)], "chest", "gut", 5)
+    puddle(m, 32, seed=31, at=(8, 0))
+    m.anim("still", 1, lambda t: dict(hips=(0, -10, 0, -8, 0, 6), chest=(12, 6, 0), head=(26, 30, 0), arml=(26, 8, 0), armr=(-30, -16, 0), forel=(0, -14, 0), forer=(0, -34, 0),
+                                      legl=(12, -78, 0), legr=(-16, -66, 0), shinl=(0, 12, 0), shinr=(0, 30, 0)))
+
+
+@model
+def qdc_drums(m):
+    """Leaking."""
+    m.mat("drum", "metal", ["#2c2408", "#6a5814", "#a48c28", "#d0bc50"], 47, paint=lambda rgb, g: rgb.__setitem__((slice(24, 40), slice(None)), rgb[24:40] * .25))
+    stuff(m, "steel")
+    m.mat("goo", "plain", ["#0c3008", "#208018", "#58d030"], 48, glow=("#80ff40", .25))
+    puddle(m, 32, mat="goo", seed=17, at=(10, 6))
+    for x, y in ((-7, -10), (-8, 11)):
+        m.tube([(x, y, 0, 9), (x, y, 28, 9)], "root", "drum", 11)
+        for z in (1, 14, 27):
+            m.tube([(x, y, z - .7, 9.5), (x, y, z + .7, 9.5)], "root", "steel", 11, cap=(False, False))
+    m.tube([(6, -6, 9, 9), (14, 18, 9, 9)], "root", "drum", 11)
+    m.ball((14.6, 19.8, 7), (3, 2, 4), "root", "goo", 4, 7)
+
+
+# ---------------------------------------------------------------------------
+# The Molten Deep
+# ---------------------------------------------------------------------------
+@model
+def qdc_obelisk(m):
+    """Warm to the touch, and humming."""
+    def runes(rgb, g):
+        rng = np.random.default_rng(15)
+        for y in range(6, 58, 9):
+            for x in (22, 34):
+                for _ in range(5):
+                    a, b = int(rng.integers(0, 7)), int(rng.integers(0, 7))
+                    if rng.random() < .5:
+                        s = (slice(y + a, y + a + 1), slice(x, x + 7))
+                    else:
+                        s = (slice(y, y + 7), slice(x + b, x + b + 1))
+                    rgb[s] = hexc("#ff8a20"); g[s] = True
+    m.mat("rune", "bark", ["#060507", "#141116", "#262129", "#3a333e"], 50, paint=runes)
+    stuff(m, "stone")
+    m.mat("lava", "plain", ["#a01804", "#ff6a10", "#ffd060"], 51, glow=("#ff9030", 9))
+    m.box((-15, -15, 0), (15, 15, 6), "root", "stone", taper=.9)
+    m.tube([(0, 0, 5, 13.6), (0, 0, 7, 13.2)], "root", "lava", 4, cap=(False, False))
+    m.box((-10, -10, 6), (10, 10, 74), "root", "rune", taper=.62)
+    m.tube([(0, 0, 74, 8.6), (0, 0, 86, .1)], "root", "rune", 4)
+
+
+@model
+def qdc_charred(m):
+    """Chained between two posts, a little too near the fire."""
+    m.mat("char", "bark", ["#0a0807", "#241c18", "#46382e", "#6c5a4a"], 52, glow=("#ff6a18", .05))
+    m.mat("skull", "bark", ["#0c0908", "#2a211c", "#4c4038"], 53, paint=lambda rgb, g: skullface(rgb, g))
+    m.mat("boot", "bark", ["#050404", "#14100e", "#2a211c"], 54); m.mat("belt", "bark", ["#050404", "#14100e"], 55)
+    stuff(m, "iron", "black")
+    body(m, "char", "char", head="skull", hands="char", bulk=.86)
+    for y in (1, -1):
+        m.tube([(0, y * 34, 0, 3), (0, y * 33, 66, 2.4)], "root", "iron", 6)
+        m.ball((0, y * 33, 67), 3.4, "root", "iron", 4, 7)
+        chain(m, (0, y * 32, 60), (9, y * 25, 41))
+    puddle(m, 28, mat="black", seed=22)
+    m.anim("still", 1, lambda t: dict(hips=(0, 8, 0, -3, 0, UP - 11), chest=(0, 22, 0), head=(12, 30, 0), arml=(118, 0, 0), armr=(-118, 0, 0), forel=(8, 0, 0), forer=(-8, 0, 0),
+                                      legl=(7, -14, 0), legr=(-7, -10, 0), shinl=(0, 92, 0), shinr=(0, 88, 0)))
+
+
+# ---------------------------------------------------------------------------
+# On any floor
+# ---------------------------------------------------------------------------
+@model
+def qdc_blood1(m):
+    stuff(m, "gore")
+    puddle(m, 34, seed=41, k=20)
+    for i, (x, y, r) in enumerate(((38, 12, 7), (-30, 28, 5), (10, -42, 6), (46, -8, 3))):
+        puddle(m, r, seed=50 + i, at=(x, y), k=9)
+
+
+@model
+def qdc_blood2(m):
+    """Somebody was dragged."""
+    stuff(m, "gore")
+    puddle(m, 20, seed=42)
+    v, uv = [], []
+    for i in range(9):
+        x = i * 11
+        w = 8 - i * .6 + (i % 2) * 1.6
+        c = 6 * math.sin(i * .6)
+        v += [(x, c - w, .5), (x, c + w, .5)]
+        uv += [(i / 8, .1), (i / 8, .9)]
+    m.add(v, [t for i in range(8) for t in ((2 * i, 2 * i + 1, 2 * i + 2), (2 * i + 1, 2 * i + 3, 2 * i + 2))], uv, "root", "gore")
+    puddle(m, 9, seed=43, at=(94, 0), k=10)
+
+
+# ---------------------------------------------------------------------------
+# Chests. Frame 0 shut, 1-9 opening, 9 open.
+# ---------------------------------------------------------------------------
+def opening(m, wide=-108):
+    def lid(k):
+        a = min(1, k * 1.25)
+        a = a * a * (3 - 2 * a) + (.05 * math.sin((k - .8) * 15.7) if k > .8 else 0)
+        return dict(lid=(0, wide * a, 0))
+    m.frames = [(f"open{i}", lid(i / 9)) for i in range(10)]
+    m.show = [0, 9]
+
+
+def shine(m, x1, y1, x2, y2, z, cols=("#c07818", "#ffc848", "#fff0b0"), glow="#ffd870"):
+    m.mat("shine", "plain", list(cols), 60, glow=(glow, 9))
+    m.box((x1, y1, z - .6), (x2, y2, z), "root", "shine")
+
+
+@model
+def qdc_chest1(m):
+    """Marine stores: a steel case with a lamp on the lock."""
+    m.mat("case", "metal", ["#14170f", "#343c26", "#5a663f", "#829060"], 61, paint=lambda rgb, g: rgb.__setitem__((slice(28, 36), slice(None)), hexc("#b09028") * .8))
+    stuff(m, "steel", "black")
+    m.mat("lamp", "plain", ["#208018", "#70ff50"], 62, glow=("#90ff60", 9))
+    m.bone("lid", "root", (-11, 0, 17))
+    m.box((-12, -20, 0), (12, 20, 17), "root", "case")
+    m.box((-10.5, -18.5, 16.5), (10.5, 18.5, 17.2), "root", "black")
+    shine(m, -9, -17, 9, 17, 17.6, ("#2060a0", "#60c0ff", "#d0f0ff"), "#90d8ff")
+    m.box((-12.4, -20.4, 17.6), (12.4, 20.4, 25), "lid", "case", taper=.92)
+    for y in (-13, 13):
+        m.box((-12.9, y - 2, 0), (12.9, y + 2, 17.4), "root", "steel")
+        m.box((-13, y - 2, 17.6), (13, y + 2, 25.6), "lid", "steel", taper=.92)
+    m.box((11.6, -3, 11), (14, 3, 20), "lid", "steel")
+    m.ball((14, 0, 15.6), (.9, 1.6, 1.6), "lid", "lamp", 4, 6)
+    opening(m)
+
+
+@model
+def qdc_chest2(m):
+    """Oak and iron, the old-fashioned kind."""
+    stuff(m, "plank", "iron", "black")
+    m.mat("brass", "metal", ["#3a2408", "#7c5818", "#b88c30", "#e8c868"], 63)
+    m.bone("lid", "root", (-11, 0, 15))
+    m.box((-12, -19, 0), (12, 19, 15), "root", "plank")
+    m.box((-10.5, -17.5, 14.5), (10.5, 17.5, 15.2), "root", "black")
+    shine(m, -9, -16, 9, 16, 15.6)
+    rows = [[(12 * math.cos(a), y, 15.6 + 9.5 * math.sin(a)) for a in np.linspace(0, math.pi, 9)] + [(-12, y, 15.4)] for y in (19, -19)]
+    m._grid(rows, "lid", "plank")
+    m._grid([[(x * .93, y * .97, 15.5 + (z - 15.5) * .9) for x, y, z in r] for r in rows[::-1]], "lid", "plank")
+    for y in (-14, 0, 14):
+        m.box((-12.6, y - 1.6, 0), (12.6, y + 1.6, 15.2), "root", "iron")
+        rows = [[(12.7 * math.cos(a), yy, 15.6 + 10.3 * math.sin(a)) for a in np.linspace(0, math.pi, 9)] + [(-12.6, yy, 15.4)] for yy in (y + 1.6, y - 1.6)]
+        m._grid(rows, "lid", "iron")
+    m.box((12, -3.4, 9), (14.2, 3.4, 18), "lid", "brass")
+    opening(m)
+
+
+@model
+def qdc_chest3(m):
+    """Made of what there was to hand. It would rather stay shut."""
+    stuff(m, "gut", "bone", "gore")
+    m.mat("skin", "flesh", HIDE, 64)
+    m.bone("lid", "root", (-11, 0, 14))
+    m.ball((0, 0, 6), (15, 21, 9.0), "root", "skin", 7, 13, lumps=.05)
+    shine(m, -8, -14, 8, 14, 17.0, ("#701010", "#e04028", "#ffb090"), "#ff7050")
+    m.box((-9.5, -16, 12.4), (9.5, 16, 16.2), "root", "gore")
+    m.ball((0, 0, 16.5), (15, 21, 9), "lid", "skin", 7, 13, lumps=.05, seed=4)
+    for i in range(7):                                     # ribs for hoops, teeth for a clasp
+        y = -15 + i * 5
+        w = math.sqrt(1 - (y / 22) ** 2)
+        m.tube([(-14 * w, y, 16, 1.0), (-9 * w, y, 24.4 * w + 2, 1.2), (5 * w, y, 25 * w + 1.4, 1.2), (15 * w, y, 18, 1.0), (16.4 * w, y, 11, .1)], "lid", "bone", 5)
+    for i in range(6):
+        y = -12.5 + i * 5
+        m.tube([(14.6, y, 10, 1.3), (16.4, y, 18.4, .1)], "root", "bone", 5)
+    opening(m, -96)
+
+
+@model
+def qdc_chest4(m):
+    """Iron with the heat still in it."""
+    m.mat("slab", "bark", ["#070608", "#1b171c", "#342d36", "#524a54"], 65)
+    m.mat("seam", "plain", ["#a01804", "#ff6a10", "#ffd060"], 66, glow=("#ff9030", 9))
+    stuff(m, "iron", "black")
+    m.bone("lid", "root", (-12, 0, 16))
+    m.box((-13, -20, 0), (13, 20, 15.6), "root", "slab", taper=1.0)
+    m.box((-12, -19, 15.4), (12, 19, 16.4), "root", "seam")
+    m.box((-14, -21, 16.4), (14, 21, 26), "lid", "slab", taper=.72)
+    for y in (-15, 15):
+        m.box((-13.8, y - 2.2, 0), (13.8, y + 2.2, 15.4), "root", "iron")
+        m.box((-14.4, y - 2.2, 16.5), (14.4, y + 2.2, 26.7), "lid", "iron", taper=.72)
+    for y in (1, -1):
+        m.tube([(13, y * 5, 21, 1.6), (17, y * 7, 25, 1.2), (17, y * 6, 30, .1)], "lid", "iron", 6)
+    m.ball((13.4, 0, 19), (2, 3, 3), "lid", "seam", 5, 8)
+    opening(m)
+
+
+# ---------------------------------------------------------------------------
+# Traps
+# ---------------------------------------------------------------------------
+def spitter(m, skin, glow, teeth=True):
+    """A face in the wall with its mouth open: the back is at x = 0, the mouth 40 up."""
+    stuff(m, "iron", "black")
+    m.mat("face", *skin)
+    m.mat("hot", "plain", list(glow), 71, glow=(glow[1], 9))
+    m.box((0, -20, 20), (5, 20, 64), "root", "iron", taper=1)
+    m.ball((3, 0, 44), (11, 15, 17), "root", "face", 8, 12, lumps=.03)
+    m.ball((9.6, 0, 38), (5.4, 8, 7), "root", "hot", 6, 10)
+    m.tube([(9, 9.5, 41, 2.6), (12.4, 6, 47, 2.6), (13.6, 0, 48.6, 2.8), (12.4, -6, 47, 2.6), (9, -9.5, 41, 2.6)], "root", "face", 6)
+    m.tube([(9, 9.5, 41, 2.6), (12.6, 6.4, 31.4, 2.6), (13.4, 0, 29.4, 2.8), (12.6, -6.4, 31.4, 2.6), (9, -9.5, 41, 2.6)], "root", "face", 6)
+    for y in (1, -1):
+        m.ball((11.8, y * 5.6, 54), (2.4, 2.8, 1.9), "root", "hot", 4, 7)
+        m.tube([(10, y * 2, 57, 2), (12.6, y * 9, 58.6, 2.2)], "root", "face", 6)
+        m.tube([(5, y * 10, 58, 3.0), (8, y * 17, 64, 2.2), (14, y * 19, 73, .1)], "root", "iron", 6)
+        if teeth:
+            for q in (2.2, 5.4):
+                m.tube([(14, y * q, 46.6, 1.2), (14.6, y * q, 41.4, .1)], "root", "iron", 4)
+                m.tube([(14, y * q, 31.4, 1.1), (14.6, y * q, 35.4, .1)], "root", "iron", 4)
+    m.tube([(12, 0, 53, 1.6), (15.4, 0, 49.6, 2.2)], "root", "face", 6)
+
+
+@model
+def qdc_spit1(m):
+    """The base has pipes instead of faces."""
+    stuff(m, "steel", "iron", "black")
+    m.mat("hazard", "plain", ["#8c7010", "#d8b828"], 72, paint=lambda rgb, g: rgb.__setitem__(np.add.outer(np.arange(64), np.arange(64)) % 16 < 8, hexc("#141210")))
+    m.mat("hot", "plain", ["#a03808", "#ff9a28", "#ffe8a0"], 73, glow=("#ffb040", 9))
+    m.box((0, -19, 22), (4, 19, 60), "root", "hazard")
+    m.tube([(3, 0, 40, 13), (9, 0, 40, 12), (18, 0, 40, 9)], "root", "steel", 11)
+    m.tube([(18, 0, 40, 8.8), (18.4, 0, 40, 5.8)], "root", "iron", 11, cap=(False, False))
+    m.tube([(17.4, 0, 40, 6.4), (18.9, 0, 40, 5.9)], "root", "hot", 10)
+    for y in (1, -1):
+        m.tube([(4, y * 14, 26, 2), (9, y * 14, 40, 2), (4, y * 14, 56, 2)], "root", "iron", 6)
+
+
+@model
+def qdc_spit2(m):
+    spitter(m, ("bark", ["#1a1a1e", "#3a3a42", "#62626c", "#8c8c96"], 70), ("#a03808", "#ff9a28", "#ffe8a0"))
+
+
+@model
+def qdc_spit3(m):
+    spitter(m, ("flesh", ["#2a0c0c", "#6a2420", "#a04c3c", "#c88068"], 70), ("#801008", "#ff4a28", "#ffc090"))
+
+
+@model
+def qdc_spit4(m):
+    spitter(m, ("metal", ["#0c0a0c", "#252026", "#453c46", "#6e626e"], 70), ("#a01804", "#ff7a18", "#ffe080"))
+
+
+@model
+def qdc_plate(m):
+    """Frame 0 waiting, 1 trodden on."""
+    stuff(m, "iron", "stone")
+    m.mat("top", "metal", ["#2c2620", "#5e5140", "#8c7c60", "#b8a884"], 74)
+    m.bone("pad", "root", (0, 0, 0))
+    m.box((-30, -30, 0), (30, 30, 1.2), "root", "iron")
+    m.box((-25, -25, .6), (25, 25, 5.0), "pad", "top", taper=.94)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            m.ball((x * 19, y * 19, 5), (2.4, 2.4, 1.2), "pad", "iron", 3, 7)
+    m.box((-9, -9, 4.4), (9, 9, 5.8), "pad", "iron", turn=(0, 0, 45))
+    m.frames = [("up", {}), ("down", dict(pad=(0, 0, 0, 0, 0, -3.8)))]
+
+
+@model
+def qdc_press(m):
+    """One half of a crusher: the spikes point along +x. 50 deep, 116 wide, 104 high."""
+    stuff(m, "iron", "steel", "gore")
+    m.mat("block", "bark", ["#141318", "#2f2d35", "#504d58", "#78747f"], 75)
+    m.box((-50, -58, 1), (-6, 58, 104), "root", "block")
+    m.box((-7, -58, 1), (0, 58, 104), "root", "iron")
+    for z in (14, 38, 62, 86):
+        for y in (-44, -22, 0, 22, 44):
+            y2 = y + (11 if z in (38, 86) else 0) * (1 if y < 44 else 0)
+            m.tube([(0, y2, z, 3.6), (13, y2, z, .1)], "root", "steel", 5)
+    for y, z, r in ((-20, 50, 13), (18, 30, 10), (30, 66, 8)):
+        m.ball((.2, y, z), (.8, r, r * 1.2), "root", "gore", 4, 9, lumps=.2)
+
+
+@model
+def qdc_vent(m):
+    """A grate with fire under it."""
+    stuff(m, "iron")
+    m.mat("hot", "plain", ["#3a0c04", "#a03008", "#ff8a20"], 76, glow=("#ff7818", .35))
+    m.box((-24, -24, 0), (24, 24, .8), "root", "hot")
+    for k in (-24, 24):
+        m.box((k - 3, -27, 0), (k + 3, 27, 3), "root", "iron"); m.box((-27, k - 3, 0), (27, k + 3, 3), "root", "iron")
+    for i in range(5):
+        y = -16 + i * 8
+        m.box((-23, y - 1.4, .6), (23, y + 1.4, 2.4), "root", "iron")
+
+
+@model
+def qdc_coil(m):
+    """One end of a fence made of lightning."""
+    stuff(m, "steel", "iron")
+    m.mat("copper", "metal", ["#2a1408", "#6a3818", "#a8643a", "#dc9c68"], 77)
+    m.mat("spark", "plain", ["#4090ff", "#c0e8ff"], 78, glow=("#c0f0ff", 9))
+    m.box((-10, -10, 0), (10, 10, 10), "root", "steel", taper=.8)
+    m.tube([(0, 0, 10, 3), (0, 0, 52, 3)], "root", "iron", 7)
+    for i in range(6):
+        z = 14 + i * 6
+        m.tube([(0, 0, z, 7 - i * .4), (0, 0, z + 2.6, 7 - i * .4)], "root", "copper", 9)
+    m.ball((0, 0, 56), 6, "root", "spark", 6, 9)
+
+
+@model
+def qdc_snap(m):
+    """A mouth in the floor. Frame 0 nearly shut and breathing, 1-4 gaping, 5-8 the bite."""
+    stuff(m, "gut", "bone")
+    m.mat("throat", "flesh", ["#0c0203", "#3a0608", "#6a1010"], 79, glow=("#c02008", .06))
+    n = 18
+    ring = lambda r, z: [(r * math.cos(i * math.tau / n), r * math.sin(i * math.tau / n), z) for i in range(n)]
+    m._grid([ring(r, z) for r, z in ((52, 0), (46, 6), (38, 8), (31, 3))], "root", "gut", cap=(False, False))
+    m._grid([ring(r, z) for r, z in ((32, 4), (22, 1.2), (.2, .8))], "root", "throat", cap=(False, False))
+    for i in range(14):
+        a = i * math.tau / 14
+        c, s = math.cos(a), math.sin(a)
+        b = m.bone(f"t{i}", "root", (c * 36, s * 36, 4))
+        m.tube([(c * 36, s * 36, 3, 4.0), (c * 34, s * 34, 16, 3.0), (c * 27, s * 27, 30, .1)], b, "bone", 6)
+
+    def teeth(k):                                          # k: 0 lying outwards, 1 closed over the middle
+        f = {}
+        for i in range(14):
+            a = i * math.tau / 14
+            q = -44 + 100 * k
+            f[f"t{i}"] = rot(-math.sin(a) * 0, 0, math.degrees(a)) @ rot(0, -q, 0) @ rot(0, 0, -math.degrees(a))
+        return f
+    m.frames = [(f"f{i}", teeth(k)) for i, k in enumerate((.02, .0, -.05, -.12, -.18, .4, .85, 1.0, .9, .6, .3))]
+    m.show = [0, 7]
+
+
+def main():
+    args = sys.argv[1:]
+    pic = None
+    if args[:1] == ["-p"]:
+        pic, args = args[1], args[2:]
+    shots = []
+    for name in args or MODELS:
+        m = Model(name)
+        MODELS[name](m)
+        v, t, f, size = m.write(os.path.join(mm.OUT, name + ".mdl"))
+        print(f"{name}: {v} points, {t} triangles, {f} frames, {size // 1024} KB")
+        if pic:
+            for i, fr in enumerate(getattr(m, "show", [0])):
+                shots.append((name, m.preview(fr, size=300, view=(42, 150))))
+    if pic:
+        from PIL import Image, ImageDraw
+        cols = 6
+        im = Image.new("RGB", (cols * 304, ((len(shots) + cols - 1) // cols) * 304))
+        for i, (n, s) in enumerate(shots):
+            im.paste(s, (i % cols * 304, i // cols * 304))
+            ImageDraw.Draw(im).text((i % cols * 304 + 4, i // cols * 304 + 4), n, fill=(255, 255, 255))
+        im.save(pic)
+
+
+if __name__ == "__main__":
+    main()

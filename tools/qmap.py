@@ -227,12 +227,6 @@ class Level:
         px, py, _ = self.pos(x, y)
         self.ents.append(("light", (px, py - 40, z + 90), dict(light=240, _color="1 0.5 0.2")))
 
-    def pickup(self, kind, x, y, item=0, count=1, rare=0, pedestal=False):
-        """kind: 1 item, 2 gold, 3 potion, 4 rockets, 5 nails"""
-        self.ent("qdc_pickup", x, y, 12, qdc_kind=kind, qdc_item=item, count=count, qdc_elite=rare)
-        if pedestal:
-            self.pedestal(x, y)
-
     def spikes(self, x, y, w, h):
         """A spike floor covering w x h tiles."""
         x1, y1, _ = self.pos(x - 0.5, y - 0.5)

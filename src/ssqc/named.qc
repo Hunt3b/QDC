@@ -333,7 +333,7 @@ void Player_UpdateTarget()
 	entity t = self.cursor_trace_ent, e;
 	if (!t || t.classname != "enemy" || t.health <= 0)
 		t = self.qdc_hover ? edict_num(self.qdc_hover) : world;
-	if (t && (t.classname != "enemy" || t.health <= 0))
+	if (t && ((t.classname != "enemy" && t.classname != "chest") || t.health <= 0 || !t.clickable))
 		t = world;
 	if (!t)
 	{

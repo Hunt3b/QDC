@@ -35,8 +35,8 @@ float Skill_Level(float i)
 }
 
 // Experience needed to go from this level to the next
-// (about eight levels in the first run through the four dungeons, then slower)
-float Level_Need(float l) { return 300 + 330 * (l - 1); }
+// (about six levels in the first run through the four dungeons, then slower)
+float Level_Need(float l) { return 400 + 620 * (l - 1); }
 
 string Skill_Name(float c, float i)
 {

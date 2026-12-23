@@ -1,14 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 7)
+# QDC: Quake Dungeon Crawler (prototype, round 8)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 7:**
+**New in round 8:**
 
-- **Every weapon has a model of its own**, in the hands and on the ground. A mace is a mace, and rare, burning, freezing and poisoned weapons are coloured to match.
-- **New bodies for all four classes**, drawn for this game rather than borrowed from Quake's monsters.
-- **New swings.** Two weapons follow each other round, left and right, and come down together on the third hit. Great axes and hellblades are held in both hands. Legs and arms move separately, so nobody slides any more.
-- **New music.** Each dungeon has a slow industrial beat under the screams, the town's tune goes wrong once you leave the gates, and bosses bring guitars.
-- **Skill points come more slowly**, about a third fewer in a run. Each level gives a little more damage to make up for it.
+- **The heroes are space marines again**: the same issue suit, helmet and power pack under everything, patched up with what each has found here. The Warden has bolted a shield where a shoulder plate was, the Hexblade's arm is growing spikes, the Voidcaller's radio picks up something it shouldn't, and the Stalker is covered in local leaves.
+- **Chests.** Supplies and treasure are locked up instead of lying on the floor. Click a chest to open it. A few have been rigged.
+- **Six new traps**: fireballs from faces in the walls, crushing walls set off by floor plates, grates that breathe fire, lightning fences, mouths in the floor and tentacles.
+- **Scenery**, most of it horrible, and most of that in the Flesh Temple: flayed men on crosses, skins on frames, bodies on chains, faces in the walls. Each level has its own.
+- **New music in the four levels and for the boss.** Outpost 9 is electronic and nearly three minutes long, the Sunken Dungeon is ambience with hardly a beat, the screaming is all in the Flesh Temple, the Molten Deep pounds, and the boss brings a riff.
+- **Skill points come more slowly again.**
+
+**From round 7:** a model for every weapon, swings of their own for one, two and two-handed weapons, and music that changes at the town gates and for bosses.
 
 **From round 6:**
 
@@ -104,8 +107,8 @@ HEAVY READY.
 ## Levels, skills and abilities
 
 Killing things earns experience. Each level gives a little health and damage and
-one skill point; expect about eight in your first run through the four dungeons. Press **K** to spend it. Skills open at certain levels, and
-each can be raised five times.
+one skill point; expect about six in your first run through
+the four dungeons. Press **K** to spend it. Skills open at certain levels, and each can be raised five times.
 
 | Class | E | R | F |
 |---|---|---|---|
@@ -223,7 +226,15 @@ gate again. Each new run is harder than the last, and what drops is better.
 - **Cracked walls** only give way to explosions: grenades, rockets, barrels or
   a weapon *of Detonation*. The top left corner counts the secrets.
 - **Acid and lava** cost health and put you back on solid ground.
-- **Spike floors** click before they fire, and **blades** can be jumped. Both hurt monsters too.
+- **Chests** hold the supplies. Click one, or hit it. Gold, ammo and potions go to
+  every hero nearby; gear and gems land in front of it. If you hear it tick, run.
+- **Traps** hurt monsters too, so lead them in.
+  - *Spike floors* click before they fire. *Blades* can be jumped.
+  - *Floor plates* set something off: crushing walls in a doorway, or fireballs across
+    a room. Step round them or jump over. If the walls start to shake, keep moving.
+  - *Faces in the walls* glow before they spit. *Fire grates* light one after the other.
+  - *Lightning fences* go off for about a second and a half at a time.
+  - *Mouths in the floor* and *tentacles* only care about what comes close.
 - **The boss** is a different horror each time, with its own name, body and
   attacks. Walk into the storm pylons to stun it, and step out of the
   glowing rings.
@@ -293,11 +304,12 @@ The game is written in QuakeC, Quake's own scripting language.
   - `growth.qc`: how fast monsters, loot and heroes grow. `skills.qc`: the abilities.
   - `town.qc`: the townsfolk and everything they say, the wards, the falling stars.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
-  - `props.qc`: crates, barrels, cracked walls, doors, switches, keys.
-  - `generate.qc`: puts each random level together: the route, locks, packs, loot.
+  - `props.qc`: crates, barrels, cracked walls, doors, switches, keys. `decor.qc`: chests and scenery.
+  - `traps.qc`: every trap, with its damage at the top.
+  - `generate.qc`: puts each random level together: the route, locks, packs, traps, chests, scenery.
   - `powers.qc`: the strange attacks, launcher twists and riders.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
-  - `traps.qc`, `village.qc`, `combat.qc`, `gore.qc`: what they say.
+  - `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `ents.qc` (loot on the floor).
 - `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
@@ -325,6 +337,7 @@ To rebuild after an edit:
   parts of bosses) out of tubes and balls.
 - `tools\make_heroes.py` builds the heroes and all their movement, and writes
   `src\csqc\heroanims.qc`, which tells the game where their hands are.
+- `tools\make_props.py` builds the chests, traps and scenery.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
   Python with numpy, and ffmpeg). To use your own, replace the files in `qdc\music`.
 - Textures come from LibreQuake (BSD licence, see

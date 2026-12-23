@@ -133,10 +133,10 @@ string Class_Title(float c)
 
 string Class_Blurb(float c)
 {
-	if (c == 1) return "Heavy armour and a great axe|Slow swings that hit a wide arc|200 health, 3 armour";
-	if (c == 2) return "Blood magic and a blade in each hand|Quick swings, heals from every hit|150 health";
-	if (c == 3) return "Lightning that leaps between enemies|Strong at mid range, frail up close|110 health";
-	if (c == 4) return "Blue laser bolts from a distance|Fast on their feet, more critical hits|120 health";
+	if (c == 1) return "Heavy trooper with a great axe|Slow swings that hit a wide arc|200 health, 3 armour";
+	if (c == 2) return "Assault marine, a blade in each hand|Quick swings, heals from every hit|150 health";
+	if (c == 3) return "Signals officer|Lightning that leaps between enemies, frail up close|110 health";
+	if (c == 4) return "Recon marine with a bolt caster|Fast on their feet, more critical hits|120 health";
 	return "";
 }
 

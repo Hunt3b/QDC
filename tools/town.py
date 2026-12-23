@@ -272,9 +272,7 @@ class Town(Level):
                     self.use(*t)
 
     def treasure(self, x, y, rare=2, gold=60):
-        self.pickup(1, x, y, rare=rare)
-        self.pickup(2, x + 0.8, y, count=gold)
-        self.pickup(3, x - 0.8, y)
+        self.ent("qdc_chest", x, y, 0, angle=270, ch_gear=1, ch_rarity=rare, ch_gold=gold, ch_potions=1)
         self.light_at(x, y, 60, 200, "1 0.85 0.45")
         self.use(int(x) - 1, int(y), 3, 1)
 

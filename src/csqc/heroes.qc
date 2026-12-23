@@ -421,7 +421,7 @@ float Hero_Predraw()
 	vector li = getlight(o);
 	tint *= bound(0.4, 150 / max(1, max(li_x, li_y, li_z)), 1.1);
 	if (e.hv_class == 3)
-		tint = [tint_x * 1.7, tint_y * 0.9, tint_z];      // their own light is blue: keep the robe violet
+		tint = [tint_x * 1.2, tint_y, tint_z * 0.85];      // their own light is blue
 	string nm = Hero_Name(e.hv_class);
 	vector uo = o + [0, 0, bob * sc];
 	float i, r, a;

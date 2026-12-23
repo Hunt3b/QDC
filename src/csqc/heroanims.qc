@@ -28,7 +28,7 @@
 #define HA_FRAMES 365
 
 // Hips come down this much in the wide stances (right foot forward, left foot forward, low), robed or not
-float ha_drop[8] = {1.06, 1.06, 2, -0.88, -0.75, -0.75, -0.23, -0.61};
+float ha_drop[8] = {0.59, 0.59, 1.82, -1.07, -1.05, -1.05, -0.65, -0.74};
 vector ha_org[730] = {
 	'8 -11 7', '8 11 7', '1.52 -14.7 11.63', '3.37 14.7 11.63', '2.39 -14.21 10.81', '3.99 14.21 10.81',
 	'5.96 -12.17 7.75', '6.54 12.17 7.75', '8 -11 6', '8 11 6', '6 -13 10', '6 13 10',
