@@ -20,6 +20,7 @@ checks that.
 """
 from collections import deque
 
+import passages
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, RAISED, SOLID, TILE, WATER, Level, box
 
 CELL = 16
@@ -358,6 +359,7 @@ class Piece(Level):
         self.include = include
         self.g = [list(r) for r in rows]
         self.special = None
+        self.free = name.startswith("-")       # walls only where there is floor (passages.py)
         for y, r in enumerate(self.g):
             for x, c in enumerate(r):
                 if c == "P":
@@ -400,6 +402,11 @@ class Piece(Level):
         for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w",) if self.at(x, y) == WATER else None):
             W.append(box(x1, y1, -16, x2, y2, -7, t.get("water", "*water_qdc")))
 
+        free = self.free
+
+        def shut(x, y):
+            return not (0 <= x < self.w and 0 <= y < self.h) or self.at(x, y) == SOLID
+
         def wall_key(x, y):
             c = self.at(x, y)
             if c == PILLAR:
@@ -407,9 +414,10 @@ class Piece(Level):
             if c != SOLID:
                 return None
             if not any(0 <= x + dx < self.w and 0 <= y + dy < self.h and not self.solid(x + dx, y + dy)
-                       for dx in (-1, 0, 1) for dy in (-1, 0, 1)) and not any(self.edge(x, y)):
+                       for dx in (-1, 0, 1) for dy in (-1, 0, 1)) and (free or not any(self.edge(x, y))):
                 return None
-            return ("wall", t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"], self.edge(x, y))
+            return ("wall", t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"],
+                    (shut(x - 1, y), shut(x, y - 1), shut(x + 1, y), False) if free else self.edge(x, y))
         for k, x1, y1, x2, y2 in self.merge(wall_key):
             if k[0] == "pillar":
                 W.append(skip_faces(box(x1 + 8, y1 + 8, BASE, x2 - 8, y2 - 8, H, t["pillar"]), *"bt"))
@@ -482,11 +490,12 @@ def flip(rows, how):
     return rows
 
 
-def check(name, rows):
+def check(name, rows, sides=15):
     g = [r.replace("h", ".").replace("P", ".") for r in rows]
-    start = (7, 1)
+    doors = [d for bit, ds in ((8, ((7, 1), (8, 1))), (2, ((7, 14), (8, 14))), (4, ((1, 7), (1, 8))), (1, ((14, 7), (14, 8)))) if sides & bit for d in ds]
+    start = doors[0]
     seen = walkable(g, start)
-    for d in ((7, 1), (8, 1), (7, 14), (8, 14), (1, 7), (1, 8), (14, 7), (14, 8)):
+    for d in doors:
         assert d in seen, (name, "doorway cut off", d)
     y = next(i for i, r in enumerate(rows) if "P" in r)
     x = rows[y].index("P")
@@ -503,14 +512,18 @@ class Kit:
         self.name, self.number, self.title, self.t = name, number, title, theme
         self.out = []
         self.data = []
-        self.slot = 0
+        self.slot = self.big = 0
         self.count = 0
 
     def place(self, size=1):
         """The next free spot in the workshop."""
-        x, y = self.slot % 7, self.slot // 7
+        if size > 1:
+            self.big += 1
+            return (self.big * 2600 - 6800, 4600)
+        x, y = self.slot % 8, self.slot // 8
+        assert y < 8, "the workshop is full"
         self.slot += 1
-        return (x * 1536 - 5300, y * 1536 - 5300 if size == 1 else 5300 - 1100)
+        return (x * 1536 - 7700, y * 1536 - 7700)
 
     def model(self, name, brushes, origin, room=False, light=None):
         """One brush model the game can make copies of."""
@@ -554,7 +567,7 @@ class Kit:
             if c == "light":
                 self.light((o[0] + ox, o[1] + oy, o[2]), **keys)
         # the light the torches of the removable north wall will give
-        if w == CELL:
+        if w == CELL and not p.free:
             for x in (4.5, 11.5):
                 self.light((ox + x * TILE, oy + 14.6 * TILE, 100), light=self.t.get("torch", 260) * 0.85, _color=self.t["torch_color"], style=1)
         self.blocker(ox, oy, w * TILE, h * TILE)
@@ -612,6 +625,20 @@ class Kit:
             cx = x * TILE
             p.detail.append(box(cx - d["w"] / 2, 960 - d["d"], d.get("z", 0), cx + d["w"] / 2, 960, d.get("z", 0) + d["h"], d["tex"], scale=d.get("scale", 1)))
 
+    def plugs(self):
+        """What closes off a passage that leads nowhere."""
+        for side, (x, y) in (("N", (7, 15)), ("S", (7, 0)), ("E", (15, 7)), ("W", (0, 7))):
+            rows = [[FLOOR] * CELL for _ in range(CELL)]
+            part = {(x, y), (x + 1, y) if side in "NS" else (x, y + 1)}
+            for i, j in part:
+                rows[j][i] = SOLID
+            p = Piece(f"P{side}", self.t, self.number, ["".join(r) for r in rows], lambda i, j: (i, j) in part)
+            p.no_torch |= {(i, j) for i in range(16) for j in range(16)}
+            p.build()
+            ox, oy = self.place()
+            self.model(p.name, p.world, (ox, oy, 0), room=True)
+            self.light((ox + 512, oy + 512, 150), light=self.t["ambient"], _color=self.t["ambient_color"])
+
     def props(self):
         """Doors, crates, barrels and the rest, borrowed from the hand-made level tools."""
         t = self.t
@@ -642,12 +669,12 @@ class Kit:
         # Blackness that fills a secret room: a slab on the floor, and the air above it.
         m.brush_ent("x", 2, 26, 0, [box(0, 0, 0, 1024, 1024, 8, "qdc_black")]); last("cover0")
         m.brush_ent("x", 2, 26, 0, [box(0, 0, 8, 1024, 1024, t.get("ceil", 192), "qdc_black")]); last("cover1")
-        px, py = 2600, 3000
+        px, py = 6200, -3000
         for name, i in names:
             _, keys, brushes = m.brush_ents[i]
             x, y, z = (float(v) for v in keys["origin"].split())
             if name.startswith("cover"):
-                x, y = -9400, 3000
+                x, y = -7500 - px, 5200 - py
             self.model(name, brushes, (x + px, y + py, z), light=t.get("minlight", 26) + 14)
         for x in range(1, 40, 5):
             for y in range(1, 26, 5):
@@ -679,12 +706,16 @@ def make_kit(name, number, title, theme):
     n = 0
     for key, text in LAYOUTS.items():
         rows = parse(text)
-        for how in ((n + number) % 4, (n + number + 2) % 4)[: 2 if n % 3 == 0 else 1]:
-            r = ring(flip(rows, how))
-            check((key, how), r)
-            kit.room(key, r)
+        how = (n + number) % 4
+        r = ring(flip(rows, how))
+        check((key, how), r)
+        kit.room(key, r)
         n += 1
+    for name, rows, sides in passages.everything(number):
+        check(name, rows, sides)
+        kit.room(name, rows, str(sides))
     kit.sides()
+    kit.plugs()
     kit.props()
     if number == 4:
         kit.room("boss", parse(BOSS), "boss")

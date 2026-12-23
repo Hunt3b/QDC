@@ -177,7 +177,7 @@ class Model:
             u = up if abs(d @ up) < 0.93 else np.array([1.0, 0, 0])
             s = np.cross(d, u); s /= np.linalg.norm(s)
             t = np.cross(s, d)
-            rows.append([p[i] + (s * math.cos(a) + t * math.sin(a) * flat) * r[i] for a in np.arange(sides) * math.tau / sides])
+            rows.append([p[i] + (s * math.cos(a) + t * math.sin(a) * flat) * r[i] for a in -np.arange(sides) * math.tau / sides])
         self._grid(rows, bone, mat, cap=cap, **k)
 
     def ball(self, c, r, bone, mat, lat=6, lon=8, lumps=0.0, seed=1, turn=(0, 0, 0), **k):

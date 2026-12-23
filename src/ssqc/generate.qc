@@ -100,8 +100,8 @@ float Plan_Try()
 		cell_from[i] = -1;
 		cell_room[i] = -1;
 	}
-	float want = 14 + level_num;
-	if (level_num == 4) want = 14;
+	float want = 18 + level_num * 2;
+	if (level_num == 4) want = 21;
 	want = bound(6, rint(want * autocvar_qdc_rooms), cw * rows - 3);
 
 	gen_start = RndInt(cw);
@@ -277,9 +277,42 @@ float Plan_Try()
 // --- dealing out the rooms -----------------------------------------------------
 float room_dealt[KIT_MAX];
 
+// The sides of a cell that lead somewhere, as in kit_mask
+float Cell_Links(float c)
+{
+	float d, m = 0;
+	for (d = 0; d < 4; d++)
+	{
+		float n = Cell_Next(c, d);
+		if (n >= 0 && Link_Get(c, n) != LINK_NONE)
+			m += pow(2, d);
+	}
+	return m;
+}
+
+float Cell_Open(float c)
+{
+	float d;
+	for (d = 0; d < 4; d++)
+	{
+		float n = Cell_Next(c, d);
+		if (n >= 0 && Link_Get(c, n) == LINK_OPEN)
+			return TRUE;
+	}
+	return FALSE;
+}
+
+float Cell_Corridor(float c) { return substring(kit_name[cell_room[c]], 0, 2) == "-c"; }
+
+float bitcount(float m)
+{
+	m = floor(m + 0.5);
+	return (m & 1) + ((m & 2) ? 1 : 0) + ((m & 4) ? 1 : 0) + ((m & 8) ? 1 : 0);
+}
+
 void Plan_Rooms()
 {
-	float i, r, t, bossr = -1, plain = 0;
+	float i, r, bossr = -1, plain = 0;
 	for (r = 0; r < kit_n; r++)
 	{
 		room_dealt[r] = 0;
@@ -292,24 +325,46 @@ void Plan_Rooms()
 	{
 		if (cell_role[i] == ROLE_BOSS || !cell_used[i])
 			continue;
-		float best = 0, score = 999;
-		for (t = 0; t < 7; t++)
+		float best = -1, score = 999;
+		float links = Cell_Links(i), open = Cell_Open(i);
+		// What sort of place: a corridor, an odd-shaped room or a hall.
+		float sort = Rnd(), role = cell_role[i], corr = 0;
+		if (role == ROLE_PLAIN && links != 1 && links != 2 && links != 4 && links != 8)
+			corr = open ? 0.25 : 0.62;
+		sort = (sort < corr) ? 1 : ((Rnd() < (open ? 0.25 : 0.6)) ? 2 : 0);
+		for (r = 0; r < plain; r++)
 		{
-			r = RndInt(plain);
-			float s = room_dealt[r] * 4 + Rnd();
+			float is = kit_mask[r] ? ((substring(kit_name[r], 1, 1) == "c") ? 1 : 2) : 0;
+			if (is != sort || (is && (links & kit_mask[r]) != links))
+				continue;
+			float s = room_dealt[r] * 4 + Rnd() * 3;
+			// better no blind alleys
+			if (is == 1)
+				s += 3 * bitcount(kit_mask[r] - links);
 			// no two of the same drawing side by side
 			if (i % cw && cell_room[i - 1] >= 0 && kit_name[cell_room[i - 1]] == kit_name[r]) s += 5;
 			if (i >= cw && cell_room[i - cw] >= 0 && kit_name[cell_room[i - cw]] == kit_name[r]) s += 5;
 			// a clear floor to arrive on
-			if ((cell_role[i] == ROLE_START || cell_role[i] == ROLE_EXIT) && (kit_name[r] == "islands" || kit_name[r] == "pool" || kit_name[r] == "maze" || kit_name[r] == "flooded")) s += 20;
+			if ((cell_role[i] == ROLE_START || cell_role[i] == ROLE_EXIT) && (kit_name[r] == "islands" || kit_name[r] == "pool" || kit_name[r] == "maze" || kit_name[r] == "flooded" || kit_name[r] == "-rrotunda")) s += 20;
 			if (s < score)
 			{
 				score = s;
 				best = r;
 			}
 		}
+		if (best < 0)
+			best = RndInt(18);
 		cell_room[i] = best;
 		room_dealt[best] += 1;
+	}
+	// Corridors join on through doorways, never through a missing wall.
+	for (i = 0; i < cw * ch; i++)
+	{
+		float odd = (cell_room[i] >= 0 && kit_mask[cell_room[i]]);
+		if (cell_e[i] == LINK_OPEN && (odd || kit_mask[cell_room[i + 1]]))
+			cell_e[i] = LINK_WAY;
+		if (cell_n[i] == LINK_OPEN && (odd || kit_mask[cell_room[i + cw]]))
+			cell_n[i] = LINK_WAY;
 	}
 	if (level_num == 4)
 	{
@@ -466,6 +521,15 @@ void Gen_Models()
 			for (i = 0; i < tor_n; i++)
 				if (tor_room[i] > r)
 					Gen_Torch(o + tor_org[i] + [((tor_room[i] - r) & 1) * CELL_UNITS, ((tor_room[i] - r) & 2) * CELL_UNITS / 2, 0]);
+			continue;
+		}
+		if (kit_mask[r])
+		{
+			float shut = kit_mask[r] - (kit_mask[r] & Cell_Links(c));
+			if (shut & 1) Gen_Room("PE", o);
+			if (shut & 2) Gen_Room("PN", o);
+			if (shut & 4) Gen_Room("PW", o);
+			if (shut & 8) Gen_Room("PS", o);
 			continue;
 		}
 		Gen_Side("E", cell_e[c], o);
@@ -690,6 +754,19 @@ string Pack_Pick()
 	if (r == 9) return "zzzzzzzzzzzzz*";
 	if (r == 10) return "OFVH*";
 	return "(OD)(OD)(OD)";
+}
+
+// For corridors
+string Pack_Few()
+{
+	float r = RndInt(6);
+	if (level_num == 1)
+		return (r == 0) ? "ggg" : ((r == 1) ? "dddd" : ((r == 2) ? "G" : ((r == 3) ? "eg" : ((r == 4) ? "zzz" : "(GD)"))));
+	if (level_num == 2)
+		return (r == 0) ? "kkk" : ((r == 1) ? "zzzz" : ((r == 2) ? "K*" : ((r == 3) ? "ddd" : ((r == 4) ? "ssk" : "(KD)k"))));
+	if (level_num == 3)
+		return (r == 0) ? "bbb" : ((r == 1) ? "kkkk" : ((r == 2) ? "F" : ((r == 3) ? "zzzz" : ((r == 4) ? "ssS*" : "(SF)"))));
+	return (r == 0) ? "ffk" : ((r == 1) ? "kkkkH" : ((r == 2) ? "O*" : ((r == 3) ? "eeee" : ((r == 4) ? "bbbb" : "(ZF)z"))));
 }
 
 void Put_Pack(float c, string p, float group)
@@ -918,9 +995,18 @@ void Gen_Fill(float c)
 	}
 
 	// Things to break
-	n = 3 + RndInt(5);
+	float corridor = Cell_Corridor(c);
+	n = corridor ? RndInt(4) : 3 + RndInt(5);
 	for (i = 0; i < n; i++)
 	{
+		// Two things side by side would block a corridor.
+		if (corridor && Gen_Spot(c, SPOT_WALL))
+		{
+			if (Rnd() < 0.4) Put_Prop(c, "barrel", BRK_BARREL);
+			else Put_Prop(c, "urn", BRK_URN);
+			Tile_Use(spot_x, spot_y, 2);
+			continue;
+		}
 		float r = Rnd();
 		if (r < 0.5) Put_Prop(c, strcat("crate", ftos(RndInt(4))), BRK_CRATE);
 		else if (r < 0.72) Put_Prop(c, "barrel", BRK_BARREL);
@@ -948,6 +1034,15 @@ void Gen_Fill(float c)
 
 	if (role == ROLE_START || role == ROLE_EXIT || role == ROLE_SECRET || autocvar_qdc_density <= 0)
 		return;
+	if (corridor)
+	{
+		// A few things in the dark, or nothing at all, or spikes.
+		if (Rnd() < 0.62)
+			Put_Pack(c, Pack_Few(), 0);
+		if (Rnd() < 0.3 && kit_px[cell_room[c]] >= 0)
+			Put_Spikes(Cell_Org(c) + [(kit_px[cell_room[c]] + 1) * QDC_TILE, (kit_py[cell_room[c]] + 1) * QDC_TILE, 0]);
+		return;
+	}
 	Put_Pack(c, Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
 	if (role == ROLE_GUARD || (cell_named[c] <= 0 && Rnd() < 0.2 + level_num * 0.05 + run_num * 0.08))
 		Put_Pack(c, Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
@@ -1060,8 +1155,8 @@ void Gen_Level()
 		Rnd();
 	if (!Kit_Load(mapname))
 		return;
-	cw = (level_num == 1) ? 5 : 6;
-	ch = (level_num == 4) ? 6 : 5;
+	cw = (level_num == 1 || level_num == 4) ? 6 : 7;
+	ch = (level_num == 4) ? 8 : ((level_num == 1) ? 5 : 6);
 	for (tries = 0; tries < 400; tries++)
 		if (Plan_Try())
 			break;
@@ -1083,7 +1178,7 @@ void Gen_Level()
 	for (tries = 0; tries < 200 && left > 0; tries++)
 	{
 		i = RndInt(cw * ch);
-		if (!cell_used[i] || cell_named[i] > 0 || (cell_role[i] != ROLE_VAULT && cell_role[i] != ROLE_PLAIN) || cell_deep[i] < 2)
+		if (!cell_used[i] || cell_named[i] > 0 || Cell_Corridor(i) || (cell_role[i] != ROLE_VAULT && cell_role[i] != ROLE_PLAIN) || cell_deep[i] < 2)
 			continue;
 		cell_named[i] = Gen_NamedFor(n);
 		n++;

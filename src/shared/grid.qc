@@ -11,8 +11,8 @@
 #define CELL_UNITS 1024
 #define CELLS_MAX 48
 #define GRID_MAX 12288          // tiles in a level
-#define KIT_MAX 48              // rooms in a kit
-#define KIT_TILES 12288         // KIT_MAX * 16 * 16
+#define KIT_MAX 56              // rooms in a kit
+#define KIT_TILES 14336         // KIT_MAX * 16 * 16
 
 // How two neighbouring cells connect
 #define LINK_NONE 0
@@ -23,6 +23,7 @@
 
 float kit_n;
 string kit_name[KIT_MAX];
+float kit_mask[KIT_MAX];        // corridors and odd rooms: the sides they reach (1 east, 2 north, 4 west, 8 south)
 float kit_px[KIT_MAX], kit_py[KIT_MAX];        // the special spot, -1 = none
 float kit_tile[KIT_TILES];
 
@@ -51,6 +52,7 @@ float Kit_Load(string map)
 		{
 			tokenize(s);
 			kit_name[kit_n] = strzone(argv(1));
+			kit_mask[kit_n] = (substring(argv(1), 0, 1) == "-") ? stof(argv(2)) : 0;
 			kit_px[kit_n] = -1;
 			for (y = 0; y < CELL; y++)
 			{
@@ -114,6 +116,15 @@ float Link_Tile(float link, float i)
 	return (link == LINK_DOOR) ? 'D' : ((link == LINK_CRACK) ? 'X' : '.');
 }
 
+// Corridors and odd rooms have their own walls. Only the two tiles of each way
+// out can change.
+void Grid_Mouth(float x, float y, float dx, float dy, float link)
+{
+	float i, t = (link == LINK_NONE) ? '#' : ((link == LINK_DOOR) ? 'D' : ((link == LINK_CRACK) ? 'X' : '.'));
+	for (i = 7; i < 9; i++)
+		gd_t[(y + dy * i) * gd_w + x + dx * i] = t;
+}
+
 void Grid_Build()
 {
 	float cx, cy, x, y, c, r, i;
@@ -138,9 +149,17 @@ void Grid_Build()
 			r = cell_room[c];
 			if (r < 0)
 				continue;
+			float bx = cx * CELL, by = cy * CELL;
+			if (kit_mask[r])
+			{
+				if (kit_mask[r] & 1) Grid_Mouth(bx + 15, by, 0, 1, cell_e[c]);
+				if (kit_mask[r] & 2) Grid_Mouth(bx, by + 15, 1, 0, cell_n[c]);
+				if (kit_mask[r] & 4) Grid_Mouth(bx, by, 0, 1, cx ? cell_e[c - 1] : 0);
+				if (kit_mask[r] & 8) Grid_Mouth(bx, by, 1, 0, cy ? cell_n[c - cw] : 0);
+				continue;
+			}
 			for (i = 3; i < 13; i++)
 			{
-				float bx = cx * CELL, by = cy * CELL;
 				if (substring(kit_name[r], 0, 1) == "+" || kit_name[r] == "boss")
 				{
 					// The boss's hall has walls of its own; only its way in is a link.
