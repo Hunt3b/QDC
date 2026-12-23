@@ -5,6 +5,7 @@
 // tools/make_art.py), so it looks the same size on any screen and stays sharp.
 var float autocvar_qdc_cursor = 1;
 float cursor_size;       // the one in use, in pixels
+float cursor_shown;
 
 void Cursor_Update()
 {
@@ -14,9 +15,18 @@ void Cursor_Update()
 	for (i = 0; i < n; i++)
 		if (!best || fabs(stof(argv(i)) - want) < fabs(best - want))
 			best = stof(argv(i));
-	if (best == cursor_size)
+	if (cam_look)
+	{
+		// The mouse turns the view: no pointer.
+		if (cursor_shown)
+			setcursormode(FALSE);
+		cursor_shown = FALSE;
+		return;
+	}
+	if (best == cursor_size && cursor_shown)
 		return;
 	cursor_size = best;
+	cursor_shown = TRUE;
 	string pic = sprintf("gfx/qdc/cursor%d.tga", best);
 	float tip = best / 16;      // the tip of the spike, from the picture's corner
 	// This engine reads the scale from the third part of the hotspot.
@@ -41,7 +51,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	float n = tokenize(mdls), i;
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));
-	mdls = "qdc_cleaver qdc_sword qdc_mace qdc_axe qdc_hellblade qdc_staff qdc_stormrod qdc_caster qdc_repeater qdc_glauncher qdc_nailgun qdc_rlauncher qdc_hero qdc_warden qdc_warden_l qdc_hexblade qdc_hexblade_l qdc_voidcaller qdc_voidcaller_l qdc_stalker qdc_stalker_l qdc_wanderer qdc_wanderer_l";
+	mdls = "qdc_cleaver qdc_sword qdc_mace qdc_axe qdc_hellblade qdc_staff qdc_stormrod qdc_caster qdc_repeater qdc_glauncher qdc_nailgun qdc_rlauncher qdc_hero qdc_warden qdc_warden_l qdc_hexblade qdc_hexblade_l qdc_voidcaller qdc_voidcaller_l qdc_stalker qdc_stalker_l qdc_wanderer qdc_wanderer_l qdc_warden_a qdc_hexblade_a qdc_voidcaller_a qdc_stalker_a qdc_wanderer_a";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));
@@ -82,14 +92,19 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	// Engine hides your own player model in first person; show it from up here.
 	// This only affects entities already added, so it must come after addentities.
 	setproperty(VF_VIEWENTITY, 0);
+	if (cam_first)
+		Ceiling_Draw();
 	renderscene();
 
 	// Where is the mouse? (Input events also update this.)
-	if (getcursormode(TRUE))
+	if (cam_look)
+		cursor_pos = [vwidth / 2, vheight / 2, 0];
+	else if (getcursormode(TRUE))
 		cursor_pos = getmousepos();
 
 	// The cursor's world point uses this frame's camera.
-	cursor_world = Camera_ScreenToWorld(cursor_pos);
+	cursor_world = cam_first ? Camera_Ahead() : Camera_ScreenToWorld(cursor_pos);
+	setsensitivityscaler(autocvar_qdc_fp_sens);
 
 	makevectors(getproperty(VF_ANGLES));
 	SetListener(player_org + '0 0 22', v_forward, v_right, v_up);

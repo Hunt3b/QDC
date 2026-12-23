@@ -238,8 +238,8 @@ void CSQC_Ent_Remove()
 // Labels
 // ---------------------------------------------------------------------------
 
-float shop_open;
 entity hover_loot;    // loot label under the cursor this frame
+entity near_loot;     // first person: what is nearest the middle of the view, last frame
 
 // Screen rectangle of a loot label. Returns FALSE if it's off screen.
 vector label_pos;
@@ -248,6 +248,15 @@ float Loot_LabelRect(entity e, float u)
 {
 	if (Map_Hidden(e.base_org))
 		return FALSE;
+	if (cam_first)
+	{
+		// Name only what is close and in plain sight.
+		if (vlen(e.base_org - player_org) > 420)
+			return FALSE;
+		traceline(cam_origin, e.base_org + '0 0 10', MOVE_NOMONSTERS, world);
+		if (trace_fraction < 1)
+			return FALSE;
+	}
 	vector p = project(e.base_org + '0 0 22');
 	if (p_z <= 0)
 		return FALSE;
@@ -257,6 +266,9 @@ float Loot_LabelRect(entity e, float u)
 	return TRUE;
 }
 
+// In first person you have to be next to a thing to pick it up.
+#define LOOT_REACH 150
+
 #define LAB_MAX 32
 vector lab_pos[LAB_MAX], lab_size[LAB_MAX];
 
@@ -264,6 +276,8 @@ void Labels_Draw(float u)
 {
 	entity e;
 	float n = 0, i, moved, guard;
+	entity nearest = world;
+	float neard = 110 * u;        // aiming at the floor need not be exact
 	hover_loot = world;
 	for (e = find(world, classname, "loot"); e; e = find(e, classname, "loot"))
 	{
@@ -295,6 +309,17 @@ void Labels_Draw(float u)
 		}
 		float over = (cursor_pos_x >= label_pos_x && cursor_pos_x <= label_pos_x + label_size_x
 			&& cursor_pos_y >= label_pos_y && cursor_pos_y <= label_pos_y + label_size_y);
+		if (cam_first)
+		{
+			vector np = project(e.base_org + '0 0 12');
+			float nd = vlen([np_x - cursor_pos_x, np_y - cursor_pos_y, 0]);
+			if (nd < neard && e.loot_kind != 2 && vlen(e.base_org - player_org) < LOOT_REACH - 10)
+			{
+				nearest = e;
+				neard = nd;
+			}
+			over = (e == near_loot);
+		}
 		if (over)
 			hover_loot = e;
 		// Gold needs no clicking, so it gets no box.
@@ -304,7 +329,7 @@ void Labels_Draw(float u)
 			drawstring(label_pos + [2 * u, 1.5 * u, 0], e.label, [5 * u, 5 * u, 0], Loot_LabelColor(e), 0.8, 0);
 			continue;
 		}
-		if (!over)
+		if (!over && !cam_first)
 		{
 			// Clicking the thing itself works as well as clicking its name.
 			vector tp = project(e.base_org + '0 0 6');
@@ -320,18 +345,20 @@ void Labels_Draw(float u)
 		drawstring(label_pos + [2 * u, 1.5 * u, 0], e.label, [6 * u, 6 * u, 0], Loot_LabelColor(e), 1, 0);
 	}
 
+	near_loot = nearest;
+
 	for (e = find(world, classname, "vendor"); e; e = find(e, classname, "vendor"))
 	{
 		vector vp = project(e.base_org + '0 0 84');
 		string vt = Vendor_Title(e.vendor_kind);
-		if (vp_z > 0 && !shop_open)
+		if (vp_z > 0 && !shop_open && (!cam_first || vlen(e.base_org - player_org) < 600))
 			drawstring([vp_x - stringwidth(vt, FALSE, [7 * u, 7 * u, 0]) / 2, vp_y - 7 * u, 0], vt, [7 * u, 7 * u, 0], '1 0.85 0.5', 1, 0);
 	}
 
 	for (e = find(world, classname, "shrine"); e; e = find(e, classname, "shrine"))
 	{
 		vector p = project(e.origin + '0 0 50');
-		if (p_z <= 0)
+		if (p_z <= 0 || (cam_first && vlen(e.origin - player_org) > 600))
 			continue;
 		string t = Class_Title(e.shrine_class);
 		float fs = 8 * u;

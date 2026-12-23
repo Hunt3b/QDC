@@ -329,6 +329,9 @@ def drawn(what):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
 
 
+CEILINGS = ("tec_floor2", "dun_wall2", "fle_wall", "lav_wall")
+
+
 def main():
     lq_root = Path(sys.argv[1])
     out_path = Path(sys.argv[2])
@@ -358,6 +361,12 @@ def main():
         offset += len(data)
     header = struct.pack("<4sII", b"WAD2", len(lumps), offset)
     out_path.write_bytes(header + body + directory)
+
+    # The ceilings of the four levels, drawn by src/csqc/ceiling.qc. (The maps
+    # have none, so that you can look into them from above.)
+    for i, name in enumerate(CEILINGS, 1):
+        img = Image.open(lq_root / "texture-wads" / TEXTURES[name]).convert("RGB")
+        img.save(Path(__file__).parent.parent / f"qdc/gfx/qdc/ceil{i}.tga")
     print(f"wrote {out_path} with {len(lumps)} textures")
 
 

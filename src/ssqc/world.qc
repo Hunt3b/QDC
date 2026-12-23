@@ -134,7 +134,7 @@ void worldspawn()
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");
 	lightstyle(1, "mmnmmommommnonmmonqnmmo");
-	lightstyle(10, "mmmmammmmmmaamamammmmmmmmmmmmmamaaammmmmmmmm");   // a dying lamp
+	lightstyle(10, "mmmmjmmmmmjjmjmjmmmmmmmmmmmmmjmjjjmmmmmmmmm");   // a dying lamp: it dips, never goes out
 	lightstyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
 }
 

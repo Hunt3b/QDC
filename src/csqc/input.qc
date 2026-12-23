@@ -3,7 +3,8 @@
 //
 //   Left click on the ground   walk there (hold to keep walking toward the cursor)
 //   Left click on an enemy     walk up to it and swing (hold to keep swinging)
-//   Shift + left click         swing where you stand, toward the cursor
+//   Ctrl + left click          swing where you stand, toward the cursor
+//   Shift                      sprint while held
 //   Right click                fire your found weapon (grenade launcher etc.)
 //   Space                      jump
 //   W A S D                    walk directly (optional; overrides clicking)
@@ -13,6 +14,10 @@
 //   E, R, F (or 2, 3, 4)       the three abilities
 //   K                          the skill tree
 //   1-4 (before picking a class)  choose a class
+//   V                          first person on or off
+//
+// In first person the mouse looks around, W A S D walks the way you look, left
+// click attacks and picks up, and everything else is the same.
 //
 // The server decides which enemy is under the cursor (it snaps to the
 // nearest one) and sends that back as a stat. This file turns clicks into
@@ -23,7 +28,9 @@
 float mouse1_down;
 float mouse2_down;
 float mouse1_clicked;       // set on press, cleared once handled
-float shift_down;
+float shift_down, ctrl_down;
+var float autocvar_qdc_run = 0;      // 1 = always sprint, and Shift walks
+#define SPRINT 1.7
 float picking;              // on our way to loot we clicked
 
 float pending_until;        // how long to hold the attack button for that swing
@@ -32,7 +39,6 @@ float local_swing_until;    // we stand still while our own swing plays
 float Class_CardClick();       // hud.qc
 float Set_Click(float button);  // settings.qc
 float Sk_Click(float button);   // skilltree.qc
-float sk_open;
 
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
@@ -42,6 +48,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		cursor_pos = [scanx, chary, 0];
 		return TRUE;
 	case IE_MOUSEDELTA:
+		if (cam_look)
+			return FALSE;           // the engine turns the view
 		cursor_pos = cursor_pos + [scanx, chary, 0];
 		cursor_pos_x = bound(0, cursor_pos_x, screen_size_x);
 		cursor_pos_y = bound(0, cursor_pos_y, screen_size_y);
@@ -57,7 +65,13 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				return TRUE;
 			if (b == 1 && Class_CardClick())
 				return TRUE;
-			if (b == 1 && hover_loot)
+			if (cam_look && b == 1 && hover_loot && !getstatf(STAT_QDC_HOVER))
+			{
+				// Only what is in reach has a label under the crosshair.
+				localcmd(strcat("cmd qdc_pick ", ftos(hover_loot.srv_ent), "\n"));
+				return TRUE;
+			}
+			if (b == 1 && hover_loot && !cam_first)
 			{
 				// Walk over; the server hands it to us when we get there.
 				localcmd(strcat("cmd qdc_pick ", ftos(hover_loot.srv_ent), "\n"));
@@ -83,7 +97,24 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			return TRUE;
 		}
 		if (scanx == K_LSHIFT || scanx == K_RSHIFT)
+		{
 			shift_down = TRUE;
+			return TRUE;
+		}
+		if (scanx == K_LCTRL || scanx == K_RCTRL)
+		{
+			ctrl_down = TRUE;
+			return TRUE;
+		}
+		if (scanx == 'v')
+		{
+			cvar_set("qdc_fp", autocvar_qdc_fp ? "0" : "1");
+			Set_Save();
+			has_dest = FALSE;
+			lock_ent = 0;
+			pending_swing = FALSE;
+			return TRUE;
+		}
 		if (scanx == 'i' || scanx == K_TAB)
 		{
 			inv_open = !inv_open;
@@ -143,6 +174,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		}
 		if (scanx == K_LSHIFT || scanx == K_RSHIFT)
 			shift_down = FALSE;
+		if (scanx == K_LCTRL || scanx == K_RCTRL)
+			ctrl_down = FALSE;
 		return FALSE;
 	}
 	return FALSE;
@@ -165,9 +198,45 @@ float Input_PitAhead(vector dir)
 	return (trace_fraction == 1);
 }
 
+// How fast to go this moment
+float Input_Speed()
+{
+	float speed = getstatf(STAT_QDC_MOVESPEED);
+	if (speed <= 0)
+		speed = 140;
+	if (shift_down != (autocvar_qdc_run != 0))
+		speed *= SPRINT;
+	return speed;
+}
+
+// First person: Quake's own controls, at the hero's speed.
+void Input_First()
+{
+	vector keys = [input_movevalues_x, input_movevalues_y, 0];
+	float jump = input_buttons & 2;
+	float attack = (mouse1_down && cam_look), fire = (mouse2_down && cam_look && getstatf(STAT_QDC_FOUND));
+	mouse1_clicked = FALSE;
+	has_dest = pending_swing = picking = FALSE;
+	lock_ent = 0;
+	float speed = Input_Speed();
+	if (attack || fire)
+		speed = getstatf(STAT_QDC_MOVESPEED) * 0.75;      // no sprinting while you swing
+	input_movevalues = (keys != '0 0 0' && !set_open) ? normalize(keys) * speed : '0 0 0';
+	input_buttons = set_open ? 8 : ((attack ? 1 : 0) | jump | (fire ? 4 : 0) | 8);   // 8 tells the server we aim by looking
+	input_cursor_screen = '0 0 0';
+	input_cursor_trace_start = cam_origin;
+	input_cursor_trace_endpos = cursor_world;
+	input_cursor_entitynumber = 0;
+}
+
 // Called once for every input packet sent to the server.
 void Input_Frame()
 {
+	if (cam_first)
+	{
+		Input_First();
+		return;
+	}
 	float hover = getstatf(STAT_QDC_HOVER);
 	float want_attack = FALSE;
 	vector face = '0 0 0';
@@ -188,12 +257,12 @@ void Input_Frame()
 		}
 	}
 
-	float stand_attack = (shift_down && mouse1_down);
+	float stand_attack = (ctrl_down && mouse1_down);
 
 	if (mouse1_clicked)
 	{
 		mouse1_clicked = FALSE;
-		if (!shift_down)
+		if (!ctrl_down)
 		{
 			if (hover)
 			{
@@ -212,7 +281,7 @@ void Input_Frame()
 		}
 	}
 
-	if (mouse1_down && !lock_ent && !shift_down)
+	if (mouse1_down && !lock_ent && !ctrl_down)
 	{
 		dest = cursor_world;
 		has_dest = TRUE;
@@ -319,9 +388,7 @@ void Input_Frame()
 			yaw = vectoyaw(fd);
 	}
 
-	float speed = getstatf(STAT_QDC_MOVESPEED);
-	if (speed <= 0)
-		speed = 140;
+	float speed = Input_Speed();
 	float jump = input_buttons & 2;   // Space is bound to +jump
 
 	input_angles = [0, yaw, 0];

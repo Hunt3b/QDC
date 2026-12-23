@@ -1054,7 +1054,7 @@ void Player_CheckPick()
 		self.pick_target = world;
 		return;
 	}
-	if (FlatDist(self.origin, l.origin) < 52 && fabs(self.origin_z - l.origin_z) < 80)
+	if (FlatDist(self.origin, l.origin) < (self.first_person ? 150 : 52) && fabs(self.origin_z - l.origin_z) < 80)
 	{
 		self.pick_target = world;
 		Loot_Take(self, l);

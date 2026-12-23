@@ -29,7 +29,6 @@ float inv_held;         // entity number of the gem in hand, waiting for a socke
 float inv_heldbase;
 string tgt_name, tgt_title;    // monster under the cursor (hud.qc)
 
-float inv_open;
 float inv_hover;        // index of the item under the cursor, -1 = none
 vector inv_panel_pos;
 vector inv_panel_size;

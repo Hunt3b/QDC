@@ -2,39 +2,40 @@
 // Fixed-angle overhead camera, like Diablo 2: it never rotates and stays
 // centred on your character.
 //
-// Wall cut-away: walls between the camera and you are sliced off just above
-// the floor by QDC's wall shader (qdc/glsl/defaultwall.glsl). Floors, crates
-// and monsters are never cut. Quake only draws the inside faces of a room,
-// so ceilings seen from above are invisible anyway.
+// Walls between the camera and you fade out: QDC's wall shader does it
+// (qdc/glsl/defaultwall.glsl). Floors, crates and monsters never fade. Quake
+// only draws the inside faces of a room, so ceilings seen from above are
+// invisible anyway.
+//
+// First person (V, or the settings screen) puts the camera in the hero's eyes
+// instead, and nothing fades. Any screen that needs the mouse pointer stops the
+// view turning until it is closed.
 //
 // Console variables (type them in the ~ console to try other values):
 //   qdc_cam_pitch  how steeply the camera looks down, in degrees (90 = straight down)
 //   qdc_cam_dist   how far the camera is from you
 //   qdc_cam_fov    field of view; smaller = flatter, more zoomed in
-//   qdc_cam_cut    how far in front of you the wall cut-away starts; smaller cuts more
 
 var float autocvar_qdc_cam_pitch = 50;
 var float autocvar_qdc_cam_dist = 800;
 var float autocvar_qdc_cam_fov = 46;
-var float autocvar_qdc_cam_cut = 60;
 var float autocvar_qdc_shake = 1;
+var float autocvar_qdc_fp = 0;            // 1 = first person
+var float autocvar_qdc_fp_fov = 95;
+var float autocvar_qdc_fp_sens = 1;       // how fast the mouse turns the view
 
 vector cam_origin;
 float cam_focus_z;           // smoothed height the camera looks at
-vector cam_forward;
 vector player_org;         // feet-ish position of our player
 float cam_pull;              // 0 to 1: stepped back for a boss
-float cam_mindist;           // walls nearer the camera than this are cut
 float cam_floor;             // height of the floor the hero stands on
 float cut_sent;              // last settings given to the wall shader
 
 void Camera_Init()
 {
 	// The wall shader reads these. They have to exist before the first map loads.
-	registercvar("qdc_cut_depth", "740");
+	registercvar("qdc_cut_ahead", "514");
 	registercvar("qdc_cut_drop", "653");
-	registercvar("qdc_cut_sin", "0.766");
-	registercvar("qdc_cut_cos", "0.643");
 }
 float shake;               // current shake strength, 0..1, decays quickly
 float flash_alpha;         // full-screen hit flash
@@ -51,8 +52,52 @@ float pending_swing;        // a single click on an enemy still owes one swing
 vector dest;                // where we're walking to
 float has_dest;
 float set_open;             // the settings screen is showing (settings.qc)
+float inv_open, sk_open;     // the inventory and skill screens
+float shop_open;             // which vendor is trading (1-3), 0 = none
+
+float cam_first;            // looking through the hero's eyes this frame
+float cam_look;             // ... and the mouse turns the view
+vector cam_fwd, cam_right, cam_up;     // first person: which way we look
 
 float crandom() { return 2 * (random() - 0.5); }
+
+// Tell the wall shaders where the hero is, seen from the camera.
+void Camera_SendCut(float ahead, float drop)
+{
+	if (ahead * 7919 + drop == cut_sent)
+		return;
+	cut_sent = ahead * 7919 + drop;
+	cvar_set("qdc_cut_ahead", ftos(ahead));
+	cvar_set("qdc_cut_drop", ftos(drop));
+}
+
+void Camera_First(vector eye)
+{
+	vector ang = (vector)getproperty(VF_CL_VIEWANGLES);
+	if (shake && autocvar_qdc_shake)
+		ang += [crandom(), crandom(), crandom()] * shake * 1.6 * autocvar_qdc_shake;
+	makevectors(ang);
+	cam_fwd = v_forward;
+	cam_right = v_right;
+	cam_up = v_up;
+	cam_origin = eye;
+	cam_focus_z = player_org_z;
+	cam_floor = cam_focus_z - 40;
+	setproperty(VF_ORIGIN, eye);
+	setproperty(VF_ANGLES, ang);
+	setproperty(VF_AFOV, autocvar_qdc_fp_fov);
+	setproperty(VF_MINDIST, 3);
+	Camera_SendCut(0, 0);
+	setproperty(VF_DRAWCROSSHAIR, FALSE);
+	setproperty(VF_DRAWENGINESBAR, FALSE);
+}
+
+// What the middle of the view is on.
+vector Camera_Ahead()
+{
+	traceline(cam_origin, cam_origin + cam_fwd * 3000, MOVE_NOMONSTERS, world);
+	return trace_endpos - cam_fwd * 4;
+}
 
 void Camera_Update(float w, float h)
 {
@@ -86,9 +131,18 @@ void Camera_Update(float w, float h)
 		shake = 0;
 	flash_alpha = max(0, flash_alpha - frametime * 0.8);
 
+	// Overhead until a class is chosen (its cards need the pointer) and while
+	// dead, so you see what became of you.
+	cam_first = (autocvar_qdc_fp && getstatf(STAT_QDC_CLASS) && getstatf(STAT_HEALTH) > 0);
+	cam_look = (cam_first && !set_open && !inv_open && !sk_open && !shop_open);
+	if (cam_first)
+	{
+		Camera_First(eye);
+		return;
+	}
+
 	vector ang = [autocvar_qdc_cam_pitch, 90, 0];   // yaw 90: up on screen is north (+Y)
 	makevectors(ang);
-	cam_forward = v_forward;
 
 	// The camera follows height lazily, so a jump reads as the hero leaving
 	// the floor instead of the whole floor dropping away
@@ -114,24 +168,15 @@ void Camera_Update(float w, float h)
 	setproperty(VF_ANGLES, ang);
 	setproperty(VF_AFOV, autocvar_qdc_cam_fov);
 	setproperty(VF_MINDIST, 100);
-	cam_mindist = dist - autocvar_qdc_cam_cut;
 	cam_floor = cam_focus_z - 40;
-	float key = autocvar_qdc_cam_pitch * 7919 + dist * 31 + autocvar_qdc_cam_cut;
-	if (key != cut_sent)
-	{
-		cut_sent = key;
-		float sp = sin(autocvar_qdc_cam_pitch * M_PI / 180), cp = cos(autocvar_qdc_cam_pitch * M_PI / 180);
-		cvar_set("qdc_cut_depth", ftos(cam_mindist));
-		cvar_set("qdc_cut_drop", ftos(dist * sp + 40));
-		cvar_set("qdc_cut_sin", ftos(sp));
-		cvar_set("qdc_cut_cos", ftos(cp));
-	}
+	float sp = sin(autocvar_qdc_cam_pitch * M_PI / 180), cp = cos(autocvar_qdc_cam_pitch * M_PI / 180);
+	Camera_SendCut(dist * cp - 70 * ease, dist * sp + 40);
 	setproperty(VF_DRAWCROSSHAIR, FALSE);
 	setproperty(VF_DRAWENGINESBAR, FALSE);
 }
 
 // World point under a screen position.
-// The trace starts at the cut-away plane and skips any surface that faces
+// The trace starts where the walls have faded out and skips any surface that faces
 // away from the camera (ceilings, the backs of walls), since those are
 // invisible from up here and you should be able to click "through" them.
 vector Camera_ScreenToWorld(vector scr)
@@ -140,10 +185,9 @@ vector Camera_ScreenToWorld(vector scr)
 	// 1 = infinitely far). Two points give the direction of the ray.
 	vector near = unproject([scr_x, scr_y, 0]);
 	vector dir = normalize(unproject([scr_x, scr_y, 0.9]) - near);
-	// Start where the ray enters what is drawn: at the cut-away plane, or
-	// just above the floor if it gets that low first.
-	float along = max(0.1, dir * cam_forward);
-	float t = cam_mindist / along;
+	// Start where the ray enters what is drawn: level with the hero, or just
+	// above the floor if it gets that low first.
+	float t = (player_org_y - 10 - cam_origin_y) / max(0.05, dir_y);
 	if (dir_z < -0.05)
 		t = min(t, (cam_origin_z - cam_floor - 48) / -dir_z);
 	vector start = cam_origin + dir * t;

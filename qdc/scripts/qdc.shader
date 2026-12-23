@@ -9,3 +9,36 @@ qdc_trail
 		alphagen vertex
 	}
 }
+
+// Ceilings, in first person only (csqc/ceiling.qc)
+qdc_ceil1
+{
+	program qdc_ceil
+	{
+		map gfx/qdc/ceil1.tga
+	}
+}
+
+qdc_ceil2
+{
+	program qdc_ceil
+	{
+		map gfx/qdc/ceil2.tga
+	}
+}
+
+qdc_ceil3
+{
+	program qdc_ceil
+	{
+		map gfx/qdc/ceil3.tga
+	}
+}
+
+qdc_ceil4
+{
+	program qdc_ceil
+	{
+		map gfx/qdc/ceil4.tga
+	}
+}

@@ -23,12 +23,21 @@ var float autocvar_qdc_debug = 0;     // 1 = print what the server sees of your 
 // Swinging
 // ---------------------------------------------------------------------------
 
+// First person: which way they look, up and down too.
+vector Player_Look()
+{
+	makevectors(self.v_angle);
+	return v_forward;
+}
+
 // Direction the player wants to swing: at the locked enemy, else the cursor.
 vector Player_AimDir()
 {
 	entity t = self.cursor_trace_ent;
 	if (t && t.clickable && t.health > 0)
 		return FlatDir(self.origin, t.origin);
+	if (self.first_person)
+		return FlatDir(self.origin, self.qdc_hover ? edict_num(self.qdc_hover).origin : self.origin + Player_Look() * 100);
 	if (self.cursor_trace_endpos != '0 0 0')
 		return FlatDir(self.origin, self.cursor_trace_endpos);
 	makevectors(self.v_angle);
@@ -93,6 +102,8 @@ vector Player_ShotDir(vector org)
 		t = self.qdc_hover ? edict_num(self.qdc_hover) : world;
 	if (t && t.clickable && t.health > 0)
 		return normalize((t.absmin + t.absmax) * 0.5 - org);
+	if (self.first_person)
+		return normalize(self.cursor_trace_endpos - org);
 	return self.swing_dir;
 }
 
@@ -206,7 +217,7 @@ void Player_FireFound()
 		self.qdc_nails -= 1;
 		self.found_time = time + 0.13;
 		sound(self, CHAN_WEAPON, "weapons/rocket1i.wav", 0.8, ATTN_NORM);
-		vector d = t ? normalize(at - org) : self.swing_dir;
+		vector d = (t || self.first_person) ? normalize(at - org) : self.swing_dir;
 		float three = (w.af_pow == PW_TRIPLE), k;
 		for (k = three ? -1 : 0; k <= three; k++)
 		{
@@ -257,7 +268,7 @@ void Player_FireFound()
 	{
 		self.found_time = time + 1.1;
 		sound(self, CHAN_WEAPON, "weapons/sgun1.wav", 1, ATTN_NORM);
-		vector rd = t ? normalize(at - org) : self.swing_dir;
+		vector rd = (t || self.first_person) ? normalize(at - org) : self.swing_dir;
 		for (i = 0; i < n; i++)
 		{
 			float ry = (vectoyaw(rd) + (i - (n - 1) / 2) * 13) * M_PI / 180;
@@ -401,10 +412,46 @@ void Player_Die(entity attacker, float overkill, float heavy)
 // Per-frame player logic
 // ---------------------------------------------------------------------------
 
+// First person: the enemy nearest the middle of the view. Things right in front
+// of you need less aiming, so a swing goes where you meant it to.
+void Player_HoverFirst()
+{
+	vector eye = self.origin + self.view_ofs, look = Player_Look();
+	entity best = world, e;
+	float bests = 1;
+	for (e = findradius(eye, 1500); e; e = e.chain)
+	{
+		if (!e.clickable || e.health <= 0)
+			continue;
+		float along = (e.origin - eye) * look;
+		vector on = BoxNearest(e, eye + look * max(0, along));
+		along = (on - eye) * look;
+		if (along < -10)
+			continue;
+		float off = vlen(on - eye - look * along);
+		float s = off / ((along < 110) ? 44 : 12 + along * 0.03) + along / 4000 + (e.qdc_solidprop ? 0.3 : 0);
+		if (s >= bests || off > 60)
+			continue;
+		if (!CanSee(eye, e))
+			continue;
+		best = e;
+		bests = s;
+	}
+	self.qdc_hover = best ? num_for_edict(best) : 0;
+	self.qdc_lockrad = 0;
+	if (best)
+		self.cursor_trace_endpos = best.origin;
+}
+
 // Which living enemy is under (or near) the cursor? Snaps to the closest one
 // within reach of the cursor so clicks in a crowd land where you meant.
 void Player_UpdateHover()
 {
+	if (self.first_person)
+	{
+		Player_HoverFirst();
+		return;
+	}
 	vector p = self.cursor_trace_endpos;
 	entity best = world;
 	float bestd = 52;
@@ -534,16 +581,18 @@ void SV_RunClientCommand()
 	// Remember the attack button for PlayerPreThink.
 	self.button0 = input_buttons & 1;
 	self.fire2 = input_buttons & 4;
+	self.first_person = (input_buttons & 8) != 0;
 	float grounded = self.flags & FL_ONGROUND;
 	runstandardplayerphysics(self);
 
 	// Jumping while you move always carries you the full distance, even from
 	// a standing start: Quake's own run-up is too fiddly seen from above.
-	if (grounded && (input_buttons & 2) && self.velocity_z > 100 && input_movevalues_x > 0)
+	if (grounded && (input_buttons & 2) && self.velocity_z > 100 && (input_movevalues_x || input_movevalues_y))
 	{
 		makevectors([0, input_angles_y, 0]);
 		float jz = self.velocity_z;
-		self.velocity = v_forward * max(155, self.st_move);
+		vector wish = v_forward * input_movevalues_x + v_right * input_movevalues_y;
+		self.velocity = normalize(wish) * max(155, self.st_move, vlen(wish));
 		self.velocity_z = jz;
 	}
 }

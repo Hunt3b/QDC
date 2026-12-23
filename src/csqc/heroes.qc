@@ -116,6 +116,24 @@ float Hero_Local(float c, float f)
 	return f;
 }
 
+// First person: the hero's own arms and weapons are drawn in front of the eyes.
+// hv_view is set meanwhile, and places are measured from the eye: x ahead,
+// y left, z up.
+float hv_view;
+vector Hero_ViewPoint(vector p)
+{
+	return hv_view ? cam_origin + cam_fwd * p_x - cam_right * p_y + cam_up * p_z : p;
+}
+
+void Hero_ViewEnt(entity e, vector fwd, vector up)
+{
+	e.renderflags = hv_view ? RF_DEPTHHACK : 0;
+	if (!hv_view)
+		return;
+	e.origin = Hero_ViewPoint(e.origin);
+	e.angles = vectoangles(Hero_ViewPoint(fwd) - cam_origin, Hero_ViewPoint(up) - cam_origin);
+}
+
 // Draw a model for this frame only.
 entity hv_tmp;
 void Hero_Part(string mdl, vector o, vector ang, float sc, vector tint, float a)
@@ -150,6 +168,7 @@ void Hero_Half(string mdl, float fa, float fb, float lf, vector o, float yaw, fl
 	e.alpha = a;
 	e.drawflags = 6;          // add some light of their own: heroes must never be lost in the dark
 	e.abslight = 0.12;
+	Hero_ViewEnt(e, [cos(yaw * M_PI / 180), sin(yaw * M_PI / 180), 0], '0 0 1');
 	addentity(e);
 }
 
@@ -183,9 +202,10 @@ void Hero_Weapon(float base, float look, float hand, float fa, float fb, float l
 	e.colormod = Weapon_Tint(look) * 0.85;
 	e.alpha = a;
 	e.effects = EF_FULLBRIGHT;
+	Hero_ViewEnt(e, hw_fwd, crossproduct(hw_fwd, hw_left));
 	addentity(e);
 	if (look >= 3)
-		dynamiclight_add(e.origin + hw_fwd * 24, 70 + 12 * sin(time * 9), Weapon_Glow(look) * 0.7);
+		dynamiclight_add(Hero_ViewPoint(o + hw_org + hw_fwd * 24), 70 + 12 * sin(time * 9), Weapon_Glow(look) * 0.7);
 }
 
 float hp_a, hp_b, hp_lf;          // the pose: from this frame, to this one, this far
@@ -241,8 +261,8 @@ void Hero_Trail(entity e, float hand, float len, vector tint, vector o, float ya
 		}
 		float p = k * (hs_count - 1);
 		Hero_Hand(hand, hs_first + floor(p), hs_first + min(hs_count - 1, floor(p) + 1), p - floor(p), yaw, sc);
-		ta = o + hw_org + hw_fwd * len * 0.45 * sc;
-		tb = o + hw_org + hw_fwd * len * 1.06 * sc;
+		ta = Hero_ViewPoint(o + hw_org + hw_fwd * len * 0.45 * sc);
+		tb = Hero_ViewPoint(o + hw_org + hw_fwd * len * 1.06 * sc);
 		a = (1 - i / n) * 0.5;
 		if (pw)
 		{
@@ -426,7 +446,7 @@ float Hero_Predraw()
 	vector uo = o + [0, 0, bob * sc];
 	float i, r, a;
 	vector d2;
-	if (state == HS_DASH || spinning)
+	if ((state == HS_DASH || spinning) && !(cam_first && e.hv_ent == player_localentnum))
 	{
 		// Afterimages
 		for (i = 1; i <= 3 && !spinning; i++)
@@ -436,8 +456,19 @@ float Hero_Predraw()
 			Hero_Half(strcat(nm, ".mdl"), Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, d2, yaw, sc, tint, 0.45 - i * 0.12);
 		}
 	}
-	Hero_Half(strcat(nm, "_l.mdl"), la, lb, lf, o, e.hv_legyaw, sc, tint, 1);
-	Hero_Half(strcat(nm, ".mdl"), Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, uo, yaw, sc, tint, 1);
+	if (cam_first && e.hv_ent == player_localentnum)
+	{
+		// Our own eyes: arms and weapons in front of us, swaying as we walk.
+		hv_view = TRUE;
+		sc = 1;
+		tint = [min(tint_x, 1.3), min(tint_y, 1.3), min(tint_z, 1.3)];      // no white flash in your face
+		yaw = spinning ? time * 1100 : 0;
+		uo = (e.hv_class == 4) ? '11 -1 -22' : '7 0 -17';         // where the chest hangs from the eye
+		uo += [0, sin(e.hv_phase * M_PI * 2) * 0.8 * e.hv_runk, fabs(cos(e.hv_phase * M_PI * 2)) * 0.9 * e.hv_runk];
+	}
+	else
+		Hero_Half(strcat(nm, "_l.mdl"), la, lb, lf, o, e.hv_legyaw, sc, tint, 1);
+	Hero_Half(strcat(nm, hv_view ? "_a.mdl" : ".mdl"), Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, uo, yaw, sc, tint, 1);
 
 	if (e.hv_hand == 4 && e.hv_k < 1.4)            // the launcher off their back
 		Hero_Weapon(e.hv_found, 0, 0, hp_a, hp_b, hp_lf, uo, yaw, sc, 1);
@@ -465,6 +496,7 @@ float Hero_Predraw()
 				Hero_Weapon(e.hv_off, e.hv_offlook % 4 % 3, 1, HA_SPIN, HA_SPIN, 0, uo, a, sc, 0.7 - i * 0.12);
 		}
 	}
+	hv_view = FALSE;
 	if (time < e.hv_blades && state != HS_DEAD)
 	{
 		r = 74 + 14 * sin(time * 2.1);

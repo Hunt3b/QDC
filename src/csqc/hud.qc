@@ -119,7 +119,9 @@ void Hud_Darkness(float w, float h)
 	if (d <= 0)
 		return;
 	float lv = getstatf(STAT_QDC_LEVEL);
-	vector c = project(player_org);
+	vector c = cam_first ? [w / 2, h / 2, 0] : project(player_org);
+	if (cam_first)
+		d *= 0.55;
 	float hurt = bound(0, 1 - getstatf(STAT_HEALTH) / max(1, getstatf(STAT_QDC_MAXHP)) * 2.2, 1);
 	float s = h * (lv ? 2.5 : 3.1) * (1 + 0.012 * sin(time * 1.3) + 0.008 * sin(time * 7.1)) * (1 - 0.15 * hurt);
 	vector p = [c_x - s / 2, c_y - s / 2, 0];
@@ -167,6 +169,17 @@ void Hud_Draw(float w, float h)
 		Hud_Ring((vector)getentity(lock_ent, GE_ORIGIN) - '0 0 23', 26 + getstatf(STAT_QDC_LOCKRAD), '1 0.15 0.1', 0.9, 3);
 	if (hover && hover != lock_ent && (float)getentity(hover, GE_ACTIVE))
 		Hud_Ring((vector)getentity(hover, GE_ORIGIN) - '0 0 23', 24, '1 0.5 0.3', 0.5 * pulse + 0.3, 2);
+
+	// First person: a small cross, red over something you can hit.
+	if (cam_look)
+	{
+		vector cc = [w / 2, h / 2, 0], cl = hover ? '1 0.3 0.15' : (hover_loot ? '1 0.9 0.4' : '0.9 0.9 0.85');
+		float cs = 5 * u, ct = max(1, u);
+		drawfill(cc - [cs, ct / 2 + 1, 0], [cs * 2, ct + 2, 0], '0 0 0', 0.45, 0);
+		drawfill(cc - [ct / 2 + 1, cs, 0], [ct + 2, cs * 2, 0], '0 0 0', 0.45, 0);
+		drawfill(cc - [cs, ct / 2, 0], [cs * 2, ct, 0], cl, 0.9, 0);
+		drawfill(cc - [ct / 2, cs, 0], [ct, cs * 2, 0], cl, 0.9, 0);
+	}
 
 	// Where we're walking to.
 	if (has_dest && !lock_ent)
@@ -295,7 +308,8 @@ void Hud_Draw(float w, float h)
 		float fs = 6 * u;
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '1 0.8 0.5');
-		string help = "Left click: move / attack / pick up|Right click: found weapon|Shift+click: attack in place|Space: jump|E R F: abilities    K: skills|I: inventory    Q: potion|O: settings    M: minimap|F1: hide this";
+		string help = cam_first ? "W A S D: move    Mouse: look|Left click: attack / pick up|Right click: found weapon|" : "Left click: move / attack / pick up|Right click: found weapon|Ctrl+click: attack in place|";
+		help = strcat(help, "Hold Shift: sprint|V: first person / overhead|Space: jump|E R F: abilities    K: skills|I: inventory    Q: potion|O: settings    M: minimap|F1: hide this");
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.8 0.77 0.72');

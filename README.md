@@ -65,7 +65,9 @@ C:\QDC\
 | Left click on the floor | Walk there (hold to keep walking toward the cursor) |
 | Left click on a monster, crate or barrel | Get in range and attack (hold to keep attacking) |
 | Right click | Fire your found weapon at the cursor (needs rockets or nails) |
-| Shift + left click | Attack where you stand, toward the cursor |
+| Shift (hold) | Sprint |
+| Ctrl + left click | Attack where you stand, toward the cursor |
+| V | First person on or off |
 | Left click on a loot label | Walk over and pick it up. Gold is picked up just by walking over it |
 | Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
@@ -73,7 +75,7 @@ C:\QDC\
 | K | Skills: spend a point each time you level up |
 | 1 or Q | Drink a healing potion |
 | M | Show or hide the minimap |
-| O | Settings: minimap, camera, screen shake, music, darkness, help text |
+| O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
 | ~ | Open the console |
@@ -85,6 +87,15 @@ would change if you put it on, and what you are wearing now.
 **Moving the minimap:** press O, then drag the minimap anywhere with the mouse.
 The sliders change its size, how solid it is and how much it shows. Settings are
 remembered in `qdc\data\qdc_settings.txt`.
+
+**First person** (V) puts you behind the hero's eyes. The mouse looks around,
+W A S D walks, left click attacks (hold it to keep swinging) and picks up what
+you are looking at when it is close, and right click fires the found weapon.
+Everything else is the same. Friends can each use the view they like. The view
+goes back overhead while you are dead.
+
+**Sprint** is 1.7 times walking speed, with the mouse or with W A S D. Switch
+on "Always sprint" in the settings and Shift slows you to a walk instead.
 
 ## Classes
 
@@ -262,6 +273,9 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_swing_time` / `qdc_heavy_time` | 0.55 / 0.8 | Seconds per normal / heavy attack |
 | `qdc_regen` | 1 | Health regained per second out of combat |
 | `qdc_cam_pitch` / `qdc_cam_dist` | 50 / 800 | Camera angle and distance (also on the settings screen) |
+| `qdc_fp` | 0 | 1 = first person (also V, and on the settings screen) |
+| `qdc_fp_fov` / `qdc_fp_sens` | 95 / 1 | First person: field of view, and mouse speed (on the settings screen as Look speed) |
+| `qdc_run` | 0 | 1 = always sprint, and Shift walks |
 | `qdc_dark` | 1 | How dark the edges of the screen are (0 = off; also on the settings screen) |
 | `qdc_cursor` | 1 | Size of the axe pointer (also on the settings screen) |
 | `qdc_music` | 0.7 | Music volume, 0 to 1 (also on the settings screen) |
@@ -354,8 +368,8 @@ To rebuild after an edit:
 
 ## Notes and known limits
 
-- The wall cut-away slices walls and pillars open near the camera, so you see
-  their black insides.
+- Walls fade out as you come level with them, so you see the room you are in.
+  Their feet stay, to show where they are.
 - There is no save game yet: a campaign is one sitting. `impulse 21` to `24`
   get you back to a level, but without your gear.
 

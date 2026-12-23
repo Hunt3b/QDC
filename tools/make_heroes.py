@@ -642,6 +642,15 @@ def half(m, lower):
     return h
 
 
+def forearms(up):
+    """What you see of yourself in first person."""
+    a = Model(up.name)
+    a.__dict__.update({k: v for k, v in up.__dict__.items() if k not in ("parts", "order")})
+    a.parts = [p for p in up.parts if set(p[0]) <= {"forer", "forel"}]
+    a.order = [n for n in up.order if any(p[4] == n for p in a.parts)]
+    return a
+
+
 def num(v):
     s = f"{v:.2f}".rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
@@ -697,7 +706,7 @@ def main():
         if name in ("warden", "voidcaller"):
             for i in range(4):
                 drops[i + 4 * robe] = stance_drop(low, 14 + i if i < 3 else 0, robe)
-        for h, tail in ((up, ""), (low, "_l")):
+        for h, tail in ((up, ""), (low, "_l"), (forearms(up), "_a")):
             v, t, f, size = h.write(os.path.join(mm.OUT, f"qdc_{name}{tail}.mdl"))
             print(f"qdc_{name}{tail}: {v} points, {t} triangles, {f} frames, {size // 1024} KB")
         if pic:

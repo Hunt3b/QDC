@@ -5,7 +5,6 @@
 // with the inventory.
 
 #define SHOP_MAX 10
-float shop_open;                 // which vendor (1-3), 0 = none
 string shop_name, shop_greeting;
 float shop_base[SHOP_MAX], shop_rarity[SHOP_MAX], shop_price[SHOP_MAX], shop_used[SHOP_MAX];
 string shop_item[SHOP_MAX], shop_desc[SHOP_MAX], shop_cmp[SHOP_MAX];

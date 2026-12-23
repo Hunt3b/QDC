@@ -79,6 +79,7 @@ var float autocvar_qdc_respawn_delay = 2.5;
 // the enemy it has locked on to in cursor_trace_ent.
 .vector cursor_trace_endpos;
 .entity cursor_trace_ent;
+.float first_person;         // they look through the hero's eyes (button 8, see csqc/input.qc)
 
 // Callbacks for damage and death
 .void(entity attacker, float damage) th_pain;
