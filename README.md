@@ -282,12 +282,16 @@ bring a rider on each kind of mount.
 
 ## Co-op
 
-1. The host double-clicks `Host co-op.bat`.
-2. Friends double-click `Join co-op.bat` and type the host's address, like `203.0.113.5:27500`.
-   - Same house: use the host's local address (run `ipconfig` and look for IPv4 Address).
-   - Over the internet: the host forwards **UDP port 27500** on their router to their PC and
-     shares their public IP. Or everyone installs a free virtual LAN like Tailscale and uses
-     the host's Tailscale address, which needs no router changes.
+1. The host double-clicks `Host co-op.bat`. It shows a room name, like `qdc123454321`, and copies it.
+2. Friends double-click `Join co-op.bat` and type the room name. Nobody has to open any ports:
+   FTE's public meeting server introduces the two PCs, and then they talk to each other directly.
+   (That server sees your internet addresses. Anyone with the room name can join.)
+   - If the room name doesn't work, type the host's address instead, like `203.0.113.5:27500`.
+     Same house: the host's local address (run `ipconfig` and look for IPv4 Address).
+     Over the internet: the host forwards **UDP** port 27500 (not TCP) on their router to their PC,
+     allows the FTE `.exe` through Windows Firewall, and shares their public IP.
+   - If neither works, everyone installs the free [Tailscale](https://tailscale.com) and friends type
+     the host's Tailscale address.
 3. Every player needs their own `C:\QDC` set up the same way, including their own `id1`.
    The game code is sent to joining players automatically.
 
