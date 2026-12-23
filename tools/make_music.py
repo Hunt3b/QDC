@@ -773,7 +773,8 @@ def village():
 
 
 def wilds():
-    """Outside the walls: the same tune, but there's hardly anyone left playing it."""
+    """Outside the walls: the same tune, but there's hardly anyone left playing it.
+    No voices: the screaming is kept for the Flesh Temple."""
     e = 0.315 * 1.25
     song = [PART_A, PART_A2, PART_B, PART_A]
     bars = [x for part in song for x in part]
@@ -800,10 +801,6 @@ def wilds():
                 tr.add(tick(r, 0.05, 4000, 9000), t0 + p * e, 0.05 if p % 3 else 0.09, 0.4, 0.4)
         if i >= 16:
             tr.add(synth(c[0] - 12 if c[0] > 40 else c[0], e * 5.5, 260, 700, 2, 2), t0, 0.20, 0, 0.25)
-    L = tr.len
-    scatter(tr, lambda: scream(r, r.uniform(2, 3.4), r.uniform(300, 520)), (L * .12, L * .38, L * .55, L * .81), 0.13, 0.97)
-    scatter(tr, lambda: scream(r, r.uniform(3, 5), r.uniform(75, 110), "moan"), (L * .22, L * .47, L * .70, L * .92), 0.17, 0.94)
-    scatter(tr, lambda: whisper(r, r.uniform(2, 4)), (L * .31, L * .62), 0.05, 0.6)
     tr.render("qdc_wilds", 4.5, 3000, -17.5)
 
 
