@@ -143,8 +143,9 @@ class Town(Level):
         def stretch(i0, j0, i1, j1):
             a, b, _ = self.pos(i0 - 0.5, j0 - 0.5)
             c, d, _ = self.pos(i1 + 0.5, j1 + 0.5)
-            D.append(box(a + 6, b + 6, 0, c - 6, d - 6, 108, "vil_castle"))
-            D.append(box(a + 2, b + 2, 0, c - 2, d - 2, 16, "vil_block"))
+            D.append(box(a + 2, b + 2, 0, c - 2, d - 2, 10, "vil_block"))
+            self.shell(a + 6, b + 6, 10, c - 6, d - 6, 104, "vil_castle", t=12)
+            D.append(box(a + 6, b + 6, 104, c - 6, d - 6, 108, "vil_block"))
             along = i1 > i0
             k = a + 6 if along else b + 6
             while k < (c if along else d) - 20:
@@ -162,7 +163,8 @@ class Town(Level):
 
         def tower(i, j, half=50, top=176):
             px, py, _ = self.pos(i, j)
-            D.append(box(px - half, py - half, 0, px + half, py + half, top, "vil_castle"))
+            D.append(box(px - half - 4, py - half - 4, 0, px + half + 4, py + half + 4, 11, "vil_block"))
+            self.shell(px - half, py - half, 11, px + half, py + half, top - 14, "vil_castle", t=14)
             D.append(box(px - half - 6, py - half - 6, top - 14, px + half + 6, py + half + 6, top, "vil_block"))
             for sx in (-1, 0, 1):
                 for sy in (-1, 0, 1):
@@ -397,7 +399,7 @@ def town(theme, stall):
     m.fallen(37, 12, 2)
 
     # --- south-east: where they came through ------------------------------------
-    m.disc("b", 81, 17, 9.5, only=(FLOOR, ALT, "d"), rough=1.4)
+    m.disc("b", 81, 17, 9, only=(FLOOR, ALT, "d"), rough=2.4)
     px, py, _ = m.pos(81, 20)
     D = m.world
     for s in (-1, 1):                      # a dead portal, still lit

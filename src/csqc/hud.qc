@@ -168,9 +168,6 @@ void Hud_Draw(float w, float h)
 	if (hover && hover != lock_ent && (float)getentity(hover, GE_ACTIVE))
 		Hud_Ring((vector)getentity(hover, GE_ORIGIN) - '0 0 23', 24, '1 0.5 0.3', 0.5 * pulse + 0.3, 2);
 
-	if (!inv_open && !set_open)
-		Say_Draw(w, h, u);
-
 	// Where we're walking to.
 	if (has_dest && !lock_ent)
 		Hud_Ring(dest + '0 0 1', 10, '0.9 0.8 0.4', 0.6, 2);
@@ -275,6 +272,9 @@ void Hud_Draw(float w, float h)
 		string bn = boss_name;
 		Inv_Text([(w - stringwidth(bn, FALSE, [9 * u, 9 * u, 0])) / 2, 48 * u, 0], bn, 9 * u, '1 0.65 0.35');
 	}
+
+	if (!inv_open && !set_open)
+		Say_Draw(w, h, u);
 
 	Hud_Target(w, u, (bh > 0) ? 64 * u : 24 * u);
 

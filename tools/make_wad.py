@@ -284,13 +284,14 @@ def drawn(what):
         v = 0.5 + 0.38 * np.sin((x + 5 * np.sin(y * math.tau / 64)) * math.tau / 16) + 0.4 * (fog(n, 5, 6, 3) - 0.5)
         return Image.fromarray(np.clip(shade(v, (22, 14, 8), (54, 36, 20), (88, 62, 38)), 0, 255).astype(np.uint8)), False
     if what == "blight":            # ground that something has got into
-        n = 128
-        f, g = fog(n, 7, 5, 1), fog(n, 9, 4, 2)
-        rgb = shade(f * 0.8 + rng.random((n, n)) * 0.2, (10, 7, 12), (28, 16, 28), (50, 30, 42), (66, 46, 50))
-        vein = np.abs(g - 0.5) < 0.018
-        near = np.abs(g - 0.5) < 0.05
-        rgb[near] = shade(f, (44, 10, 28), (96, 24, 44))[near]
-        rgb[vein] = (255, 120, 30)
+        n = 256
+        f, g, h = fog(n, 7, 6, 2), fog(n, 9, 4, 1), fog(n, 10, 3, 1)
+        rgb = shade(f * 0.8 + rng.random((n, n)) * 0.2, (8, 6, 9), (24, 15, 22), (44, 28, 36), (58, 42, 44))
+        d = np.abs(g - 0.5)
+        open_ = np.clip((h - 0.42) * 4, 0, 1)       # the veins only surface here and there
+        near = d < 0.022 * open_ + 0.006
+        rgb[near] = shade(f, (34, 9, 22), (82, 22, 38))[near]
+        rgb[d < 0.009 * open_] = (235, 95, 25)
         return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
     if what == "star":              # what falls from the sky
         n = 64

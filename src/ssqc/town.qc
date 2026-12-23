@@ -212,6 +212,7 @@ void Star_Sky()
 .float fk_next;            // won't speak again before this
 .float fk_until;           // standing still, talking, until this
 .vector fk_home, fk_to;
+.float fk_met;
 .float fk_walk;            // walking until, or resting until
 
 string Folk_Name(float k)
@@ -331,6 +332,12 @@ void Folk_Think()
 			changeyaw();
 		}
 		return;
+	}
+	if (p && !self.fk_met)
+	{
+		self.fk_met = TRUE;
+		if (self.qdc_kind == FOLK_ELDER)
+			self.fk_next = time + 3.5;       // let them look around first
 	}
 	if (p && time > self.fk_next)
 	{
