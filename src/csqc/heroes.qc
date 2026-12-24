@@ -34,6 +34,8 @@ float ranger_ok;       // ranger.qc has made models out of the original ranger
 .float hv_spin, hv_blades, hv_nblade;
 .float hv_dead, hv_painat, hv_state, hv_phase, hv_seen, hv_yaw, hv_legyaw, hv_airk, hv_runk;
 .vector hv_vel, hv_was;
+.vector hv_at;                  // roughly where they are, however far away
+.float hv_health, hv_level;      // out of 100, and what they have learned
 .float hv_grafts;               // what has been sewn onto them, packed (shared/grafts.qc)
 void Graft_Hero(entity body, float pack, float bones, float sc, float a, float inview, vector hand);
 
@@ -297,6 +299,26 @@ void Hero_Trail(entity e, float hand, float len, vector tint, vector o, float ya
 	}
 }
 
+// The light a hero carries. It hangs above and a little behind, so that they
+// and everything around them throw shadows outward (shadows.qc).
+float light_flick, light_next;
+void Hero_Light(entity e, vector o, float state)
+{
+	vector c = '2 1 0.5';
+	if (e.hv_class == 2) c = '3 0.5 0.5';
+	else if (e.hv_class == 3) c = '0.55 0.55 3';
+	if (time > light_next || light_next > time + 1)
+	{
+		light_next = time + 0.05;
+		light_flick = random() * 14;
+	}
+	float mine = (e.hv_ent == player_localentnum);
+	if (autocvar_qdc_shadows > 1 && mine && state != HS_DEAD && !cam_first
+		&& Shadow_Lamp(o + '-54 40 112', 320 + light_flick, c * 0.52))
+		return;
+	dynamiclight_add(o, 205 + light_flick, c);
+}
+
 float Turn_To(float from, float to, float amount)
 {
 	float d = anglemod(to - from + 180) - 180;
@@ -516,6 +538,7 @@ float Hero_Predraw()
 		}
 	}
 	hv_view = FALSE;
+	Hero_Light(e, o, state);
 	if (time < e.hv_blades && state != HS_DEAD)
 	{
 		r = 74 + 14 * sin(time * 2.1);
@@ -543,6 +566,14 @@ void Hero_Statue(float c, vector o, float yaw, float main, float off, float sc)
 		Hero_Weapon(off, 0, 1, hp_a, hp_b, hp_lf, o, yaw, sc, 1);
 }
 
+// Where a hero is, near or far.
+vector Hero_Where(entity e)
+{
+	if (e.hv_ent == player_localentnum)
+		return player_org;
+	return (float)getentity(e.hv_ent, GE_ACTIVE) ? (vector)getentity(e.hv_ent, GE_ORIGIN) : e.hv_at;
+}
+
 void Hero_Update(float isnew)
 {
 	self.hv_ent = readshort();
@@ -564,7 +595,11 @@ void Hero_Update(float isnew)
 	self.hv_spin = time + readbyte() / 25;
 	self.hv_blades = time + readbyte() / 20;
 	self.hv_nblade = readbyte();
-	self.hv_grafts = readbyte();
+	self.hv_grafts = readshort();
+	self.hv_health = readbyte();
+	self.hv_level = readbyte();
+	self.hv_at_x = readshort();
+	self.hv_at_y = readshort();
 	if (isnew)
 	{
 		self.classname = "heroview";

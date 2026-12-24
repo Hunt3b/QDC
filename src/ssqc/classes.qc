@@ -78,14 +78,10 @@ void Class_ApplyLook(entity p)
 	setsize(p, VEC_HULL_MIN, VEC_HULL_MAX);
 	p.frame = HS_OK;
 	p.scale = 1;
-	p.effects = EF_DIMLIGHT;
+	p.effects = 0;                  // the light they carry: csqc/heroes.qc
 	p.qdc_tint = '1 1 1';
 	if (c == CLASS_WARDEN)
 		p.scale = 1.1;
-	else if (c == CLASS_HEXBLADE)
-		p.effects = EF_DIMLIGHT | EF_RED;
-	else if (c == CLASS_VOIDCALLER)
-		p.effects = EF_DIMLIGHT | EF_BLUE;
 	else if (c == CLASS_STALKER)
 		p.scale = 0.98;
 	if (!p.flash_until)

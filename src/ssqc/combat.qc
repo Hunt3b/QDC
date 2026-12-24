@@ -5,6 +5,7 @@
 
 float Named_Guarded(entity e);
 float Graft_Damage(entity targ, entity attacker, float damage);
+vector BoxNearest(entity e, vector p);
 void Graft_Struck(entity p, entity attacker);
 float Graft_Rise(entity p);
 void Nem_Remember(entity m, entity p, float damage, float fire, float cold, float pois);
@@ -204,6 +205,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		kick = kick * targ.m_heavybody;     // big monsters barely budge
 	if (targ.classname == "player" && Has_Part(targ, PT_WINGS))
 		kick = kick * 2;
+	if (targ.classname == "player" && Has_Part(targ, PT_SHELL))
+		kick = kick * 0.1;
 
 	if (targ.hitstop_until > time && targ.classname != "player")
 		targ.hitstop_vel = targ.hitstop_vel + kick;
@@ -243,6 +246,13 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		Fx_Apply(attacker, targ, 14 * item_power, 0, 0, FALSE);
 	if (targ.classname == "player" && targ.gr_pack)
 		Graft_Struck(targ, attacker);
+	// Barbed gear
+	if (targ.classname == "player" && targ.st_thorn && attacker.classname == "enemy" && attacker.health > 0 && attacker.takedamage && time > targ.thorn_time
+		&& vlen(BoxNearest(attacker, targ.origin) - targ.origin) < 80)
+	{
+		targ.thorn_time = time + 0.3;
+		T_Damage(attacker, targ, targ.st_thorn, FlatDir(targ.origin, attacker.origin), 0, 0, FALSE);
+	}
 	Hit_Elements(carried_x, carried_y, carried_z, hv);
 }
 

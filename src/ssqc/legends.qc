@@ -3,7 +3,7 @@
 // its own that changes how you play. The boss always drops one; named
 // monsters often do.
 
-#define LEG_COUNT 25
+#define LEG_COUNT 34
 
 string Leg_Name(float l)
 {
@@ -34,6 +34,15 @@ string Leg_Name(float l)
 	case 23: return "Mother of Many";
 	case 24: return "The Seeking Choir";
 	case 25: return "Furnace Breath";
+	case 26: return "The Surgeon's Hands";
+	case 27: return "Second Skin";
+	case 28: return "Crown of Many Eyes";
+	case 29: return "Marrowdrinker";
+	case 30: return "The Flayer";
+	case 31: return "The Last Mile";
+	case 32: return "Barrow Ring";
+	case 33: return "Winter's Teeth";
+	case 34: return "Saltwife";
 	}
 	return "Relic";
 }
@@ -65,6 +74,15 @@ float Leg_Base(float l)
 	case 22: return ITEM_STORMROD;
 	case 24: return ITEM_ROCKETS;
 	case 25: return ITEM_HELLBLADE;
+	case 26: return ITEM_GAUNTLETS;
+	case 27: return ITEM_HAUBERK;
+	case 28: return ITEM_HELM;
+	case 29: return ITEM_MACE;
+	case 30: return ITEM_CLEAVER;
+	case 31: return ITEM_GREAVES;
+	case 32: return ITEM_RING;
+	case 33: return ITEM_NAILGUN;
+	case 34: return ITEM_BOLTCASTER;
 	}
 	return ITEM_GRENADES;
 }
@@ -91,6 +109,12 @@ float Leg_Bits(float l)
 	case 16:
 	case 23:
 	case 24: return LP_TRIPLE;
+	case 27: return LP_SKIN;
+	case 28: return LP_SKULLS;
+	case 30: return LP_FLAY;
+	case 31: return LP_FRENZY;
+	case 32: return LP_NOVA;
+	case 34: return LP_CORPSE;
 	}
 	return 0;
 }
@@ -109,6 +133,8 @@ float Leg_Pow(float l)
 	case 23: return PW_CLUSTER;
 	case 24: return PW_HOMING;
 	case 25: return PW_FAN;
+	case 29: return PW_SPIKES;
+	case 33: return PW_TRIPLE;
 	}
 	return 0;
 }
@@ -127,6 +153,8 @@ string Leg_Power(float l)
 	case LP_TRAIL: return "You leave fire where you walk";
 	case LP_REVIVE: return "Cheat death once every two minutes";
 	case LP_PIERCE: return "Your bolts fly through three more bodies";
+	case LP_SKIN: return "Your grafts cost you no health";
+	case LP_FLAY: return "Parts you cut out are two grades better";
 	}
 	return "Fires three at once";
 }
@@ -140,6 +168,7 @@ entity Leg_Create(float l)
 	it.af_pow = Leg_Pow(l);
 	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
 	it.af_fire = it.af_cold = it.af_pois = 0;
+	it.af_graft = it.af_stam = it.af_thorn = it.af_feast = 0;
 	it.it_dmg = rint(st_x * ((it.it_kind == SLOT_WEAPON) ? 1.25 : 1) * item_power);
 	if (Item_CanSocket(it))
 		it.it_sock = 2;
@@ -169,12 +198,23 @@ entity Leg_Create(float l)
 	case 22: it.af_dmg = 12; it.af_cold = 5; it.af_chain = 2; break;
 	case 24: it.af_fire = 6; break;
 	case 25: it.af_dmg = 12; it.af_fire = 12; break;
+	case 26: it.it_dmg += 1; it.af_graft = 2; it.af_crit = 5; it.af_hp = 15; break;
+	case 27: it.it_dmg += 3; it.af_graft = 1; it.af_hp = 20; break;
+	case 28: it.it_dmg += 1; it.af_graft = 1; it.af_crit = 7; break;
+	case 29: it.af_dmg = 16; it.af_feast = 7; it.af_leech = 3; break;
+	case 30: it.af_dmg = 14; it.af_spd = 9; it.af_feast = 3; break;
+	case 31: it.it_dmg += 1; it.af_stam = 60; it.af_move = 8; break;
+	case 32: it.af_thorn = 22; it.af_armor = 3; it.af_hp = 18; break;
+	case 33: it.af_cold = 9; break;
+	case 34: it.af_split = 2; it.af_pois = 10; it.af_dmg = 10; break;
 	}
 	// The flat ones grow with the loot, like everyone else's.
 	it.af_fire = rint(it.af_fire * item_power);
 	it.af_cold = rint(it.af_cold * item_power);
 	it.af_pois = rint(it.af_pois * item_power);
 	it.af_hp = rint(it.af_hp * item_power);
+	it.af_thorn = rint(it.af_thorn * item_power);
+	it.af_feast = rint(it.af_feast * item_power);
 	Item_BuildText(it, "", "");
 	return it;
 }
@@ -214,6 +254,8 @@ void Leg_Kill(entity p, entity victim)
 		p.frenzy = (time < p.frenzy_until) ? min(8, p.frenzy + 1) : 1;
 		p.frenzy_until = time + 6;
 	}
+	if (p.st_feast && p.health > 0)
+		p.health = min(p.max_health, p.health + p.st_feast);
 	if (Has_Part(p, PT_HOUND))
 	{
 		p.stamina = p.stam_max;
@@ -256,6 +298,8 @@ void Leg_Heavy(entity p, vector dir)
 		Power_Heavy(p, p.st_pow, dir);
 	if (p.st_pow2 && p.st_pow2 != p.st_pow)
 		Power_Heavy(p, p.st_pow2, dir);
+	if (p.st_fleshpow && p.st_fleshpow != p.st_pow && p.st_fleshpow != p.st_pow2)
+		Power_Heavy(p, p.st_fleshpow, dir);
 	if (p.st_leg & LP_NOVA)
 		Frost_Nova(p, 200, max(10, p.st_cold));
 	if (p.st_leg & LP_SKULLS)

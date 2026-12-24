@@ -350,6 +350,21 @@ float Decor_Breathes(string mdl)
 	return mdl == "qdc_valve" || mdl == "qdc_crystal" || mdl == "qdc_heart" || mdl == "qdc_sigil" || mdl == "qdc_monolith";
 }
 
+// The ones with a light inside (the list in src/csqc/glow.qc): they mustn't
+// throw a shadow, or they would stand in their own light.
+float Decor_Shines(string mdl)
+{
+	switch (mdl)
+	{
+	case "qdc_worklamp": case "qdc_candles": case "qdc_altar": case "qdc_crystal":
+	case "qdc_sigil": case "qdc_servers": case "qdc_idol": case "qdc_statue":
+	case "qdc_heart": case "qdc_reactor": case "qdc_slab": case "qdc_watcher":
+	case "qdc_monolith": case "qdc_lonedoor": case "qdc_orrery": case "qdc_obelisk":
+		return TRUE;
+	}
+	return FALSE;
+}
+
 void Decor_Breathe()
 {
 	Think_In(0.3 + random() * 0.4);
@@ -452,4 +467,6 @@ void qdc_decor()
 	}
 	Light_Update(self);
 	self.abslight += (level_num == 3) ? 0.3 : 0.13;        // blood should show, even in the dark
+	if (Decor_Shines(self.netname))
+		self.effects = self.effects | EF_NOSHADOW;
 }

@@ -391,7 +391,7 @@ void Mon_Hit(float reach, float damage, float knock)
 	makevectors([0, self.angles_y, 0]);
 	if (FlatDist(self.origin, BoxNearest(self.enemy, self.origin)) - self.maxs_x > reach + 14)
 		return;
-	if (fabs(self.enemy.origin_z - self.origin_z) > (self.qdc_riding ? 125 : 70) || to * v_forward < 0.25)
+	if (to * v_forward < 0.25 || !Melee_Level(self, self.enemy))
 		return;
 	T_Damage(self.enemy, self, Mon_Dmg(damage), to, knock, 0.04, FALSE);
 }
@@ -470,7 +470,7 @@ float Mon_TryAttack(float d, float sees)
 	float t = self.qdc_mon;
 	if (sees && Mut_Try(d))
 		return TRUE;
-	if (self.m_melee && d < self.m_melee && fabs(self.enemy.origin_z - self.origin_z) < (self.qdc_riding ? 120 : 64))
+	if (self.m_melee && d < self.m_melee && Melee_Level(self, self.enemy))
 	{
 		if (t == MON_KNIGHT) Mon_StartAttack(1, 42, 11, 0.085);
 		else if (t == MON_DOG) Mon_StartAttack(1, 0, 8, 0.09);

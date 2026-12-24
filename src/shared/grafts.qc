@@ -3,8 +3,12 @@
 // called, what they give and what they take. What they do is in
 // ssqc/grafts.qc, how they look in csqc/grafts.qc and tools/make_grafts.py.
 //
-// A body has four places for one: arm, eyes, heart, back. Three kinds fit each,
-// so the number of a part also says where it goes.
+// A body has four places for one: arm, eyes, heart, back. Four kinds fit each,
+// and the number of a part also says where it goes: 1 to 3 the arm, 4 to 6 the
+// eyes and so on, and then a fourth of each from 13 on.
+//
+// A part can go into the weapon in your hand instead. What it does there is
+// something else (Flesh_Text below).
 
 #define PT_SHAMBLER 1
 #define PT_SAW      2
@@ -18,7 +22,11 @@
 #define PT_WINGS    10
 #define PT_LEGS     11
 #define PT_SPINES   12
-#define PT_COUNT    12
+#define PT_TENTACLE 13
+#define PT_WIDOW    14
+#define PT_CELL     15
+#define PT_SHELL    16
+#define PT_COUNT    16
 
 #define PLACE_ARM   0
 #define PLACE_EYES  1
@@ -30,10 +38,11 @@
 #define GRAFT_COST  8          // percent of your health, for every part you wear
 #define CARVE_TIME  2.6        // seconds of holding still
 #define CARVE_REACH 100
+#define FLESH_COST  4          // and for a weapon that has been fed one, while you hold it
 #define CORRUPT_PRICE 3        // with this many, vendors charge more
 #define CORRUPT_BEAST 4        // with this many the wards burn you, and the beast is yours
 
-float Part_Place(float k) { return floor((k - 1) / 3); }
+float Part_Place(float k) { return (k > 12) ? k - 13 : floor((k - 1) / 3); }
 
 string Place_Name(float s)
 {
@@ -59,6 +68,10 @@ string Part_Name(float k)
 	case PT_WINGS: return "Scrag Wings";
 	case PT_LEGS: return "Vore Legs";
 	case PT_SPINES: return "Spines";
+	case PT_TENTACLE: return "Drowned Arm";
+	case PT_WIDOW: return "Widow's Eyes";
+	case PT_CELL: return "Enforcer's Cell";
+	case PT_SHELL: return "Carapace";
 	}
 	return "Nothing";
 }
@@ -78,6 +91,10 @@ string Part_Model(float k)
 	case PT_HOUND: return "progs/qdc_g_hound.mdl";
 	case PT_WINGS: return "progs/qdc_g_wings.mdl";
 	case PT_LEGS: return "progs/qdc_g_legs.mdl";
+	case PT_TENTACLE: return "progs/qdc_g_tentacle.mdl";
+	case PT_WIDOW: return "progs/qdc_g_widow.mdl";
+	case PT_CELL: return "progs/qdc_g_cell.mdl";
+	case PT_SHELL: return "progs/qdc_g_shell.mdl";
 	}
 	return "progs/qdc_g_spines.mdl";
 }
@@ -99,6 +116,10 @@ float Part_Num(float k, float g)
 	case PT_WINGS: return min(95, 45 + 8 * g);
 	case PT_LEGS: return 70 + 25 * g;
 	case PT_SPINES: return 60 + 30 * g;
+	case PT_TENTACLE: return 50 + 20 * g;
+	case PT_WIDOW: return 18 + 7 * g;
+	case PT_CELL: return max(5, 17 - 1.5 * g);
+	case PT_SHELL: return 4 + 3 * g;
 	}
 	return 0;
 }
@@ -120,6 +141,10 @@ string Part_Gift(float k)
 	case PT_WINGS: return "You glide when you jump. Traps and burning floors hurt #% less";
 	case PT_LEGS: return "Throws a pod that hunts down monsters, #% damage";
 	case PT_SPINES: return "Whatever strikes you up close takes #% of your damage";
+	case PT_TENTACLE: return "Heavy attacks drag everything in front of you closer, for #% of your damage";
+	case PT_WIDOW: return "Whatever is burning, poisoned or frozen takes #% more damage from you";
+	case PT_CELL: return "A field swallows one blow whole, every # seconds";
+	case PT_SHELL: return "+# armour, and nothing pushes you about";
 	}
 	return "";
 }
@@ -140,6 +165,10 @@ string Part_Price(float k)
 	case PT_WINGS: return "A quarter less armour, and blows throw you twice as far";
 	case PT_LEGS: return "You walk 10% slower";
 	case PT_SPINES: return "Medkits only heal half as much";
+	case PT_TENTACLE: return "That hand can't hold a weapon, and coins slip out of it: a quarter less gold";
+	case PT_WIDOW: return "You see everything eight times over: attacks are 10% slower";
+	case PT_CELL: return "Every blow it swallows takes your breath with it";
+	case PT_SHELL: return "Half the stamina";
 	}
 	return "";
 }
@@ -153,14 +182,59 @@ string Part_Text(float k, float g)
 
 string Grade_Name(float g)
 {
-	tokenize("I II III IV V VI VII VIII IX");
-	return argv(bound(1, g, GRADE_MAX) - 1);
+	tokenize("I II III IV V VI VII VIII IX X XI XII XIII XIV XV");
+	return argv(bound(1, g, 15) - 1);
 }
 
-// Four parts in one byte: for each place, which of its three kinds (0 = none).
+// Four parts in one number, three bits for each place: which of its kinds (0 = none).
 float Parts_Get(float packed, float s)
 {
-	float i = floor(packed / pow(4, s)) % 4;
-	return i ? s * 3 + i : 0;
+	float i = floor(packed / pow(8, s)) % 8;
+	return i ? ((i > 3) ? 13 + s : s * 3 + i) : 0;
 }
-float Parts_Bits(float k) { return k ? (1 + (k - 1) % 3) * pow(4, Part_Place(k)) : 0; }
+float Parts_Bits(float k) { return k ? ((k > 12) ? 4 : 1 + (k - 1) % 3) * pow(8, Part_Place(k)) : 0; }
+
+// ---------------------------------------------------------------------------
+// The same parts, sewn into a weapon
+// ---------------------------------------------------------------------------
+float Flesh_Num(float k, float g)
+{
+	switch (k)
+	{
+	case PT_STITCHED: return 5 + 2 * g;
+	case PT_HUNTER: return 12 + 5 * g;
+	case PT_HEART: return 1 + g;
+	case PT_FURNACE: return 7 + 5 * g;
+	case PT_HOUND: return 6 + 3 * g;
+	case PT_WINGS: return 5 + 2 * g;
+	case PT_TENTACLE: return 4 + 3 * g;
+	case PT_WIDOW: return 8 + 5 * g;
+	case PT_CELL: return 30 + 22 * g;
+	case PT_SHELL: return 3 + 2 * g;
+	}
+	return 3 + 3 * g;        // the ones with a terrible heavy attack add a little damage
+}
+
+string Flesh_Text(float k, float g)
+{
+	string n = ftos(Flesh_Num(k, g)), also = strcat(", +", n, "% damage");
+	switch (k)
+	{
+	case PT_SHAMBLER: return strcat("Heavy attacks send lightning walking", also);
+	case PT_SAW: return strcat("Heavy attacks throw a saw blade", also);
+	case PT_GUN: return strcat("Heavy attacks loose a spiral of nails", also);
+	case PT_CLUSTER: return strcat("Heavy attacks throw a cluster bomb", also);
+	case PT_LEGS: return strcat("Heavy attacks open a vortex", also);
+	case PT_SPINES: return strcat("Heavy attacks tear spikes from the floor", also);
+	case PT_STITCHED: return strcat("+", n, "% critical chance");
+	case PT_HUNTER: return strcat("+", n, "% damage");
+	case PT_HEART: return strcat("+", n, "% life steal");
+	case PT_FURNACE: return strcat("+", n, " fire damage, burns");
+	case PT_HOUND: return strcat("+", n, "% attack speed");
+	case PT_WINGS: return strcat("+", n, "% move speed");
+	case PT_TENTACLE: return strcat("Every kill gives you ", n, " health");
+	case PT_WIDOW: return strcat("+", n, " poison damage, weakens");
+	case PT_CELL: return strcat("Every 3rd attack explodes for ", n);
+	}
+	return strcat("+", n, " armour while you hold it");
+}

@@ -44,6 +44,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	setcursormode(TRUE);
 	Map_Memory();
 	Camera_Init();
+	Shadow_Init();
 	precache_model("progs/lavaball.mdl");
 	precache_model("progs/backpack.mdl");
 	precache_model("progs/armor.mdl");
@@ -74,13 +75,25 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	for (i = 1; i <= 24; i++)
 		precache_pic(Gfx(strcat("item", ftos(i))));
 	Set_Load();
+	if (cvar_string("qdc_me") == "")
+	{
+		cvar_set("qdc_me", sprintf("%d%d", 100000 + floor(random() * 899999), 100000 + floor(random() * 899999)));
+		Set_Save();
+	}
 	registercommand("qdc_togglehelp");
+	registercommand("qdc_adopt");
 	print("QDC client code loaded\n");
 }
 
 float CSQC_ConsoleCommand(string cmd)
 {
 	tokenize(cmd);
+	if (argv(0) == "qdc_adopt")
+	{
+		cvar_set("qdc_me", argv(1));
+		Set_Save();
+		return TRUE;
+	}
 	if (argv(0) == "qdc_togglehelp")
 	{
 		cvar_set("qdc_help", autocvar_qdc_help ? "0" : "1");
@@ -90,14 +103,21 @@ float CSQC_ConsoleCommand(string cmd)
 	return FALSE;
 }
 
+float said_hello;
 void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 {
 	Cursor_Update();
+	if (!said_hello && player_localentnum)
+	{
+		said_hello = TRUE;
+		localcmd(strcat("cmd qdc_hello ", cvar_string("qdc_me"), "\n"));
+	}
 	// Black background: anything the camera sees outside the level stays dark.
 	drawfill('0 0 0', [vwidth, vheight, 0], '0 0 0', 1, 0);
 
 	clearscene();
 	Camera_Update(vwidth, vheight);
+	Shadow_Frame();
 	addentities(MASK_ENGINE | MASK_QDC);
 	// Engine hides your own player model in first person; show it from up here.
 	// This only affects entities already added, so it must come after addentities.
@@ -108,6 +128,8 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	else
 		Rock_Draw();
 	Glow_Draw();
+	Shadow_Done();
+	Air_Draw();
 	Mad_Update();
 	renderscene();
 

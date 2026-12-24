@@ -21,7 +21,7 @@ void Hero_View(entity p);
 float Has_Part(entity p, float k)
 {
 	float s = Part_Place(k);
-	return (p.gr_k[s] == k) ? max(1, p.gr_g[s]) : 0;
+	return (p.gr_k[s] == k) ? max(1, p.gr_g[s]) + p.gr_plus : 0;
 }
 
 float Graft_Count(entity p)
@@ -41,7 +41,7 @@ void Graft_Pack(entity p)
 	for (i = 0; i < PLACES; i++)
 	{
 		a += Parts_Bits(p.gr_k[i]);
-		b += (p.gr_k[i] ? p.gr_g[i] : 0) * pow(16, i);
+		b += (p.gr_k[i] ? min(15, p.gr_g[i] + p.gr_plus) : 0) * pow(16, i);
 	}
 	p.gr_pack = p.qdc_graftstat = a;
 	p.qdc_gradestat = b;
@@ -61,6 +61,9 @@ void Graft_Stats(entity p, float bothhands)
 	if (Graft_ArmTaken(p) && bothhands) p.st_swingtime = p.st_swingtime * 1.15;
 	if (Has_Part(p, PT_WINGS)) p.st_armor = p.st_armor * 0.75;
 	if (Has_Part(p, PT_LEGS)) p.st_move = p.st_move * 0.9;
+	if (Has_Part(p, PT_WIDOW)) p.st_swingtime = p.st_swingtime * 1.1;
+	g = Has_Part(p, PT_SHELL);
+	if (g) p.st_armor += Part_Num(PT_SHELL, g);
 	if (time < p.beast_until)
 	{
 		p.st_dmg = p.st_dmg * 1.6;
@@ -73,8 +76,11 @@ void Graft_Stats(entity p, float bothhands)
 	p.stam_max = (c == CLASS_WARDEN) ? 6 : ((c == CLASS_STALKER) ? 10 : 7);
 	g = Has_Part(p, PT_HOUND);
 	if (g) p.stam_max = p.stam_max * (1 + Part_Num(PT_HOUND, g) / 100);
+	if (Has_Part(p, PT_SHELL)) p.stam_max = p.stam_max * 0.5;
+	p.stam_max = p.stam_max * (1 + p.st_stam / 100);
 	p.stamina = p.stam_max * full;
-	p.max_health = max(20, rint(p.max_health * (1 - Graft_Count(p) * GRAFT_COST / 100)));
+	g = ((p.st_leg & LP_SKIN) ? 0 : Graft_Count(p) * GRAFT_COST) + p.st_flesh * FLESH_COST;
+	p.max_health = max(20, rint(p.max_health * (1 - g / 100)));
 }
 
 // ---------------------------------------------------------------------------
@@ -86,22 +92,22 @@ vector Part_Options(float mon)
 {
 	switch (mon)
 	{
-	case MON_GRUNT:
-	case MON_ENFORCER: return [PT_GUN, PT_GUN, 0];
-	case MON_MARINE: return [PT_GUN, PT_STITCHED, 0];
+	case MON_GRUNT: return [PT_GUN, PT_GUN, 0];
+	case MON_ENFORCER: return [PT_CELL, PT_GUN, 0];
+	case MON_MARINE: return [PT_GUN, PT_CELL, 0];
 	case MON_DOG: return [PT_HOUND, PT_HOUND, 0];
-	case MON_KNIGHT: return [PT_STITCHED, PT_FURNACE, 0];
-	case MON_ZOMBIE:
-	case MON_HUSK: return [PT_STITCHED, PT_HEART, 0];
+	case MON_KNIGHT: return [PT_STITCHED, PT_SHELL, 0];
+	case MON_ZOMBIE: return [PT_STITCHED, PT_HEART, 0];
+	case MON_HUSK: return [PT_TENTACLE, PT_STITCHED, 0];
 	case MON_OGRE: return [PT_SAW, PT_HEART, 0];
-	case MON_SCRAG: return [PT_WINGS, PT_WINGS, 0];
+	case MON_SCRAG: return [PT_WINGS, PT_WIDOW, 0];
 	case MON_FIEND: return [PT_HUNTER, PT_SPINES, 0];
-	case MON_SPAWN: return [PT_SPINES, PT_CLUSTER, 0];
-	case MON_VORE: return [PT_LEGS, PT_CLUSTER, 0];
+	case MON_SPAWN: return [PT_TENTACLE, PT_CLUSTER, 0];
+	case MON_VORE: return [PT_LEGS, PT_WIDOW, 0];
 	case MON_SHAMBLER: return [PT_SHAMBLER, PT_HEART, 0];
 	case MON_HELLKNIGHT: return [PT_FURNACE, PT_HUNTER, 0];
-	case MON_CRAB:
-	case MON_TREANT: return [PT_SPINES, PT_SPINES, 0];
+	case MON_CRAB: return [PT_SHELL, PT_SPINES, 0];
+	case MON_TREANT: return [PT_SPINES, PT_TENTACLE, 0];
 	}
 	return [PT_CLUSTER, PT_WINGS, 0];
 }
@@ -204,7 +210,7 @@ float Worn_Send(entity to, float flags)
 	entity m = self.owner;
 	WriteByte(MSG_ENTITY, CSENT_WORN);
 	WriteShort(MSG_ENTITY, num_for_edict(m));
-	WriteByte(MSG_ENTITY, m.gr_pack);
+	WriteShort(MSG_ENTITY, m.gr_pack);
 	WriteByte(MSG_ENTITY, m.qdc_mon);
 	WriteByte(MSG_ENTITY, m.worn_base);
 	WriteByte(MSG_ENTITY, m.worn_look);
@@ -313,6 +319,27 @@ void Graft_Attach(entity p, float k, float grade, string whose)
 	centerprint(p, strcat(whose, "'s ", Part_Name(k), "\nis part of you now", note));
 }
 
+// Or it goes into the weapon in their hand (hold H). What was in there is lost.
+void Flesh_Weapon(entity p, float k, float grade, string whose)
+{
+	entity w = Inv_Equipped(p, SLOT_WEAPON);
+	if (!w)
+		return;
+	float had = w.it_flesh;
+	w.it_flesh = k;
+	w.it_fgrade = bound(1, grade, GRADE_MAX);
+	if (!had && !w.it_leg)
+		w.netname = strcat("Fleshbound ", w.netname);
+	Item_Describe(w);
+	Inv_Changed(p);
+	sound(p, CHAN_AUTO, "demon/dhit2.wav", 1, ATTN_NORM);
+	sound(p, CHAN_AUTO, "misc/power.wav", 0.8, ATTN_NORM);
+	Blood_Spray(p.origin + '0 0 16', '0 0 1', 50);
+	p.qdc_hitcount += 1;
+	p.qdc_hitpow = 0.7;
+	centerprint(p, strcat(whose, "'s ", Part_Name(k), "\nis part of your ", Item_BaseName(w.it_base)), strcat(" now\n\n", Flesh_Text(k, w.it_fgrade), had ? "\n\nWhat it held before is gone" : ""));
+}
+
 // Tear one out (from the inventory). It's gone, and it hurts.
 void Graft_Tear(entity p, float s)
 {
@@ -363,8 +390,12 @@ void Graft_Key(entity p, float down)
 	if (!down || p.health <= 0 || !p.qdc_class)
 		return;
 	if (Carcass_Near(p))
-		p.carving = TRUE;
-	else
+	{
+		if (down == 2 && !Inv_Equipped(p, SLOT_WEAPON))
+			return;
+		p.carving = down;            // 1 for themselves, 2 for their weapon
+	}
+	else if (down != 2)
 		Beast_Out(p);
 }
 
@@ -386,7 +417,7 @@ void Carve_Frame(entity p)
 		float r = random();
 		sound(p, CHAN_WEAPON, (r < 0.4) ? "player/axhit1.wav" : ((r < 0.7) ? "zombie/z_miss.wav" : "zombie/z_hit.wav"), 1, ATTN_NORM);
 		Blood_Kind(BLOOD_RED, c.origin + '0 0 14', FlatDir(c.origin, p.origin), 14);
-		if (p.carve_t > 0.55)
+		if (p.carve_t > 0.55 && p.carving != 2)
 		{
 			// The second half is done to yourself.
 			Blood_Kind(BLOOD_RED, p.origin + '0 0 12', randomvec(), 16);
@@ -399,12 +430,18 @@ void Carve_Frame(entity p)
 	}
 	if (p.carve_t < 1)
 		return;
+	float into = p.carving;
 	p.carving = FALSE;
 	p.carve_t = p.qdc_carvestat = 0;
 	float k = c.count, g = c.height;
 	string whose = c.netname;
 	remove(c);
-	Graft_Attach(p, k, g, whose);
+	if (p.st_leg & LP_FLAY)
+		g += 2;
+	if (into == 2)
+		Flesh_Weapon(p, k, g, whose);
+	else
+		Graft_Attach(p, k, g, whose);
 }
 
 // ---------------------------------------------------------------------------
@@ -425,6 +462,15 @@ float Graft_Damage(entity targ, entity attacker, float damage)
 				particle(targ.origin + '0 0 20', '0 0 1', 145, 16);
 				return -1;
 			}
+			if (Has_Part(targ, PT_CELL) && time > targ.gr_cell && damage > 2)
+			{
+				targ.gr_cell = time + Part_Num(PT_CELL, Has_Part(targ, PT_CELL));
+				targ.stamina = 0;
+				targ.stam_rest = time + 0.8;
+				sound(targ, CHAN_AUTO, "enforcer/enfstop.wav", 1, ATTN_NORM);
+				Skill_Ring(targ.origin, 70, 208, 16);
+				return -1;
+			}
 		}
 		else
 		{
@@ -434,8 +480,13 @@ float Graft_Damage(entity targ, entity attacker, float damage)
 		if (Has_Part(targ, PT_HOUND)) damage = damage * 1.12;
 		if (time < targ.beast_until) damage = damage * 0.7;
 	}
-	else if (attacker.classname == "player" && targ.classname == "enemy" && !targ.enemy && targ != boss)
+	else if (attacker.classname == "player" && targ.classname == "enemy")
 	{
+		g = Has_Part(attacker, PT_WIDOW);
+		if (g && time < max(targ.fx_burn_until, targ.fx_pois_until, targ.fx_cold_until, targ.fx_frozen_until))
+			damage = damage * (1 + Part_Num(PT_WIDOW, g) / 100);
+		if (targ.enemy || targ == boss)
+			return damage;
 		g = Has_Part(attacker, PT_STITCHED);
 		if (g) damage = damage * (1 + Part_Num(PT_STITCHED, g) / 100);
 	}
@@ -486,6 +537,32 @@ void Graft_Heavy(entity p, vector dir)
 	g = Has_Part(p, PT_SAW);
 	if (g)
 		Power_Saw(p, dir, p.st_dmg * Part_Num(PT_SAW, g) / 100, 460, 380);
+	g = Has_Part(p, PT_TENTACLE);
+	if (g)
+	{
+		entity e = findradius(p.origin, 300), nx;
+		float caught = 0, i;
+		while (e)
+		{
+			nx = e.chain;
+			if (e.classname == "enemy" && e.health > 0 && e.takedamage && FlatDir(p.origin, e.origin) * dir > 0.55 && fabs(e.origin_z - p.origin_z) < 90 && CanSee(p.origin + '0 0 12', e))
+			{
+				vector to = e.origin - p.origin;
+				for (i = 1; i < 9; i++)
+					particle(p.origin + to * (i / 9) + [crandom() * 5, crandom() * 5, 6], '0 0 0', 52, 3);
+				T_Damage(e, p, p.st_dmg * Part_Num(PT_TENTACLE, g) / 100, dir, 0, 0, FALSE);
+				if (e.health > 0 && e != boss && !e.m_heavybody && FlatDist(e.origin, p.origin) > 70)
+				{
+					e.flags = e.flags - (e.flags & FL_ONGROUND);
+					e.velocity = FlatDir(e.origin, p.origin) * min(420, FlatDist(e.origin, p.origin) * 2.4) + '0 0 130';
+				}
+				caught++;
+			}
+			e = nx;
+		}
+		if (caught)
+			sound(p, CHAN_BODY, "zombie/z_miss.wav", 1, ATTN_NORM);
+	}
 }
 
 // ---------------------------------------------------------------------------

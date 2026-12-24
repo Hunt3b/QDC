@@ -63,12 +63,37 @@ vector card_pos(float i, float w, float h, float u)
 	return [x0 + i * (cdw + gap), h - (CARD_H + 12) * u, 0];
 }
 
+#define CARD_SAVED 9
 void Class_Cards_Draw(float w, float h, float u)
 {
 	card_hover = 0;
+	if (saved_game && !getstatf(STAT_QDC_LEVEL) && !inv_open && !set_open && !sk_open)
+	{
+		if (getstatf(STAT_QDC_CLASS))
+		{
+			string back = "Press C to go back to your saved game instead";
+			Inv_Text([(w - stringwidth(back, FALSE, [6 * u, 6 * u, 0])) / 2, h - 66 * u, 0], back, 6 * u, '0.72 0.66 0.56');
+			return;
+		}
+		tokenizebyseparator(saved_game, "|");
+		vector sp = [w / 2 - 128 * u, h - (CARD_H + 76) * u, 0], ss = [256 * u, 42 * u, 0];
+		float on = Inv_CursorIn(sp, ss);
+		if (on)
+			card_hover = CARD_SAVED;
+		drawfill(sp, ss, on ? '0.2 0.09 0.05' : '0.08 0.045 0.035', 0.94, 0);
+		drawfill(sp, [ss_x, u, 0], '0.8 0.5 0.25', 1, 0);
+		drawfill(sp + [0, ss_y - u, 0], [ss_x, u, 0], '0.8 0.5 0.25', 1, 0);
+		drawfill(sp, [u, ss_y, 0], '0.8 0.5 0.25', 1, 0);
+		drawfill(sp + [ss_x - u, 0, 0], [u, ss_y, 0], '0.8 0.5 0.25', 1, 0);
+		Inv_Text(sp + [9 * u, 6 * u, 0], "CONTINUE YOUR GAME", 9 * u, on ? '1 0.85 0.55' : '1 0.72 0.4');
+		Inv_Text(sp + [ss_x - 9 * u - stringwidth("click, or press C", FALSE, [5.4 * u, 5.4 * u, 0]), 30 * u, 0], "click, or press C", 5.4 * u, '0.62 0.53 0.4');
+		Inv_Text(sp + [9 * u, 19 * u, 0], argv(0), 6.6 * u, '0.86 0.79 0.67');
+		Inv_Text(sp + [9 * u, 29.5 * u, 0], argv(1), 6.2 * u, '0.66 0.59 0.49');
+		Inv_Text(sp + [ss_x - 9 * u - stringwidth(argv(2), FALSE, [6 * u, 6 * u, 0]), 19 * u, 0], argv(2), 6 * u, '0.66 0.59 0.49');
+	}
 	if (getstatf(STAT_QDC_CLASS) || inv_open || set_open || sk_open)
 		return;
-	string t = "Choose your class: click a card, press 1-4, or step onto a shrine";
+	string t = saved_game ? "Or begin a new one: click a card, press 1-4, or step onto a shrine" : "Choose your class: click a card, press 1-4, or step onto a shrine";
 	Inv_Text([(w - stringwidth(t, FALSE, [8 * u, 8 * u, 0])) / 2, h - (CARD_H + 26) * u, 0], t, 8 * u, '0.87 0.76 0.57');
 	float i;
 	for (i = 0; i < 4; i++)
@@ -97,6 +122,12 @@ float Class_CardClick()
 {
 	if (!card_hover)
 		return FALSE;
+	if (card_hover == CARD_SAVED)
+	{
+		localcmd("cmd qdc_continue\n");
+		saved_game = __NULL__;
+		return TRUE;
+	}
 	localcmd(strcat("cmd qdc_class ", ftos(card_hover), "\n"));
 	return TRUE;
 }
@@ -465,6 +496,7 @@ void Hud_Draw(float w, float h)
 	Hud_Target(w, u, (bh > 0) ? 64 * u : 24 * u);
 
 	// Minimap, then the level's name and what's left beneath the top edge
+	Map_Update();
 	if (!I_Wear(PT_HUNTER))         // Hunter's Eyes can't make sense of it
 		Map_Draw(w, h, u);
 	float lv = getstatf(STAT_QDC_LEVEL);
@@ -476,9 +508,11 @@ void Hud_Draw(float w, float h)
 		Inv_Text(ti + [14 * u, 14 * u, 0], strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))), 6.5 * u, '0.74 0.65 0.52');
 	}
 
+	float below = Team_Draw(w, h, u, (lv ? 42 : 12) * u);
+	Feed_Draw(h, u);
 	if (autocvar_qdc_help && !inv_open && !set_open && !shop_open)
 	{
-		vector hp = [12 * u, lv ? 42 * u : 150 * u, 0];     // clear of the class statues in the village
+		vector hp = [12 * u, (lv ? 42 * u : 150 * u) + below, 0];     // clear of the class statues in the village
 		float fs = 6 * u;
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');

@@ -45,8 +45,11 @@ void worldspawn()
 	level_num = self.qdc_zone;      // set in the map: 0 village, 1-4 levels
 	registercvar("qdc_party", "1");
 	registercvar("qdc_run", "0");
+	registercvar("qdc_saved", "0");
 	Run_Set(level_num ? cvar("qdc_run") : 0);
 	party_size = max(1, cvar("qdc_party"));
+	if (!level_num && !cvar("qdc_run"))
+		cvar_set("qdc_saved", "0");             // a fresh start in the town
 	team_lives = autocvar_qdc_lives + party_size - 1;
 	named_left = 1 + (random() < 0.5);
 	Nem_Level();
@@ -160,6 +163,7 @@ void StartFrame()
 	if (gd_w)
 		Sight_Frame();
 	Riders_Frame();
+	Save_Frame();
 	Nem_Frame();
 	Count_Monsters();
 	Fx_Frame();

@@ -16,6 +16,7 @@
 	../shared/skills.qc
 	../shared/grafts.qc
 	camera.qc
+	shadows.qc
 	heroanims.qc
 	rangerfit.qc
 	heroes.qc
@@ -29,9 +30,11 @@
 	minimap.qc
 	ceiling.qc
 	glow.qc
+	air.qc
 	settings.qc
 	input.qc
 	skilltree.qc
+	team.qc
 	madness.qc
 	hud.qc
 	main.qc

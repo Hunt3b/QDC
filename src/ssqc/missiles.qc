@@ -34,6 +34,38 @@ float CanSee(vector from, entity e)
 	return (trace_fraction == 1 || trace_ent == e);
 }
 
+// Can a and b hit each other with what they hold in their hands, as far as
+// height goes? They have to stand on about the same level: nobody reaches up
+// onto a ledge, down from a bridge or through a floor. A ramp or a staircase
+// between them is fine, and so is a jump.
+float Melee_Level(entity a, entity b)
+{
+	vector ao = a.origin, bo = BoxNearest(b, a.origin);
+	float over = min(ao_z + a.maxs_z, b.origin_z + b.maxs_z) - max(ao_z + a.mins_z, b.origin_z + b.mins_z);
+	if (a == boss || b == boss || a.qdc_riding || b.qdc_riding)
+		return over > -70;
+	if ((a.flags & FL_FLY) || (b.flags & FL_FLY))
+	{
+		if (over < -36)              // things in the air come within reach now and then
+			return FALSE;
+	}
+	else if (over < 12)
+	{
+		if (over < -44)
+			return FALSE;
+		// Is the ground half way between them half way up as well?
+		vector m = (ao + b.origin) * 0.5;
+		traceline(m + '0 0 40', m - '0 0 80', MOVE_NOMONSTERS, a);
+		if (fabs(trace_endpos_z - (ao_z + a.mins_z + b.origin_z + b.mins_z) * 0.5) > 14)
+			return FALSE;
+	}
+	// Nothing solid in between
+	ao_z += 12;
+	bo_z = bound(b.origin_z + b.mins_z + 6, ao_z, b.origin_z + b.maxs_z - 6);
+	traceline(ao, bo, MOVE_NOMONSTERS, a);
+	return trace_fraction == 1 || trace_ent == b || CanSee(ao, b);
+}
+
 // Explosion damage. Elements set with Hit_Elements reach everything it hits.
 // (T_Damage keeps them set until Hit_Clear.)
 // Falls off to half at the edge. Players take a third of

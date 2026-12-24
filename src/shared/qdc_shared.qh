@@ -95,3 +95,4 @@
 #define CSENT_WORN 7        // what a monster wears that isn't its own
 
 #define EVT_SENSE    8      // Stitched Eyes: where the monsters are
+#define EVT_SAVED    9      // there is a campaign to go back to: who|where|when

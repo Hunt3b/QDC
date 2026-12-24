@@ -374,6 +374,103 @@ def qdc_g_spines(m):
 
 
 # ---------------------------------------------------------------------------
+# The fourth of each kind
+# ---------------------------------------------------------------------------
+@model
+def qdc_g_tentacle(m):
+    """Something that lived at the bottom of a well, and still curls toward the wet."""
+    stuff(m, "raw", "gore", "bone")
+    m.mat("hide", "scales", ["#070b0c", "#182c2c", "#35564e", "#6d8c74"], 271)
+    m.mat("under", "flesh", ["#3a1a20", "#83505a", "#c89a94", "#e8ccba"], 272)
+    m.ball((-.5, 0, 0), (3.6, 4.4, 4.4), "root", "raw", 6, 10, lumps=.13, seed=3)
+    n = 5
+    bones, par = [], "root"
+    for i in range(n):
+        par = m.bone(f"t{i}", par, (i * 7.0, 0, 0))
+        bones.append(par)
+        a, b = 4.3 - i * .78, 4.3 - (i + 1) * .78
+        m.tube([(i * 7.0 - .8, 0, 0, a), (i * 7.0 + 3.5, 0, 0, (a + b) / 2 + .15), (i * 7.0 + 7.4, 0, 0, max(.25, b))], par, "hide", 10)
+        for k in range(3):                                  # suckers
+            x, r = i * 7.0 + 1 + k * 2.3, (a - k * .26)
+            for s in (1, -1):
+                m.ball((x, s * r * .42, -r * .84), (r * .27, r * .27, r * .22), par, "under", 4, 7)
+        if i < 3:
+            claw(m, (i * 7.0 + 3, 0, a * .8), (-.35, 0, 1), 4.4 - i, .9, par, hook=.2)
+    x = n * 7.0
+    for s in (1, -1):                                       # it ends in a small beak
+        claw(m, (x - .4, 0, s * .3), (1, 0, s * .5), 4.6, .8, par, hook=s * .7)
+    seam(m, .6, 4.2)
+    m.anim("curl", 20, lambda t: {f"t{i}": (0, 9 * W(t, 1, -.13 * i) + 3 + i * 2.0, 13 * W(t, 1, -.17 * i + .3)) for i in range(n)})
+    m.loop = .08
+
+
+@model
+def qdc_g_widow(m):
+    """Eight, black, and set in a plate that clamps on."""
+    eyes(m, ["#7a0808", "#ff4a28"], "#ff3018")
+    m.mat("plate", "scales", ["#050406", "#16121a", "#332a38", "#5c5064"], 273)
+    m.mat("orb", "plain", ["#120206", "#48060c", "#c81c14"], 274, glow=("#ff2818", .22))
+    m.tube([(math.cos(a) * 5.6 + .3, math.sin(a) * 5.1, 1.8, 1.6 + .5 * math.cos(a)) for a in np.linspace(-2.1, 2.1, 13)], "root", "plate", 8, flat=1.9, up=(0, 0, 1))
+    m.ball((3.4, 0, 5.0), (3.4, 4.2, 2.6), "root", "plate", 6, 10, lumps=.06)
+    for y, z, x, r in ((1.45, .9, 6.5, 1.55), (3.9, 1.4, 5.2, 1.2), (1.3, 3.9, 6.0, .95), (3.3, 4.2, 4.6, .8)):
+        for s in (1, -1):
+            m.ball((x - .5, s * y, z), (r * 1.25,) * 3, "root", "plate", 5, 8)
+            m.ball((x, s * y, z), (r, r, r), "root", "orb", 6, 9)
+            m.ball((x + r * .72, s * y + .3, z + r * .42), (r * .24,) * 3, "root", "white", 4, 6)
+    for s in (1, -1):                                       # feelers and fangs
+        b = m.bone("f%d" % s, "root", (5.5, s * 1.4, -1.5))
+        m.tube([(5.6, s * 1.6, -1.2, 1.1), (8.0, s * 2.6, -2.4, .95), (8.6, s * 1.7, -5.2, .5), (7.8, s * .9, -7.0, .04)], b, "plate", 6)
+        m.tube([(3.2, s * 3.4, 6.2, .5), (5.0, s * 6.2, 11.0, .4), (9.5, s * 7.8, 13.0, .22), (13, s * 8.0, 11.4, .03)], b, "plate", 5)
+    m.anim("chew", 14, lambda t: {"f1": (0, 6 * W(t, 2), 7 * W(t, 2)), "f-1": (0, 6 * W(t, 2, .3), -7 * W(t, 2, .3))})
+    m.loop = .08
+
+
+@model
+def qdc_g_cell(m):
+    """A power cell out of an Enforcer's chestplate. The clamps are his."""
+    stuff(m, "iron", "gore", "steel", "black")
+    m.mat("glass", "plain", ["#0a3050", "#2a90d8", "#c8f4ff"], 275, glow=("#60c8ff", .5))
+    m.mat("arc", "plain", ["#a0e0ff", "#ffffff"], 276, glow=("#e0f8ff", 9))
+    m.mat("plate", "worn", ["#0a0c10", "#20262c", "#434c54", "#78828a"], 277)
+    m.ball((-.8, 0, 0), (1.6, 6.8, 7.2), "root", "gore", 5, 12, lumps=.12)
+    ring = lambda r, x, t: [(x, math.cos(a) * r, math.sin(a) * r, t) for a in np.linspace(0, TAU, 17)]
+    m.tube(ring(6.6, .6, 1.3), "root", "plate", 7)
+    m.tube(ring(4.4, 3.0, .7), "root", "steel", 6)
+    h = m.bone("h", "root", (0, 0, 0))
+    m.tube([(0, 0, 0, 3.4), (4.4, 0, 0, 3.4), (5.8, 0, 0, 2.2)], h, "glass", 12)
+    m.ball((5.4, 0, 0), (1.3, 2.0, 2.0), h, "arc", 5, 9)
+    for i in range(4):
+        a = i * TAU / 4 + TAU / 8
+        c, s = math.cos(a), math.sin(a)
+        m.box((.2, c * 6.2 - 1.3, s * 6.2 - 1.3), (3.6, c * 6.2 + 1.3, s * 6.2 + 1.3), "root", "plate")
+        m.tube([(3.2, c * 6.0, s * 6.0, .7), (5.6, c * 4.6, s * 4.6, .6), (6.0, c * 2.8, s * 2.8, .3)], "root", "iron", 6)
+        m.tube([(1, c * 7, s * 7, .8), (-.4, c * 9.4, s * 9.8, .75), (-3, c * 10.6, s * 11, .7)], "root", "black", 6)
+    beating(m, size=.35)
+
+
+@model
+def qdc_g_shell(m):
+    """Three plates off a thing with too many legs. They have taken root."""
+    stuff(m, "raw", "gore")
+    m.mat("shell", "scales", ["#120a08", "#41231a", "#7a4630", "#b07a50"], 278)
+    m.mat("rim", "bone", ["#2a1810", "#6a4a30", "#b89868", "#e0cca0"], 279)
+    m.ball((-1, 0, -1), (2.6, 7.0, 10), "root", "raw", 7, 11, lumps=.12, seed=4)
+    for i, (z, w, d, h) in enumerate(((8.5, 12.5, 6.6, 7.0), (.5, 11.4, 7.4, 6.6), (-7.2, 9.0, 6.4, 5.8))):
+        m.ball((-3.2, 0, z), (d, w, h), "root", "shell", 9, 15, lumps=.045, seed=i + 7)
+        rim = [(-3.0 - math.cos(a) * (d + .1), math.sin(a) * (w + .1), z - h * .42 - 1.2 * math.cos(a), .85) for a in np.linspace(-1.75, 1.75, 13)]
+        m.tube(rim, "root", "rim", 6)
+        for y in (-.62, 0, .62):                            # a row of blunt horns
+            m.tube([(-3.0 - d * math.cos(y) * .92, y * w, z + 1.4, 1.7), (-3.0 - d * math.cos(y) * 1.25, y * w * 1.12, z + 3.8, 1.1), (-3.0 - d * math.cos(y) * 1.38, y * w * 1.2, z + 6.6, .1)], "root", "rim", 6)
+    for s in (1, -1):                                       # small legs that never learned to stop
+        for k in range(3):
+            b = m.bone(f"l{s}{k}", "root", (-1, s * 7, 5 - k * 6))
+            z = 5 - k * 6
+            m.tube([(-1, s * 7, z, .9), (0, s * 13, z + 3, .8), (3.4, s * 15.5, z - 1, .5), (5.0, s * 14.4, z - 4.6, .04)], b, "shell", 5)
+    m.anim("scuttle", 12, lambda t: {f"l{s}{k}": (s * 9 * W(t, 1, k * .33), 0, 8 * W(t, 1, k * .33 + .25)) for s in (1, -1) for k in range(3)})
+    m.loop = .08
+
+
+# ---------------------------------------------------------------------------
 # What is left of whoever it was, opened up and waiting
 # ---------------------------------------------------------------------------
 @model
@@ -404,10 +501,10 @@ def qdc_carcass(m):
 
 
 def icons():
-    """The pictures of the twelve parts: qdc/gfx/qdc/part1.tga and so on."""
+    """The pictures of the parts: qdc/gfx/qdc/part1.tga and so on."""
     from PIL import Image
-    names = "shambler saw gun stitched hunter cluster heart furnace hound wings legs spines".split()
-    view = {"stitched": (12, 62), "hunter": (12, 62), "cluster": (12, 62), "heart": (12, 62), "furnace": (12, 62), "hound": (12, 62), "wings": (14, 150), "legs": (14, 140), "spines": (14, 130)}
+    names = "shambler saw gun stitched hunter cluster heart furnace hound wings legs spines tentacle widow cell shell".split()
+    view = {"stitched": (12, 62), "hunter": (12, 62), "cluster": (12, 62), "heart": (12, 62), "furnace": (12, 62), "hound": (12, 62), "wings": (14, 150), "legs": (14, 140), "spines": (14, 130), "widow": (12, 62), "cell": (12, 62), "shell": (14, 130)}
     for i, n in enumerate(names):
         m = Model("qdc_g_" + n)
         m.res, m.fine = 128, 1.5

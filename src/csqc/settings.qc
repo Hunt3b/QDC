@@ -2,13 +2,14 @@
 // The settings screen (O). While it's open you can also drag the minimap
 // anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 18
+#define SET_COUNT 22
 #define SET_FILE "qdc_settings.txt"
 
 float set_drag;          // what the mouse is holding: 0 nothing, 1..n a slider, 100 the minimap
 vector set_grab;         // where on the minimap it was grabbed
 vector set_pos, set_size;
 float set_row;           // height of one row
+float set_u;             // one pixel of our pixel art
 
 string Set_Name(float i)
 {
@@ -32,6 +33,10 @@ string Set_Name(float i)
 	case 16: return "Life as a number too";
 	case 17: return "Always show item names";
 	case 18: return "Madness effects";
+	case 19: return "Shadows";
+	case 20: return "Relief in stone";
+	case 21: return "Glow";
+	case 22: return "Dust and embers";
 	}
 	return "";
 }
@@ -57,10 +62,14 @@ string Set_Cvar(float i)
 	case 16: return "qdc_lifenum";
 	case 17: return "qdc_names";
 	case 18: return "qdc_insane";
+	case 19: return "qdc_shadows";
+	case 20: return "qdc_relief";
+	case 21: return "qdc_bloom";
+	case 22: return "qdc_air";
 	}
-	return (i == SET_COUNT + 1) ? "qdc_map_x" : "qdc_map_y";     // the last two have no slider
+	return (i == SET_COUNT + 1) ? "qdc_map_x" : ((i == SET_COUNT + 2) ? "qdc_map_y" : "qdc_me");     // the last three have no slider
 }
-// Lowest value, highest value, 1 if it's an on/off switch
+// Lowest value, highest value, 1 if it's an on/off switch, 2 for a few steps
 vector Set_Range(float i)
 {
 	switch (i)
@@ -76,24 +85,32 @@ vector Set_Range(float i)
 	case 11: return '0.6 2 0';
 	case 13: return '0.2 3 0';
 	case 15: return '0.4 1.2 0';
+	case 19: return '0 2 2';
+	case 20: return '0 1.5 0';
+	case 21: return '0 1 0';
 	}
 	return '0 1 1';
 }
 string Set_Value(float i, float v)
 {
 	vector r = Set_Range(i);
+	if (r_z == 2) return (v > 1) ? "Full" : (v ? "Simple" : "Off");
 	if (r_z) return v ? "On" : "Off";
 	if (i == 5) return sprintf("%d deg", v);
 	if (i == 4) return sprintf("%d tiles", v);
 	return sprintf("%d%%", 100 * v / ((i == 6) ? 800 : 1));
 }
 
+// A number of this game's own, so that a host's saved game knows whose hero is
+// whose (ssqc/save.qc). Nothing about you or your computer is in it.
+var string autocvar_qdc_me = "";
+
 void Set_Save()
 {
 	float f = fopen(SET_FILE, FILE_WRITE), i;
 	if (f < 0)
 		return;
-	for (i = 1; i <= SET_COUNT + 2; i++)
+	for (i = 1; i <= SET_COUNT + 3; i++)
 		fputs(f, strcat(Set_Cvar(i), " ", cvar_string(Set_Cvar(i)), "\n"));
 	fclose(f);
 }
@@ -108,7 +125,7 @@ void Set_Load()
 	{
 		if (tokenize(s) < 2)
 			continue;
-		for (i = 1; i <= SET_COUNT + 2; i++)
+		for (i = 1; i <= SET_COUNT + 3; i++)
 			if (argv(0) == Set_Cvar(i))
 				cvar_set(argv(0), argv(1));
 	}
@@ -137,6 +154,10 @@ void Set_Reset()
 	cvar_set("qdc_run", "0");
 	cvar_set("qdc_hud", "0.78");
 	cvar_set("qdc_lifenum", "0");
+	cvar_set("qdc_shadows", "2");
+	cvar_set("qdc_relief", "1");
+	cvar_set("qdc_bloom", "0.3");
+	cvar_set("qdc_air", "1");
 }
 
 vector Set_BarPos(float i) { return set_pos + [set_size_x * 0.46, (i + 0.75) * set_row, 0]; }
@@ -146,8 +167,9 @@ void Set_Draw(float w, float h, float u)
 {
 	if (!set_open)
 		return;
-	set_row = 16 * u;
-	set_size = [300 * u, (SET_COUNT + 3.6) * set_row, 0];
+	set_u = u;
+	set_row = min(16 * u, (h - 70 * u) / SET_COUNT);     // all of it has to fit
+	set_size = [300 * u, SET_COUNT * set_row + 58 * u, 0];
 	set_pos = [(w - set_size_x) / 2, max(4 * u, (h - 44 * u - set_size_y) / 2), 0];
 
 	float i;
@@ -180,7 +202,7 @@ void Set_Draw(float w, float h, float u)
 		Inv_Text([set_pos_x + 14 * u, p_y + u, 0], Set_Name(i), 7 * u, over ? '1 0.95 0.8' : '0.78 0.7 0.57');
 		drawfill(p - [u, u, 0], s + [2 * u, 2 * u, 0], '0.32 0.25 0.17', 1, 0);
 		drawfill(p, s, '0.05 0.04 0.04', 1, 0);
-		float fr = rg_z ? (v ? 1 : 0) : bound(0, (v - rg_x) / (rg_y - rg_x), 1);
+		float fr = (rg_z == 1) ? (v ? 1 : 0) : bound(0, (v - rg_x) / (rg_y - rg_x), 1);
 		drawfill(p, [s_x * fr, s_y, 0], over ? '0.72 0.4 0.16' : '0.52 0.28 0.12', 1, 0);
 		if (!rg_z)
 			drawfill(p + [s_x * fr - 1.5 * u, -2 * u, 0], [3 * u, s_y + 4 * u, 0], '0.92 0.8 0.58', 1, 0);
@@ -206,7 +228,9 @@ float Set_Click(float button)
 		if (Inv_CursorIn([set_pos_x, p_y - 3, 0], [set_size_x, set_row, 0]))
 		{
 			vector r = Set_Range(i);
-			if (r_z)
+			if (r_z == 2)
+				cvar_set(Set_Cvar(i), ftos((cvar(Set_Cvar(i)) + 1) % 3));
+			else if (r_z)
 				cvar_set(Set_Cvar(i), cvar(Set_Cvar(i)) ? "0" : "1");
 			else if (cursor_pos_x >= p_x - 8)
 				set_drag = i;
@@ -214,7 +238,7 @@ float Set_Click(float button)
 		}
 	}
 	vector bo = Set_BarPos(SET_COUNT + 1);
-	float u = set_row / 16;
+	float u = set_u;
 	if (Inv_CursorIn([set_pos_x, bo_y + 10 * u, 0], [130 * u, 13 * u, 0]))
 		Set_Reset();
 	else if (Inv_CursorIn([set_pos_x + 176 * u, bo_y + 10 * u, 0], [80 * u, 13 * u, 0]))

@@ -32,7 +32,8 @@ float *mm_tile;
 float *mm_seen;
 float *mm_dist;             // used while exploring
 float *mm_queue;
-float mm_lastx, mm_lasty;
+#define MM_TEAM 17
+float mm_was[MM_TEAM];         // the tile each hero was last seen on, by player number
 
 // Runs of same-coloured tiles, so a whole row of floor is one rectangle
 float mm_runs;
@@ -63,6 +64,21 @@ vector mm_pos, mm_size;    // where it was drawn, for dragging
 void Kit_Line(string s, float room) {}      // torch positions: the server's business
 
 string plan_layout, plan_marks;
+
+float seen_map;                // the rooms the team had been to before we came are still to be drawn
+float Seen_Cell(float c)
+{
+	float m = getstatf((c < 16) ? STAT_QDC_SEEN1 : ((c < 32) ? STAT_QDC_SEEN2 : STAT_QDC_SEEN3));
+	return floor(m / pow(2, c % 16)) % 2;
+}
+
+void Map_Fresh()
+{
+	float i;
+	seen_map = TRUE;
+	for (i = 0; i < MM_TEAM; i++)
+		mm_was[i] = -1;
+}
 
 // The plan of a random level. FALSE if the server hasn't sent it yet.
 float Map_LoadLayout()
@@ -98,7 +114,7 @@ float Map_LoadLayout()
 		mm_marks++;
 	}
 	mm_loaded = 1;
-	mm_lastx = -99;
+	Map_Fresh();
 	return TRUE;
 }
 
@@ -164,7 +180,7 @@ void Map_Load()
 	}
 	fclose(f);
 	mm_loaded = 1;
-	mm_lastx = -99;
+	Map_Fresh();
 }
 
 // Fill in what can be reached on foot from where we stand, up to MM_SIGHT
@@ -206,8 +222,12 @@ void Map_Explore(float px, float py)
 			tail++;
 		}
 	}
+}
 
-	// Rebuild the rectangles.
+// Turn what has been seen into rectangles to draw.
+void Map_Runs()
+{
+	float i, x, y, t;
 	mm_runs = 0;
 	for (y = 0; y < mm_h; y++)
 	{
@@ -280,23 +300,50 @@ float Map_Hidden(vector o)
 	return mm_tile[i] == MM_SECRET && !mm_seen[i];
 }
 
+// Fill in the map around every hero: what one of them finds, all of them have.
+void Map_Update()
+{
+	float e, i, x, y, found = FALSE;
+	vector o;
+	entity h;
+	if (!mm_loaded)
+		Map_Load();
+	if (mm_loaded != 1)
+		return;
+	if (seen_map && getstatf(STAT_QDC_LEVEL) && (getstatf(STAT_QDC_SEEN1) || getstatf(STAT_QDC_SEEN2) || getstatf(STAT_QDC_SEEN3)))
+	{
+		// Came in later than the others: they have been to these rooms already.
+		for (i = 0; i < mm_w * mm_h; i++)
+			if (Seen_Cell(floor(floor(i / mm_w) / CELL) * cw + floor((i % mm_w) / CELL)))
+				mm_seen[i] = TRUE;
+		seen_map = FALSE;
+		found = TRUE;
+	}
+	for (h = find(world, classname, "heroview"); h; h = find(h, classname, "heroview"))
+	{
+		e = min(h.hv_ent, MM_TEAM - 1);
+		o = Hero_Where(h);
+		x = floor((o_x - mm_ox) / QDC_TILE);
+		y = floor((o_y - mm_oy) / QDC_TILE);
+		if (y * mm_w + x == mm_was[e])
+			continue;
+		mm_was[e] = y * mm_w + x;
+		Map_Explore(x, y);
+		found = TRUE;
+	}
+	if (found)
+		Map_Runs();
+}
+
 void Map_Draw(float w, float h, float u)
 {
 	if (shop_open)
 		return;          // it would cover the shopkeeper
-	if (!mm_loaded)
-		Map_Load();
-	if (mm_loaded < 0 || !(autocvar_qdc_map || set_open))
+	if (mm_loaded != 1 || !(autocvar_qdc_map || set_open))
 		return;
 
 	float px = (player_org_x - mm_ox) / QDC_TILE;
 	float py = (player_org_y - mm_oy) / QDC_TILE;
-	if (floor(px) != mm_lastx || floor(py) != mm_lasty)
-	{
-		mm_lastx = floor(px);
-		mm_lasty = floor(py);
-		Map_Explore(mm_lastx, mm_lasty);
-	}
 
 	float sz = h * bound(0.15, autocvar_qdc_map_size, 0.8);
 	float margin = 8 * u;
@@ -340,14 +387,25 @@ void Map_Draw(float w, float h, float u)
 			Map_Icon(mm_markx[i], mm_marky[i], "key_g", isz * 1.3, min(1, a * 1.6));
 	}
 
-	// Friends, then us
-	float e;
-	for (e = 1; e <= maxclients; e++)
+	// Friends, in the colour of their class, then us. One who is off the edge
+	// is shown on it, so you know which way to go.
+	entity e;
+	for (e = find(world, classname, "heroview"); e; e = find(e, classname, "heroview"))
 	{
-		if (e == player_localentnum || !(float)getentity(e, GE_ACTIVE))
+		if (e.hv_ent == player_localentnum)
 			continue;
-		vector o = (vector)getentity(e, GE_ORIGIN);
-		Map_Fill((o_x - mm_ox) / QDC_TILE - 0.45, (o_y - mm_oy) / QDC_TILE - 0.45, 0.9, 0.9, '0.4 1 0.4', min(1, a * 1.6));
+		vector o = Hero_Where(e);
+		float half = sz * 0.5 / mm_cell - 1.6, fx = (o_x - mm_ox) / QDC_TILE, fy = (o_y - mm_oy) / QDC_TILE;
+		float out = (fabs(fx - px) > half || fabs(fy - py) > half);
+		if (out)
+		{
+			float back = half / max(fabs(fx - px), fabs(fy - py));
+			fx = px + (fx - px) * back;
+			fy = py + (fy - py) * back;
+		}
+		if (!out)
+			Map_Fill(fx - 0.7, fy - 0.7, 1.4, 1.4, '0 0 0', min(1, a * 1.6));
+		Map_Fill(fx - 0.5, fy - 0.5, 1, 1, e.hv_class ? Class_Color(e.hv_class) * 1.25 : '0.4 1 0.4', min(1, a * 1.8) * (out ? 0.6 + 0.3 * sin(time * 5) : 1));
 	}
 	Map_Fill(px - 0.65, py - 0.65, 1.3, 1.3, '0 0 0', min(1, a * 1.6));
 	Map_Fill(px - 0.45, py - 0.45, 0.9, 0.9, '1 1 1', min(1, a * 1.8));

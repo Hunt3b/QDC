@@ -37,3 +37,6 @@ qdc/data/qdc_ranger.txt
 
 # The monster that is hunting you (src/ssqc/nemesis.qc)
 qdc/data/qdc_nemesis.txt
+
+qdc/data/qdc_save.txt
+qdc/data/qdc_save_old.txt

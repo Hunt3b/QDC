@@ -43,6 +43,7 @@
 	village.qc
 	town.qc
 	vendor.qc
+	save.qc
 	client.qc
 	world.qc
 #endlist

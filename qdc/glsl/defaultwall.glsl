@@ -2,9 +2,11 @@
 !!permu FULLBRIGHT
 !!permu FOG
 !!permu LIGHTSTYLED
+!!permu FAKESHADOWS
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
 !!cvarf qdc_madness
+!!cvarf qdc_relief
 !!cvarv qdc_seen_old
 !!cvarv qdc_seen_new
 !!cvarf qdc_seen_fade
@@ -14,6 +16,7 @@
 !!samps =FULLBRIGHT fullbright
 !!samps lightmap
 !!samps =LIGHTSTYLED lightmap1 lightmap2 lightmap3
+!!samps =FAKESHADOWS shadowmap
 
 // QDC's wall shader. It replaces the engine's for every brush surface and
 // does two jobs: ordinary lightmapped walls, and fading walls out of the way.
@@ -27,12 +30,23 @@
 //                  where nothing fades
 //   qdc_cut_drop   how far the hero's floor is below the camera
 // qdc_wallskin.glsl does the same to the things that hang on walls.
+//
+// With FAKESHADOWS (r_shadows 2, the "Shadows" setting) the engine first draws
+// every hero, monster and piece of furniture as seen from a light high above.
+// Whatever is behind one of them there, is in its shadow here.
 
 #include "sys/defs.h"
 #include "sys/fog.h"
+#ifdef FAKESHADOWS
+#include "sys/pcf.h"
+varying vec4 shadow_at;
+varying float shadow_face;   // how much this surface faces up: walls hardly take shadows
+#endif
 
 uniform float cvar_qdc_cut_ahead;
 uniform float cvar_qdc_cut_drop;
+uniform float cvar_qdc_relief;      // 0 = flat
+varying vec2 lit_from;               // the light high above, along the texture and across
 uniform float cvar_qdc_madness;     // the last level: walls that won't keep still (madness.qc)
 
 varying vec2 tc;
@@ -75,12 +89,30 @@ void main()
 	// (the tops of rails and ledges high up on a wall go with the wall)
 	cut_floor = ((v_normal.z > 0.7 && cut_height < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
 	vec4 at_w = m_model * vec4(v_position.xyz - vec3(v_normal.xy, 0.0) * 6.0, 1.0);
+	lit_from = vec2(dot(vec3(-0.55, 0.35, 0.75), v_svector), dot(vec3(-0.55, 0.35, 0.75), v_tvector));
 	where = vec3(at_w.xy, (m_model[3].z < -400.0) ? 1.0 : 0.0);
+	#ifdef FAKESHADOWS
+		shadow_at = l_cubematrix * vec4(v_position.xyz, 1.0);
+		shadow_face = clamp(v_normal.z * 1.4, 0.35, 1.0);
+	#endif
 	gl_Position = ftetransform();
 }
 #endif
 
 #ifdef FRAGMENT_SHADER
+// Relief: light parts of a texture stand up from it, dark ones lie deeper. What
+// comes back is how steeply it rises at this spot, along the texture and across.
+float relief_high(vec2 at) { return dot(texture2D(s_diffuse, at).rgb, vec3(0.45, 0.4, 0.15)); }
+vec2 relief(vec2 at, vec3 here)
+{
+#if __VERSION__ >= 130
+	vec2 d = 1.0 / vec2(textureSize(s_diffuse, 0));
+#else
+	vec2 d = vec2(1.0 / 96.0);
+#endif
+	float h = dot(here, vec3(0.45, 0.4, 0.15));
+	return (cvar_qdc_cut_ahead > 0.0 ? 2.0 : 1.1) * vec2(h - relief_high(at + vec2(d.x, 0.0)), h - relief_high(at + vec2(0.0, d.y)));
+}
 float seen_bit(vec3 m, float c)
 {
 	float w = (c < 16.0) ? m.x : ((c < 32.0) ? m.y : m.z);
@@ -94,6 +126,30 @@ float seen_room()
 	float c = floor(g.y * cvar_qdc_seen_wide + g.x + 0.5);
 	return max(seen_bit(cvar_qdc_seen_old, c), seen_bit(cvar_qdc_seen_new, c) * cvar_qdc_seen_fade);
 }
+#ifdef FAKESHADOWS
+#ifdef USE_ARB_SHADOW
+#define SHADOW_TAP(p) float(shadow2D(s_shadowmap, vec3(p, at.z)))
+#else
+#define SHADOW_TAP(p) float(texture2D(s_shadowmap, p).r >= at.z)
+#endif
+float shadowed()
+{
+	vec3 at = ShadowmapCoord(shadow_at);
+	vec2 far = abs(at.xy - 0.5);
+	float gone = smoothstep(0.38, 0.48, max(far.x, far.y));     // nothing outside the picture
+	if (gone >= 1.0 || at.z >= 1.0 || at.z <= 0.0)
+		return 1.0;
+	// Eight looks around the spot, turned differently for each pixel: a soft edge
+	float turn = 6.2832 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+	vec2 a = vec2(cos(turn), sin(turn)) * 0.0021;
+	vec2 b = vec2(a.y, -a.x);
+	float lit = SHADOW_TAP(at.xy + a) + SHADOW_TAP(at.xy - a) + SHADOW_TAP(at.xy + b) + SHADOW_TAP(at.xy - b);
+	a *= 0.45;
+	b *= 0.45;
+	lit += SHADOW_TAP(at.xy + a + b) + SHADOW_TAP(at.xy - a - b) + SHADOW_TAP(at.xy + a - b) + SHADOW_TAP(at.xy - a + b);
+	return mix(1.0 - 0.68 * shadow_face * (1.0 - lit / 8.0), 1.0, gone);
+}
+#endif
 void main()
 {
 	float shade = 1.0, room = seen_room();
@@ -140,6 +196,11 @@ void main()
 	#endif
 	if (cvar_qdc_madness > 0.0)          // and the light breathes
 		light *= 1.0 + cvar_qdc_madness * 0.22 * sin(e_time * 1.1 + tc.x * 0.8 + tc.y * 0.6);
+	if (cvar_qdc_relief > 0.0)
+		light *= clamp(1.0 + cvar_qdc_relief * 2.4 * dot(relief(at, col.rgb), lit_from), 0.55, 1.7);
+	#ifdef FAKESHADOWS
+		light *= shadowed();
+	#endif
 	col.rgb *= light * shade;
 	#ifdef FULLBRIGHT
 		vec4 glow = texture2D(s_fullbright, at);

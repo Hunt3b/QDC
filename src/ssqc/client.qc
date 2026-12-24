@@ -88,7 +88,8 @@ void ClientConnect()
 
 void ClientDisconnect()
 {
-	// Their gear goes with them.
+	// Their gear goes with them, but the saved game remembers it.
+	Save_Write();
 	entity e;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 		if (e.owner == self)
@@ -287,7 +288,7 @@ void ImpulseCommands()
 		ge.m_next = time + 99;
 		ge.m_speed = 0;
 	}
-	else if (self.impulse >= 171 && self.impulse <= 195)
+	else if (self.impulse >= 171 && self.impulse <= 204)
 	{
 		// Testing: wear one particular legendary (170 + its number in legends.qc).
 		entity li = Leg_Create(self.impulse - 170);
@@ -298,10 +299,10 @@ void ImpulseCommands()
 		Inv_Changed(self);
 		self.qdc_rockets = 60;
 	}
-	else if (self.impulse >= 201 && self.impulse <= 212)
+	else if (self.impulse >= 211 && self.impulse <= 222)
 	{
-		// Testing: a rider. 200 + the mount's number; the rider is any other.
-		entity mt = Mon_Create(self.impulse - 200, self.origin + '0 130 10', 0, TRUE);
+		// Testing: a rider. 210 + the mount's number; the rider is any other.
+		entity mt = Mon_Create(self.impulse - 210, self.origin + '0 130 10', 0, TRUE);
 		Mount_Up(Mon_Create(1 + floor(random() * 3), self.origin + '0 130 90', 0, FALSE), mt);
 	}
 	else if (self.impulse >= 100 && self.impulse <= 117)

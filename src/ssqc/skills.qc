@@ -30,6 +30,8 @@ float Hero_Look(entity it)
 	return it.it_rarity + el * 4;
 }
 
+.vector hv_at;
+.float hv_hp;            // health out of 100, for the others in the team
 float Hero_Send(entity to, float flags)
 {
 	entity p = self.owner;
@@ -48,7 +50,11 @@ float Hero_Send(entity to, float flags)
 	WriteByte(MSG_ENTITY, bound(0, (p.spin_until - time) * 25, 255));
 	WriteByte(MSG_ENTITY, bound(0, (p.blade_until - time) * 20, 255));
 	WriteByte(MSG_ENTITY, 4 + ((p.qdc_class == CLASS_HEXBLADE) ? p.sk[7] : 0));
-	WriteByte(MSG_ENTITY, p.gr_pack);
+	WriteShort(MSG_ENTITY, p.gr_pack);
+	WriteByte(MSG_ENTITY, self.hv_hp);
+	WriteByte(MSG_ENTITY, p.xp_level);
+	WriteShort(MSG_ENTITY, self.hv_at_x);          // for the map, when they are too far off to be sent themselves
+	WriteShort(MSG_ENTITY, self.hv_at_y);
 	return TRUE;
 }
 
@@ -63,8 +69,11 @@ void Hero_ViewThink()
 	setorigin(self, self.owner.origin);
 	entity a = Inv_Equipped(self.owner, SLOT_WEAPON), b = Inv_Equipped(self.owner, SLOT_OFF), f = Inv_Equipped(self.owner, SLOT_FOUND);
 	float key = self.owner.qdc_class + (a ? a.it_base * 8 + Hero_Look(a) * 160 : 0) + (b ? b.it_base * 2560 + Hero_Look(b) * 51200 : 0) + (f ? f.it_base * 819200 : 0);
-	if (key != self.count)
+	float hp = (self.owner.health <= 0) ? 0 : bound(1, ceil(self.owner.health / max(1, self.owner.max_health) * 100), 100);
+	if (hp != self.hv_hp || vlen(self.origin - self.hv_at) > 40 || key != self.count)
 	{
+		self.hv_hp = hp;
+		self.hv_at = self.origin;
 		self.count = key;
 		self.SendFlags = 1;
 	}
@@ -411,7 +420,7 @@ void Dash_Frame(entity p)
 		while (e)
 		{
 			nx = e.chain;
-			if (e.takedamage && e.health > 0 && e.classname != "player" && e.dash_hit != p.dash_mark && FlatDist(BoxNearest(e, p.origin), p.origin) < 52)
+			if (e.takedamage && e.health > 0 && e.classname != "player" && e.dash_hit != p.dash_mark && FlatDist(BoxNearest(e, p.origin), p.origin) < 52 && Melee_Level(p, e))
 			{
 				e.dash_hit = p.dash_mark;
 				Hit_Elements(p.st_fire, p.st_cold, p.st_pois, TRUE);
@@ -477,7 +486,7 @@ void Skill_Frame(entity p)
 		while (e)
 		{
 			nx = e.chain;
-			if (e.takedamage && e.health > 0 && e.classname != "player" && FlatDist(BoxNearest(e, p.origin), p.origin) < 105 && random() < blades * 0.09)
+			if (e.takedamage && e.health > 0 && e.classname != "player" && FlatDist(BoxNearest(e, p.origin), p.origin) < 105 && Melee_Level(p, e) && random() < blades * 0.09)
 			{
 				Hit_Elements(carried_x, carried_y, carried_z, FALSE);
 				T_Damage(e, p, dmg, FlatDir(p.origin, e.origin), 60, 0, FALSE);

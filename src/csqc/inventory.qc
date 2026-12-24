@@ -36,6 +36,8 @@ vector inv_panel_pos;
 vector inv_panel_size;
 float inv_cell;
 
+string saved_game;          // the campaign we could go back to: who|where|when
+
 // Server -> client messages
 void CSQC_Parse_Event()
 {
@@ -71,6 +73,8 @@ void CSQC_Parse_Event()
 		Say_Read();
 	else if (type == EVT_SENSE)
 		Sense_Read();
+	else if (type == EVT_SAVED)
+		saved_game = strzone(readstring());
 	else if (type == EVT_BOSS)
 		boss_name = strtoupper(readstring());
 	else if (type == EVT_TARGET)

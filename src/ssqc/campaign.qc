@@ -36,12 +36,14 @@ string Item_Save(entity e)
 	string s = strcat(Bar(e.it_base, e.it_rarity, e.it_gx), Bar(e.it_gy, e.it_equip, e.it_dmg), Bar(e.it_spd, e.it_reach, e.af_dmg));
 	s = strcat(s, Bar(e.af_spd, e.af_hp, e.af_armor), Bar(e.af_leech, e.af_move, e.af_crit), Bar(e.af_explode, e.af_chain, e.af_split));
 	s = strcat(s, Bar(e.af_fire, e.af_cold, e.af_pois), Bar(e.it_curse, e.it_sock, e.it_leg), Bar(e.it_g1, e.it_g2, e.it_g3));
-	return strcat(s, ftos(e.af_pow), "|", e.netname);
+	s = strcat(s, Bar(e.af_pow, e.af_graft, e.af_stam), Bar(e.af_thorn, e.af_feast, e.it_flesh));
+	return strcat(s, ftos(e.it_fgrade), "|", e.netname);
 }
 
 entity Item_Load(entity p, string s)
 {
-	if (tokenizebyseparator(s, "|") < 29)
+	float n = tokenizebyseparator(s, "|");
+	if (n < 29)
 		return world;
 	entity e = spawn();
 	e.classname = "invitem";
@@ -74,7 +76,16 @@ entity Item_Load(entity p, string s)
 	e.it_g2 = stof(argv(25));
 	e.it_g3 = stof(argv(26));
 	e.af_pow = stof(argv(27));
-	e.netname = argv(28);
+	if (n >= 35)
+	{
+		e.af_graft = stof(argv(28));
+		e.af_stam = stof(argv(29));
+		e.af_thorn = stof(argv(30));
+		e.af_feast = stof(argv(31));
+		e.it_flesh = stof(argv(32));
+		e.it_fgrade = stof(argv(33));
+	}
+	e.netname = argv(n - 1);           // older ones have fewer numbers
 	e.it_kind = Item_BaseKind(e.it_base);
 	vector sz = Item_BaseSize(e.it_base);
 	e.it_w = sz_x;

@@ -4,7 +4,7 @@
 // some of them do to your sight. The rules are in ssqc/grafts.qc, the names
 // and numbers in shared/grafts.qc, the models in tools/make_grafts.py.
 
-float carve_held;               // G is down
+float carve_held;               // G is down (1), or H (2)
 
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);
 void Tip_Pair(float x1, float x2, float side, float y, string name, string desc, float rarity, string foot, string cmp, float w, float h, float u);
@@ -123,7 +123,7 @@ void Graft_Hero(entity body, float pack, float bones, float sc, float a, float i
 			dynamiclight_add(o + f * 14 * sc, 110 + 14 * sin(time * 11), '1.1 0.4 0.08');
 	}
 	if ((k = Parts_Get(pack, PLACE_BACK)))
-		Part_Add(Part_Model(k), o + (u * 12 - f * 5) * sc, f, u, sc, a, FALSE);
+		Part_Add(Part_Model(k), o + (u * 12 - f * 5) * sc, f, u, (k == PT_SHELL) ? sc * 0.8 : sc, a, FALSE);
 }
 
 // ---------------------------------------------------------------------------
@@ -204,7 +204,7 @@ float Worn_Predraw()
 void Worn_Update(float isnew)
 {
 	self.w_ent = readshort();
-	self.w_pack = readbyte();
+	self.w_pack = readshort();
 	self.w_mon = readbyte();
 	self.w_base = readbyte();
 	self.w_look = readbyte();
@@ -289,7 +289,8 @@ void Carcass_Card(entity e, float w, float h, float u)
 	y += Hud_Wrap(off, gift, 6.2 * u, tw, '1 1 1') + u + Hud_Wrap(off, price, 6.2 * u, tw, '1 1 1') + u + Hud_Wrap(off, more, 6.2 * u, tw, '1 1 1');
 	if (old)
 		y += u + Hud_Wrap(off, strcat("Replaces your ", Part_Name(old), " ", Grade_Name(My_Grade(s))), 6.2 * u, tw, '1 1 1');
-	y += 17 * u;
+	string sew = strcat("Or into your weapon: ", Flesh_Text(k, g), ". Costs ", ftos(FLESH_COST), "% of your health while you hold it");
+	y += 2 * u + Hud_Wrap(off, sew, 6.2 * u, tw, '1 1 1') + 17 * u;
 	sz = [wide, max(y, 64 * u), 0];
 	p = [w - wide - 10 * u, 164 * u, 0];       // under the minimap, clear of messages in the middle
 	drawfill(p, sz, '0.06 0.025 0.025', 0.9, 0);
@@ -305,9 +306,10 @@ void Carcass_Card(entity e, float w, float h, float u)
 	t_y += Hud_Wrap(t, price, 6.2 * u, tw, '0.95 0.35 0.28') + u;
 	t_y += Hud_Wrap(t, more, 6.2 * u, tw, '0.95 0.35 0.28');
 	if (old)
-		Hud_Wrap(t + [0, u, 0], strcat("Replaces your ", Part_Name(old), " ", Grade_Name(My_Grade(s))), 6.2 * u, tw, '0.8 0.73 0.62');
+		t_y += u + Hud_Wrap(t + [0, u, 0], strcat("Replaces your ", Part_Name(old), " ", Grade_Name(My_Grade(s))), 6.2 * u, tw, '0.8 0.73 0.62');
+	Hud_Wrap(t + [0, 2 * u, 0], sew, 6.2 * u, tw, '0.62 0.72 0.95');
 	float c = getstatf(STAT_QDC_CARVE);
-	string hint = c ? ((c < 0.5) ? "Cutting it out" : "Sewing it on") : "Hold G to cut it out";
+	string hint = c ? ((c < 0.5) ? "Cutting it out" : "Sewing it on") : "Hold G: you  Hold H: weapon";
 	vector b = p + [5 * u, sz_y - 13 * u, 0];
 	drawfill(b, [wide - 10 * u, 9 * u, 0], '0.2 0.05 0.04', 1, 0);
 	drawfill(b, [(wide - 10 * u) * c, 9 * u, 0], '0.75 0.1 0.06', 1, 0);

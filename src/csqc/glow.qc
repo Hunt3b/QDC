@@ -104,7 +104,8 @@ void Glow_Draw()
 			s = 0.75 + 0.5 * pow(max(0, sin(time * 6.3)), 3);       // the heart
 		// Fade in from far away, so that none of them pops
 		s *= bound(0, (900 - glow_near[best]) / 200, 1);
-		dynamiclight_add(glow_org[best], glow_reach[k] * (0.8 + 0.2 * s), glow_color[k] * s * 1.5);
+		if (!Shadow_Lamp(glow_org[best], glow_reach[k] * (0.8 + 0.2 * s), glow_color[k] * s * 1.5))
+			dynamiclight_add(glow_org[best], glow_reach[k] * (0.8 + 0.2 * s), glow_color[k] * s * 1.5);
 		glow_near[best] = 9999;
 	}
 }

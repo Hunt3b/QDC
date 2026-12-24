@@ -19,7 +19,7 @@ float Threat() { return max(0, level_num - 1) + run_num * 4; }
 
 float Threat_Health(float t) { return 1 + 0.5 * t + 0.032 * t * t; }
 float Threat_Damage(float t) { return 0.77 * (1 + 0.24 * t); }
-float Threat_Loot(float t) { return 1 + 0.10 * t; }
+float Threat_Loot(float t) { return 1 + 0.10 * t + 0.045 * max(0, t - 3); }      // a little faster once the campaign is beaten
 
 // Percent bonuses from many items add up to less and less: x is what is
 // written on the items, cap is what you could never quite reach.

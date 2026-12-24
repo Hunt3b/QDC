@@ -8,13 +8,16 @@
 //   Right click                fire your found weapon (grenade launcher etc.)
 //   Space                      jump
 //   Alt                        show the names of everything lying about, while held
-//   W A S D                    walk directly (optional; overrides clicking)
+//   W A S D                    walk directly (optional; overrides clicking). The
+//                              left button then only attacks, toward the cursor,
+//                              and you keep walking while you do
 //   I or Tab                   inventory;  1 or Q  drink a potion
 //   O                          settings (minimap, camera)
 //   M                          show or hide the minimap
 //   E, R, F (or 2, 3, 4)       the three abilities;  T (or 5)  the Voidcaller's fourth
 //   G (hold)                   cut a part off a named monster's body and wear it;
 //                              with four of them, let the beast out
+//   H (hold)                   the same, but sew it into the weapon in your hand
 //   K                          the skill tree
 //   1-4 (before picking a class)  choose a class
 //   V                          first person on or off
@@ -38,6 +41,9 @@ float picking;              // on our way to loot we clicked
 
 float pending_until;        // how long to hold the attack button for that swing
 float local_swing_until;    // we stand still while our own swing plays
+float keys_until;           // walking with the keys, or did a moment ago: clicks are attacks
+float keys_fight;           // this press of the button is an attack until it is let go
+float keys_slow;            // attacking on the move is a little slower than walking
 
 float Class_CardClick();       // hud.qc
 float Set_Click(float button);  // settings.qc
@@ -114,10 +120,10 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			alt_down = TRUE;
 			return TRUE;
 		}
-		if (scanx == 'g')
+		if (scanx == 'g' || scanx == 'h')
 		{
 			if (!carve_held)
-				localcmd("cmd qdc_carve 1\n");
+				localcmd((scanx == 'g') ? "cmd qdc_carve 1\n" : "cmd qdc_carve 2\n");
 			carve_held = TRUE;
 			if (Carcass_Mine(CARVE_REACH))
 				has_dest = pending_swing = lock_ent = 0;
@@ -159,6 +165,12 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			localcmd(strcat("cmd qdc_class ", ftos(scanx - '0'), "\n"));
 			return TRUE;
 		}
+		if (scanx == 'c' && saved_game && !getstatf(STAT_QDC_LEVEL))
+		{
+			localcmd("cmd qdc_continue\n");
+			saved_game = __NULL__;
+			return TRUE;
+		}
 		if (scanx == 'k' && getstatf(STAT_QDC_CLASS))
 		{
 			sk_open = !sk_open;
@@ -189,7 +201,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			mouse2_down = FALSE;
 			return TRUE;
 		}
-		if (scanx == 'g')
+		if (scanx == 'g' || scanx == 'h')
 		{
 			carve_held = FALSE;
 			localcmd("cmd qdc_carve 0\n");
@@ -286,10 +298,18 @@ void Input_Frame()
 
 	float stand_attack = (ctrl_down && mouse1_down);
 
+	// With the keys the left button never means "go there".
+	if (key_moving)
+		keys_until = time + 1.2;
+	if ((mouse1_down && key_moving) || (mouse1_clicked && time < keys_until))
+		keys_fight = time + 0.1;          // a quick click counts as well
+	else if (!mouse1_down && time > keys_fight)
+		keys_fight = FALSE;
+
 	if (mouse1_clicked)
 	{
 		mouse1_clicked = FALSE;
-		if (!ctrl_down)
+		if (!ctrl_down && !keys_fight)
 		{
 			if (hover)
 			{
@@ -308,13 +328,24 @@ void Input_Frame()
 		}
 	}
 
-	if (mouse1_down && !lock_ent && !ctrl_down)
+	if (mouse1_down && !lock_ent && !ctrl_down && !keys_fight)
 	{
 		dest = cursor_world;
 		has_dest = TRUE;
 	}
 
-	if (stand_attack)
+	if (keys_fight)
+	{
+		lock_ent = 0;
+		pending_swing = FALSE;
+		has_dest = FALSE;
+		want_attack = TRUE;
+		face = hover ? (vector)getentity(hover, GE_ORIGIN) : cursor_world;
+		have_face = TRUE;
+		if (key_moving)
+			move = normalize([keys_y, keys_x, 0]);
+	}
+	else if (stand_attack)
 	{
 		lock_ent = 0;
 		pending_swing = FALSE;
@@ -384,28 +415,40 @@ void Input_Frame()
 		}
 	}
 
-	// Right mouse: fire the found weapon at the cursor, standing still.
+	// Right mouse: fire the found weapon at the cursor. Standing still, unless
+	// the keys say otherwise.
 	float want_fire = mouse2_down && getstatf(STAT_QDC_FOUND);
 	if (want_fire)
 	{
 		face = cursor_world;
 		have_face = TRUE;
-		move = '0 0 0';
+		if (!key_moving)
+			move = '0 0 0';
 	}
 
-	if (want_attack)
+	if (key_moving)
 	{
-		move = '0 0 0';
-		if (time >= local_swing_until)
-			local_swing_until = time + 0.3;
+		if (want_attack || want_fire)
+			keys_slow = time + 0.25;
+		local_swing_until = 0;
 	}
-	// Stand still while our swing plays out, and during hit stop.
-	if (time < local_swing_until || time < hitstop_until)
-		move = '0 0 0';
+	else
+	{
+		if (want_attack)
+		{
+			move = '0 0 0';
+			if (time >= local_swing_until)
+				local_swing_until = time + 0.3;
+		}
+		// Stand still while our swing plays out, and during hit stop.
+		if (time < local_swing_until || time < hitstop_until)
+			move = '0 0 0';
+	}
 
-	// Turn the wish into Quake input: face a yaw and walk forward.
+	// Turn the wish into Quake input: face a yaw and walk forward, or face
+	// what we are attacking and walk whichever way the keys say.
 	float yaw = input_angles_y;
-	if (move != '0 0 0')
+	if (move != '0 0 0' && !(want_attack || want_fire))
 		yaw = vectoyaw(move);
 	else if (have_face)
 	{
@@ -416,10 +459,17 @@ void Input_Frame()
 	}
 
 	float speed = Input_Speed();
+	if (key_moving && time < keys_slow)
+	{
+		speed = getstatf(STAT_QDC_MOVESPEED) * 0.8;         // no sprinting while you swing
+		if (time < hitstop_until)
+			speed = speed * 0.45;          // a blow that lands is still felt
+	}
 	float jump = input_buttons & 2;   // Space is bound to +jump
 
 	input_angles = [0, yaw, 0];
-	input_movevalues = (move != '0 0 0') ? [speed, 0, 0] : '0 0 0';
+	makevectors(input_angles);
+	input_movevalues = [move * v_forward, move * v_right, 0] * speed;
 	input_buttons = (want_attack ? 1 : 0) | jump | (want_fire ? 4 : 0);   // 1 attack, 2 jump, 4 found weapon
 
 	if (carve_held && getstatf(STAT_QDC_CARVE))
@@ -437,7 +487,7 @@ void Input_Frame()
 	input_cursor_screen = [cursor_pos_x / screen_size_x * 2 - 1, cursor_pos_y / screen_size_y * 2 - 1, 0];
 	input_cursor_trace_start = cam_origin;
 	input_cursor_trace_endpos = cursor_world;
-	input_cursor_entitynumber = lock_ent;
+	input_cursor_entitynumber = keys_fight ? hover : lock_ent;
 
 	setproperty(VF_CL_VIEWANGLES, input_angles);
 }

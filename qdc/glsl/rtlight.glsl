@@ -9,6 +9,7 @@
 !!cvardf r_glsl_pcf
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
+!!cvarf qdc_relief
 !!cvarv qdc_seen_old
 !!cvarv qdc_seen_new
 !!cvarf qdc_seen_fade
@@ -24,11 +25,19 @@
 
 #include "sys/defs.h"
 
+// The shadows from above (defaultwall.glsl) are another picture, laid out
+// another way. Lamps read their own.
+#ifdef FAKESHADOWS
+#undef FAKESHADOWS
+#endif
+
 // The engine's own shader for moving lights (FTEQW, GPL 2), plus one thing: walls
 // that have faded out of the way take no light, or a lamp near them paints
 // them back in as a coloured ghost. The sums are those of defaultwall.glsl.
 uniform float cvar_qdc_cut_ahead;
 uniform float cvar_qdc_cut_drop;
+uniform float cvar_qdc_relief;       // 0 = flat
+varying vec3 to_eye;
 varying vec4 cut;            // north, height, limit, east
 varying float cut_floor;
 
@@ -136,6 +145,8 @@ t = normalize(t);
 	cut.y = rel.z + cvar_qdc_cut_drop;
 	cut.z = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0 && m_model[3].z > -400.0) ? 72.0 : 12.0;
 	cut.w = rel.x;
+	vec3 to_e = e_eyepos - w.xyz;
+	to_eye = vec3(dot(to_e, s), dot(to_e, t), dot(to_e, n));
 	cut_floor = ((v_normal.z > 0.7 && cut.y < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
 }
 #endif
@@ -150,6 +161,19 @@ t = normalize(t);
 
 #include "sys/pbr.h"
 
+// Relief: light parts of a texture stand up from it, dark ones lie deeper. What
+// comes back is how steeply it rises at this spot, along the texture and across.
+float relief_high(vec2 at) { return dot(texture2D(s_diffuse, at).rgb, vec3(0.45, 0.4, 0.15)); }
+vec2 relief(vec2 at, vec3 here)
+{
+#if __VERSION__ >= 130
+	vec2 d = 1.0 / vec2(textureSize(s_diffuse, 0));
+#else
+	vec2 d = vec2(1.0 / 96.0);
+#endif
+	float h = dot(here, vec3(0.45, 0.4, 0.15));
+	return (cvar_qdc_cut_ahead > 0.0 ? 2.0 : 1.1) * vec2(h - relief_high(at + vec2(d.x, 0.0)), h - relief_high(at + vec2(0.0, d.y)));
+}
 float seen_bit(vec3 m, float c)
 {
 	float w = (c < 16.0) ? m.x : ((c < 32.0) ? m.y : m.z);
@@ -182,6 +206,8 @@ void main ()
 #else
 	float colorscale = max(1.0 - (dot(lightvector, lightvector)/(l_lightradius*l_lightradius)), 0.0);
 #endif
+	if (colorscale <= 0.0)       // out of its reach: don't work out the rest
+		discard;
 #ifdef PCF
 	/*filter the light by the shadowmap. logically a boolean, but we allow fractions for softer shadows*/
 	colorscale *= ShadowmapFilter(s_shadowmap, vtexprojcoord);
@@ -263,7 +289,12 @@ void main ()
 			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(bumps, nl), 0.0));
 		#else
 			//we still do bumpmapping even without bumps to ensure colours are always sane. light.exe does it too.
-			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(vec3(0.0, 0.0, 1.0), nl), 0.0));
+			vec3 up = vec3(0.0, 0.0, 1.0);
+			if (cvar_qdc_relief > 0.0)
+				up = normalize(vec3(relief(tcbase, bases.rgb) * 3.2 * cvar_qdc_relief, 1.0));
+			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(up, nl), 0.0));
+			// A wet glint, where the stone is smooth and bright
+			diff += bases.rgb * (0.9 * cvar_qdc_relief * pow(max(dot(normalize(normalize(to_eye) + nl), up), 0.0), 24.0));
 		#endif
 	#endif
 	#ifdef SPECULAR

@@ -1,8 +1,19 @@
-# QDC: Quake Dungeon Crawler (prototype, round 17)
+# QDC: Quake Dungeon Crawler (prototype, round 18)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 17:**
+**New in round 18:**
+
+- **Walk and fight.** With W A S D held, left click attacks toward the cursor while you keep walking, and right click fires. A click during a swing is kept for the next one.
+- **Height counts up close.** Nobody can hit anybody with a blade across a ledge any more, neither you nor the monsters. Slopes and stairs are fine.
+- **Playing together.** Your friends' health is listed on the left and over their heads, and what one hero explores appears on everybody's minimap. Friends who are far away show at its edge.
+- **Saved games.** The game saves itself. Press **C** in the town to pick it up again.
+- **Four more grafts**, and any part can go into your **weapon** instead: hold **H** at the body. Some items now make grafts stronger.
+- **Better loot later on.** From the second run plain things are mostly gone, items carry more bonuses, and the longer you go without an improvement, the likelier one becomes. Nine more legendaries, four more bonuses.
+- **Shadows.** Heroes and monsters throw shadows, long ones away from the light you carry and from lamps. Stone has relief and glints when wet, bright things glow, and dust, embers and worse hang in the air. Each has its own setting (O). If the game runs slowly, it turns them down by itself and says so.
+- **No more flashing messages** from the engine about certificates. They are still in the console (~).
+
+**From round 17:**
 
 - **Grafting.** Named monsters show a part that isn't theirs, and so does the boss when it dies. Kill one, stand by the opened body and hold **G** to cut the part out and sew it on. There are twelve: three arms, three pairs of eyes, three hearts and three things for your back. Each gives you something, takes something, and costs 8% of your health.
 - **It changes how you're treated.** With one or two parts the townsfolk stare. With three the vendors charge 40% more. With four the wards of the town burn you, and **G** lets the beast out for 12 seconds.
@@ -88,6 +99,9 @@ C:\QDC\
 | Right click | Fire your found weapon at the cursor (needs rockets or nails) |
 | Shift (hold) | Sprint, while you have the breath for it |
 | G (hold) | Cut a part off a named monster's body and wear it. With four parts, press it anywhere else to let the beast out |
+| W A S D + left click | Walk one way and attack toward the cursor |
+| H (hold) | Cut the part off and sew it into the weapon in your hand instead |
+| C | In the town, before you choose a class: go on with the saved game |
 | Ctrl + left click | Attack where you stand, toward the cursor |
 | V | First person on or off |
 | Left click on a loot label | Walk over and pick it up. Gold, ammo and medkits are picked up just by walking over them |
@@ -99,7 +113,7 @@ C:\QDC\
 | K | Skills: spend a point each time you level up |
 | 1 or Q | Use a medkit |
 | M | Show or hide the minimap |
-| O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size, item names, madness effects |
+| O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size, item names, madness effects, shadows, relief, glow, dust |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
 | ~ | Open the console |
@@ -138,6 +152,18 @@ costs stamina: the thin bar above your life. A medkit gives you all of it back.
 | Scrag Wings | You glide, and traps hurt less | A quarter less armour, thrown twice as far |
 | Vore Legs | Throws pods that hunt monsters | You walk 10% slower |
 | Spines | Whatever strikes you up close is hurt | Medkits heal half as much |
+| Drowned Arm | Heavy attacks drag what is in front of you closer | That hand can't hold a weapon, a quarter less gold |
+| Widow's Eyes | More damage to anything burning, poisoned or frozen | Attacks are 10% slower |
+| Enforcer's Cell | A field swallows one blow whole every few seconds | Each blow it swallows takes your stamina |
+| Carapace | Armour, and nothing pushes you about | Half the stamina |
+
+**Into your weapon.** Hold **H** at the body and the part goes into the weapon in your
+hand. What it does there is something else, and the card at the body says what: lightning
+or saw blades on heavy attacks, fire, life steal, speed, health for every kill. It costs 4%
+of your health while you hold the weapon, and the part can't be taken out again. The vendors
+don't mind it, because it isn't in you.
+
+Things *of the Surgeon* make every part you wear a grade or two better.
 
 What you wear is shown beside the inventory. Right click a part there to tear it
 out. A better or different part in the same place drops the old one.
@@ -218,6 +244,8 @@ on the ground, a star is about to land in it. You don't have to go out there at 
   cheats death once every two minutes. The boss always drops one.
 - **Fire** burns over time, **frost** slows and then freezes solid, and
   **poison** eats away slowly and weakens. Monsters can do the same to you.
+- More bonuses: *of the Surgeon* (stronger grafts), *of Long Breath* (stamina), *Barbed*
+  (hurts whatever strikes you) and *of Feasting* (health for every kill).
 - **Runes** go into sockets on weapons, helmets and armour. Click the rune, then
   the item. A rune can't be taken out again. Runes come in three qualities:
 
@@ -275,6 +303,19 @@ now open. Walk up to one to trade:
 Right click your own things to sell them while a shop is open. Then walk into the
 gate again. Each new run is harder than the last, and what drops is better.
 
+## Saved games
+
+The computer that hosts saves the game by itself: when a level begins, every 15 seconds and when
+you leave. It keeps the run and level you are on, and every hero with what they
+wear, carry and have learned. The level itself is dealt again when you come back.
+
+- To go on, start the game as usual and press **C** in the town. A card there says what is waiting.
+- To begin again, choose a class instead. The old game moves to
+  `qdc\data\qdc_save_old.txt` once the new one is first saved.
+- In co-op the host presses C. Friends get their own hero back when they join, even in the middle
+  of a level, as long as they play from the same computer and folder.
+- The file is `qdc\data\qdc_save.txt`. Copy it somewhere to keep it.
+
 ## Exploring
 
 - **Every visit is different.** Each level has three floor plans, and the rooms, the loot
@@ -331,6 +372,13 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_run` | 0 | 1 = always sprint, and Shift walks |
 | `qdc_dark` | 1 | How dark the edges of the screen are (0 = off; also on the settings screen) |
 | `qdc_glow` | 8 | How many lamps, candles and crystals near you give off light. Try 3 if the game runs slowly |
+| `qdc_shadows` | 2 | 0 = none, 1 = only from above, 2 = from lamps and your own light too (settings screen) |
+| `qdc_shadow_lamps` | 3 | How many lights throw shadows at the same time, up to 6 |
+| `qdc_relief` / `qdc_bloom` / `qdc_air` | 1 / 0.3 / 1 | Relief in stone, glow, dust and embers (settings screen) |
+| `qdc_auto` | 1 | 0 = never turn shadows, relief and glow down when the game runs slowly |
+| `qdc_team` | 1 | 0 = no health bars for the other heroes |
+| `qdc_luck` | 1 | How much the loot leans toward things better than yours (0 = plain chance) |
+| `qdc_save` | 1 | 0 = never save the game (set by whoever hosts) |
 | `qdc_insane` | 1 | 0 = no visions on level 4 (also on the settings screen) |
 | `qdc_cursor` | 1 | Size of the axe pointer (also on the settings screen) |
 | `qdc_hud` | 0.78 | Size of the status bar (also on the settings screen) |
@@ -351,7 +399,7 @@ spawn one of each monster, `impulse 121` to `impulse 132` the named ones and `13
 `impulse 25` takes you to the town with the vendors open.
 `impulse 26` gives you a level, `impulse 28` (on level 4) goes straight to the boss.
 `impulse 17` kills everything near you, `impulse 141` to `160` bring a monster with each
-strange attack, `impulse 171` to `195` put on each legendary, and `impulse 201` to `212`
+strange attack, `impulse 171` to `204` put on each legendary, and `impulse 211` to `222`
 bring a rider on each kind of mount.
 
 ## Co-op
@@ -367,7 +415,7 @@ bring a rider on each kind of mount.
    - If neither works, everyone installs the free [Tailscale](https://tailscale.com) and friends type
      the host's Tailscale address.
 3. Every player needs their own `C:\QDC` set up the same way, including their own `id1`.
-   The game code is sent to joining players automatically.
+   Everyone needs the same round of the game: new models and pictures don't travel over the network.
 
 **The game grows with the team.** For each hero after the first:
 
@@ -398,11 +446,12 @@ The game is written in QuakeC, Quake's own scripting language.
   - `traps.qc`: every trap, with its damage at the top.
   - `generate.qc`: puts each random level together: the route, locks, packs, traps, chests, scenery.
   - `powers.qc`: the strange attacks, launcher twists and riders.
+  - `save.qc`: the saved game. `grafts.qc`: what the parts do. `nemesis.qc`: the one that remembers.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
   - `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `glow.qc` (light from
-  lamps and candles), `ents.qc` (loot on the floor).
+  lamps and candles), `shadows.qc`, `air.qc` (dust), `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor).
 - `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
   skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you.
@@ -446,8 +495,8 @@ To rebuild after an edit:
 
 - Walls fade out as you come level with them, so you see the room you are in.
   Their feet stay, to show where they are.
-- There is no save game yet: a campaign is one sitting. `impulse 21` to `24`
-  get you back to a level, but without your gear.
+- A saved game remembers the level you were on, but not how far through it you were.
+- `impulse 21` to `24` jump to a level without your gear.
 
 ## Licence and credits
 

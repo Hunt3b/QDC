@@ -9,6 +9,8 @@
 #define COMBO_WINDOW 1.5  // seconds between swings before the combo resets
 
 .float pain_anim_end;
+.float swing_want;           // a click that came in the middle of a swing waits for the next one
+.float swing_held;
 .float regen_accum;
 .float debug_time;
 .float last_wall;            // when we last looked which side of the town wall they are on
@@ -320,7 +322,7 @@ void Player_SwingHit()
 			vector np = BoxNearest(e, self.origin);
 			vector d = FlatDir(self.origin, (FlatDist(np, self.origin) > 24) ? np : e.origin);
 			float dist = FlatDist(self.origin, np);
-			if (dist <= reach && d * self.swing_dir >= arc && fabs(np_z - self.origin_z) < 72)
+			if (dist <= reach && d * self.swing_dir >= arc && Melee_Level(self, e))
 			{
 				float dmg = Player_RollDamage(heavy, autocvar_qdc_heavy_mult);
 				if (last_crit)
@@ -525,8 +527,15 @@ void PlayerPreThink()
 	}
 
 	// The client presses "attack" (button0) only when it wants a swing.
-	if (self.button0 && time >= self.attack_finished && time >= self.hitstop_until)
+	// A click during a swing isn't lost: it becomes the next one.
+	if (self.button0 && !self.swing_held)
+		self.swing_want = time + 0.6;
+	self.swing_held = self.button0;
+	if ((self.button0 || time < self.swing_want) && time >= self.attack_finished && time >= self.hitstop_until)
+	{
+		self.swing_want = 0;
 		Player_StartSwing();
+	}
 	if (self.fire2 && time >= self.hitstop_until)
 		Player_FireFound();
 

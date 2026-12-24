@@ -58,6 +58,10 @@
 #define AFX_FIRE  11       // weapons only: burning, freezing, poison
 #define AFX_COLD  12
 #define AFX_POIS  13
+#define AFX_GRAFT 14       // any item can roll these four as well
+#define AFX_STAM  15
+#define AFX_THORN 16
+#define AFX_FEAST 17
 
 void Team_Print(string s);
 string Leg_Name(float l);
@@ -208,6 +212,7 @@ string Affix_Prefix(float a)
 	if (a == AFX_FIRE) return "Burning";
 	if (a == AFX_COLD) return "Frozen";
 	if (a == AFX_POIS) return "Venomous";
+	if (a == AFX_THORN) return "Barbed";
 	return "";
 }
 
@@ -219,6 +224,9 @@ string Affix_Suffix(float a)
 	if (a == AFX_CRIT) return "of Precision";
 	if (a == AFX_EXPLODE) return "of Detonation";
 	if (a == AFX_CHAIN) return "of Storms";
+	if (a == AFX_GRAFT) return "of the Surgeon";
+	if (a == AFX_STAM) return "of Long Breath";
+	if (a == AFX_FEAST) return "of Feasting";
 	return "";
 }
 
@@ -243,6 +251,10 @@ void Item_AddAffix(entity it, float a, float mult)
 	if (a == AFX_EXPLODE) it.af_explode += rint((30 + r * 25) * mult);
 	if (a == AFX_CHAIN) it.af_chain += (mult > 1) ? 3 : 2;
 	if (a == AFX_SPLIT) it.af_split += 2;
+	if (a == AFX_GRAFT) it.af_graft += 1;
+	if (a == AFX_STAM)  it.af_stam  += rint((10 + r * 14) * pc);
+	if (a == AFX_THORN) it.af_thorn += rint((6 + r * 8) * mult);
+	if (a == AFX_FEAST) it.af_feast += rint((2 + r * 3) * mult);
 }
 
 string Signed(float v)
@@ -342,7 +354,7 @@ float Item_Value(entity it)
 	else v = 60;
 	if (it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) v = v * 1.25;
 	if (it.af_pow) v += 260;
-	v += (it.af_fire + it.af_cold + it.af_pois) * 8 + it.it_sock * 60;
+	v += (it.af_fire + it.af_cold + it.af_pois) * 8 + it.it_sock * 60 + it.af_graft * 200 + (it.it_flesh ? 150 : 0);
 	return rint(v / 5) * 5;
 }
 
@@ -383,6 +395,11 @@ void Item_Describe(entity it)
 	if (it.af_leech) d = strcat(d, Signed(it.af_leech), "% life steal\n");
 	if (it.af_move)  d = strcat(d, Signed(it.af_move), "% move speed\n");
 	if (it.af_crit)  d = strcat(d, Signed(it.af_crit), "% critical chance\n");
+	if (it.af_stam)  d = strcat(d, Signed(it.af_stam), "% stamina\n");
+	if (it.af_thorn) d = strcat(d, "+Whatever strikes you up close takes ", ftos(it.af_thorn), " damage\n");
+	if (it.af_feast) d = strcat(d, Signed(it.af_feast), " health for every kill\n");
+	if (it.af_graft) d = strcat(d, "+Your grafts are ", ftos(it.af_graft), (it.af_graft > 1) ? " grades better\n" : " grade better\n");
+	if (it.it_flesh) d = strcat(d, strcat("*", Part_Name(it.it_flesh), " ", Grade_Name(it.it_fgrade), ": "), Flesh_Text(it.it_flesh, it.it_fgrade), "\n");
 	if (it.af_explode) d = strcat(d, "+Every 3rd attack explodes for ", ftos(it.af_explode), "\n");
 	if (it.af_chain) d = strcat(d, "+Lightning jumps ", ftos(it.af_chain), " more times\n");
 	if (it.af_split) d = strcat(d, "+Fires ", ftos(it.af_split), " more bolts\n");
@@ -511,10 +528,10 @@ entity Item_Create(float base, float rarity)
 	string prefix = "", suffix = "";
 	float n = 0, mult = 1;
 	if (rarity == RARITY_ENCHANTED)
-		n = (random() < 0.5) ? 1 : 2;
+		n = ((random() < 0.5) ? 1 : 2) + (run_num > 0);       // the dark is richer the second time
 	else if (rarity == RARITY_ACCURSED)
 	{
-		n = (random() < 0.5) ? 3 : 4;
+		n = ((random() < 0.5) ? 3 : 4) + (run_num > 0);
 		mult = 1.5;
 	}
 	if (two)
@@ -572,7 +589,9 @@ entity Item_Create(float base, float rarity)
 	}
 	for (i = 0; i < n; i++)
 	{
-		a = 1 + floor(random() * AFX_COUNT);
+		a = 1 + floor(random() * (AFX_COUNT + 3.5));
+		if (a > AFX_COUNT)
+			a = (a == AFX_COUNT + 1) ? AFX_STAM : ((a == AFX_COUNT + 2) ? AFX_THORN : ((a == AFX_COUNT + 3) ? AFX_FEAST : AFX_GRAFT));
 		float bit = pow(2, a);
 		if (used & bit)
 		{
@@ -646,6 +665,7 @@ float Inv_Place(entity p, entity it)
 
 // Running totals while adding up a player's gear.
 float sdmg, sspd, shp, sarm, sleech, smove, scrit, sexp, schain, ssplit, sfire, scold, spois;
+float sstam, sthorn, sfeast, sgraft;
 
 void Gem_Add(float code, float weapon)
 {
@@ -671,7 +691,35 @@ void Gem_Add(float code, float weapon)
 	if (g == ITEM_DIAMOND) sspd += v;
 }
 
+// What a part sewn into this weapon adds.
+void Flesh_Add(entity p, entity w)
+{
+	float k = w.it_flesh, n = Flesh_Num(k, w.it_fgrade);
+	p.st_flesh += 1;
+	switch (k)
+	{
+	case PT_STITCHED: scrit += n; return;
+	case PT_HUNTER: sdmg += n; return;
+	case PT_HEART: sleech += n; return;
+	case PT_FURNACE: sfire += n; return;
+	case PT_HOUND: sspd += n; return;
+	case PT_WINGS: smove += n; return;
+	case PT_TENTACLE: sfeast += n; return;
+	case PT_WIDOW: spois += n; return;
+	case PT_CELL: sexp += n; return;
+	case PT_SHELL: sarm += n; return;
+	case PT_SHAMBLER: p.st_fleshpow = PW_THUNDER; break;
+	case PT_SAW: p.st_fleshpow = PW_SAW; break;
+	case PT_GUN: p.st_fleshpow = PW_SPIRAL; break;
+	case PT_CLUSTER: p.st_fleshpow = PW_CLUSTER; break;
+	case PT_LEGS: p.st_fleshpow = PW_VORTEX; break;
+	case PT_SPINES: p.st_fleshpow = PW_SPIKES; break;
+	}
+	sdmg += n;
+}
+
 void Graft_Stats(entity p, float bothhands);      // grafts.qc
+void Graft_Pack(entity p);
 float Graft_ArmTaken(entity p);
 void Graft_Key(entity p, float down);
 void Graft_Tear(entity p, float s);
@@ -689,8 +737,9 @@ void Player_RecalcStats(entity p)
 	float c = p.qdc_class;
 	sdmg = sspd = shp = sarm = sleech = smove = scrit = 0;
 	sexp = schain = ssplit = sfire = scold = spois = 0;
+	sstam = sthorn = sfeast = sgraft = 0;
 	p.st_leg = 0;
-	p.st_pow = p.st_pow2 = 0;
+	p.st_pow = p.st_pow2 = p.st_flesh = p.st_fleshpow = 0;
 	entity e;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 	{
@@ -708,6 +757,12 @@ void Player_RecalcStats(entity p)
 		sleech += e.af_leech;
 		smove += e.af_move;
 		scrit += e.af_crit;
+		sstam += e.af_stam;
+		sthorn += e.af_thorn;
+		sfeast += e.af_feast;
+		sgraft += e.af_graft;
+		if (e.it_flesh)
+			Flesh_Add(p, e);
 		if (e.it_kind != SLOT_FOUND)    // a found weapon's element is only its own
 		{
 			sfire += e.af_fire;
@@ -723,6 +778,14 @@ void Player_RecalcStats(entity p)
 		Gem_Add(e.it_g1, e.it_kind == SLOT_WEAPON);
 		Gem_Add(e.it_g2, e.it_kind == SLOT_WEAPON);
 		Gem_Add(e.it_g3, e.it_kind == SLOT_WEAPON);
+	}
+	p.st_stam = Soft(sstam, 150);
+	p.st_thorn = sthorn;
+	p.st_feast = sfeast;
+	if (p.gr_plus != min(5, sgraft))
+	{
+		p.gr_plus = min(5, sgraft);
+		Graft_Pack(p);
 	}
 	p.st_fire = sfire;
 	p.st_cold = scold;
@@ -843,7 +906,7 @@ string Inv_Compare(entity p, entity it)
 		s = strcat("Instead of ", old.netname, "\nand ", old2.netname, "\n");
 
 	float hp = p.health, dps = Player_Dps(p), mh = p.max_health, ar = p.st_armor;
-	float le = p.st_leech, cr = p.st_crit, mv = p.st_move;
+	float le = p.st_leech, cr = p.st_crit, mv = p.st_move, gp = p.gr_plus;
 	string cls = it.classname;
 	entity own = it.owner;
 	it.classname = "invitem";
@@ -855,7 +918,7 @@ string Inv_Compare(entity p, entity it)
 	s = strcat(s, Cmp_Line("damage a second", Player_Dps(p) - dps, ""));
 	s = strcat(s, Cmp_Line("health", p.max_health - mh, ""), Cmp_Line("armour", p.st_armor - ar, ""));
 	s = strcat(s, Cmp_Line("life steal", p.st_leech - le, "%"), Cmp_Line("critical chance", (p.st_crit - cr) * 100, "%"));
-	s = strcat(s, Cmp_Line("move speed", (p.st_move / mv - 1) * 100, "%"));
+	s = strcat(s, Cmp_Line("move speed", (p.st_move / mv - 1) * 100, "%"), Cmp_Line("grades on every graft", p.gr_plus - gp, ""));
 	it.classname = cls;
 	it.owner = own;
 	it.it_equip = 0;
@@ -1006,7 +1069,7 @@ void Loot_Take(entity p, entity l)
 		entity q;
 		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 			if (q == p || (q.health > 0 && FlatDist(q.origin, p.origin) < 900))
-				q.qdc_gold += l.loot_amount;
+				q.qdc_gold += ceil(l.loot_amount * (Has_Part(q, PT_TENTACLE) ? 0.75 : 1));
 		sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
 		remove(l);
 		return;
@@ -1130,9 +1193,77 @@ void Loot_Drop(entity it, vector org)
 	}
 }
 
+// How strong a hero is, all in one number
+float Inv_Power(entity p)
+{
+	return Player_Dps(p) * pow(p.max_health * (1 + p.st_armor * 0.03) * (1 + p.st_leech * 0.02), 0.6);
+}
+
+// How much stronger wearing this would make them: 1.1 is a tenth. 0 if they can't.
+float Inv_Gain(entity p, entity it)
+{
+	float forc = Item_ForClass(it.it_base), slot, was, hp = p.health;
+	if (it.it_kind == SLOT_GEM || (forc && forc != p.qdc_class) || !p.qdc_class)
+		return 0;
+	slot = Inv_SlotFor(p, it);
+	entity old = Inv_Equipped(p, slot), old2 = world, own = it.owner;
+	string cls = it.classname;
+	if (it.it_kind == SLOT_FOUND)
+		return old ? it.it_dmg / old.it_dmg + (it.af_pow != 0) * 0.1 + (it.af_fire + it.af_cold + it.af_pois - old.af_fire - old.af_cold - old.af_pois) * 0.004 - (old.af_pow != 0) * 0.1 : 1.5;
+	if (it.it_kind == SLOT_WEAPON && !Item_OneHanded(it.it_base))
+		old2 = Inv_Equipped(p, SLOT_OFF);
+	was = Inv_Power(p);
+	it.classname = "invitem";
+	it.owner = p;
+	it.it_equip = slot;
+	if (old) old.it_equip = 0;
+	if (old2) old2.it_equip = 0;
+	Player_RecalcStats(p);
+	was = Inv_Power(p) / max(1, was);
+	it.classname = cls;
+	it.owner = own;
+	it.it_equip = 0;
+	if (old) old.it_equip = slot;
+	if (old2) old2.it_equip = SLOT_OFF;
+	Player_RecalcStats(p);
+	p.health = hp;
+	return was;
+}
+
+// Now and then a drop is chosen to be better than what somebody in the team is
+// wearing, and the longer that hasn't happened the likelier it gets. So good
+// gear never ends the hunt. qdc_luck changes how often: 0 = never.
+var float autocvar_qdc_luck = 1;
+float loot_dry;              // drops since the last one that helped anybody
+entity Item_Lucky(float rarity)
+{
+	entity p, who = world, it = Item_Create(Item_RandomBase(), rarity);
+	float n = 0, i;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.qdc_class && p.health > 0)
+		{
+			n++;
+			if (random() * n < 1)
+				who = p;
+		}
+	if (!who)
+		return it;
+	if (random() < (0.08 + loot_dry * 0.05) * autocvar_qdc_luck)
+		for (i = 0; i < 9 && Inv_Gain(who, it) < 1.025; i++)
+		{
+			remove(it);
+			it = Item_Create(Item_RandomBase(), (i > 3) ? max(rarity, RARITY_ENCHANTED) : rarity);
+		}
+	loot_dry = (Inv_Gain(who, it) < 1.025) ? loot_dry + 1 : 0;
+	return it;
+}
+
 void Loot_Item(vector org, float rarity)
 {
-	Loot_Drop((rarity >= RARITY_LEGENDARY) ? Leg_Random() : Item_Create(Item_RandomBase(), rarity), org);
+	// The second time down, plain things are mostly left behind.
+	if (rarity == RARITY_COMMON && run_num && random() < 0.75)
+		rarity = RARITY_ENCHANTED;
+	Loot_Drop((rarity >= RARITY_LEGENDARY) ? Leg_Random() : Item_Lucky(rarity), org);
 }
 
 // Roll what an enemy drops when it dies. Tougher ones drop more.
@@ -1399,6 +1530,8 @@ void Player_SetClass(entity p, float c)
 void Shop_Buy(entity p, float n);
 void Shop_Sell(entity p, float n);
 void Skill_Cast(entity p, float n);
+void Save_Hello(entity p, string id);
+void Save_Continue(entity p);
 
 // Client console commands ("cmd ...") sent by the client code.
 // Testing: the plan of the place you're standing, in the console.
@@ -1450,6 +1583,16 @@ void SV_ParseClientCommand(string cmd)
 			Shop_Buy(self, stof(argv(1)));
 		else
 			Shop_Sell(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_hello")
+	{
+		Save_Hello(self, argv(1));
+		return;
+	}
+	if (c == "qdc_continue")
+	{
+		Save_Continue(self);
 		return;
 	}
 	if (c == "qdc_class")

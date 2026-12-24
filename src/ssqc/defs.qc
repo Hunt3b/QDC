@@ -296,6 +296,8 @@ float dmg_dot;               // this damage is a burn or poison ticking, not a b
 #define LP_REVIVE  256       // cheat death
 #define LP_PIERCE  512       // bolts fly through bodies
 #define LP_TRIPLE  1024      // launchers fire three at once
+#define LP_SKIN    2048      // grafts cost no health
+#define LP_FLAY    4096      // parts you cut out are two grades better
 .float st_leg;
 .float leg_ready;            // storm: next strike
 .float leg_revive;           // cheat death works again at this time
@@ -369,6 +371,11 @@ float party_size;            // players when the level started
 .entity nm_mount, nm_rider;
 .float mi_mod;               // a grenade or rocket with a twist (PW_*)
 .float af_pow;               // on items: a power (PW_*)
+.float af_graft;             // on items: every graft counts as this many grades better
+.float af_stam, af_thorn, af_feast;   // stamina %, damage to attackers, health for a kill
+.float it_flesh, it_fgrade;  // a weapon with somebody's part sewn into it (PT_*), and its grade
+.float st_stam, st_thorn, st_feast, st_flesh, st_fleshpow, thorn_time;
+.float gr_plus;              // grades that items add to every graft
 .float st_pow, st_pow2;      // the power of a player's weapon, and of their other gear
 
 // Think again in this many seconds. Brush models (doors, crates, switches)
@@ -409,6 +416,7 @@ var float autocvar_qdc_stamina = 1;   // 0 = run for ever
 .float gr_k[4], gr_g[4];              // grafts: which part is in each place, and its grade
 .string gr_who[4];                    // whose it was
 .float gr_pack;                       // the same, packed for the clients (shared/grafts.qc)
+.float gr_cell;                       // Enforcer's Cell: charged again at this time
 .float carving, carve_t, carve_beat;
 .float beast_until, beast_ready;
 .float qdc_graftstat, qdc_gradestat, qdc_stamstat, qdc_carvestat, qdc_beaststat, qdc_beastcdstat;
