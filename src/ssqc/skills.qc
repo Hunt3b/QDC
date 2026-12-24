@@ -279,7 +279,9 @@ void SkyStorm_Think()
 		setmodel(b, "progs/qdc_bolt.mdl");
 		b.solid = SOLID_NOT;
 		b.movetype = MOVETYPE_NOCLIP;
-		b.effects = EF_BLUE | EF_FULLBRIGHT;
+		b.effects = 0;
+		b.drawflags = 6;
+		b.abslight = 0.7;
 		b.scale = 1.3;
 		b.angles = '-80 90 0';
 		b.velocity = '0 60 -900';
@@ -290,7 +292,7 @@ void SkyStorm_Think()
 	Hit_Elements(p.st_fire, p.st_cold, p.st_pois + self.mi_pois, FALSE);
 	Skill_Blast(p, self.origin, r, self.mi_damage * 0.55, 20, 0);
 	if (random() < 0.5)
-		sound(self, CHAN_AUTO, "enforcer/enfstop.wav", 0.6, ATTN_NORM);
+		sound(self, CHAN_AUTO, "weapons/tink1.wav", 0.6, ATTN_NORM);
 }
 
 entity Skill_Sky(entity p, vector o, float kind, float r, float dmg, float secs)
@@ -670,15 +672,15 @@ void Skill_Do(entity p, float n)
 		at = Skill_Aim(p, 400);
 		p.swing_dir = FlatDir(p.origin, at);
 		p.found_face = time + 0.3;
-		sound(p, CHAN_WEAPON, "enforcer/enfire.wav", 1, ATTN_NORM);
+		sound(p, CHAN_WEAPON, "weapons/spike2.wav", 1, ATTN_NORM);
 		for (i = -4; i <= 4; i++)
 		{
 			a = (vectoyaw(p.swing_dir) + i * 8) * M_PI / 180;
 			d = [cos(a), sin(a), 0];
 			m = Missile_Fire(p, p.origin + '0 0 10' + d * 14, d * 640, "progs/qdc_bolt.mdl", dmg);
-			m.effects = EF_FULLBRIGHT | ((i % 4) ? 0 : EF_BLUE);
+			Missile_Iron(m);
+			m.effects = (i % 4) ? 0 : EF_DIMLIGHT;
 			m.scale = 1.4;
-			m.count = 208;
 			m.mi_knock = 160;
 			m.mi_heavy = TRUE;
 			m.mi_pierce = 1 + p.sk[6];

@@ -88,7 +88,7 @@ void Xp_Give(entity p, float n)
 			p.health = p.max_health;
 		sound(p, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
 		sound(p, CHAN_AUTO, "items/protect.wav", 1, ATTN_NORM);
-		particle(p.origin, '0 0 6', 111, 200);
+		Glory(p.origin, 70);
 		particle(p.origin, '0 0 3', 15, 80);
 		centerprint(p, strcat("LEVEL ", ftos(p.xp_level), "\n\nA skill point to spend: press K"));
 	}
@@ -117,7 +117,7 @@ void Skill_Buy(entity p, float i)
 		return;
 	p.sk[i] += 1;
 	sound(p, CHAN_ITEM, "misc/medkey.wav", 1, ATTN_NORM);
-	particle(p.origin, '0 0 4', 111, 50);
+	Glory(p.origin, 24);
 	Growth_Stats(p);
 	Inv_Changed(p);
 }

@@ -203,6 +203,17 @@ void Missile_Home()
 	self.angles = vectoangles(self.velocity);
 }
 
+// Iron out of a crossbow or a gun: soot and sparks behind it (qdc.slug in
+// qdc/particles/qdc.cfg), and sparks and a clang where it stops.
+void Missile_Iron(entity m)
+{
+	m.traileffectnum = particleeffectnum("qdc.slug");
+	m.count = 235;
+	m.noise = "weapons/tink1.wav";
+	m.drawflags = 6;
+	m.abslight = 0.7;            // never lost in the dark
+}
+
 // Fire something in a straight line. Returns it so the caller can add extras.
 entity Missile_Fire(entity from, vector org, vector vel, string mdl, float damage)
 {

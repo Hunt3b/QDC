@@ -176,7 +176,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		targ.protect_until = time + 2;
 		centerprint(targ, "You cheat death");
 		sound(targ, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
-		particle(targ.origin, '0 0 4', 111, 150);
+		Glory(targ.origin, 45);
 	}
 	if (targ.health <= 0)
 		Graft_Rise(targ);

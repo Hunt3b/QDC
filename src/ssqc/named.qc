@@ -100,6 +100,7 @@ float Named_Follower(float kind)
 	case MON_LAMB:
 	case MON_WOSE: return MON_LAMB;
 	case MON_HANGER: return MON_HANGER;
+	case MON_CARVER: return MON_HANGER;
 	case MON_LURE:
 	case MON_HAND:
 	case MON_PLUMB: return MON_HAND;
@@ -299,7 +300,7 @@ void Named_Hurt()
 		return;
 	self.nm_next = time + 2.6;
 	float i;
-	sound(self, CHAN_WEAPON, "enforcer/enfire.wav", 1, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "hknight/attack1.wav", 1, ATTN_NORM);
 	for (i = 0; i < 10; i++)
 	{
 		float a = i * 0.628 + random() * 0.2;

@@ -233,8 +233,9 @@ void Spiral_Think()
 	{
 		float a = self.pw_a + i * 2.094;
 		vector d = [cos(a), sin(a), 0];
-		entity m = Missile_Fire(self.owner, o + d * 12, d * (self.pw_side ? 420 : 215), "progs/laser.mdl", self.mi_damage);
-		m.effects = EF_FULLBRIGHT;
+		entity m = Missile_Fire(self.owner, o + d * 12, d * (self.pw_side ? 420 : 215), "progs/qdc_slug.mdl", self.mi_damage);
+		Missile_Iron(m);
+		m.effects = 0;
 		m.scale = 0.9;
 		m.nextthink = time + 2.6;
 	}
@@ -777,7 +778,7 @@ void Power_Cast(entity by, float p, vector at, float dmg)
 		break;
 
 	case PW_RING:
-		sound(by, CHAN_WEAPON, "enforcer/enfire.wav", 1, ATTN_NORM);
+		sound(by, CHAN_WEAPON, "hknight/attack1.wav", 1, ATTN_NORM);
 		a = random() * 360;
 		if (!mine) a = yaw + ((random() < 0.5) ? 1 : -1) * (25 + random() * 40);     // the gap is near you
 		for (i = 0; i < 24; i++)

@@ -449,6 +449,13 @@ class Level:
         r = random.Random((x // n) * 7919 + (y // n) * 104729 + self.number * 31 + n)
         return r.random()
 
+    def soft(self, x, y, n):
+        """The same with no corners: 0 to 1, in patches about n squares across."""
+        i, j, u, v = x // n, y // n, x % n / n, y % n / n
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        q = lambda a, b: self.noise((i + a) * n, (j + b) * n, n)
+        return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - v) + (q(0, 1) * (1 - u) + q(1, 1) * u) * v
+
     def build(self):
         t = self.t
         H = self.ceil
@@ -463,7 +470,7 @@ class Level:
             if c == HAZARD:
                 return ("pit",)
             tex = t["floor"]
-            if c == ALT or (c == FLOOR and self.noise(x, y, 2) < t.get("patch", 0.14)):
+            if c == ALT or (c == FLOOR and (self.soft(x, y, 5) if t.get("ground") else self.noise(x, y, 2)) < t.get("patch", 0.14)):
                 tex = t["floor2"]
             if c == METAL:
                 tex = t["metal"]

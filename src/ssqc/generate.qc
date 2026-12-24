@@ -790,12 +790,13 @@ entity Put_Monster(float mon, float x, float y, float lesser)
 // Each pack is a recipe. A letter is one monster, small letters are weak ones:
 //   K knight  G grunt  E enforcer  D hound  Z zombie  O ogre  S scrag
 //   F fiend  B spawn (blob)  V vore  H hell knight  X shambler
-//   U husk  C crab  T treant  L floater  M marine
+//   U husk  C crab  T treant  L floater  M marine  A fleeced one  Y unburied
+//   W woodwose  P carver
 // (GO) means the first one rides on the second. * gives the whole pack's
 // strong ones the same strange attack (see mutants.qc).
 float Pack_Kind(string l)
 {
-	return strstrofs("KGEDZOSFBVHXUCTLMAYW", strtoupper(l), 0) + 1;
+	return strstrofs("KGEDZOSFBVHXUCTLMAYW123P", strtoupper(l), 0) + 1;
 }
 
 // Under the Tithewood
@@ -805,8 +806,8 @@ string Pack_Cave()
 	if (level_num == PLACE_BARROW)
 		switch (r)
 		{
-		case 0: return "kkkkkYY";
-		case 1: return "zzzzzzK*";
+		case 0: return "kkkkpPP";
+		case 1: return "zzzzppK*";
 		case 2: return "yyyyyY*";
 		case 3: return "kkkkkkkkK*";
 		case 4: return "aaaaaaA";
@@ -817,26 +818,26 @@ string Pack_Cave()
 	else if (level_num == PLACE_CHAPEL)
 		switch (r)
 		{
-		case 0: return "zzzzzYY";
-		case 1: return "uuuuuuU*";
+		case 0: return "zzzzzPP";
+		case 1: return "ppppppP*";
 		case 2: return "sssssYY";
 		case 3: return "ccccccC*";
 		case 4: return "zzzzzzzzZ*";
-		case 5: return "bbbbyyyY";
+		case 5: return "ppppyyyY";
 		case 6: return "yyyyyyY*";
 		case 7: return "uuuussV";
 		}
 	else
 		switch (r)
 		{
-		case 0: return "uuuuuuW";
+		case 0: return "uuupppW";
 		case 1: return "aaaaaaaA*";
 		case 2: return "(WK)uuuu";
 		case 3: return "ddddddO";
 		case 4: return "uuuuuuuuU*";
 		case 5: return "llllL*";
 		case 6: return "aaaaWW";
-		case 7: return "zzzzzO*";
+		case 7: return "pppppP*";
 		}
 	return "aaaayyyW*";
 }
@@ -944,7 +945,7 @@ string Pack_Few()
 {
 	float r = RndInt(6);
 	if (Place_Cave(level_num))
-		return (r == 0) ? "aaa" : ((r == 1) ? "yy" : ((r == 2) ? "uuu" : ((r == 3) ? "A*" : ((r == 4) ? "zzz" : "ay"))));
+		return (r == 0) ? "aaa" : ((r == 1) ? "yy" : ((r == 2) ? "uuu" : ((r == 3) ? "P" : ((r == 4) ? "ppp" : "ay"))));
 	if (level_num == 1)
 		return (r == 0) ? "ggg" : ((r == 1) ? "dddd" : ((r == 2) ? "G" : ((r == 3) ? "eg" : ((r == 4) ? "zzz" : "(GD)"))));
 	if (level_num == 2)
@@ -1509,7 +1510,7 @@ void Put_Stains(float c)
 	entity e;
 	if (level_num == 3 && Rnd() < 0.36)
 		Put_Bleeding(c);
-	n = (level_num == 3 || level_num == 4) ? 2 + RndInt(3) : ((Rnd() < 0.4) ? 1 : 0);
+	n = (level_num == 3 || level_num == 4 || Place_Cave(level_num)) ? 2 + RndInt(3) : ((Rnd() < 0.4) ? 1 : 0);
 	for (i = 0; i < n; i++)
 	{
 		if (!Gen_Spot(c, SPOT_ANY))

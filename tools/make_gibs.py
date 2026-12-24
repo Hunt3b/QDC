@@ -20,8 +20,8 @@ from mdl import Model, rot
 
 RED = ["#120202", "#380807", "#661612", "#9c4a38"]
 DARK = ["#120303", "#360808", "#5c1410", "#8c4438"]
-GREEN = ["#0c1a04", "#2c4c0c", "#5c8c1c", "#b4d850"]
-VIOLET = ["#140818", "#3c1a48", "#70407c", "#b88cb8"]
+GREEN = ["#060d03", "#152608", "#2b440f", "#586c2a"]
+VIOLET = ["#0b040e", "#200d28", "#3c2044", "#664a68"]
 BONE = ["#2a1e12", "#66523a", "#a08a66", "#cdbc94"]
 SKIN = ["#2c140e", "#6c3c28", "#a06848", "#c89870"]
 
@@ -208,7 +208,7 @@ def ogre(m):
 
 @kind
 def scrag(m):
-    base(m, ["#1a0406", "#50101c", "#883040", "#c07c80"])
+    base(m, ["#120405", "#380d12", "#5e2028", "#8a4a48"])
     m.mat("pale", "flesh", ["#201c14", "#544a38", "#8c8066", "#bcb498"], 18)
     m.hook("pale", [(-4, 0, 0, 1.6), (-1, 1, .2, 1.3), (2, .4, .2, .9), (4.4, -1.4, .3, .5), (4.6, -3.6, .3, .08)], meat="meat")
     m.hook("pale", [(-3, 0, 0, 1.0), (0, -.6, .8, .8), (3, -.2, 1.0, .6), (5.2, .8, .1, .08)], meat="meat")
@@ -235,7 +235,7 @@ def fiend(m):
 @kind
 def spawn(m):
     base(m, ["#0a0610", "#241430", "#40284c", "#6c5078"])
-    m.mat("gel", "plain", ["#12081c", "#30184a", "#583078", "#9468b0"], 20)
+    m.mat("gel", "plain", ["#0c0710", "#22142c", "#3c2648", "#604470"], 20)
     for i, r in enumerate((3.4, 2.4, 1.6)):
         p = m.piece()
         m.ball((0, 0, 0), (r * 1.2, r, r * .62), p, "gel", 6, 8, lumps=.08, seed=20 + i)
@@ -251,7 +251,7 @@ def vore(m):
     m.hook("shell", [(-6, 0, 0, 1.2), (-2, 0, 2.6, 1.0), (1, 0, 3.0, 1.1), (3, 0, 1, .7), (6.6, 0, -1.6, .06)], meat="meat")
     m.hook("shell", [(-3, 0, 0, 1.4), (0, 0, 1.0, 1.0), (4.4, 0, .2, .06)], meat="meat")
     p = m.piece()                                    # a pod that never got thrown
-    m.mat("pod", "flesh", ["#380818", "#7c1c34", "#c8486c"], 22, glow=("#ff70a0", .08))
+    m.mat("pod", "flesh", ["#1c0608", "#481016", "#7a2a28"], 22, glow=("#e05838", .03))
     m.ball((0, 0, 0), 2.6, p, "pod", 6, 8)
     for a in range(5):
         c, s = math.cos(a * 1.257), math.sin(a * 1.257)
@@ -275,8 +275,8 @@ def shambler(m):
 @kind
 def husk(m):
     base(m, ["#0e1206", "#30380e", "#606c20", "#a4ac50"])
-    m.mat("cloth", "cloth", ["#1a1610", "#443a28", "#6a5c40", "#8c8060"], 24)
-    m.mat("skin", "flesh", ["#1c1c10", "#4c4c2c", "#808050", "#a8a478"], 25)
+    m.mat("cloth", "cloth", ["#0c0906", "#241b11", "#40311f", "#5c4830"], 24)
+    m.mat("skin", "flesh", ["#100e0a", "#33301f", "#5d573d", "#857c5a"], 25)
     m.limb("meat", "cloth", "skin", l=10, r=1.7)
     m.lump("meat", 2.7, 16, "bone")
     p = m.piece()                                    # half a face with things growing out of it
@@ -289,7 +289,7 @@ def husk(m):
 @kind
 def crab(m):
     base(m, GREEN)
-    m.mat("shell", "scales", ["#0a1210", "#1c3830", "#346054", "#649888"], 26)
+    m.mat("shell", "stone", ["#050506", "#17151a", "#302b30", "#50463f"], 26)
     m.hook("shell", [(-5, 0, 0, .9), (-2, 0, 3.0, .8), (1.4, 0, 2.6, .8), (5, 0, -1.2, .05)], meat="meat")
     p = m.piece()                                    # a claw
     m.ball((-1.6, 0, 0), (2.6, 2.0, 1.3), p, "shell", 5, 7)
@@ -302,9 +302,9 @@ def crab(m):
 
 @kind
 def treant(m):
-    base(m, ["#180c02", "#543008", "#a86c14", "#ecc048"])
+    base(m, ["#0e0702", "#2e1a06", "#573710", "#86682c"])
     m.mat("bark", "bark", ["#0c0906", "#2c2016", "#50402c", "#7c6a4c"], 27)
-    m.mat("leaf", "leaf", ["#0c1406", "#28340e", "#4a5a1c"], 28)
+    m.mat("leaf", "leaf", ["#0a0807", "#1c1712", "#322a20"], 28)
     p = m.piece()                                    # splinters
     for i, (y, z) in enumerate(((0, 0), (1, .5), (-.9, .4))):
         m.tube([(-5 + i, y, z, .9), (0, y * 1.2, z, 1.1), (5 - i * .8, y * 1.8, z + .3, .08)], p, "bark", 4)
@@ -319,12 +319,12 @@ def treant(m):
 @kind
 def floater(m):
     base(m, VIOLET)
-    m.mat("skin", "flesh", ["#181024", "#40305c", "#7868a0", "#c0b8dc"], 29)
+    m.mat("skin", "flesh", ["#0b0d0c", "#262b27", "#4a4f43", "#747460"], 29)
     m.hook("skin", [(-5, 0, 0, 1.2), (-2, 1.4, 0, 1.0), (1, 0, .2, .8), (3.4, -1.4, .2, .6), (6, 0, .3, .08)], meat="meat")
     m.plate("skin", "meat", 4.4, 3.4, 2.2)
     p = m.piece()                                    # one of its eyes
-    m.mat("white", "flesh", ["#8c7c70", "#c8bca8", "#ece4d4"], 30)
-    m.mat("iris", "plain", ["#50e070", "#c0ffb0"], 31, glow=("#90ff90", 9))
+    m.mat("white", "flesh", ["#4a3a2c", "#8e7e62", "#b8a988"], 30)
+    m.mat("iris", "plain", ["#0c0604", "#6a4a14", "#a87824"], 31)
     m.ball((0, 0, 0), 2.4, p, "white", 6, 9)
     m.ball((1.7, 0, .4), (.9, 1.1, 1.1), p, "iris", 4, 7)
     m.tube([(-2, 0, 0, .6), (-4, .8, -.4, .5), (-6, .2, -.6, .15)], p, "meat", 5)
@@ -333,14 +333,14 @@ def floater(m):
 
 @kind
 def marine(m):
-    base(m, ["#0a1408", "#284014", "#4c7024", "#90b050"])
-    m.mat("suit", "worn", ["#0c100c", "#242c22", "#444e3c", "#6c7860"], 32)
-    m.mat("glow", "plain", ["#60c020", "#c8ff80"], 33, glow=("#a0ff50", 9))
+    base(m, ["#060c05", "#15220c", "#293e15", "#4c5e2c"])
+    m.mat("suit", "worn", ["#080906", "#1d2016", "#353828", "#525340"], 32)
+    m.mat("glow", "plain", ["#803008", "#f08028"], 33, glow=("#f08028", 9))
     m.plate("suit", "meat", 4.8, 3.6)
     m.limb("meat", "suit", "suit", l=10, r=2.1)
     p = m.piece()                                    # helmet, still lit
     m.ball((0, 0, .4), (2.9, 2.6, 2.4), p, "suit", 6, 9)
-    m.box((2.0, -1.6, .2), (3.0, 1.6, 1.0), p, "glow")
+    m.box((2.0, -1.6, .2), (3.0, 1.6, .7), p, "glow")
     m.ball((-.4, 0, -1.6), (1.8, 1.7, .9), p, "meat", 4, 6, lumps=.2)
     m.lump("meat", 2.6, 21, "bone")
 
@@ -349,9 +349,9 @@ def marine(m):
 def horror(m):
     """The bosses, and anything else that was never a person."""
     base(m, GREEN)
-    m.mat("hide", "flesh", ["#0c0c10", "#26242e", "#46424e", "#746c78"], 34)
-    m.mat("white", "flesh", ["#8c8c70", "#c8c8a0", "#ecead0"], 30)
-    m.mat("iris", "plain", ["#ff5010", "#ffc060"], 31, glow=("#ff9030", 9))
+    m.mat("hide", "flesh", ["#080606", "#241817", "#483230", "#735646"], 34)
+    m.mat("white", "flesh", ["#4a3a2c", "#8e7e62", "#b8a988"], 30)
+    m.mat("iris", "plain", ["#0c0604", "#6a3a0c", "#a86018"], 31)
     m.hook("hide", [(-7, 0, 0, 1.9), (-3, 2, .4, 1.6), (1, 0, .4, 1.2), (5, -2, .4, .8), (8, 0, .4, .1)], 7, "meat")
     p = m.piece()
     m.ball((0, 0, 0), 3.2, p, "white", 6, 9)
@@ -366,9 +366,9 @@ def splat(m):
     """What is left on the floor: one for each colour of blood, in the order of
     the BLOOD_ numbers in gore.qc."""
     import make_props as mp
-    for i, ramp in enumerate((["#1a0202", "#3e0606", "#640c08", "#8c1c12"], ["#0e1c02", "#24480a", "#3e7a10", "#70b424"],
-                              ["#14041e", "#341048", "#5a2278", "#8a48a8"], ["#2a1602", "#643a06", "#9c6410", "#d09a30"],
-                              ["#1c1c06", "#444410", "#70701c", "#a0a038"])):
+    for i, ramp in enumerate((["#0e0101", "#260303", "#420705", "#5e110b"], ["#060d02", "#102006", "#1e380a", "#355214"],
+                              ["#0a0210", "#1a0826", "#2e123e", "#482658"], ["#140a02", "#301b04", "#4e300a", "#6c4a18"],
+                              ["#0e0e04", "#222209", "#3a3a10", "#545420"])):
         m.mat(f"b{i}", "flesh", ramp, 60 + i)
         p = m.piece()
         put = m.add

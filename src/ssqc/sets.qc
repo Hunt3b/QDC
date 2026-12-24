@@ -102,6 +102,7 @@ entity Set_Create(float l)
 	entity it = Item_Create(Set_Base(l), RARITY_COMMON);
 	vector st = Item_BaseStats(it.it_base);
 	it.it_rarity = RARITY_SET;
+	it.it_ipow = it.it_rmul = 0;
 	it.it_leg = l;
 	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
 	it.af_fire = it.af_cold = it.af_pois = it.af_pow = 0;

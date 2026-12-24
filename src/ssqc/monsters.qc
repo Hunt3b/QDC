@@ -10,7 +10,7 @@
 
 #define MON_KNIGHT    1    // grave knight: rushes in, sword
 #define MON_GRUNT     2    // keeps its distance, fires a fan of slugs
-#define MON_ENFORCER  3    // two laser bolts, then moves
+#define MON_ENFORCER  3    // two hot slugs, then moves
 #define MON_DOG       4    // very fast, weak, comes in packs, leaps
 #define MON_ZOMBIE    5    // throws its own flesh, gets back up unless gibbed
 #define MON_OGRE      6    // lobs grenades where you stand, chainsaw up close
@@ -20,7 +20,7 @@
 #define MON_VORE      10   // homing pods: break line of sight to lose them
 #define MON_SHAMBLER  11   // huge; claws, and lightning at where you were standing
 #define MON_HELLKNIGHT 12  // heavy swordsman, sweeps a fan of fire
-// Out in the fields around the town (models by tools/make_models.py):
+// Out in the fields around the town (models by tools/make_horrors.py):
 #define MON_HUSK     13    // what's left of a farmhand: flails, coughs up spores
 #define MON_CRAB     14    // scuttles in, pinches, pounces
 #define MON_TREANT   15    // slow; slams the ground, sends roots along it
@@ -34,7 +34,9 @@
 #define MON_HAND     21    // hooks you, and hauls; breathes cold water
 #define MON_LURE     22    // only its light shows, until you are near enough
 #define MON_PLUMB    23    // slow; a harpoon along the line you can see
-#define MON_COUNT    23
+// Under the Tithewood (tools/make_cult.py):
+#define MON_CARVER   24    // feeds the congregation; throws one cleaver, keeps another. What it cuts off you, it eats
+#define MON_COUNT    24
 
 #define MS_STAND 0
 #define MS_RUN 1
@@ -138,6 +140,7 @@ string Mon_Name(float t)
 	case MON_HAND: return "Drowned Hand";
 	case MON_LURE: return "Lantern-Jaw";
 	case MON_PLUMB: return "Deep Walker";
+	case MON_CARVER: return "Carver";
 	}
 	return "Monster";
 }
@@ -168,6 +171,7 @@ string Mon_Model(float t)
 	case MON_HAND: return "progs/qdc_hand.mdl";
 	case MON_LURE: return "progs/qdc_lure.mdl";
 	case MON_PLUMB: return "progs/qdc_plumb.mdl";
+	case MON_CARVER: return "progs/qdc_carver.mdl";
 	}
 	return "progs/knight.mdl";
 }
@@ -332,6 +336,11 @@ void Mon_Setup(entity e, float t)
 		Gore_Set(e, "crab", BLOOD_GREEN);
 		e.health = 130; e.m_speed = 11; e.m_melee = 46; e.m_far = 260; e.m_near = 70; e.m_cool = 3; e.m_flinch = 0.35;
 		Mon_Sounds(e, "demon/sight2.wav", "demon/dpain1.wav", "demon/ddeath.wav", "");
+		break;
+	case MON_CARVER:
+		Gore_Set(e, "knight", BLOOD_RED);
+		e.health = 125; e.m_speed = 8; e.m_melee = 48; e.m_far = 380; e.m_near = 130; e.m_cool = 4;
+		Mon_Sounds(e, "ogre/ogwake.wav", "ogre/ogpain1.wav", "zombie/z_fall.wav", "");
 		break;
 	case MON_PLUMB:
 		Gore_Set(e, "ogre", BLOOD_RED);
@@ -616,6 +625,23 @@ void Mon_AttackFrame(float f)
 			if (f == 4) sound(self, CHAN_WEAPON, "hknight/slash1.wav", 1, ATTN_NORM);
 			if (f == 6) Mon_Hit(54, 27, 220);
 		}
+		else if (t == MON_CARVER)
+		{
+			if (f >= 2 && f <= 4) walkmove(self.angles_y, 4);
+			if (f == 3) sound(self, CHAN_WEAPON, "knight/sword1.wav", 0.9, ATTN_NORM);
+			if (f == 4)
+			{
+				// It eats as it goes
+				entity meal = self.enemy;
+				float whole = meal.health;
+				Mon_Hit(54, 16, 110);
+				if (meal.health < whole && self.health < self.max_health)
+				{
+					self.health = min(self.max_health, self.health + self.max_health * 0.12);
+					sound(self, CHAN_VOICE, "demon/dhit2.wav", 0.7, ATTN_NORM);
+				}
+			}
+		}
 		else if (t == MON_HUSK)
 		{
 			if (f == 3 || f == 6) { Mon_Hit(46, 9, 70); sound(self, CHAN_WEAPON, "zombie/z_shot1.wav", 0.7, ATTN_NORM); }
@@ -699,8 +725,9 @@ void Mon_AttackFrame(float f)
 		if (f < 6) Mon_Face();
 		if (f == 5 || f == 8)
 		{
-			sound(self, CHAN_WEAPON, "enforcer/enfire.wav", 1, ATTN_NORM);
-			m = Mon_Shoot('26 8 14', at, 420, "progs/laser.mdl", 12, crandom() * 3);
+			sound(self, CHAN_WEAPON, "weapons/spike2.wav", 1, ATTN_NORM);
+			m = Mon_Shoot('26 8 14', at, 420, "progs/qdc_slug.mdl", 12, crandom() * 3);
+			Missile_Iron(m);
 			m.effects = EF_DIMLIGHT;
 		}
 	}
@@ -797,6 +824,19 @@ void Mon_AttackFrame(float f)
 			}
 		}
 	}
+	else if (t == MON_CARVER)
+	{
+		if (f < 4) Mon_Face();
+		if (f == 4)
+		{
+			sound(self, CHAN_WEAPON, "knight/sword2.wav", 1, ATTN_NORM);
+			m = Mon_Shoot('16 -8 22', at + self.enemy.velocity * 0.25, 330, "progs/qdc_cleaver.mdl", 13, 0);
+			m.avelocity = '0 900 0';
+			m.scale = 0.9;
+			m.noise = "weapons/tink1.wav";
+			m.count = 73;
+		}
+	}
 	else if (t == MON_HUSK)
 	{
 		if (f < 4) Mon_Face();
@@ -881,10 +921,10 @@ void Mon_AttackFrame(float f)
 		if (f >= 3 && f <= 6)
 		{
 			// A burst that starts where you were and swings after you
-			sound(self, CHAN_WEAPON, "enforcer/enfire.wav", 0.8, ATTN_NORM);
-			m = Mon_Shoot('30 7 12', self.m_aim + (self.enemy.origin - self.m_aim) * ((f - 3) / 3), 430, "progs/laser.mdl", 8, 0);
-			m.effects = (f == 4) ? EF_DIMLIGHT : EF_FULLBRIGHT;
-			m.colormod = '0.4 1.2 2';
+			sound(self, CHAN_WEAPON, "weapons/spike2.wav", 0.8, ATTN_NORM);
+			m = Mon_Shoot('30 7 12', self.m_aim + (self.enemy.origin - self.m_aim) * ((f - 3) / 3), 430, "progs/qdc_slug.mdl", 8, 0);
+			Missile_Iron(m);
+			m.effects = (f == 4) ? EF_DIMLIGHT : 0;
 		}
 		if (f == 7 && random() < 0.4)
 		{

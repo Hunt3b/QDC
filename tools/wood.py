@@ -19,10 +19,10 @@ HALLOWMERE, BARROW, CHAPEL, PITS, WOODS, MARROWBY = 0, 5, 6, 7, 8, 9
 WOOD = dict(
     floor="wod_floor", floor2="wod_floor2", metal="wod_mud", side="wod_bank", wall="wod_bank", wall2="wod_rock", trim="wod_rock", pillar="wod_rock", door="vil_door", cracked="wod_rock",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*water_qdc", water="*vil_marsh", torch_color="1 0.6 0.25", torch=300, dress=False, sky="skyqdc", ceil=560,
-    ambient=118, ambient_color="0.5 0.72 0.75", light_step=9, raised="vil_block", minlight=12, patch=0.34, wall_mix=0.34,
+    ambient=130, ambient_color="0.5 0.72 0.75", light_step=9, raised="vil_block", minlight=12, patch=0.36, ground=True, wall_mix=0.34,
     bank=(60, 64, 70, 66, 74), bank_top="wod_floor",
     tiles={**GROUND, "y": "wod_mud", "x": "wod_ash", "k": "mar_plank", "g": "vil_grass"},
-    world=dict(_sunlight=120, _sun_mangle="-50 -58 0", _sunlight_color="0.62 0.85 0.95", _sunlight2=120, _sunlight2_color="0.42 0.62 0.66"))
+    world=dict(_sunlight=165, _sun_mangle="-50 -58 0", _sunlight_color="0.62 0.85 0.95", _sunlight2=165, _sunlight2_color="0.42 0.62 0.66"))
 SHORE = dict(WOOD, floor="wod_floor2", floor2="wod_mud", ambient=185, minlight=24, bank=(60, 76, 92, 70), ceil=620, patch=0.4,
              world=dict(_sunlight=310, _sun_mangle="-50 -52 0", _sunlight_color="0.7 0.85 1", _sunlight2=280, _sunlight2_color="0.45 0.6 0.72"))
 
@@ -57,6 +57,93 @@ class Wood(Town):
             for x in range(self.w):
                 if not self.solid(x, y) and (x, y) not in seen:
                     self.g[y][x] = SOLID
+
+    def clearings(self, keep, thick=.3, size=8.5):
+        """Opens the thicket up: most of it becomes ground to walk on, with
+        islands of it left standing. Nothing closer than its radius to a place
+        in keep (x, y, radius) is touched."""
+        r = self.rng
+        grid = [[[r.random() for _ in range(64)] for _ in range(64)] for _ in range(2)]
+
+        def soft(k, x, y):
+            i, j = int(x) % 64, int(y) % 64
+            a, b = x % 1, y % 1
+            a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+            g = grid[k]
+            p, q = (i + 1) % 64, (j + 1) % 64
+            return (g[j][i] * (1 - a) + g[j][p] * a) * (1 - b) + (g[q][i] * (1 - a) + g[q][p] * a) * b
+        found = {}
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.at(x, y) == SOLID:
+                    found[(x, y)] = soft(0, x / size, y / size) * .72 + soft(1, x / 3.3, y / 3.3) * .28
+        cut = sorted(found.values())[int(len(found) * (1 - thick))]
+        self.opened = set()
+        for (x, y), v in found.items():
+            edge = min(x, y, self.w - 1 - x, self.h - 1 - y)
+            v += max(0, 7 - edge) * .1                   # the wood closes at the edge of the map
+            if edge < 4 or v > cut or any(math.hypot(x - i, y - j) < k for i, j, k in keep):
+                continue
+            self.g[y][x] = FLOOR
+            self.opened.add((x, y))
+        for y in range(1, self.h - 1):                   # no single blocks left over
+            for x in range(1, self.w - 1):
+                if self.at(x, y) == SOLID and (x, y) in found and sum(self.at(x + i, y + j) == SOLID for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))) < 2:
+                    self.g[y][x] = FLOOR
+                    self.opened.add((x, y))
+
+    def trunks(self, apart=1.95, tries=14000):
+        """Trees, stones and fallen timber on the open ground: this is what you walk around, and hide behind."""
+        r, put, n = self.rng, {}, 0
+        for _ in range(tries):
+            x, y = r.uniform(4, self.w - 5), r.uniform(4, self.h - 5)
+            i, j = int(round(x)), int(round(y))
+            if (i, j) in self.used_tiles or self.at(i, j) not in (FLOOR, ALT, "x"):
+                continue
+            wide = apart * (1 if (i, j) in self.opened else 1.7) * (.75 + .9 * self.noise(i, j, 9))
+            if any(math.hypot(x - p, y - q) < wide for a in range(i // 4 - 1, i // 4 + 2) for b in range(j // 4 - 1, j // 4 + 2) for p, q in put.get((a, b), ())):
+                continue
+            # leave room beside anything that is already a wall
+            if sum(self.at(i + a, j + b) in (SOLID, HOUSE) for a in (-1, 0, 1) for b in (-1, 0, 1)) > 1:
+                continue
+            put.setdefault((i // 4, j // 4), []).append((x, y))
+            n += 1
+            k = r.random()
+            if k < .74:
+                self.tall(r.choice(("pine1", "pine1", "pine2", "pine3", "tree1", "tree2", "tree3")), x, y, r.uniform(.72, 1.15), 11)
+            elif k < .9:
+                self.boulder(x, y, r.uniform(24, 46))
+            else:
+                self.scenery("deadfall", x, y, r.uniform(.6, .95), r.choice((20, 70, 110, 160, 200)), 14)
+            for _ in range(r.choice((0, 1, 1, 2))):        # fern round its foot
+                px, py, _z = self.pos(x + r.uniform(-.8, .8), y + r.uniform(-.8, .8))
+                self.ents.append(("qdc_scenery", (px, py, 0), dict(netname="bracken", height=round(r.uniform(.8, 1.6), 2), angle=r.randrange(360))))
+        print(f"  {self.name}: {n} things to walk around")
+
+    def boulder(self, x, y, size):
+        px, py, _ = self.pos(x, y)
+        r = self.rng
+        turn, ring = r.uniform(0, 1), []
+        for a in range(7):
+            k = size * r.uniform(.82, 1.12)
+            ring.append((round(px + k * math.cos(turn + a * math.tau / 7)), round(py + k * .8 * math.sin(turn + a * math.tau / 7))))
+        h = size * r.uniform(.5, .8)
+        self.detail.append(prism(ring, -4, round(h), "wod_rock", top="wod_bank", scale=.6))
+        self.detail.append(prism([(round(px + (i - px) * .66 + 3), round(py + (j - py) * .66 + 2)) for i, j in ring], round(h), round(h * r.uniform(1.4, 1.9)), "wod_rock", top="wod_bank", scale=.6))
+        self.use(int(round(x)), int(round(y)))
+
+    def lurkers(self, n, *kinds):
+        """More of them, on the ground between the old paths."""
+        r, have = self.rng, [(e[1][0], e[1][1]) for e in self.ents if e[0].startswith("monster") or "monster" in e[0]]
+        for x, y in r.sample(sorted(self.opened), len(self.opened)):
+            px, py, _ = self.pos(x, y)
+            if not n:
+                break
+            if self.at(x, y) != FLOOR or math.hypot(x - 49, y - 130) < 16 or any(math.hypot(px - i, py - j) < 8.5 * TILE for i, j in have):
+                continue
+            self.pack(x, y, 3, *r.choice(kinds))
+            have.append((px, py))
+            n -= 1
 
     def lantern(self, x, y, light=230, colour="1 0.7 0.32"):
         """A post with a light in a cage: whoever puts the candles in, nobody has seen them do it."""
@@ -215,6 +302,7 @@ def tithewood():
     m.trail((50, 135), (50, 128), (45, 118), (54, 108), (50, 98), (39, 90), (42, 79), (52, 69), (61, 58), (54, 47), (48, 38), (48, 27), (48, 15), (50, 4), r=1.1, sway=1.2, ch="y", only=(FLOOR,))
     m.set_start(49, 128)
     m.exit = (50, 6)
+    m.clearings(((48, 27, 12.6), (50, 6, 6), (50, 135, 5.5), (17, 110, 5), (84, 96, 5), (17, 54, 5)))
     m.fill_pockets()
     m.arrive(49, 130, HALLOWMERE)
     m.way(50, 135.4, HALLOWMERE, "the south road to Hallowmere", 86)
@@ -407,6 +495,8 @@ def tithewood():
     m.pack(68, 12, 4, (LAMB, 5, 1))
     for x, y in ((12, 121), (90, 118), (31, 43), (93, 32), (9, 14), (64, 28), (6, 79), (94, 71), (30, 119), (66, 84)):
         m.pack(x, y, 3, (r.choice((LAMB, HANGER)), 2, 0), (LAMB, 2, 1))
+    m.lurkers(12, ((LAMB, 4, 1),), ((LAMB, 3, 1), (HANGER, 1, 0)), ((HUSK, 4, 1),), ((HANGER, 2, 0), (LAMB, 1, 1)), ((WOSE, 1, 0),))
+    m.trunks()
     m.banks()
     m.thicket()
     return m

@@ -1,8 +1,8 @@
 // shop.qc
 // Trading with the village vendors. The panel opens on the left when you walk
 // up to one, with your pack on the right. Left click a line to buy it; right
-// click something in your pack to sell it. Also the tooltip boxes, shared
-// with the inventory.
+// click something in your pack to sell it. The boxes that explain things are
+// in tips.qc.
 
 #define SHOP_MAX 10
 string shop_name, shop_greeting;
@@ -25,70 +25,6 @@ vector Gem_Color(float g)
 	if (g == 22) return '1 0.85 0.25';
 	if (g == 23) return '0.8 0.4 1';
 	return '0.95 0.97 1';
-}
-
-// The box that explains an item. Tip_Size says how big it would be, so the
-// caller can find a place where it hides nothing.
-#define TIP_FS 5.2
-vector Tip_Size(string name, string desc, string foot, float u)
-{
-	float lines = tokenizebyseparator(desc, "\n");
-	float fs = TIP_FS * u, k;
-	float tw = stringwidth(name, FALSE, [fs + u, fs + u, 0]);
-	for (k = 0; k < lines; k++)
-		tw = max(tw, stringwidth(argv(k), FALSE, [fs, fs, 0]));
-	if (foot != "")
-		tw = max(tw, stringwidth(foot, FALSE, [4.4 * u, 4.4 * u, 0]));
-	return [max(tw + 10 * u, 90 * u), (lines + 1) * (fs + 1.6 * u) + ((foot != "") ? 16 : 7) * u, 0];
-}
-
-void Tip_Draw(vector pos, string name, string desc, float rarity, string foot, float w, float h, float u)
-{
-	float fs = TIP_FS * u, k, foots = (foot != "");
-	vector tsz = Tip_Size(name, desc, foot, u);
-	float lines = tokenizebyseparator(desc, "\n");
-	vector tpos = pos;
-	tpos_x = bound(2 * u, tpos_x, w - tsz_x - 2 * u);
-	tpos_y = bound(2 * u, tpos_y, h - tsz_y - 2 * u);
-	vector rc = Rarity_Color(rarity);
-	drawfill(tpos - [u, u, 0], tsz + [2 * u, 2 * u, 0], rc * 0.6, 1, 0);
-	drawfill(tpos, tsz, '0.06 0.05 0.04', 1, 0);
-	drawfill(tpos, [tsz_x, fs + 6 * u, 0], rc, 0.18, 0);
-	drawstring(tpos + [5 * u, 3 * u, 0], name, [fs + u, fs + u, 0], rc, 1, 0);
-	for (k = 0; k < lines; k++)
-	{
-		string line = argv(k);
-		vector lc = '0.85 0.85 0.85';
-		string c = substring(line, 0, 1);
-		if (c == "+") lc = '0.5 0.7 1';
-		if (c == "-" || substring(line, 0, 5) == "Curse") lc = '1 0.35 0.3';
-		if (c == "o") lc = (substring(line, 0, 7) == "o Empty") ? '0.55 0.5 0.45' : '0.5 0.95 0.75';
-		if (c == "=")
-		{
-			// The line between the item and what it would change
-			drawfill(tpos + [5 * u, 4 * u + (k + 1.35) * (fs + 1.6 * u) + 3 * u, 0], [tsz_x - 10 * u, u, 0], '0.4 0.31 0.21', 1, 0);
-			continue;
-		}
-		if (c == "^")
-		{
-			line = substring(line, 1, -1);
-			lc = '0.45 0.95 0.4';
-		}
-		if (c == "#" || c == "~")
-		{
-			// A set: what you wear of it and what that does, and what's still missing
-			line = substring(line, 1, -1);
-			lc = (c == "#") ? '0.42 0.95 0.4' : '0.47 0.5 0.44';
-		}
-		if (c == "*")
-		{
-			line = substring(line, 1, -1);
-			lc = '1 0.7 0.25';
-		}
-		drawstring(tpos + [5 * u, 4 * u + (k + 1) * (fs + 1.6 * u) + 3 * u, 0], line, [fs, fs, 0], lc, 1, 0);
-	}
-	if (foots)
-		drawstring(tpos + [5 * u, tsz_y - 8 * u, 0], foot, [4.4 * u, 4.4 * u, 0], '0.7 0.62 0.5', 1, 0);
 }
 
 string Shop_Pic(float b)

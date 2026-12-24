@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""The people of the towns: farmer, maid, monk, guard and elder. Everyone here
+has had a hard few years, and it shows.
+
+    python3 tools/make_folk.py               all of them, into qdc/progs
+    python3 tools/make_folk.py -p out.png    and a picture
+
+Frames: 0-7 standing, 8-15 walking, 16-23 talking with the hands.
+"""
+import math
+
+import numpy as np
+
+import make_models as mm
+from bodies import BONE, OLD_BONE, cloth, hand, long_bone, near, skull, skull_paint
+from make_horrors import filth
+from make_models import model, person_anims
+from mdl import hexc, rot
+
+mm.MODELS.clear()
+SKIN = ["#1e120c", "#4a2f20", "#785239", "#9c7354", "#b58f6e"]
+LEATHER = ["#0b0705", "#22160e", "#3d291a", "#5b412b"]
+WOOL = ["#0c0a08", "#272019", "#453a2d", "#645643"]
+WOOD = ["#0c0805", "#271a10", "#45301e", "#64492f"]
+IRON = ["#0a0a0b", "#232326", "#414246", "#66676b", "#8a8987"]
+
+
+# ---------------------------------------------------------------------------
+# Heads: a ball pushed and pulled into a face, and then painted to match
+# ---------------------------------------------------------------------------
+def head_shape(d, gaunt):
+    k = np.ones(d.shape[:-1])
+    for s in (1, -1):
+        k -= .17 * near(d, (.90, s * .34, .06), .17)               # sockets
+        k += .06 * near(d, (.86, s * .32, .26), .17)               # brow
+        k += .07 * near(d, (.74, s * .58, -.12), .2)               # cheekbones
+        k -= (.05 + .13 * gaunt) * near(d, (.62, s * .60, -.46), .24)
+        k += .06 * near(d, (.30, s * .74, -.62), .24)              # corners of the jaw
+        k -= .07 * near(d, (.35, s * .92, .1), .3)
+    k += .10 * near(d, (.96, 0, .02), .10) + .27 * near(d, (.94, 0, -.17), .11)      # nose
+    k -= .05 * near(d, (.90, 0, -.40), .09)
+    k += .05 * near(d, (.84, 0, -.50), .12)                        # mouth
+    k += .17 * near(d, (.66, 0, -.78), .22)                        # chin
+    k -= .26 * near(d, (-.4, 0, -.95), .5)
+    k += .07 * near(d, (-.9, 0, .2), .7)
+    return k
+
+
+def face_paint(seed, gaunt, beard=0.0, hair="#241a12"):
+    """Shadow, dirt, stubble and two tired eyes."""
+    def paint(rgb, g):
+        r = np.random.default_rng(seed)
+        n = rgb.shape[0]
+        v, u = (np.mgrid[0:n, 0:n] + .5) / n
+        a, b = math.pi * np.clip((v - .02) / .96, 0, 1), math.pi - math.tau * np.clip((u - .02) / .96, 0, 1)
+        d = np.stack([np.sin(a) * np.cos(b), np.sin(a) * np.sin(b), np.cos(a)], -1)
+        dark = np.zeros((n, n))
+        for s in (1, -1):
+            dark = np.maximum(dark, .82 * near(d, (.90, s * .34, .05), .17))
+            dark = np.maximum(dark, (.25 + .4 * gaunt) * near(d, (.62, s * .60, -.48), .2))
+            dark = np.maximum(dark, .5 * near(d, (.94, s * .13, -.25), .05))
+        dark = np.maximum(dark, .55 * np.clip((-d[..., 2] - .72) / .2, 0, 1))
+        lines = np.zeros((n, n))
+        front = d[..., 0] > .45
+        for z in (.38, .46, .55):                                  # a lined forehead
+            lines[front & (abs(d[..., 2] - z - .02 * np.sin(b * 9 + z * 40)) < .011)] = .4
+        for s in (1, -1):                                          # from the nose to the mouth, and under the eyes
+            lines[front & (abs(d[..., 1] * s - .20 - (-.22 - d[..., 2]) * .55) < .016) & (d[..., 2] < -.2) & (d[..., 2] > -.55)] = .5
+            lines[front & (abs(d[..., 2] + .11 + .5 * (abs(d[..., 1]) - .33) ** 2) < .012) & (abs(d[..., 1] * s - .33) < .14)] = .4
+        rgb *= (1 - np.maximum(dark, lines))[..., None]
+        lips = front & (abs(d[..., 2] + .47) < .028) & (abs(d[..., 1]) < .23)
+        rgb[lips] = rgb[lips] * .5 + hexc("#3c1a14") * .4
+        rgb[front & (abs(d[..., 2] + .465) < .009) & (abs(d[..., 1]) < .24)] = hexc("#120706")
+        for s in (1, -1):                                          # brows
+            q = front & (abs(d[..., 2] - .235 - .05 * (abs(d[..., 1]) - .3)) < .032) & (abs(d[..., 1] * s - .33) < .17) & (r.random((n, n)) < .8)
+            rgb[q] = hexc(hair) * .8
+        red = (.22 * near(d, (.94, 0, -.2), .14) + .12 * near(d, (.74, .58, -.2), .2) + .12 * near(d, (.74, -.58, -.2), .2))[..., None]
+        rgb[:] = rgb * (1 - red) + hexc("#7a3222") * red           # the cold
+        jaw = np.clip((-d[..., 2] - .30) / .2, 0, 1) * np.clip((d[..., 0] + .1) / .3, 0, 1) * (1 - lips)
+        fuzz = (r.random((n, n)) < jaw * (.3 + .6 * beard if beard else 0))
+        rgb[fuzz] = rgb[fuzz] * .45 + hexc(hair) * .55
+        for _ in range(9):                                         # soot, mud
+            c = r.normal(0, 1, 3); c[0] = abs(c[0]); c /= np.linalg.norm(c)
+            rgb *= (1 - .32 * near(d, c, r.uniform(.08, .22)) * (r.random((n, n)) < .8))[..., None]
+    return paint
+
+
+def head(m, seed, gaunt=.6, beard=0.0, hair="#241a12", size=1.0, skin=SKIN, at=(.6, 0, 26.6)):
+    m.mat("face", "flesh", skin, seed, fine_paint=face_paint(seed, gaunt, beard, hair))
+    m.mat("eyes", "plain", ["#4c4438", "#8a7f6c", "#a89c86"], seed + 1, fine_paint=pupils)
+    at, lat, lon = np.array(at, float), 18, 26
+    rows = []
+    for j in range(lat + 1):
+        a = math.pi * j / lat
+        b = math.pi - math.tau * np.arange(lon) / lon
+        d = np.stack([math.sin(a) * np.cos(b), math.sin(a) * np.sin(b), np.full(lon, math.cos(a))], -1)
+        p = d * head_shape(d, gaunt)[:, None] * np.array((4.3, 3.45, 5.0)) * size
+        p[:, 1] *= 1 - .24 * np.clip(-d[:, 2] - .1, 0, 1)
+        rows.append(list(at + p))
+    m._grid(rows, "head", "face", cap=(False, False))
+    for y in (1, -1):
+        m.ball(at + np.array((3.12, y * 1.36, .28)) * size, .68 * size, "head", "eyes", 5, 8)
+        m.ball(at + np.array((-.2, y * 3.4, -.1)) * size, (.95 * size, .5 * size, 1.25 * size), "head", "face", 4, 6, turn=(0, 0, y * -20), uspan=(.1, .2))
+    m.tube([(-.7, 0, 19.8, 1.75), (-.2, 0, 24.6, 1.6)], "head", "face", 8, uspan=(.05, .3), vspan=(.55, .7))
+
+
+def pupils(rgb, g):
+    n = rgb.shape[0]
+    y, x = np.mgrid[0:n, 0:n] / n - .5
+    d = np.hypot(x * 2, y * 1.0)
+    rgb[d < .24] = hexc("#2c2014"); rgb[d < .13] = hexc("#050303")
+    rgb[y < -.16] = hexc("#3a2418")                                # a heavy lid
+    rgb[y > .24] = hexc("#5c2e24")
+
+
+def locks(m, n, mat, seed, long=6, back=1.7, size=1.0):
+    """Hair, in the state it is in. back: how far round the head it goes."""
+    m.ball((-.7, 0, 27.7), (4.55 * size, 3.75 * size, 4.75 * size), "head", mat, 9, 14, lumps=.03, seed=seed)
+    b, v, t, u, mt = m.parts[-1]
+    m.parts[-1] = (b, v, np.array([k for k in t if v[k].mean(0)[0] < 1.0 + .5 * (v[k].mean(0)[2] - 28)]), u, mt)
+    r = np.random.default_rng(seed)
+    for _ in range(n):
+        a = math.pi + r.uniform(-back, back)
+        l = long * r.uniform(.5, 1.2)
+        x, y = 3.9 * math.cos(a) - .4, 3.6 * math.sin(a)
+        m.tube([(x * .8, y * .8, 29.6, .9), (x * 1.08, y * 1.1, 27, .8), (x * 1.15 + r.normal(0, .3), y * 1.12, 27 - l * .6, .6), (x * 1.1, y * 1.05 + r.normal(0, .5), 27 - l, .08)], "head", mat, 4)
+
+
+# ---------------------------------------------------------------------------
+# From the neck down. Same joints as make_models.body()
+# ---------------------------------------------------------------------------
+def person(m, top, legs, bulk=1.0, sleeve=None, bare=True, robe=None, boots=True):
+    b = bulk
+    sleeve = sleeve or top
+    m.bone("hips", "root", (0, 0, -1)); m.bone("chest", "hips", (0, 0, 4)); m.bone("head", "chest", (0, 0, 21))
+    m.ball((-.2, 0, -.6), (3.7 * b, 4.9 * b, 3.6), "hips", legs, 7, 11)
+    m.tube([(0, 0, -2.4, 4.8 * b), (-.2, 0, 2, 4.5 * b), (0, 0, 7, 5.0 * b), (.2, 0, 13, 6.1 * b), (-.2, 0, 17.4, 6.1 * b), (-.4, 0, 20, 4.2 * b), (-.4, 0, 21.8, 2.3)], "chest", top, 14, flat=.7, up=(1, 0, 0), cap=(False, True))
+    for s, y in (("l", 1), ("r", -1)):
+        m.bone("arm" + s, "chest", (0, y * 7.5 * b, 18)); m.bone("fore" + s, "arm" + s, (0, y * 9 * b, 9)); m.bone("leg" + s, "hips", (0, y * 3.4, -1)); m.bone("shin" + s, "leg" + s, (0, y * 3.6, -12))
+        m.tube([(-.2, y * 6.0 * b, 19.4, 1.8), (.1, y * 7.7 * b, 17.2, 2.7 * b), (.4, y * 8.7 * b, 13, 2.5 * b), (0, y * 9 * b, 8.4, 2.1)], "arm" + s, sleeve, 9)
+        m.ball((-.1, y * 6.9 * b, 17.8), (2.6 * b, 2.5 * b, 2.7), "arm" + s, sleeve, 6, 9)
+        if bare:                                    # sleeves pushed up past the elbow
+            m.tube([(0, y * 9 * b, 10, 2.5), (.1, y * 9 * b, 8.6, 2.7), (.2, y * 9 * b, 7.6, 2.2)], "fore" + s, sleeve, 9)
+            m.tube([(.1, y * 9 * b, 9, 1.5), (.8, y * 9.2 * b, 5.4, 1.65), (1.5, y * 9.2 * b, 0, .95)], "fore" + s, "hands", 8)
+        else:
+            m.tube([(0, y * 9 * b, 9.6, 2.1), (.8, y * 9.2 * b, 5, 2.3), (1.5, y * 9.2 * b, .4, 2.7)], "fore" + s, sleeve, 9)
+            m.tube([(1.0, y * 9.2 * b, 3, .9), (1.6, y * 9.2 * b, -.4, .9)], "fore" + s, "hands", 6)
+        hand(m, (1.7, y * 9.2 * b, -1.2), "fore" + s, "hands", y, r=.46, curl=.9)
+        m.tube([(-.1, y * 2.9, .4, 3.0), (.5, y * 3.6, -5, 2.9), (.1, y * 3.6, -12.6, 2.2)], "leg" + s, legs, 9)
+        m.tube([(.2, y * 3.6, -11.2, 2.3), (-.5, y * 3.7, -15.4, 2.4), (-.2, y * 3.7, -19, 2.0)], "shin" + s, legs, 9)
+        if boots:
+            m.tube([(-.4, y * 3.7, -15.6, 2.7), (-.4, y * 3.7, -17, 2.5), (-.2, y * 3.7, -22, 1.9)], "shin" + s, "boot", 9)
+            m.tube([(-2.0, y * 3.7, -22.4, 1.7), (1.6, y * 3.8, -22.0, 2.0), (4.6, y * 4.1, -22.9, 1.4), (5.6, y * 4.2, -23.1, .6)], "shin" + s, "boot", 8, flat=.75)
+            for k in range(3):
+                z = -16.6 - k * 1.9
+                m.tube([(-.4 + 2.7 * math.cos(a), y * 3.7 + 2.6 * math.sin(a), z + .5 * math.sin(a + k), .3) for a in np.linspace(0, math.tau, 9)], "shin" + s, "strap", 3, smooth=False)
+    if robe:                                        # heavy folds, and a hem that has been dragged through everything
+        n, rows = 26, []
+        for z, r in ((3, 4.7), (-1, 5.4), (-7, 6.4), (-14, 7.6), (-19, 8.4), (-22.8, 9.0)):
+            f = (3 - z) / 26
+            rows.append([(r * b * (1 + .11 * f * math.cos(7 * a + z * .05)) * math.cos(a) * .86, r * b * (1 + .11 * f * math.cos(7 * a + z * .05)) * math.sin(a), z + (r0[i] if z < -22 else 0)) for r0 in (np.random.default_rng(5).uniform(-.6, 2.4, n),) for i, a in enumerate(np.arange(n) * -math.tau / n)])
+        m._grid(rows[::-1], "hips", robe, vspan=(.98, .02), cap=(False, False))
+        m._grid([row[::-1] for row in rows[::-1]], "hips", robe, vspan=(.98, .5), cap=(False, False))
+
+
+def belt(m, r=4.9, mat="strap", z=1.4, buckle="iron"):
+    m.tube([(r * .74 * math.cos(a), r * math.sin(a), z + .4 * math.sin(a * 2), .85) for a in np.linspace(0, math.tau, 17)], "chest", mat, 5, smooth=False)
+    m.box((r * .74 + .3, -1.2, z - 1.1), (r * .74 + 1.2, 1.2, z + 1.1), "chest", buckle)
+
+
+def pouch(m, y, x=2.2, z=-1):
+    m.ball((x, y, z), (1.5, 1.7, 1.9), "chest", "strap", 5, 8); m.tube([(x, y, z + 1.4, .7), (x, y, z + 2.6, 1.0)], "chest", "strap", 6)
+
+
+def hood(m, mat, at=(-.6, 0, 27.4), r=(5.7, 5.1, 6.2), cut=2.2, peak=True):
+    m.ball(at, r, "head", mat, 11, 17, lumps=.025, seed=3)
+    b, v, t, u, mt = m.parts[-1]
+    keep = [k for k in t if v[k].mean(0)[0] < cut + .28 * (v[k].mean(0)[2] - at[2]) - 1.6 * (abs(v[k].mean(0)[1]) < 1)]
+    m.parts[-1] = (b, v, np.array(keep + [k[::-1] for k in keep]), u, mt)
+    e = [(cut + .28 * z, y, at[2] + z, .85) for y, z in ((3.6, -4), (4.7, -.6), (3.9, 3.4), (1.8, 5.2), (-1.8, 5.2), (-3.9, 3.4), (-4.7, -.6), (-3.6, -4))]
+    m.tube(e, "head", mat, 5)                      # the rolled edge of it
+    m.tube([(-.6, 0, 19, 7.0), (-.6, 0, 21.4, 5.0), (-.4, 0, 23.4, 4.2)], "chest", mat, 13, flat=.8, up=(1, 0, 0), cap=(False, False))
+    if peak:
+        m.tube([(-4, 0, 31, 3), (-7, 0, 31.4, 1.8), (-9.6, 0, 29, .8), (-10.2, 0, 25, .15)], "head", mat, 8)
+
+
+def common(m, seed, top, legs, skin=SKIN, blood=.12, mud=.8):
+    m.fine = 1.0
+    m.mat("hands", "flesh", skin, seed, fine_paint=filth(seed, .1, .7)); m.mat("top", "cloth", top, seed + 1, fine_paint=filth(seed + 1, blood, mud)); m.mat("legs", "cloth", legs, seed + 2, fine_paint=filth(seed + 2, blood, mud))
+    m.mat("boot", "worn", LEATHER, seed + 3, fine_paint=filth(seed + 3, 0, .9)); m.mat("strap", "bark", LEATHER, seed + 4); m.mat("iron", "worn", IRON, seed + 5); m.mat("wood", "bark", WOOD, seed + 6)
+
+
+# ---------------------------------------------------------------------------
+@model
+def qdc_farmer(m):
+    common(m, 11, ["#0d0906", "#2e2114", "#523d25", "#70583a"], ["#0b0a0a", "#211e1d", "#393432", "#524b46"])
+    m.mat("straw", "bark", ["#0d0a07", "#2c2418", "#50442e", "#6e6046"], 8, fine_paint=filth(8, .1, .5)); m.mat("hair", "bark", ["#080504", "#1c120b", "#352315", "#4c3522"], 9); m.mat("rust", "worn", ["#0c0705", "#2c1a10", "#4e3322", "#6e5440"], 10); m.mat("vest", "worn", ["#0a0705", "#231811", "#3e2d20", "#584430"], 12, fine_paint=filth(12, .2, .6))
+    person(m, "top", "legs")
+    head(m, 13, .75, .9, "#22160d")
+    locks(m, 10, "hair", 4, 5)
+    m.tube([(3.4, 0, 22.9, 1.9), (3.7, 0, 20.6, 1.6), (3.1, .3, 17.6, .2)], "head", "hair", 7, up=(1, 0, 0), flat=.6)
+    # what the weather has left of a hat
+    r = np.random.default_rng(2)
+    n = 20
+    brim = [[(.2 + R * (1 + .07 * w[i]) * math.cos(a), R * (1 + .07 * w[i]) * math.sin(a), z + dz * w[i] - dz * abs(math.sin(a)) * 1.6) for i, a in enumerate(-np.arange(n) * math.tau / n)] for w in (r.normal(0, 1, n),) for R, z, dz in ((9.2, 29.8, .5), (6.4, 30.7, .25), (4.5, 31, 0))]
+    m._grid(brim, "head", "straw", cap=(False, False)); m._grid([q[::-1] for q in brim], "head", "straw", cap=(False, False))
+    m.tube([(.2, 0, 30.8, 4.6), (.1, 0, 33, 4.3), (-.4, 0, 35, 3.2), (-.9, 0, 35.7, .4)], "head", "straw", 13)
+    m.tube([(.2 + 4.75 * math.cos(a), 4.75 * math.sin(a), 31.4, .5) for a in np.linspace(0, math.tau, 15)], "head", "strap", 4, smooth=False)
+    # a hide waistcoat, held shut with rope, and a tunic hanging out below it
+    m.tube([(0, 0, 3, 5.2), (.1, 0, 8, 5.6), (.3, 0, 13, 6.6), (-.1, 0, 17.6, 6.5), (-.4, 0, 20, 4.8)], "chest", "vest", 14, flat=.73, up=(1, 0, 0), cap=(False, False))
+    for k in range(4):
+        m.tube([(4.6 + k * .12, -1.2, 6 + k * 3, .25), (4.9 + k * .12, 1.2, 7 + k * 3, .25)], "chest", "straw", 3)
+    belt(m); pouch(m, 5.2, .8); pouch(m, -4.2, 2.4, -.6)
+    cloth(m, [(3.2, 4.6, 1), (3.9, 0, 1), (3.2, -4.6, 1)], 9, "hips", "top", 3, 11, 4); cloth(m, [(-3.2, -4.6, 1), (-3.7, 0, 1), (-3.2, 4.6, 1)], 11, "hips", "top", 5, 11, 4)
+    m.box((.6, 1.6, -13), (3.4, 5.6, -9.6), "legl", "vest", taper=.9)
+    # a pitchfork, and somebody has used it for more than hay
+    m.mat("tines", "worn", IRON, 14, fine_paint=filth(14, .8, 0))
+    m.tube([(3, -9.4, -14, .75), (3.3, -9.2, 6, .85), (3, -9.2, 32, .7)], "forer", "wood", 6)
+    m.tube([(3, -12.6, 33, .55), (3, -9.2, 31.6, .75), (3, -5.8, 33, .55)], "forer", "rust", 5)
+    for y, l in ((-3.4, 42), (0, 43), (3.4, 38.6)):
+        m.tube([(3, -9.2 + y, 32.6, .55), (3.6, -9.2 + y, 37, .5), (3.2, -9.2 + y, l, .08)], "forer", "tines", 5)
+    person_anims(m, 5, hold=((6, 0, 0), (0, 0, 0)))
+
+
+@model
+def qdc_maid(m):
+    common(m, 21, ["#0b0a0c", "#262227", "#433c41", "#5e5558"], ["#0c0a0a", "#221d1c", "#393130"])
+    m.mat("skirt", "cloth", ["#0e0707", "#2f1b18", "#50332b", "#6b4b3e"], 22, fine_paint=filth(22, .15, .95)); m.mat("apron", "cloth", ["#1c1711", "#4b4233", "#776b55", "#968a72"], 23, fine_paint=filth(29, .75, .7)); m.mat("hair", "bark", ["#0a0503", "#28150b", "#482a17", "#644026"], 24); m.mat("scarf", "cloth", ["#100d0a", "#352d23", "#5b503f", "#776b57"], 26, fine_paint=filth(26, .1, .5)); m.mat("basket", "bark", ["#0d0905", "#33240f", "#5a4322", "#775c35"], 27)
+    person(m, "top", "legs", .86, robe="skirt")
+    head(m, 23, .55, 0, "#2a1a10", .93)
+    locks(m, 7, "hair", 6, 8, 1.2, .96)
+    # a kerchief, tied at the back of the neck
+    m.ball((-.5, 0, 28.0), (4.9, 4.2, 4.9), "head", "scarf", 9, 15, lumps=.02, seed=5)
+    b, v, t, u, mt = m.parts[-1]
+    m.parts[-1] = (b, v, np.array([k for k in t if v[k].mean(0)[2] > 27.4 + .55 * v[k].mean(0)[0]]), u, mt)
+    m.tube([(-4.6, 0, 26, 1.3), (-6.4, .6, 23, 1.0), (-6, 1, 19.6, .15)], "head", "scarf", 6); m.tube([(-4.6, 0, 26, 1.2), (-6.2, -1.4, 23.8, .8), (-6.2, -1.6, 21, .1)], "head", "scarf", 6)
+    # a shawl crossed over and tucked in, and an apron that will not wash clean
+    for y in (1, -1):
+        m.tube([(-2.6, y * 1.6, 20.4, 1.6), (-.4, y * 5.0, 19.6, 1.7), (2.6, y * 3.8, 15.6, 1.6), (4.2, y * -.6, 10, 1.1), (3.4, y * -3.2, 4, .6)], "chest", "scarf", 7, up=(1, 0, 0), flat=.7)
+    cloth(m, [(-1.4, 5.6, 19), (-4.4, 2, 19.6), (-4.4, -2, 19.6), (-1.4, -5.6, 19)], 11, "chest", "scarf", 7, 11, 4)
+    belt(m, 4.4, "scarf", 1.6, "hair")
+    base = len(m.parts)
+    m.tube([(4.3, 0, 1.5, 3.6), (5.4, 0, -8, 4.3), (7.2, 0, -19.4, 4.6)], "hips", "apron", 10, up=(1, 0, 0), flat=.22)
+    cloth(m, [(7.6, -4.4, -18.4), (8.4, 0, -18.6), (7.6, 4.4, -18.4)], 3.4, "hips", "apron", 4, 9, 2)
+    # a basket on her arm, with a cloth over whatever it is
+    m.tube([(3, 9, -3.4, 3.6), (3, 9, -6, 3.9), (3, 9, -9.4, 2.8)], "forel", "basket", 11, cap=(False, True)); m.tube([(3 + 3.4 * math.cos(a), 9, -3.4 + 5 * math.sin(a), .4) for a in np.linspace(0, math.pi, 7)], "forel", "basket", 4)
+    m.ball((3, 9, -3.4), (3.3, 3.3, 1.5), "forel", "apron", 6, 10, lumps=.1)
+    person_anims(m, 4, robe=True)
+
+
+@model
+def qdc_monk(m):
+    pale = ["#17110d", "#3f3128", "#69564a", "#8c7867", "#a59380"]
+    common(m, 31, ["#080605", "#1e1610", "#35281d", "#4d3c2c"], ["#080605", "#1e1610", "#35281d"], pale, .08, .9)
+    m.mat("rope", "bark", ["#15100a", "#40331f", "#6a583a", "#857252"], 34); m.mat("bone", "bone", OLD_BONE, 36); m.mat("skull", "bone", OLD_BONE, 37, fine_paint=skull_paint()); m.mat("book", "worn", LEATHER, 38); m.mat("page", "plain", ["#3a3020", "#6f6146", "#8c7d5e"], 39)
+    person(m, "top", "top", 1.05, bare=False, robe="top", boots=False)
+    for y in (1, -1):
+        m.tube([(-1, y * 3.7, -22.6, 1.4), (3, y * 3.9, -22.8, 1.5), (7.6, y * 4.4, -23.4, .8)], "shin" + ("l" if y > 0 else "r"), "hands", 7, flat=.7)
+        m.tube([(-1.8, y * 2.4, 20, 2.0), (-.6, y * 6.4, 19, 2.6), (.2, y * 8.4, 15.4, 2.6)], "chest", "top", 9)
+    head(m, 33, 1.0, .25, "#2c241c", .95, pale, at=(.2, 0, 26.2))
+    hood(m, "top", cut=2.6)
+    cloth(m, [(-2, 7.4, 20), (-4.8, 3, 20.6), (-4.8, -3, 20.6), (-2, -7.4, 20)], 24, "chest", "top", 6, 13, 6)
+    m.tube([(5.1 * .78 * math.cos(a) + .1, 5.1 * math.sin(a), 1.4 + .5 * math.sin(a * 2), .7) for a in np.linspace(0, math.tau, 17)], "chest", "rope", 5, smooth=False)
+    m.tube([(4.2, -1.4, 1.2, .6), (5.4, -1.8, -6, .6), (6.4, -1.4, -13, .7), (6.6, -1.4, -15, .9)], "hips", "rope", 5); m.tube([(4.2, -.4, 1.2, .55), (5.4, .2, -5, .55), (6, .6, -10, .7)], "hips", "rope", 5)
+    # an icon of nailed wood round the neck, and beads that used to be fingers
+    m.box((5.0, -.75, 4), (6.1, .75, 13.4), "chest", "wood"); m.box((5.1, -3.0, 6.0), (6.2, 3.0, 7.4), "chest", "wood")
+    for y, z in ((-2.4, 6.7), (2.4, 6.7), (0, 12), (0, 6.7)):
+        m.tube([(6.0, y, z, .4), (6.9, y, z, .3)], "chest", "iron", 5)
+    for y in (1, -1):
+        m.tube([(5.0, y * .5, 13, .3), (4.4, y * 2.6, 17, .3), (.6, y * 4.8, 20.6, .3)], "chest", "rope", 4)
+    for k in range(6):
+        long_bone(m, (4.7 - k * .25, 1.4 + k * .8, 1.0 - abs(k - 2.5) * .1), (4.9 - k * .25, 1.6 + k * .8, -2.0 + (k % 2) * .6), .32, "hips", "bone", sides=4)
+    skull(m, (3.0, -6.2, -3), (0, 10, -50), .55, "hips", "skull", "bone", jaw=None, lat=8, lon=11)
+    m.box((1.6, 7.6, -3), (3.6, 12.2, 3.4), "forel", "book"); m.box((1.9, 7.9, -2.7), (3.9, 11.9, 3.1), "forel", "page")
+    person_anims(m, 9, robe=True)
+
+
+@model
+def qdc_guard(m):
+    common(m, 41, ["#090909", "#1f1e1f", "#393738", "#565252"], ["#0c0706", "#2a1713", "#472a22", "#5f3e32"], blood=.3)
+    m.mat("mail", "scales", ["#070708", "#1d1d20", "#3a3a3e", "#5e5d5e"], 42, fine_paint=filth(42, .2, .5)); m.mat("tabard", "cloth", ["#0c0504", "#2a0f0c", "#481c16", "#613026"], 44, fine_paint=filth(44, .5, .9)); m.mat("hair", "bark", ["#080504", "#1c120b", "#352315"], 45); m.mat("rust", "worn", ["#0c0705", "#2c1a10", "#4e3322", "#6e5440"], 46); m.mat("board", "bark", ["#0c0705", "#2b1812", "#4b2c22", "#664636"], 47, fine_paint=filth(47, .5, .5))
+    person(m, "mail", "legs", 1.1, sleeve="mail", bare=False)
+    head(m, 43, .65, .8, "#1c120b")
+    # a kettle hat with a dent in it, and mail under that
+    m.ball((-.4, 0, 27), (5.0, 4.5, 5.4), "head", "mail", 9, 15)
+    b, v, t, u, mt = m.parts[-1]
+    m.parts[-1] = (b, v, np.array([k for k in t if v[k].mean(0)[0] < 1.6]), u, mt)
+    m.tube([(-.5, 0, 18.6, 7.4), (-.5, 0, 21, 5.6), (-.4, 0, 24, 4.4)], "chest", "mail", 14, flat=.82, up=(1, 0, 0), cap=(False, False))
+    m.tube([(.2, 0, 29.4, 5.2), (.1, 0, 32, 4.9), (-.2, 0, 34.4, 3.4), (-.4, 0, 35.8, .3)], "head", "iron", 15, cap=(False, False))
+    n = 22
+    brim = [[(.2 + R * math.cos(a), R * .95 * math.sin(a), z + (.8 if i == 4 else 0)) for i, a in enumerate(-np.arange(n) * math.tau / n)] for R, z in ((7.9, 28.2), (6.6, 29.2), (5.1, 29.9))]
+    m._grid(brim, "head", "iron", cap=(False, False)); m._grid([q[::-1] for q in brim], "head", "rust", cap=(False, False))
+    m.tube([(-5.2, 0, 30.2, .35), (0, 0, 36.2, .55), (5.4, 0, 30.2, .35)], "head", "rust", 5)
+    for i in range(9):
+        a = i * math.tau / 9
+        m.ball((.2 + 5.3 * math.cos(a), 5.2 * math.sin(a), 30.6), .42, "head", "rust", 3, 5)
+    # the town's colours, or what the damp has left of them
+    m.tube([(0, 0, 1, 5.7), (.1, 0, 7, 6.0), (.3, 0, 13, 7.1), (0, 0, 17.4, 6.9), (-.4, 0, 19.6, 5.2)], "chest", "tabard", 15, flat=.74, up=(1, 0, 0), cap=(False, False))
+    cloth(m, [(3.6, 4.8, 1.6), (4.4, 0, 1.6), (3.6, -4.8, 1.6)], 15, "hips", "tabard", 8, 13, 5); cloth(m, [(-3.6, -4.8, 1.6), (-4.2, 0, 1.6), (-3.6, 4.8, 1.6)], 17, "hips", "tabard", 9, 13, 5)
+    m.tube([(5.0, 5.6, 15, .7), (5.6, 0, 9, .7), (4.2, -4.4, 3, .7)], "chest", "strap", 5); m.tube([(-4.4, 5.4, 16, .7), (-5.0, 0, 10, .7), (-4.0, -4.4, 3, .7)], "chest", "strap", 5)
+    belt(m, 5.6); pouch(m, 5.6, 1)
+    for s, y in (("l", 1), ("r", -1)):
+        for k in range(3):                                 # plates on the shoulder, one over the next
+            m.ball((0, y * (8.6 + k * .9), 18.6 - k * 1.9), (4.0 - k * .3, 3.1, 2.5), "arm" + s, "iron" if k != 1 else "rust", 6, 10, turn=(y * -18, 0, 0), lumps=.02, seed=k)
+        m.tube([(.6, y * 10.1, 6.8, 2.9), (1.4, y * 10.1, 1.4, 2.4)], "fore" + s, "iron", 9, cap=(False, False))
+        m.tube([(1.6, y * 3.7, -12.6, 2.3), (1.0, y * 3.7, -16, 2.7), (1.0, y * 3.7, -21, 1.9)], "shin" + s, "iron", 8); m.ball((2.0, y * 3.6, -11.8), (1.6, 2.2, 2.2), "shin" + s, "rust", 5, 8)
+    m.mat("tip", "worn", IRON, 48, fine_paint=filth(48, .7, 0))
+    m.tube([(3, -10.5, -24, .8), (3.4, -10.5, 8, .9), (3, -10.5, 40, .75)], "root", "wood", 6)
+    m.tube([(3, -10.5, 36.6, 1.2), (3, -10.5, 40.6, 1.3)], "root", "rust", 7)
+    for o in ([(3, 40), (.9, 43.4), (3, 54), (5.1, 43.4)], [(3.6, 37.4), (3.6, 41.4), (8.6, 42.6), (7.4, 39.4), (9, 36)], [(2.4, 38), (2.4, 40.6), (-2.6, 38.4)]):
+        m.blade(o, .7, "root", "tip", axis=1)
+        b, v, t, u, mt = m.parts[-1]
+        m.parts[-1] = (b, v + np.array([0, -10.5, 0]), t, u, mt)
+    # a round shield of planks that has stopped several things
+    m.ball((3.4, 12.6, 4), (7.4, 1.2, 7.4), "forel", "board", 7, 15); m.tube([(3.4 + 7.3 * math.cos(a), 12.6, 4 + 7.3 * math.sin(a), .75) for a in np.linspace(0, math.tau, 19)], "forel", "rust", 5, smooth=False); m.ball((3.4, 13.6, 4), (2.3, 1.7, 2.3), "forel", "iron", 6, 9)
+    for a, l in ((.6, 5), (2.4, 4.4), (4.2, 5.6)):
+        m.tube([(3.4 + 1.5 * math.cos(a), 13.8, 4 + 1.5 * math.sin(a), .35), (3.4 + l * math.cos(a + .3), 13.4, 4 + l * math.sin(a + .3), .15)], "forel", "legs", 4)
+    m.tube([(6.8, 13.4, 7, .3), (9.6, 18.4, 9.6, .3)], "forel", "wood", 5)                   # an arrow, not worth pulling out
+    person_anims(m, 0, hold=((3, -22, 0), (0, -28, 0)))
+
+
+@model
+def qdc_elder(m):
+    old = ["#1c140f", "#46362a", "#735d4b", "#957d68", "#ad9884"]
+    common(m, 51, ["#080a09", "#1f2420", "#383e36", "#51564a"], ["#0b0a0a", "#211e1d", "#393432"], old, .08, .9)
+    m.mat("hair", "bark", ["#24211d", "#5a554b", "#8a8475", "#aaa493"], 53, fine_paint=filth(53, 0, .3)); m.mat("fur", "bark", ["#080606", "#1f1915", "#393029", "#544a3e"], 54); m.mat("bone", "bone", OLD_BONE, 55); m.mat("skull", "bone", OLD_BONE, 56, fine_paint=skull_paint()); m.mat("rope", "cloth", ["#120d08", "#33281a", "#574630"], 57); m.mat("sash", "cloth", ["#120706", "#371814", "#5a2f27"], 58, fine_paint=filth(58, 0, .6))
+    person(m, "top", "legs", .92, bare=False, robe="top")
+    head(m, 53, .95, .3, "#837c6e", .96, old)
+    locks(m, 15, "hair", 8, 11, 1.5)
+    b, v, t, u, mt = next(p for p in m.parts if p[4] == "hair")                             # none left on top
+    i = next(i for i, p in enumerate(m.parts) if p[4] == "hair")
+    m.parts[i] = (b, v, np.array([k for k in t if v[k].mean(0)[2] < 30.4]), u, mt)
+    r = np.random.default_rng(12)
+    for k in range(13):                                     # a beard in ropes, down to the belt
+        y = (k - 6) * .52
+        l = 13 - abs(k - 6) * 1.1 + r.uniform(-1.5, 1.5)
+        m.tube([(3.4 - abs(y) * .5, y, 23.6 + abs(y) * .5, .95), (4.9 - abs(y) * .4, y * 1.0, 20.4, 1.0), (5.0, y * .9 + r.normal(0, .3), 20 - l * .5, .8), (4.6, y * .6 + r.normal(0, .4), 21 - l, .1)], "head", "hair", 5)
+    for y in (1, -1):
+        m.tube([(4.4, y * .3, 24.6, .5), (4.4, y * 1.6, 24.0, .6), (3.8, y * 2.4, 21.6, .1)], "head", "hair", 5)
+    # a wolf's hide across the shoulders
+    m.tube([(-.6, 0, 15.4, 8.0), (-.8, 0, 18.4, 7.8), (-.8, 0, 21, 5.4), (-.9, 0, 22.4, 3.8)], "chest", "fur", 14, flat=.76, up=(1, 0, 0), cap=(False, False))
+    for i in range(34):
+        a, z = r.uniform(0, math.tau), r.uniform(15.4, 21)
+        R = 7.9 if z < 19 else 6.2
+        p = np.array((R * .78 * math.cos(a) - .8, R * math.sin(a), z))
+        m.tube([(*p, .8), (*(p + (.9 * math.cos(a), .9 * math.sin(a), -2.6)), .08)], "chest", "fur", 3, smooth=False)
+    cloth(m, [(-2, 7, 18), (-6.4, 3, 18.6), (-6.4, -3, 18.6), (-2, -7, 18)], 27, "chest", "fur", 6, 13, 6)
+    m.tube([(4.6 * .78 * math.cos(a), 4.6 * math.sin(a), 1.6 + .4 * math.sin(a * 2), 1.1) for a in np.linspace(0, math.tau, 17)], "chest", "sash", 6, smooth=False)
+    cloth(m, [(4.2, 1.0, 1.6), (4.4, 2.6, 1.6), (3.8, 4.0, 1.6)], 15, "hips", "sash", 5, 6, 5); pouch(m, -4.6, 1.4, -1.6)
+    # a staff grown crooked, with a skull tied on and things that click
+    m.tube([(5, -10, -24, .85), (5.6, -9.6, -6, 1.0), (4.6, -9.4, 12, .95), (5.6, -9.2, 24, 1.2), (3.6, -9.2, 31, 1.5), (6.4, -8.6, 36, 1.0), (4.6, -8.2, 41, .15)], "root", "wood", 7)
+    for a, l in ((.4, 7), (2.3, 6), (4.4, 8)):
+        m.tube([(4, -9.2, 30, 1.0), (4 + 3 * math.cos(a), -9.2 + 3 * math.sin(a), 33, .7), (4 + 4 * math.cos(a), -9.2 + 4 * math.sin(a), 30 + l, .08)], "root", "wood", 5)
+    skull(m, (8.0, -9.2, 27.6), (0, 8, 0), .62, "root", "skull", "bone", jaw=None, lat=8, lon=12); m.tube([(5.8, -9.2, 26, .5), (7.4, -9.2, 25.6, .4)], "root", "rope", 4)
+    for k, (y, l) in enumerate(((-12, 6), (-6.8, 8), (-10.4, 9))):
+        m.tube([(4.6, (y - 9.2) / 2, 30, .3), (5, y, 29 - l * .5, .3)], "root", "rope", 3); long_bone(m, (5, y, 29 - l * .5), (5.2, y, 26 - l), .36, "root", "bone", sides=4)
+    person_anims(m, 20, hold=((4, -14, 0), (0, -62, 0)), robe=True)
+
+
+if __name__ == "__main__":
+    mm.main()

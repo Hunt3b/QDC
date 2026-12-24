@@ -3,7 +3,7 @@
 // says where the scenery is; which pieces shine, and how, is decided here.
 // Only the nearest few are lit, because a level has dozens of them.
 
-#define GLOW_KINDS 16
+#define GLOW_KINDS 21
 var float autocvar_qdc_glow = 8;      // lit at the same time (fewer is faster)
 #define GLOW_SEEN 160        // pieces known in this level
 
@@ -47,6 +47,11 @@ void Glow_Setup()
 	Glow_Is(13, "lonedoor", 140, 12, 0.2, '0.85 0.8 1');
 	Glow_Is(14, "orrery", 260, 60, 0.3, '0.65 0.4 1');
 	Glow_Is(15, "obelisk", 170, 34, 0.4, '0.6 0.3 1');
+	Glow_Is(16, "roast", 300, 22, 1, '1 0.5 0.16');
+	Glow_Is(17, "cauldron", 260, 16, 1, '1 0.46 0.14');
+	Glow_Is(18, "feast", 230, 52, 1, '1 0.6 0.26');
+	Glow_Is(19, "totem", 180, 30, 1, '1 0.42 0.18');
+	Glow_Is(20, "kneeler", 130, 34, 1, '1 0.6 0.28');
 }
 
 // Look through what the server has told us about, a little every frame.

@@ -199,3 +199,9 @@ void GibExplode(entity victim, string headmodel, vector dir, float force)
 	victim.think = Gib_Fade;
 	victim.nextthink = time + autocvar_qdc_gib_time * (0.8 + random() * 0.6);
 }
+
+// Gold sparks, rising: a level gained, something good found
+void Glory(vector org, float amount)
+{
+	pointparticles(particleeffectnum("qdc.rise"), org, '0 0 40', amount);
+}

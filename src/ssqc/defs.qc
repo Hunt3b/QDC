@@ -164,6 +164,7 @@ float enemies_alive;
 .float it_reach;             // weapon reach
 .float af_dmg, af_spd, af_hp, af_armor, af_leech, af_move, af_crit;   // affix bonuses
 .string it_desc;             // tooltip lines, separated by newlines
+.float it_ipow, it_rmul;     // how good its rolls could have been (0 = it wasn't rolled)
 .float loot_kind;            // on the ground: LOOT_ITEM, LOOT_GOLD, LOOT_POTION
 .float loot_amount;          // gold amount
 
@@ -209,7 +210,7 @@ float enemies_alive;
 
 // How a class attacks
 #define STYLE_MELEE 0
-#define STYLE_BOLT 1         // Stalker: blue laser bolts
+#define STYLE_BOLT 1         // Stalker: iron quarrels
 #define STYLE_STORM 2        // Voidcaller: shambler lightning
 
 .float st_explode;           // every third attack explodes for this much
@@ -433,3 +434,5 @@ var float autocvar_qdc_stamina = 1;   // 0 = run for ever
 string nem_did;              // what it did to whoever just died, for the message
 .float nemesis;                       // this monster is the one (nemesis.qc)
 .entity worn_view;                    // tells the clients what a monster wears
+
+void Glory(vector org, float amount);         // gore.qc

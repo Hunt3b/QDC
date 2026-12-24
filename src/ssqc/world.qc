@@ -10,7 +10,7 @@ void Precache_All()
 	// Monsters
 	for (i = 1; i <= MON_COUNT; i++)
 		precache_model(Mon_Model(i));
-	string mdls = "h_guard h_dog h_zombie h_ogre h_wizard h_demon h_shal h_shams h_hellkn boss laser spike w_spike k_spike v_spike zom_gib grenade missile g_rock g_rock2 g_nail w_s_key w_g_key flame flame2 qdc_tree1 qdc_tree2 qdc_tree3 qdc_farmer qdc_maid qdc_monk qdc_guard qdc_elder qdc_eye qdc_maw qdc_tentacle bolt bolt2 bolt3 qdc_bolt";
+	string mdls = "h_guard h_dog h_zombie h_ogre h_wizard h_demon h_shal h_shams h_hellkn boss laser spike w_spike k_spike v_spike zom_gib grenade missile g_rock g_rock2 g_nail w_s_key w_g_key flame flame2 qdc_tree1 qdc_tree2 qdc_tree3 qdc_farmer qdc_maid qdc_monk qdc_guard qdc_elder qdc_eye qdc_maw qdc_tentacle bolt bolt2 bolt3 qdc_bolt qdc_slug";
 	float n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 	{
@@ -25,7 +25,7 @@ void Precache_All()
 	precache_sound("qdc/bleat.ogg");
 	precache_sound("qdc/lamb.ogg");
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker beam lurelight harpoon";
+	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker beam lurelight harpoon roast block hooks cauldron feast totem kneeler";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -105,6 +105,7 @@ void worldspawn()
 	precache_sound("demon/dland2.wav");
 	precache_sound("weapons/lock4.wav");
 	precache_sound("weapons/tink1.wav");
+	precache_sound("weapons/spike2.wav");
 	precache_sound("items/itembk2.wav");
 	precache_sound("items/health1.wav");
 	precache_sound("items/protect.wav");

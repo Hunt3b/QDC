@@ -275,6 +275,18 @@ void Decor_Named(string what)
 	case "lonedoor": Decor_Is(m, DECOR_FLOOR, 14, 12, FALSE); dk_long = 0; break;
 	case "hands": Decor_Is(m, DECOR_FLOOR, 24, 0, FALSE); dk_long = 0; break;
 	case "orrery": Decor_Is(m, DECOR_FLOOR, 40, 30, FALSE); dk_long = 0; break;
+	case "stalag": Decor_Is(m, DECOR_FLOOR, 22, 16, FALSE); break;
+	case "fungus": Decor_Is(m, DECOR_FLOOR, 22, 0, FALSE); break;
+	case "bones": Decor_Is(m, DECOR_FLOOR, 14, 0, FALSE); break;
+	case "wicker": Decor_Is(m, DECOR_FLOOR, 24, 14, FALSE); break;
+	case "deadfall": Decor_Is(m, DECOR_FLOOR, 30, 22, FALSE); break;
+	case "roast": Decor_Is(m, DECOR_FLOOR, 24, 22, FALSE); dk_long = 38; break;
+	case "block": Decor_Is(m, DECOR_FLOOR, 24, 22, TRUE); dk_long = 30; break;
+	case "hooks": Decor_Is(m, DECOR_HANG, 0, 0, TRUE); break;
+	case "cauldron": Decor_Is(m, DECOR_FLOOR, 32, 22, FALSE); break;
+	case "feast": Decor_Is(m, DECOR_FLOOR, 36, 30, FALSE); dk_long = 58; break;
+	case "totem": Decor_Is(m, DECOR_FLOOR, 24, 12, FALSE); break;
+	case "kneeler": Decor_Is(m, DECOR_FLOOR, 18, 14, FALSE); break;
 	case "bed": Decor_Is(m, DECOR_FLOOR, 31, 28, FALSE); dk_long = 14; break;
 	}
 }
@@ -302,39 +314,45 @@ void Decor_Pick(float lv, float r)
 	}
 	if (lv == PLACE_BARROW)
 	{
-		if (Decor_Try(20)) Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
-		else if (Decor_Try(16)) Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
-		else if (Decor_Try(15)) Decor_Is("qdc_tomb", DECOR_FLOOR, 20, 22, FALSE);
-		else if (Decor_Try(12)) Decor_Is("qdc_candles", DECOR_FLOOR, 22, 8, FALSE);
-		else if (Decor_Try(10)) Decor_Is("qdc_hung", DECOR_HANG, 0, 0, TRUE);
-		else if (Decor_Try(9)) Decor_Is("qdc_stalag", DECOR_FLOOR, 22, 16, FALSE);
-		else if (Decor_Try(8)) Decor_Is("qdc_statue", DECOR_FLOOR, 18, 16, FALSE);
-		else if (Decor_Try(5)) Decor_Is("qdc_wicker", DECOR_FLOOR, 24, 14, FALSE);
-		else Decor_Is("qdc_fungus", DECOR_FLOOR, 22, 0, FALSE);
+		if (Decor_Try(14)) Decor_Named("totem");
+		else if (Decor_Try(13)) Decor_Named("skulls");
+		else if (Decor_Try(12)) Decor_Named("hooks");
+		else if (Decor_Try(11)) Decor_Named("kneeler");
+		else if (Decor_Try(9)) Decor_Named("block");
+		else if (Decor_Try(9)) Decor_Named("bones");
+		else if (Decor_Try(9)) Decor_Named("tomb");
+		else if (Decor_Try(8)) Decor_Named("candles");
+		else if (Decor_Try(6)) Decor_Named("hung");
+		else if (Decor_Try(5)) Decor_Named("stalag");
+		else Decor_Named("wicker");
 		return;
 	}
 	if (lv == PLACE_CHAPEL)
 	{
-		if (Decor_Try(24)) Decor_Is("qdc_fungus", DECOR_FLOOR, 22, 0, FALSE);
-		else if (Decor_Try(20)) Decor_Is("qdc_stalag", DECOR_FLOOR, 22, 16, FALSE);
-		else if (Decor_Try(16)) Decor_Is("qdc_statue", DECOR_FLOOR, 18, 16, FALSE);
-		else if (Decor_Try(12)) Decor_Is("qdc_candles", DECOR_FLOOR, 22, 8, FALSE);
-		else if (Decor_Try(8)) Decor_Is("qdc_fallen", DECOR_FLOOR, 14, 0, TRUE);
-		else if (Decor_Try(8)) Decor_Is("qdc_tendrils", DECOR_FLOOR, 20, 0, TRUE);
-		else if (Decor_Try(6)) Decor_Is("qdc_downcross", DECOR_FLOOR, 12, 16, TRUE);
-		else Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
+		if (Decor_Try(16)) Decor_Named("kneeler");
+		else if (Decor_Try(14)) Decor_Named("fungus");
+		else if (Decor_Try(11)) Decor_Named("totem");
+		else if (Decor_Try(10)) Decor_Named("hooks");
+		else if (Decor_Try(9)) Decor_Named("cauldron");
+		else if (Decor_Try(9)) Decor_Named("statue");
+		else if (Decor_Try(9)) Decor_Named("candles");
+		else if (Decor_Try(8)) Decor_Named("downcross");
+		else if (Decor_Try(7)) Decor_Named("stalag");
+		else Decor_Named("skin");
 		return;
 	}
 	if (lv == PLACE_PITS)
 	{
-		if (Decor_Try(26)) Decor_Is("qdc_charred", DECOR_FLOOR, 24, 12, TRUE);
-		else if (Decor_Try(20)) Decor_Is("qdc_deadfall", DECOR_FLOOR, 30, 22, FALSE);
-		else if (Decor_Try(14)) Decor_Is("qdc_stalag", DECOR_FLOOR, 22, 16, FALSE);
-		else if (Decor_Try(12)) Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
-		else if (Decor_Try(9)) Decor_Is("qdc_wicker", DECOR_FLOOR, 24, 14, FALSE);
-		else if (Decor_Try(7)) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
-		else if (Decor_Try(6)) Decor_Is("qdc_pile", DECOR_FLOOR, 30, 0, TRUE);
-		else Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
+		if (Decor_Try(16)) Decor_Named("charred");
+		else if (Decor_Try(14)) Decor_Named("roast");
+		else if (Decor_Try(11)) Decor_Named("cauldron");
+		else if (Decor_Try(11)) Decor_Named("block");
+		else if (Decor_Try(10)) Decor_Named("totem");
+		else if (Decor_Try(9)) Decor_Named("hooks");
+		else if (Decor_Try(9)) Decor_Named("deadfall");
+		else if (Decor_Try(7)) Decor_Named("impaled");
+		else if (Decor_Try(6)) Decor_Named("pile");
+		else Decor_Named("skulls");
 		return;
 	}
 	if (lv == 1)
@@ -417,6 +435,7 @@ float Decor_Shines(string mdl)
 	case "qdc_sigil": case "qdc_servers": case "qdc_idol": case "qdc_statue":
 	case "qdc_heart": case "qdc_reactor": case "qdc_slab": case "qdc_watcher":
 	case "qdc_monolith": case "qdc_lonedoor": case "qdc_orrery": case "qdc_obelisk":
+	case "qdc_roast": case "qdc_cauldron": case "qdc_feast": case "qdc_totem": case "qdc_kneeler":
 		return TRUE;
 	}
 	return FALSE;

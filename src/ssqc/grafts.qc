@@ -112,6 +112,7 @@ vector Part_Options(float mon)
 	case MON_HANGER: return [PT_WINGS, PT_STITCHED, 0];
 	case MON_WOSE: return [PT_SAW, PT_HUNTER, 0];
 	case MON_HAND: return [PT_HUNTER, PT_STITCHED, 0];
+	case MON_CARVER: return [PT_SAW, PT_STITCHED, 0];
 	case MON_LURE: return [PT_SPINES, PT_SHELL, 0];
 	case MON_PLUMB: return [PT_SHELL, PT_GUN, 0];
 	}
@@ -473,7 +474,7 @@ float Graft_Damage(entity targ, entity attacker, float damage)
 				targ.gr_cell = time + Part_Num(PT_CELL, Has_Part(targ, PT_CELL));
 				targ.stamina = 0;
 				targ.stam_rest = time + 0.8;
-				sound(targ, CHAN_AUTO, "enforcer/enfstop.wav", 1, ATTN_NORM);
+				sound(targ, CHAN_AUTO, "weapons/ric1.wav", 1, ATTN_NORM);
 				Skill_Ring(targ.origin, 70, 208, 16);
 				return -1;
 			}
@@ -633,12 +634,12 @@ void Graft_Frame(entity p)
 		if (t)
 		{
 			vector d = normalize((t.absmin + t.absmax) * 0.5 - p.origin - '0 0 12'), side = [-d_y, d_x, 0] * 11;
-			sound(p, CHAN_BODY, "enforcer/enfire.wav", 0.7, ATTN_NORM);
+			sound(p, CHAN_BODY, "weapons/spike2.wav", 0.7, ATTN_NORM);
 			for (i = 0; i < 2; i++)
 			{
-				m = Missile_Fire(p, p.origin + '0 0 12' + side + d * (16 - i * 22), normalize(d + randomvec() * 0.03) * 620, "progs/laser.mdl", p.st_dmg * Part_Num(PT_GUN, g) / 200);
-				m.effects = i ? EF_FULLBRIGHT : EF_DIMLIGHT;
-				m.count = 234;
+				m = Missile_Fire(p, p.origin + '0 0 12' + side + d * (16 - i * 22), normalize(d + randomvec() * 0.03) * 620, "progs/qdc_slug.mdl", p.st_dmg * Part_Num(PT_GUN, g) / 200);
+				Missile_Iron(m);
+				m.effects = i ? 0 : EF_DIMLIGHT;
 				m.nextthink = time + 1.2;
 			}
 		}

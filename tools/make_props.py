@@ -69,7 +69,8 @@ def drips(m, spots, mat="gore", bone="root"):
 
 
 def puddle(m, r, mat="gore", seed=1, at=(0, 0), z=.35, k=56, spots=14):
-    """A flat pool that has crept outward in fingers, and what splashed past it."""
+    """A flat pool that has crept outward in fingers, and what splashed past it.
+    Laid out in little squares, the size of the dots in the floor under it."""
     rng = np.random.default_rng(seed)
     ang = np.arange(k) * math.tau / k
     rad = np.ones(k) * .72
@@ -78,22 +79,39 @@ def puddle(m, r, mat="gore", seed=1, at=(0, 0), z=.35, k=56, spots=14):
     for _ in range(4):
         rad += rng.uniform(.12, .4) * np.exp(-np.abs(np.angle(np.exp(1j * (ang - rng.uniform(0, 6.28)))) / .26) ** 3)
     rad *= r
-    v = [(at[0], at[1], z)]
-    uv = [(.5, .5)]
-    for q, h in ((.6, z), (1, z * .4)):
-        v += [(at[0] + math.cos(a) * w * q, at[1] + math.sin(a) * w * q, h) for a, w in zip(ang, rad)]
-        uv += [(.5 + .46 * q * math.cos(a), .5 + .46 * q * math.sin(a)) for a in ang]
-    t = [(0, 1 + (i + 1) % k, 1 + i) for i in range(k)]
-    for i in range(k):
-        j = (i + 1) % k
-        t += [(1 + i, 1 + j, 1 + k + i), (1 + j, 1 + k + j, 1 + k + i)]
-    m.add(v, t, uv, "root", mat)
+    c = 1.25 if r < 22 else 1.7                             # the size of a square
+    n = int(r * 1.9 / c) + 1
+    gx, gy = np.meshgrid((np.arange(-n, n) + .5) * c, (np.arange(-n, n) + .5) * c)
+    wet = np.hypot(gx, gy) < np.interp(np.arctan2(gy, gx) % math.tau, np.append(ang, math.tau), np.append(rad, rad[0])) + rng.uniform(-.55, .55, gx.shape) * c
     for _ in range(spots if r > 12 else 0):                # flung drops, longer the further they went
         a, d = rng.uniform(0, math.tau), r * rng.uniform(1.0, 1.65)
-        w = rng.uniform(.5, 1.7); l = w * (1 + 2.6 * (d / r - .9))
-        c, s_ = math.cos(a), math.sin(a)
-        ring = [(at[0] + c * (d + l * math.cos(q)) - s_ * w * math.sin(q), at[1] + s_ * (d + l * math.cos(q)) + c * w * math.sin(q), z * .5) for q in np.arange(7) * math.tau / 7]
-        m.add([(at[0] + c * d, at[1] + s_ * d, z * .5)] + ring, [(0, 1 + (i + 1) % 7, 1 + i) for i in range(7)], [(.5, .5)] * 8, "root", mat)
+        w = rng.uniform(.6, 1.7); l = w * (1 + 2.6 * (d / r - .9))
+        dx, dy = gx - math.cos(a) * d, gy - math.sin(a) * d
+        wet |= ((dx * math.cos(a) + dy * math.sin(a)) / l) ** 2 + ((dy * math.cos(a) - dx * math.sin(a)) / w) ** 2 < 1
+    v, uv, t, runs, big = [], [], [], [], n * c * 2.1
+    for j in range(2 * n):                                 # each row in as few pieces as it takes, and equal rows as one
+        row, i = [], 0
+        while i < 2 * n:
+            if wet[j, i]:
+                e = i
+                while e < 2 * n and wet[j, e]:
+                    e += 1
+                row.append((i, e))
+                i = e
+            i += 1
+        kept = [q for q in runs if q[2] == j and (q[0], q[1]) in row]
+        for q in kept:
+            q[2] = j + 1
+        runs += [[i, e, j + 1, j] for i, e in row if (i, e) not in [(q[0], q[1]) for q in kept]]
+    for i, e, j2, j1 in runs:
+        q = len(v)
+        for x, y in ((i, j1), (e, j1), (e, j2), (i, j2)):
+            x, y = (x - n) * c, (y - n) * c
+            v.append((at[0] + x, at[1] + y, z))
+            uv.append((.5 + x / big, .5 + y / big))
+        t += [(q, q + 2, q + 1), (q, q + 3, q + 2)]
+    if v:
+        m.add(v, t, uv, "root", mat)
 
 
 UP = 24                       # body() stands with its feet at -24

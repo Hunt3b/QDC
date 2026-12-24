@@ -546,11 +546,12 @@ void Nem_Think()
 	if (Has_Part(self, PT_GUN) && time > self.nm_gun)
 	{
 		self.nm_gun = time + 2.6;
-		sound(self, CHAN_BODY, "enforcer/enfire.wav", 1, ATTN_NORM);
+		sound(self, CHAN_BODY, "weapons/spike2.wav", 1, ATTN_NORM);
 		for (i = -1; i <= 1; i++)
 		{
-			m = Mon_Shoot('16 14 14', p.origin, 400, "progs/laser.mdl", 7, i * 8);
-			m.effects = i ? EF_FULLBRIGHT : EF_DIMLIGHT;
+			m = Mon_Shoot('16 14 14', p.origin, 400, "progs/qdc_slug.mdl", 7, i * 8);
+			Missile_Iron(m);
+			m.effects = i ? 0 : EF_DIMLIGHT;
 		}
 	}
 	if (Has_Part(self, PT_LEGS) && time > self.nm_pod)
@@ -635,6 +636,7 @@ void Nem_GiveWeapon(float i, vector org)
 		return;
 	float better = nem_kills;
 	w.it_equip = 0;
+	w.it_ipow = w.it_rmul = 0;       // sharper than any roll
 	w.it_dmg = ceil(w.it_dmg * (1.15 + 0.08 * min(6, better)));
 	w.af_dmg += 5 + 3 * min(6, better);
 	w.af_leech += 1;

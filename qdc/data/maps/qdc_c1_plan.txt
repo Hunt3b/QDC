@@ -1,12 +1,12 @@
-place|L|Under the Stones|hall nooks|aaaaA|flank:candles north:tomb
-place|D|Grave Goods|keep towers cells|kkkkkkkK*;zzzzzzYY;kkkkkYY|north:statue sides:tomb flank:skulls
-place|K|The King's Household|crypt nave|kkkkkkkkKK*;(WK)kkkk;zzzzzzzzK*|sides:tomb flank:candles north:statue
-place|S|Shelves of the Dead|crypt nooks maze|zzzzzzzZ*;yyyyyY*;uuuuuYY|sides:skulls quad:tomb north:pile
-place|M|The Mourners|nave hall altar|yyyyyyyY*;kkkkkkH;aaaaaaA*|north:altar flank:candles hang:hung
-place|R|What the King Kept|throne altar|kkkkkH*;yyyyyYY*|north:obelisk sides:tomb ring:candles
-place|W|Where the Roots Come In|-rcave -rlobes cells|aaaaaaaA*;uuuuuuYY;(WK)aaaa|sides:wicker quad:bones north:deadfall
-place|Q|The King's Bell|arena throne|kkkkkkkHH;zzzzzzKKK|flank:statue sides:tomb floor:sigil
-place|T|The King, Seated|throne altar||north:idol flank:candles sides:skulls
+place|L|Under the Stones|hall nooks|ppP|flank:totem north:candles
+place|D|Grave Goods|keep towers cells|kkkkkkkK*;zzzzzzYY;kkkkppP|north:totem sides:tomb flank:skulls
+place|K|The King's Larder|crypt nave|ppppppP*;(WK)kkkk;zzzzpppK*|sides:block hang:hooks flank:candles north:hooks
+place|S|Shelves of the Dead|crypt nooks maze|zzzzzzzZ*;yyyyyY*;uuuuuPP|sides:skulls quad:tomb north:pile
+place|M|The Mourners|nave hall altar|ppppppP*;kkkkkkH;aaaaaaA*|rows:kneeler north:totem flank:candles
+place|R|What the King Kept|throne altar|kkkkkH*;pppppPP*|north:obelisk sides:tomb ring:candles
+place|W|Where the Roots Come In|-rcave -rlobes cells|aaaaaaaA*;uuuuuuPP;(WK)aaaa|sides:wicker quad:bones north:totem
+place|Q|The King's Bell|arena throne|kkkkkppHH;zzzzzpPPK|flank:totem sides:kneeler floor:sigil
+place|T|The King, Seated|throne altar||north:idol flank:totem sides:kneeler
 place|v|A Smaller Grave|-rcave cells||north:tomb sides:candles
 plan 5 5 2
 :D.-c.-D2    v? 

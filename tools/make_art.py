@@ -916,6 +916,20 @@ def mist(n=256):
     return Image.fromarray(im, "RGBA")
 
 
+def spray():
+    """Four drops of anything, for qdc/particles/qdc.cfg: eight dots across, no soft
+    edges, and not one of them round."""
+    rows = ("..xx......xxx....xxxxx..xxxxxx..xxxxxxx..xxxxxx...xx.xx....x....", "........xx....xxxxxx.xxx.xxxxxx..xxxxxx.xxxxxxx.x..xxx......x...",
+            "...x......xxx.....xxxx..xxxxxxxxxxxxxxx...xxxxx.x..xxxx.....xx..", "..........xxxx...xxxxxx..xxxxxxx.xxxxxx...xxxx.....xx....x......")
+    rng = np.random.default_rng(12)
+    im = np.zeros((8, 32, 4), np.uint8)
+    for k, r in enumerate(rows):
+        on = np.array([c == "x" for c in r]).reshape(8, 8)
+        im[:, k * 8:k * 8 + 8, :3] = (rng.uniform(.55, 1, (8, 8)) * 255).astype(np.uint8)[..., None]
+        im[:, k * 8:k * 8 + 8, 3] = on * 255
+    return Image.fromarray(im, "RGBA").resize((256, 64), Image.NEAREST)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     pics = {f"item{i + 1}": f() for i, f in enumerate(ITEMS)}
@@ -934,6 +948,7 @@ def main():
     pics.update({f"face{c + 1}_{h}": faces(n, h) for c, n in enumerate(FACES) for h in range(5)})
     pics["dark"] = darkness()
     pics["mist"] = mist()
+    pics["spray"] = spray()
     pics.update({f"cursor{n}": cursor(n) for n in CURSOR_SIZES})
     for k, im in pics.items():
         im.save(os.path.join(OUT, k + ".tga"))

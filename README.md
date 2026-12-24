@@ -1,18 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 20)
+# QDC: Quake Dungeon Crawler (prototype, round 21)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 20:**
+**New in round 21:**
 
-- **A full-screen map** on **M**, faint enough to fight through. How faint and how wide is in the settings (O). The small one in the corner is on **N** now.
-- **Maps are remembered.** Changing between first person and overhead no longer clears them, and the country above ground stays explored for as long as the campaign lasts.
-- **Item names never lie on top of each other**, however many you hold up with Alt.
-- **Your settings, saved game and maps survive a new version.** They are also kept in `%APPDATA%\QDC`, outside the game folder.
-- **Keys.** The status bar shows which key you have and which is still missing, and a line under the level's name says it in words. Locked doors are on the map in the colour of their key.
-- **Less walking back.** Levels have more loops in them. When a key or switch lies a long way from its door, a rift opens beside it and takes you back to that door.
-- **Balance.** The first level starts slower: abilities begin weaker and grow more with each point, and what bends the rules turns up on a second run or in the country outside, which is harder than it was.
-- **Tall pillars** fade to see-through columns instead of leaving a flat stone behind. Real pressure plates glow red.
-- **Something else is out there.** People in Hallowmere have more to say than they used to.
+- **Items compare themselves.** Hover over anything and every line shows, in grey brackets, the range that number could have come out at, and next to it in green or red how it differs from what you are wearing. Under that is a list of what you would lose by changing. The worn item stands beside it. It works in the pack, on the ground and in the shops.
+- **The Tithewood is a forest**, not a set of paths. The banks are gone from between them, and what stands in your way is trees, fallen trunks and boulders.
+- **The caves have a congregation.** They go down there to pray, and they have to eat: altars, blocks, hooks, kitchens and long tables, and the Carver, who cuts pieces off you and heals by eating them.
+- **Iron, not lasers.** The Stalker shoots barbed crossbow bolts, and the gunmen lumps of hot iron that trail soot and sparks.
+- **One look.** The things from the sky and the people of both towns are sculpted again from nothing: raw flesh, old bone, wet shell and rust on the one side, hard winters and dirty cloth on the other. Blood that isn't red is darker, and pools, sprays, explosions and level-up sparks are made of pixels.
+
+**From round 20:** the full-screen map on **M** that remembers where you've been, item names that never overlap, settings and saves that survive a new version, signs for which key you need, shorter ways back, a gentler start, and something else that is out there.
 
 **From round 19:** the Tithewood at the end of the south road, its three caves, item sets, Marrowby on the far side, rumours, and new music for all of it. See [Item sets](#item-sets).
 
@@ -185,7 +183,7 @@ Then step into the portal in the middle of the square.
 | Warden | Great axe, cleaver, mace | Slow swings that hit a wide arc | 200 | 3 armour, slightly slower walk |
 | Hexblade | Two longswords, or a Hellblade | Quick swings, one from each hand | 150 | Heals 6% of damage dealt, 2 armour |
 | Voidcaller | Rune Staff, Storm Rod | Lightning that jumps between enemies | 110 | Mid range |
-| Stalker | Bolt Caster, Repeater | Blue laser bolts | 120 | Long range, +10% crit, faster walk |
+| Stalker | Bolt Caster, Repeater | Iron crossbow bolts | 120 | Long range, +10% crit, faster walk |
 
 **Two weapons.** The Hexblade can hold a one-handed weapon in each hand
 (Longsword, Cleaver, Mace). The off hand hits for 70% and quickens both. A
@@ -519,8 +517,9 @@ To rebuild after an edit:
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
-- `tools\make_models.py` builds the new models (townsfolk, monsters, weapons, trees,
-  parts of bosses) out of tubes and balls.
+- `tools\make_models.py` builds the weapons and the bare trees out of tubes and balls, and has what the others share.
+- `tools\make_horrors.py` builds what came out of the sky and the parts of bosses, `tools\make_folk.py` the people
+  of the towns, `tools\make_cult.py` the congregation in the caves, `tools\make_bolt.py` what crossbows and guns throw.
 - `tools\ranger.py` is the gear the original ranger wears and how dirty he is; `tools\make_heroes.py` runs it.
   `tools\fit_ranger.py path\to\player.mdl` works out how he moves and only needs running again for a different model.
 - `tools\make_heroes.py` builds the heroes and all their movement, and writes

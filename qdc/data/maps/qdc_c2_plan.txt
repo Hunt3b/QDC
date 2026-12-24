@@ -1,13 +1,13 @@
-place|L|The Lychgate|hall cloister|aaaaA|flank:statue north:candles
-place|A|The Aisles|colonnade nave|zzzzzzYY;uuuuuuuU*;yyyyyyY*|rows:pew flank:candles north:downcross
-place|Y|The Lady Chapel|altar cloister|yyyyyYY*;zzzzzzS*|north:altar sides:candles flank:statue
+place|L|The Lychgate|hall cloister|ppP|flank:totem north:candles
+place|A|The Congregation|colonnade nave|pppppPP;uuuuuuuU*;ppppppP*|rows:kneeler flank:candles north:downcross
+place|Y|The Lady Chapel|altar cloister|yyyyyYY*;zzzzzzP*|north:altar sides:kneeler flank:candles
 place|P|The Nave, Flooded|flooded canal causeway|zzzzzzzZ*;cccccccC*;sssssYY|sides:statue flank:fungus north:downcross
-place|O|The Font|pool well islands|ccccccCC;yyyyyyY*;uuuuuuS*|mid:font sides:statue flank:fungus
-place|H|The Dormitory|cloister colonnade|zzzzzzzzZ*;uuuuuuYY|rows:bed hang:hung flank:candles
-place|B|The Bell Rope|well hall|uuuuuuU*;yyyyyYY|hang:hung north:tomb sides:fungus
-place|R|The Reliquary|altar well|yyyyyYY*;zzzzzzzV|north:statue flank:candles floor:sigil
-place|Q|The Prior's Table|nave cloister|zzzzzzzYYY;uuuuuuSSS|north:altar flank:downcross sides:candles
-place|T|Where the Stairs Go On Down|altar hall||north:idol flank:statue sides:fungus
+place|O|The Font|pool well islands|ccccccCC;ppppppP*;uuuuuuS*|mid:font sides:kneeler flank:totem
+place|H|The Refectory|cloister colonnade|ppppppP*;zzzzzzPP|rows:feast flank:candles north:cauldron
+place|B|The Bell Rope|well hall|uuuuuuU*;yyyyyPP|hang:hooks north:totem sides:fungus
+place|R|The Reliquary|altar well|pppppPP*;zzzzzzzV|north:skin flank:candles floor:sigil
+place|Q|The Prior's Table|nave cloister|zzzzpppPPY;uuuuuuPSS|rows:feast north:altar flank:totem
+place|T|Where the Stairs Go On Down|altar hall||north:idol flank:totem sides:kneeler
 place|v|The Priest's Hole|-rcave hall||north:shelf sides:candles
 plan 5 4 2
 :A.=A. TE+QG v? 

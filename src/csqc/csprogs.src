@@ -25,6 +25,7 @@
 	shop.qc
 	speech.qc
 	inventory.qc
+	tips.qc
 	grafts.qc
 	music.qc
 	minimap.qc

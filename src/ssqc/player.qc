@@ -2,7 +2,7 @@
 // The hero: a 3-attack combo for every class. Attacks 1 and 2 are quick, the
 // third is a slow heavy one. What an attack does depends on the class:
 //   melee   (Warden, Hexblade)  an arc that hits everything in front of you
-//   bolts   (Stalker)           blue laser bolts; the heavy one pierces
+//   bolts   (Stalker)           iron quarrels; the heavy one pierces
 //   storm   (Voidcaller)        lightning that jumps between enemies
 // Right click fires the found weapon (grenades, nails or rockets).
 
@@ -124,17 +124,16 @@ void Player_FireBolts()
 	float n = 1 + self.st_split;
 	float i;
 	float yaw = vectoyaw(dir);
-	sound(self, CHAN_WEAPON, "enforcer/enfire.wav", heavy ? 1 : 0.8, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "weapons/spike2.wav", heavy ? 1 : 0.8, ATTN_NORM);
 	for (i = 0; i < n; i++)
 	{
 		float ang = (yaw + (i - (n - 1) / 2) * 9) * (M_PI / 180);
 		vector d = [cos(ang), sin(ang), dir_z];
 		float dmg = Player_RollDamage(heavy, 2.2);
 		entity m = Missile_Fire(self, org, normalize(d) * 680, "progs/qdc_bolt.mdl", dmg);
-		// Our own blue bolt model (tools/make_bolt.py), plus a blue light.
-		m.effects = EF_BLUE | EF_FULLBRIGHT;
+		Missile_Iron(m);            // the model is by tools/make_bolt.py
+		m.effects = heavy ? EF_DIMLIGHT : 0;
 		m.scale = heavy ? 1.7 : 1;
-		m.count = 208;
 		m.mi_knock = heavy ? 300 : 90;
 		m.mi_heavy = heavy || last_crit;
 		m.mi_pierce = (heavy ? 3 : 0) + ((self.st_leg & LP_PIERCE) ? 3 : 0);

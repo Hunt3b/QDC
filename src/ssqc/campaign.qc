@@ -47,7 +47,8 @@ string Item_Save(entity e)
 	s = strcat(s, Bar(e.af_spd, e.af_hp, e.af_armor), Bar(e.af_leech, e.af_move, e.af_crit), Bar(e.af_explode, e.af_chain, e.af_split));
 	s = strcat(s, Bar(e.af_fire, e.af_cold, e.af_pois), Bar(e.it_curse, e.it_sock, e.it_leg), Bar(e.it_g1, e.it_g2, e.it_g3));
 	s = strcat(s, Bar(e.af_pow, e.af_graft, e.af_stam), Bar(e.af_thorn, e.af_feast, e.it_flesh));
-	return strcat(s, ftos(e.it_fgrade), "|", e.netname);
+	s = strcat(s, Bar(e.it_fgrade, e.it_ipow, e.it_rmul));
+	return strcat(s, e.netname);
 }
 
 entity Item_Load(entity p, string s)
@@ -94,6 +95,11 @@ entity Item_Load(entity p, string s)
 		e.af_feast = stof(argv(31));
 		e.it_flesh = stof(argv(32));
 		e.it_fgrade = stof(argv(33));
+	}
+	if (n >= 37)
+	{
+		e.it_ipow = stof(argv(34));
+		e.it_rmul = stof(argv(35));
 	}
 	e.netname = argv(n - 1);           // older ones have fewer numbers
 	e.it_kind = Item_BaseKind(e.it_base);
