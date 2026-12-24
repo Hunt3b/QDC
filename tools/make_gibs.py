@@ -18,11 +18,11 @@ import numpy as np
 import make_models as mm
 from mdl import Model, rot
 
-RED = ["#1c0304", "#560a0a", "#96201a", "#cc6a54"]
+RED = ["#120202", "#380807", "#661612", "#9c4a38"]
 DARK = ["#120303", "#360808", "#5c1410", "#8c4438"]
 GREEN = ["#0c1a04", "#2c4c0c", "#5c8c1c", "#b4d850"]
 VIOLET = ["#140818", "#3c1a48", "#70407c", "#b88cb8"]
-BONE = ["#4a3820", "#8c7450", "#c8b488", "#ece0c0"]
+BONE = ["#2a1e12", "#66523a", "#a08a66", "#cdbc94"]
 SKIN = ["#2c140e", "#6c3c28", "#a06848", "#c89870"]
 
 
@@ -31,6 +31,7 @@ class Bits(Model):
 
     def __init__(self, name):
         super().__init__(name)
+        self.res, self.fine = 128, 1.4
         self.n = 0
 
     def piece(self):

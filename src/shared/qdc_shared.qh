@@ -62,6 +62,9 @@
 #define STAT_QDC_CD2        74
 #define STAT_QDC_CD3        75
 #define STAT_QDC_CD4        76
+#define STAT_QDC_SEEN1      78  // which cells of the level somebody has been to, 16 bits each
+#define STAT_QDC_SEEN2      79
+#define STAT_QDC_SEEN3      80
 #define STAT_QDC_MADNESS    77  // the last level gets into your head: 0 to 1
 
 // Messages from the server to one player's client (first byte)

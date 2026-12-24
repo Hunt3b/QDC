@@ -69,6 +69,9 @@ TEXTURES = {
     "vil_star": ("drawn", "star"),
     "vil_window": ("drawn", "window"),
     # level 1: the base
+    "cav_wall": "lq_terra/med_rock10a.png",
+    "cav_floor": "lq_terra/rock1_1.png",
+    "cav_crack": ("lq_terra/med_rock10a.png", "cracks"),
     "tec_floor": "lq_tech/floor5_3.png",
     "tec_floor2": "lq_tech/plat_top2.png",
     "tec_wall": "lq_tech/t_blok04.png",
@@ -121,6 +124,9 @@ TEXTURES = {
     "*lava_void": ("drawn", "void"),
 }
 
+
+# colours mixed in, and how much of the old colour goes: LibreQuake's gravel is blue
+TINT = {"tec_floor": ((0.6, 0.54, 0.47), 0.6), "tec_floor2": ((0.8, 0.78, 0.74), 0.3), "cav_floor": ((1.42, 1.2, 0.98), 0.75), "cav_wall": ((1.12, 1.05, 0.98), 0.35), "cav_crack": ((1.12, 1.05, 0.98), 0.35)}
 
 BRIGHTEN = {"*slime_qdc": 2.3, "*slime_blood": 1.2, "*water_qdc": 1.5, "tec_floor2": 1.5}
 
@@ -432,7 +438,13 @@ def drawn(what):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
 
 
-CEILINGS = ("tec_floor2", "dun_wall2", "fle_wall", "voi_wall")
+CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall")
+
+
+def tinted(img, colour, grey):
+    a = np.asarray(img).astype(float)
+    a += (a.mean(axis=2, keepdims=True) - a) * grey
+    return Image.fromarray(np.clip(a * colour, 0, 255).astype(np.uint8))
 
 
 def main():
@@ -448,6 +460,8 @@ def main():
             continue
         crack = isinstance(rel, tuple)
         img = Image.open(lq_root / "texture-wads" / (rel[0] if crack else rel)).convert("RGB")
+        if name in TINT:
+            img = tinted(img, *TINT[name])
         if crack:
             img = add_cracks(img)
         if name in BRIGHTEN:       # liquids aren't lit, so dark ones look black

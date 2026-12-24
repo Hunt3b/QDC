@@ -6,6 +6,33 @@
 // strip over every run of open tiles near the hero.
 
 #define CEIL_Z 192
+
+// Corners of walls that stick out into a room are cut off at an angle. Which
+// one, for this tile: 1 north-east, 2 south-east, 3 north-west, 4 south-west,
+// 0 none. The rule is that of Piece.cut in tools/rooms.py.
+float Cut_Wall(float x, float y)
+{
+	float a = x % CELL, b = y % CELL;
+	return a == 0 || a == CELL - 1 || b == 0 || b == CELL - 1 || Grid_At(x, y) == '#';
+}
+float Cut_Odd(float k) { return k == 'O' || k == 'L' || k == 'l' || k == 'n' || k == 'u' || k == 'v'; }
+float Rock_Cut(float x, float y)
+{
+	float a = x % CELL, b = y % CELL, i;
+	if (a == 0 || a == CELL - 1 || b == 0 || b == CELL - 1 || Grid_At(x, y) != '#')
+		return 0;
+	for (i = 1; i <= 4; i++)
+	{
+		float dx = (i < 3) ? 1 : -1, dy = (i & 1) ? 1 : -1;
+		if (Cut_Wall(x + dx, y) || Cut_Wall(x, y + dy) || !Cut_Wall(x - dx, y) || !Cut_Wall(x, y - dy))
+			continue;
+		float p = Grid_At(x + dx, y), q = Grid_At(x, y + dy);
+		if (Cut_Odd(p) || Cut_Odd(q) || (p == '~') != (q == '~') || Grid_Height(p) != Grid_Height(q))
+			continue;
+		return i;
+	}
+	return 0;
+}
 #define CEIL_FAR 26        // tiles
 
 void Ceiling_Strip(string sh, float x1, float x2, float y, vector tint)
@@ -38,7 +65,7 @@ void Ceiling_Draw()
 		float last = min(gd_w, px + CEIL_FAR);
 		for (x = max(0, px - CEIL_FAR); x <= last; x++)
 		{
-			float open = (x < last && Grid_At(x, y) != '#');
+			float open = (x < last && (Grid_At(x, y) != '#' || Rock_Cut(x, y)));
 			if (open && from < 0)
 				from = x;
 			if (!open && from >= 0)
@@ -70,11 +97,51 @@ float rk_sw[ROCK_MAX];     // how light each corner is
 float rk_se[ROCK_MAX];
 float rk_nw[ROCK_MAX];
 float rk_ne[ROCK_MAX];
+float rk_cut[ROCK_MAX];    // which corner is missing
 float rk_in[ROCK_MAX];     // pillars are a little smaller than their tile
+
+// Has anybody been to this cell? (src/ssqc/sight.qc)
+vector seen_bits, seen_old;
+float seen_since;
+float Cell_Seen(float c)
+{
+	float m = (c < 16) ? seen_bits_x : ((c < 32) ? seen_bits_y : seen_bits_z);
+	return m & pow(2, c % 16);
+}
+
+// Tell the shaders which rooms to leave out, and which are coming into view.
+void Seen_Update()
+{
+	float wide = (mm_loaded == 1 && gd_w && getstatf(STAT_QDC_LEVEL) && !cam_first) ? cw : 0;
+	if (cvar("qdc_seen_wide") != wide)
+	{
+		cvar_set("qdc_seen_wide", ftos(wide));
+		cvar_set("qdc_seen_high", ftos(ch));
+	}
+	vector v = [getstatf(STAT_QDC_SEEN1), getstatf(STAT_QDC_SEEN2), getstatf(STAT_QDC_SEEN3)];
+	if (v != seen_bits)
+	{
+		seen_old = seen_bits;
+		if ((v_x & seen_bits_x) != seen_bits_x || (v_y & seen_bits_y) != seen_bits_y || (v_z & seen_bits_z) != seen_bits_z)
+			seen_old = '0 0 0';              // another level
+		seen_bits = v;
+		seen_since = time;
+		rk_next = 0;
+		cvar_set("qdc_seen_old", sprintf("%g %g %g", seen_old_x, seen_old_y, seen_old_z));
+		cvar_set("qdc_seen_new", sprintf("%g %g %g", v_x, v_y, v_z));
+	}
+	float f = bound(0, (time - seen_since) / 0.7, 1);
+	if (seen_since > time)
+		f = 1;
+	if (cvar("qdc_seen_fade") != f)
+		cvar_set("qdc_seen_fade", ftos(f));
+}
 
 float Rock_At(float x, float y)
 {
 	if (x < 0 || y < 0 || x >= mm_w || y >= mm_h)
+		return TRUE;
+	if (!Cell_Seen(floor(y / CELL) * cw + floor(x / CELL)))
 		return TRUE;
 	float i = y * mm_w + x;
 	if (mm_tile[i] == MM_SECRET)
@@ -106,14 +173,17 @@ void Rock_Gather(float px, float py)
 			nw = ne;
 			se = Rock_Corner(x + 1, y);
 			ne = Rock_Corner(x + 1, y + 1);
-			float pillar = (Grid_At(x, y) == 'O');
+			float pillar = (Grid_At(x, y) == 'O' && !Rock_At(x, y));
+			float cut = pillar ? 0 : Rock_Cut(x, y);
+			if (cut && !Cell_Seen(floor(y / CELL) * cw + floor(x / CELL)))
+				cut = 0;
 			if (!pillar && !Rock_At(x, y))
 			{
 				run = FALSE;
 				continue;
 			}
 			// carry on with the last strip if nothing changes along it
-			if (run && !pillar && sw == se && nw == ne && rk_sw[rk_n - 1] == sw && rk_se[rk_n - 1] == sw && rk_nw[rk_n - 1] == nw && rk_ne[rk_n - 1] == nw)
+			if (run && !pillar && !cut && sw == se && nw == ne && rk_sw[rk_n - 1] == sw && rk_se[rk_n - 1] == sw && rk_nw[rk_n - 1] == nw && rk_ne[rk_n - 1] == nw)
 			{
 				rk_x2[rk_n - 1] = x + 1;
 				continue;
@@ -128,8 +198,9 @@ void Rock_Gather(float px, float py)
 			rk_nw[rk_n] = pillar ? 2 : nw;
 			rk_ne[rk_n] = pillar ? 2 : ne;
 			rk_in[rk_n] = pillar ? 2 : 0;
+			rk_cut[rk_n] = cut;
 			rk_n++;
-			run = !pillar;
+			run = (pillar || cut) ? FALSE : TRUE;
 		}
 	}
 }
@@ -144,15 +215,24 @@ void Rock_Layer(string sh, float z, vector tint)
 		float w = (x2 - x1) * QDC_TILE, h = QDC_TILE;
 		if (rk_in[i])
 		{
-			a += [rk_in[i], rk_in[i], 0];
-			w -= rk_in[i] * 2;
-			h = w;
+			// a pillar: eight-sided, from above
+			float n;
+			R_BeginPolygon(sh, 0);
+			for (n = 8; n > 0; n--)
+			{
+				float t = (n * 45 - 22.5) * M_PI / 180;
+				vector e = [cos(t), sin(t), 0] * 32.4;
+				R_PolygonVertex(a + '32 32 0' + e, [x1 + 0.5 + e_x / 64, y + 0.5 + e_y / 64, 0], tint * 2, 1);
+			}
+			R_EndPolygon();
+			continue;
 		}
+		float cut = rk_cut[i];
 		R_BeginPolygon(sh, 0);
-		R_PolygonVertex(a + [0, h, 0], [x1, y + 1, 0], tint * rk_nw[i], 1);
-		R_PolygonVertex(a + [w, h, 0], [x2, y + 1, 0], tint * rk_ne[i], 1);
-		R_PolygonVertex(a + [w, 0, 0], [x2, y, 0], tint * rk_se[i], 1);
-		R_PolygonVertex(a, [x1, y, 0], tint * rk_sw[i], 1);
+		if (cut != 3) R_PolygonVertex(a + [0, h, 0], [x1, y + 1, 0], tint * rk_nw[i], 1);
+		if (cut != 1) R_PolygonVertex(a + [w, h, 0], [x2, y + 1, 0], tint * rk_ne[i], 1);
+		if (cut != 2) R_PolygonVertex(a + [w, 0, 0], [x2, y, 0], tint * rk_se[i], 1);
+		if (cut != 4) R_PolygonVertex(a, [x1, y, 0], tint * rk_sw[i], 1);
 		R_EndPolygon();
 	}
 }
@@ -171,10 +251,10 @@ void Rock_Draw()
 		Rock_Gather(px, py);
 	}
 	string sh = strcat("qdc_rock", ftos(lv));
-	vector tint = '0.8 0.86 1';
+	vector tint = '1 0.92 0.8';
 	if (lv == 2) tint = '0.95 0.85 0.68';
 	if (lv == 3) tint = '1.15 0.62 0.58';
 	if (lv == 4) tint = '1.05 0.7 0.5';
-	Rock_Layer(sh, cam_floor + 11, tint * 0.7);
+	Rock_Layer(sh, cam_floor + 28.6, tint * 0.7);
 	Rock_Layer(sh, CEIL_Z, tint);
 }

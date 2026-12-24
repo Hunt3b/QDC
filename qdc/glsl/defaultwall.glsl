@@ -5,6 +5,11 @@
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
 !!cvarf qdc_madness
+!!cvarv qdc_seen_old
+!!cvarv qdc_seen_new
+!!cvarf qdc_seen_fade
+!!cvarf qdc_seen_wide
+!!cvarf qdc_seen_high
 !!samps diffuse
 !!samps =FULLBRIGHT fullbright
 !!samps lightmap
@@ -41,6 +46,14 @@ varying float cut_limit;     // anything lower than this always stays
 varying float cut_east;      // how far to the side of the hero
 varying float cut_floor;     // 1 for floors and platforms
 
+// Rooms nobody has been to aren't there (src/ssqc/sight.qc): a bit for each cell
+uniform vec3 cvar_qdc_seen_old;      // seen a while ago
+uniform vec3 cvar_qdc_seen_new;      // just now: these fade in
+uniform float cvar_qdc_seen_fade;
+uniform float cvar_qdc_seen_wide;    // cells across; 0 = show everything
+uniform float cvar_qdc_seen_high;
+varying vec3 where;                  // the wall or floor itself, and 1 for parts of rooms
+
 #ifdef VERTEX_SHADER
 void main()
 {
@@ -59,15 +72,33 @@ void main()
 	// tools/rooms.py puts their origins far below the floor.
 	cut_limit = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0 && m_model[3].z > -400.0) ? 72.0 : 12.0;
 	cut_east = rel.x;
-	cut_floor = (v_normal.z > 0.7 || m_model[3].z < -2100.0) ? 1.0 : 0.0;
+	// (the tops of rails and ledges high up on a wall go with the wall)
+	cut_floor = ((v_normal.z > 0.7 && cut_height < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
+	vec4 at_w = m_model * vec4(v_position.xyz - vec3(v_normal.xy, 0.0) * 6.0, 1.0);
+	where = vec3(at_w.xy, (m_model[3].z < -400.0) ? 1.0 : 0.0);
 	gl_Position = ftetransform();
 }
 #endif
 
 #ifdef FRAGMENT_SHADER
+float seen_bit(vec3 m, float c)
+{
+	float w = (c < 16.0) ? m.x : ((c < 32.0) ? m.y : m.z);
+	return mod(floor(w / floor(exp2(mod(c, 16.0)) + 0.5)), 2.0);
+}
+float seen_room()
+{
+	if (cvar_qdc_seen_wide < 1.0 || where.z < 0.5)
+		return 1.0;
+	vec2 g = floor(where.xy / 1024.0 + vec2(cvar_qdc_seen_wide, cvar_qdc_seen_high) * 0.5);
+	float c = floor(g.y * cvar_qdc_seen_wide + g.x + 0.5);
+	return max(seen_bit(cvar_qdc_seen_old, c), seen_bit(cvar_qdc_seen_new, c) * cvar_qdc_seen_fade);
+}
 void main()
 {
-	float shade = 1.0;
+	float shade = 1.0, room = seen_room();
+	if (room <= 0.0)
+		discard;
 	if (cut_height > cut_limit)
 	{
 		// Faded pixels are left out in a fine even pattern, and the wall darkens
@@ -114,6 +145,7 @@ void main()
 		vec4 glow = texture2D(s_fullbright, at);
 		col.rgb += glow.rgb * glow.a * shade;
 	#endif
+	col.rgb *= room;
 	gl_FragColor = fog4(col * e_colourident);
 }
 #endif

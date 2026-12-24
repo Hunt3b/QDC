@@ -24,10 +24,12 @@ VILLAGE = dict(
     world=dict(_sunlight=300, _sun_mangle="-60 -55 0", _sunlight_color="0.75 0.8 1", _sunlight2=215, _sunlight2_color="0.55 0.6 1"))
 BASE = dict(
     deck=("qdc_grate", "qdc_metal"),
-    floor="tec_floor", floor2="tec_floor2", metal="tec_metal", side="tec_trim", wall="tec_wall", wall2="tec_wall2",
-    trim="tec_trim", pillar="tec_pillar", door="tec_door", door_x="tec_doorx", cracked="tec_crack", lamp="tec_lamp",
+    # dug out of the rock: rough walls, with plating wherever somebody got round to it
+    rough="cav_wall", caves=0.55, wall_mix=0.24,
+    floor="cav_floor", floor2="tec_floor", metal="tec_floor2", side="cav_wall", wall="cav_wall", wall2="tec_wall", raised="tec_metal",
+    trim="tec_trim", pillar="tec_pillar", door="tec_door", door_x="tec_doorx", cracked="cav_crack", lamp="tec_lamp",
     crate=[("tec_crate", "tec_cratet"), ("tec_crate2", "tec_cratet2")], hazard="*slime_qdc", hazard_light=150,
-    hazard_color="0.4 1 0.3", torch_color="1 0.9 0.7", torch=280, ambient=364, ambient_color="0.7 0.85 1", minlight=26, patch=0.1,
+    hazard_color="0.4 1 0.3", torch_color="1 0.9 0.7", torch=280, ambient=352, ambient_color="0.72 0.86 1", minlight=26, patch=0.2,
     decor=dict(tex="tec_comp", w=60, d=26, h=64))
 DUNGEON = dict(
     deck=("vil_beam", "vil_beam"),

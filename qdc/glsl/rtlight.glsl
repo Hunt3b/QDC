@@ -9,6 +9,11 @@
 !!cvardf r_glsl_pcf
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
+!!cvarv qdc_seen_old
+!!cvarv qdc_seen_new
+!!cvarf qdc_seen_fade
+!!cvarf qdc_seen_wide
+!!cvarf qdc_seen_high
 !!samps diffuse normalmap specular upper lower reflectcube reflectmask
 !!samps =PCF shadowmap
 !!samps =CUBE projectionmap
@@ -26,6 +31,14 @@ uniform float cvar_qdc_cut_ahead;
 uniform float cvar_qdc_cut_drop;
 varying vec4 cut;            // north, height, limit, east
 varying float cut_floor;
+
+// Rooms nobody has been to aren't there (src/ssqc/sight.qc): a bit for each cell
+uniform vec3 cvar_qdc_seen_old;      // seen a while ago
+uniform vec3 cvar_qdc_seen_new;      // just now: these fade in
+uniform float cvar_qdc_seen_fade;
+uniform float cvar_qdc_seen_wide;    // cells across; 0 = show everything
+uniform float cvar_qdc_seen_high;
+varying vec3 where;                  // the wall or floor itself, and 1 for parts of rooms
 
 //this is the main shader responsible for realtime dlights.
 
@@ -116,12 +129,14 @@ t = normalize(t);
 	vtexprojcoord = (l_cubematrix*vec4(w.xyz, 1.0));
 #endif
 
+	vec4 at_w = m_model * vec4(v_position.xyz - vec3(v_normal.xy, 0.0) * 6.0, 1.0);
+	where = vec3(at_w.xy, (m_model[3].z < -400.0) ? 1.0 : 0.0);
 	vec3 rel = v_position.xyz - e_eyepos;
 	cut.x = (cvar_qdc_cut_ahead > 0.0) ? rel.y - cvar_qdc_cut_ahead : 9999.0;
 	cut.y = rel.z + cvar_qdc_cut_drop;
 	cut.z = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0 && m_model[3].z > -400.0) ? 72.0 : 12.0;
 	cut.w = rel.x;
-	cut_floor = (v_normal.z > 0.7 || m_model[3].z < -2100.0) ? 1.0 : 0.0;
+	cut_floor = ((v_normal.z > 0.7 && cut.y < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
 }
 #endif
 
@@ -135,8 +150,24 @@ t = normalize(t);
 
 #include "sys/pbr.h"
 
+float seen_bit(vec3 m, float c)
+{
+	float w = (c < 16.0) ? m.x : ((c < 32.0) ? m.y : m.z);
+	return mod(floor(w / floor(exp2(mod(c, 16.0)) + 0.5)), 2.0);
+}
+float seen_room()
+{
+	if (cvar_qdc_seen_wide < 1.0 || where.z < 0.5)
+		return 1.0;
+	vec2 g = floor(where.xy / 1024.0 + vec2(cvar_qdc_seen_wide, cvar_qdc_seen_high) * 0.5);
+	float c = floor(g.y * cvar_qdc_seen_wide + g.x + 0.5);
+	return max(seen_bit(cvar_qdc_seen_old, c), seen_bit(cvar_qdc_seen_new, c) * cvar_qdc_seen_fade);
+}
 void main ()
 {
+	float room = seen_room();
+	if (room <= 0.0)
+		discard;
 	if (cut.y > cut.z && cvar_qdc_cut_ahead > 0.0)
 	{
 		float seen = smoothstep(-48.0, 26.0, cut.x);

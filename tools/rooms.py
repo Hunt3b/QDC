@@ -26,7 +26,8 @@ from collections import deque
 
 import math
 import passages
-from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, RAISED, SOLID, TILE, WATER, Level, box
+import shapes
+from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, RAISED, SOLID, TILE, WATER, Level, box, octagon, prism
 
 CELL = 16
 Z_SHIFT = 2048          # room models carry their origin this far down: the wall shader knows them by it
@@ -698,6 +699,7 @@ class Piece(Level):
         super().__init__(name, number, name, len(rows[0]), len(rows), theme, seed)
         self.ox = self.oy = 0
         self.include = include
+        self.sided = False
         self.upper = []                        # floors above the ground
         self.g = [list(r) for r in rows]
         self.special = None
@@ -717,12 +719,82 @@ class Piece(Level):
     def edge(self, x, y):
         return (x == 0, y == 0, x == self.w - 1, y == self.h - 1)
 
+    def jamb(self, x, y):
+        """Rooms whose sides come from Kit.sides(): the ends of the wall either
+        side of a side's opening aren't drawn, west, south, east, north. They
+        would show from above when the opening is shut. An open side brings its own."""
+        if not self.sided:
+            return (False,) * 4
+        a, b = x in (0, self.w - 1), y in (0, self.h - 1)
+        return b and x == 13, a and y == 13, b and x == 2, a and y == 2
+
+    def cut(self, x, y):
+        """Corners of walls that stick out into the room are cut off, so that
+        steps in a wall make a slanting one. The outer ring is left alone: what
+        lies behind it isn't known here. src/csqc/ceiling.qc has the same rule."""
+        if not (0 < x % CELL < CELL - 1 and 0 < y % CELL < CELL - 1) or not self.include(x, y) or self.at(x, y) != SOLID:
+            return None
+        wall = lambda a, b: a % CELL in (0, CELL - 1) or b % CELL in (0, CELL - 1) or self.at(a, b) == SOLID
+        for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            if wall(x + dx, y) or wall(x, y + dy) or not wall(x - dx, y) or not wall(x, y - dy):
+                continue
+            a, b = self.at(x + dx, y), self.at(x, y + dy)
+            if a in "OLlnuv" or b in "OLlnuv" or (a == "~") != (b == "~") or self.height(x + dx, y) != self.height(x, y + dy):
+                continue
+            return dx, dy
+        return None
+
+    def bank(self, x, y):
+        """The same for the corners of pits: which corner of this one is filled in."""
+        if self.at(x, y) != HAZARD or not (0 < x % CELL < CELL - 1 and 0 < y % CELL < CELL - 1):
+            return None
+        for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            if self.at(x - dx, y) in ".,=#" and self.at(x, y - dy) in ".,=#" and self.at(x + dx, y) == HAZARD and self.at(x, y + dy) == HAZARD \
+                    and self.at(x - dx, y - dy) in ".,=#" and "#" != self.at(x - dx, y) and "#" != self.at(x, y - dy):
+                return -dx, -dy
+        return None
+
+    def corner(self, x, y, dx, dy):
+        """The triangle of a tile that has this corner in it, and the number of its long side."""
+        x1, y1, _ = self.pos(x - 0.5, y - 0.5)
+        p = [(x1, y1), (x1 + TILE, y1), (x1 + TILE, y1 + TILE), (x1, y1 + TILE)]
+        i = {(-1, -1): 0, (1, -1): 1, (1, 1): 2, (-1, 1): 3}[dx, dy]
+        return [p[i], p[(i + 1) % 4], p[(i + 3) % 4]], 1
+
+    def corners(self):
+        t, H, W = self.t, self.ceil, self.world
+        for y in range(self.h):
+            for x in range(self.w):
+                c = self.cut(x, y)
+                if c:
+                    dx, dy = c
+                    tex = t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"]
+                    pts, long = self.corner(x, y, -dx, -dy)
+                    W.append(prism(pts, -112, H, tex, hide=("t", "b")))
+                    if self.at(x + dx, y) == HAZARD:
+                        continue
+                    z = self.height(x + dx, y)
+                    (ax, ay), (bx, by) = pts[1], pts[2]
+                    s = 3.5
+                    foot = [(ax, ay), (ax + dx * s, ay + dy * s), (bx + dx * s, by + dy * s), (bx, by)]
+                    if not t.get("rough"):
+                        W.append(prism(foot, z, z + 14, t["trim"], hide=("b", 3)))
+                    if dy < 0 and not t.get("rough"):
+                        W.append(prism(foot, H - 22, H - 8, t["trim"], hide=(3,)))
+                c = self.bank(x, y)
+                if c:
+                    pts, long = self.corner(x, y, *c)
+                    W.append(prism(pts, -112, 0, t["side"], top=t["floor"], hide=("b", 0, 2)))
+
     def build(self):
         t, H, W = self.t, self.ceil, self.world
         BASE, PIT, LIQUID = -112, -80, -20
 
         def floor_key(x, y):
             c = self.at(x, y)
+            off = self.cut(x, y)
+            if off:                     # the floor goes on under the angle
+                return floor_key(x + off[0], y)
             if c in (SOLID, PILLAR):
                 return None
             if c in "~nu":
@@ -747,6 +819,7 @@ class Piece(Level):
                 # Raised floors make a second model: walls fade out as you pass
                 # them, but these only where they hide you (defaultwall.glsl).
                 (self.upper if k[0] > 0 else W).append(skip_faces(box(x1, y1, BASE, x2, y2, k[0], t["side"], top=k[1]), "b"))
+        self.corners()
         self.decks()
         self.lips()
         self.posts()
@@ -762,19 +835,28 @@ class Piece(Level):
             c = self.at(x, y)
             if c == PILLAR:
                 return ("pillar",)
-            if c != SOLID:
+            if c != SOLID or self.cut(x, y):
                 return None
-            if not any(0 <= x + dx < self.w and 0 <= y + dy < self.h and not self.solid(x + dx, y + dy)
-                       for dx in (-1, 0, 1) for dy in (-1, 0, 1)) and (free or not any(self.edge(x, y))):
+            deep = not any(0 <= x + dx < self.w and 0 <= y + dy < self.h and not self.solid(x + dx, y + dy)
+                           for dx in (-1, 0, 1) for dy in (-1, 0, 1)) and (free or not any(self.edge(x, y)))
+            if deep and free:
                 return None
-            return ("wall", t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"],
-                    (shut(x - 1, y), shut(x, y - 1), shut(x + 1, y), shut(x, y + 1)) if free else self.edge(x, y))
+            # (the middle of thick walls is filled in too: a hollow could be seen from above)
+            return ("wall", t["wall2"] if not deep and self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"],
+                    (shut(x - 1, y), shut(x, y - 1), shut(x + 1, y), shut(x, y + 1)) if free
+                    else tuple(e or j for e, j in zip(self.edge(x, y), self.jamb(x, y))))
         for k, x1, y1, x2, y2 in self.merge(wall_key):
             if k[0] == "pillar":
-                W.append(skip_faces(box(x1 + 8, y1 + 8, BASE, x2 - 8, y2 - 8, H, t["pillar"]), *"bt"))
+                # Eight-sided, one to a tile
                 W.append(skip_faces(box(x1, y1, BASE, x2, y2, 0, t["side"], top=t["floor"]), "b"))
-                W.append(box(x1 + 2, y1 + 2, 0, x2 - 2, y2 - 2, 12, t["trim"]))
-                W.append(skip_faces(box(x1 + 2, y1 + 2, H - 40, x2 - 2, y2 - 2, H, t["trim"]), "t"))
+                for i in range(round((x2 - x1) / TILE)):
+                    for j in range(round((y2 - y1) / TILE)):
+                        cx, cy = x1 + (i + .5) * TILE, y1 + (j + .5) * TILE
+                        W.append(prism(octagon(cx, cy, 23), 12, H - 40, t["pillar"], hide=("b", "t")))
+                        W.append(prism(octagon(cx, cy, 30), 0, 12, t["trim"], hide=("b",)))
+                        W.append(prism(octagon(cx, cy, 26), 12, 22, t["trim"], hide=("b",)))
+                        W.append(prism(octagon(cx, cy, 26), H - 48, H - 38, t["trim"], hide=("t",)))
+                        W.append(prism(octagon(cx, cy, 30), H - 38, H, t["trim"], hide=("t",)))
             else:
                 # Nothing is drawn on the outsides of walls: solid rock. The
                 # tops are the client's business (src/csqc/ceiling.qc).
@@ -1009,6 +1091,10 @@ class Kit:
         w, h = len(rows[0]), len(rows)
         loose = lambda x, y: rows[y][x] == "h"
         p = Piece(name, self.t, self.number, rows, lambda x, y: not loose(x, y), seed=self.count + 5)
+        if not flags and w == CELL:
+            p.sided = True
+            ring = {(i, j) for i in range(w) for j in range(h) if any(p.edge(i, j)) and p.at(i, j) != SOLID}
+            p.no_torch |= ring              # and nothing is stuck to the walls out there either
         p.build()
         p.light()
         ox, oy = self.place(w // CELL)
@@ -1061,6 +1147,10 @@ class Kit:
                 if kind == 1:
                     p.no_torch |= {(6, 14), (7, 14), (8, 14), (9, 14)}
                 p.build()
+                if kind == 2:                   # what Piece.jamb left out
+                    for i in (192, 832 - 2):
+                        lo, hi = {"N": ((i, 960), (i + 2, 1024)), "S": ((i, 0), (i + 2, 64)), "E": ((960, i), (1024, i + 2)), "W": ((0, i), (64, i + 2))}[side]
+                        p.world.append(skip_faces(box(*lo, -112, *hi, p.ceil, self.t["wall"]), "t", "b"))
                 if kind == 3:
                     self.decorate(p)
                 ox, oy = self.place()
@@ -1192,6 +1282,8 @@ def make_kit(name, number, title, theme):
         how = (n + number) % 4
         r = ring(flip(rows, how))
         check((key, how), r)
+        r, shape = shapes.carve(r, f"{key}{number}", lambda q: check(key, q), theme.get("caves", 0))
+        print(f"    {key}: {shape}")
         kit.room(key, r)
         n += 1
     for name, rows, sides in passages.everything(number):

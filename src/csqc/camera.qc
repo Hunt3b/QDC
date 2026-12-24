@@ -36,6 +36,11 @@ void Camera_Init()
 	// The wall shader reads these. They have to exist before the first map loads.
 	registercvar("qdc_cut_ahead", "514");
 	registercvar("qdc_cut_drop", "653");
+	registercvar("qdc_seen_old", "0 0 0");
+	registercvar("qdc_seen_new", "0 0 0");
+	registercvar("qdc_seen_fade", "0");
+	registercvar("qdc_seen_wide", "0");
+	registercvar("qdc_seen_high", "0");
 }
 float shake;               // current shake strength, 0..1, decays quickly
 float flash_alpha;         // full-screen hit flash

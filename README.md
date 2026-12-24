@@ -1,18 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 15)
+# QDC: Quake Dungeon Crawler (prototype, round 16)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 15:**
+**New in round 16:**
 
-- **The levels are planned now.** Each one has three floor plans drawn by hand, and every room in them is a place with a name: a barracks with bunks, a chapel with pews, a reactor. What stands in it and who is waiting there belong together. The game picks a plan, may mirror it, and still deals the details fresh every time.
-- **Level 4 is now The Hollow Star**, and it is not well. Walls breathe, rooms are wrong, and every so often your own mind joins in. Slow, heavy doom music with feedback and screams, then death metal when the last boss wakes. If the visions are too much, switch off "Madness effects" in the settings (O).
-- **Everything bleeds its own colour and leaves its own pieces**: red for soldiers, knights and ogres, green, violet and other colours for things that were never human. The pieces are smaller and there are fewer of them in the way.
-- **Loot names fade after a few seconds.** Hold **Alt** to see them all again.
-- **Ammo and medkits are picked up by walking over them**, like gold.
-- **The Voidcaller can heal the team**: a fourth column of skills, with Circle of Mending on T.
-- **Smaller item windows** that sit next to each other instead of on top of each other.
-- **The portrait in the status bar is your hero**, live, and it gets bloodier as you do.
-- **Shamblers are weaker**, most of all in the first two levels.
+- **Rooms you haven't reached stay hidden.** They look like solid rock until somebody in the team comes up to the way in, monsters and all. First person shows everything as before, because there the walls do that job.
+- **Outpost 9 is a base dug into a cave.** Rock walls, gravel and stalagmites, with steel plating, pipes, lamps and machines wherever the marines got round to it, and things that were down there first.
+- **Rooms are less square.** Corners are cut, walls slant and curve, some rooms are round, some are shaped like a coffin, and pillars have eight sides. What stands in them is still dealt afresh every time.
+- **Bodies, skeletons and scenery were rebuilt** with several times the detail, proper bones and muscles, and darker, dirtier skins.
+- **A new pointer**: an old iron axe with blood on the edge.
+- **New music for the last boss**, with the drums further back and the guitars in front.
+
+**From round 15:** levels planned by hand, The Hollow Star, blood and pieces to match the monster, loot names on Alt, automatic ammo and medkits, team healing for the Voidcaller, and a live portrait. If the visions in level 4 are too much, switch off "Madness effects" in the settings (O).
 
 **From round 14:** heroes made from the original Quake ranger (he comes out of your own copy of Quake the first time the game starts, and is kept in `qdc\data`), solid walls, bridges, traps that are part of the building, and a jaw full of blood for a life bar.
 
@@ -408,7 +407,9 @@ To rebuild after an edit:
   `tools\fit_ranger.py path\to\player.mdl` works out how he moves and only needs running again for a different model.
 - `tools\make_heroes.py` builds the heroes and all their movement, and writes
   `src\csqc\heroanims.qc`, which tells the game where their hands are.
-- `tools\make_props.py` builds the chests, traps and scenery.
+- `tools\make_props.py` builds the chests, traps and scenery, and
+  `tools\bodies.py` the bones and bodies in it.
+- `tools\shapes.py` gives the rooms their outlines.
 - `tools\make_voices.py` made the voices in the Flesh Temple (kept in `tools\voices`). They come from a speech
   synthesiser, [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), and are nobody's real voice.
 - `tools\make_music.py` composes and renders all the music from nothing (needs

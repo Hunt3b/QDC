@@ -98,6 +98,8 @@ def skin(kind, cols, seed=1, glow=None):
         t += 0.55 * np.clip((np.abs(y - 0.5) - 0.40) / 0.1, 0, 1) * (fib > -0.1)
     else:                           # plain
         t = 0.5 + 0.16 * n
+    if kind == "bone":              # stained at the ends, where things were attached
+        t = t - 0.34 * np.clip((np.abs(y - 0.5) - 0.30) / 0.2, 0, 1) - np.where(np.abs(noise(rng, octaves=(3, 6, 12))) < 0.06, 0.18, 0)
     rgb = ramp(cols, t + fine)
     g = np.zeros(n.shape, bool)
     if glow:
@@ -106,6 +108,36 @@ def skin(kind, cols, seed=1, glow=None):
         g = np.abs(v) < amount
         rgb[g] = hexc(c)
     return rgb, g
+
+
+def relief(rgb, g, kind, seed, n):
+    """The same skin at n x n: the grain, pits and stains that only show at that size."""
+    f = np.clip((np.arange(n) + .5) * CELL / n - .5, 0, CELL - 1)
+    i = np.minimum(f.astype(int), CELL - 2)
+    f = f - i
+    big = rgb[i] * (1 - f)[:, None, None] + rgb[i + 1] * f[:, None, None]
+    big = big[:, i] * (1 - f)[None, :, None] + big[:, i + 1] * f[None, :, None]
+    at = np.arange(n) * CELL // n
+    glow = g[np.ix_(at, at)]
+    if g.any():
+        big[glow] = rgb[np.ix_(at, at)][glow]
+    rng = np.random.default_rng(seed + 900)
+    y, x = np.mgrid[0:n, 0:n] / n
+    rough, soft = noise(rng, n, (16, 32, 64)), noise(rng, n, (3, 6, 12))
+    h = rough.copy()
+    if kind == "muscle":
+        h = 1.2 * np.sin(x * math.tau * 26 + 2.2 * soft + 5 * np.sin(y * math.pi)) + .7 * rough
+    elif kind in ("bone", "plain"):
+        h = .8 * rough - 2.0 * (np.abs(noise(rng, n, (6, 12, 24))) < .035) - 1.2 * (rough < -1.0)
+    elif kind in ("bark", "cloth"):
+        h = np.sin(x * math.tau * 34 + 3 * soft) + .8 * rough
+    elif kind in ("stone", "metal", "worn"):
+        h = 1.1 * rough - 2.4 * (np.abs(noise(rng, n, (4, 8, 16))) < .03)
+    light = (np.roll(h, 1, 0) - np.roll(h, -1, 0)) * .5 + (np.roll(h, 1, 1) - np.roll(h, -1, 1)) * .3       # lit from the top left
+    k = 1 + np.clip(light * .30, -.4, .45) + np.clip(h * .07, -.2, .1)
+    k *= np.clip(1.02 + .22 * soft, .55, 1.15)                    # stains
+    big[~glow] *= k[~glow][:, None]
+    return np.clip(big, 0, 255), glow
 
 
 def quant(rgb, glow):
@@ -130,18 +162,26 @@ class Model:
         self.parts = []             # (bone per vertex, verts, tris, uv, material)
         self.frames = []            # (name, {bone: (rx, ry, rz, tx, ty, tz)})
         self.loop = 0               # seconds a frame: the engine plays all the frames over and over by itself
+        self.res = CELL             # skins this many pixels across each material
+        self.fine = 1               # more than 1: rounder tubes and balls, and bends without corners
         self.bone("root", None, (0, 0, 0))
 
     def bone(self, name, parent, pivot):
         self.bones[name] = (parent, np.array(pivot, float))
         return name
 
-    def mat(self, name, kind, cols, seed=1, glow=None, paint=None):
+    def mat(self, name, kind, cols, seed=1, glow=None, paint=None, fine_paint=None):
+        """paint(rgb, glow) draws on the 64 x 64 skin, fine_paint on the finished one."""
         rgb, g = skin(kind, cols, seed, glow)
         if paint:
             paint(rgb, g)
+        if self.res != CELL:
+            rgb, g = relief(rgb, g, kind, seed, self.res)
+        if fine_paint:
+            fine_paint(rgb, g)
         self.mats[name] = (rgb, g)
-        self.order.append(name)
+        if name not in self.order:
+            self.order.append(name)
         return name
 
     # shapes ---------------------------------------------------------------
@@ -177,8 +217,17 @@ class Model:
         assert mat in self.mats, mat
         self.parts.append(([bone] * len(verts) if isinstance(bone, str) else bone, np.array(verts, float), np.array(tris, int), np.array(uv, float), mat))
 
-    def tube(self, pts, bone, mat, sides=8, flat=1.0, up=(0, 0, 1), cap=(True, True), **k):
+    def tube(self, pts, bone, mat, sides=8, flat=1.0, up=(0, 0, 1), cap=(True, True), smooth=True, **k):
         """Through points (x, y, z, radius). flat squashes it along `up`."""
+        if self.fine > 1:
+            if max(q[3] for q in pts) > .6 and sides > 4:
+                sides = round(sides * self.fine)
+            if smooth and len(pts) > 2:
+                import bodies
+                q = bodies.catmull(np.array(pts, float), 2 if self.fine < 1.6 else 3)
+                least, most = min(q[3] for q in pts), max(q[3] for q in pts)
+                q[:, 3] = np.clip(q[:, 3], least, most)
+                pts = [tuple(v) for v in q]
         p = np.array([q[:3] for q in pts], float)
         r = [q[3] for q in pts]
         rows = []
@@ -194,6 +243,8 @@ class Model:
 
     def ball(self, c, r, bone, mat, lat=6, lon=8, lumps=0.0, seed=1, turn=(0, 0, 0), **k):
         r = (r, r, r) if not hasattr(r, "__len__") else r
+        if self.fine > 1 and max(r) > 1:
+            lat, lon = round(lat * self.fine), round(lon * self.fine)
         rng = np.random.default_rng(seed)
         R = rot(*turn)
         rows = []
@@ -290,6 +341,7 @@ class Model:
             self.frames = [("still1", {})]
         cols = 4
         rowsn = (len(self.order) + cols - 1) // cols
+        CELL = self.res
         W, H = CELL * cols, CELL * rowsn
         img = np.zeros((H, W), np.uint8)
         for i, m in enumerate(self.order):
@@ -373,7 +425,7 @@ class Model:
                     continue
                 uu = w0 * u[t[0]][0] + w1 * u[t[1]][0] + w2 * u[t[2]][0]
                 vv = w0 * u[t[0]][1] + w1 * u[t[1]][1] + w2 * u[t[2]][1]
-                iu, iv = np.clip((uu * 63).astype(int), 0, 63), np.clip((vv * 63).astype(int), 0, 63)
+                iu, iv = np.clip((uu * (len(rgb) - 1)).astype(int), 0, len(rgb) - 1), np.clip((vv * (len(rgb) - 1)).astype(int), 0, len(rgb) - 1)
                 col = rgb[iv, iu] * np.where(glow[iv, iu], 1.3, 0.45 + 0.75 * max(0, n @ L))[..., None]
                 img[y0:y1 + 1, x0:x1 + 1][m] = col[m]
                 zb[y0:y1 + 1, x0:x1 + 1][m] = zz[m]

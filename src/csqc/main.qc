@@ -101,6 +101,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	// Engine hides your own player model in first person; show it from up here.
 	// This only affects entities already added, so it must come after addentities.
 	setproperty(VF_VIEWENTITY, 0);
+	Seen_Update();
 	if (cam_first)
 		Ceiling_Draw();
 	else

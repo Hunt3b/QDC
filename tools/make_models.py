@@ -798,6 +798,7 @@ def main():
     shots = []
     for name in args or MODELS:
         m = Model(name)
+        m.res = 128
         MODELS[name](m)
         v, t, f, size = m.write(os.path.join(OUT, name + ".mdl"))
         print(f"{name}: {v} points, {t} triangles, {f} frames, {size // 1024} KB")

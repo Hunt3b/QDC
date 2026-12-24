@@ -132,6 +132,9 @@ void worldspawn()
 	clientstat(STAT_QDC_CD2, EV_FLOAT, qdc_cd2);
 	clientstat(STAT_QDC_CD3, EV_FLOAT, qdc_cd3);
 	clientstat(STAT_QDC_CD4, EV_FLOAT, qdc_cd4);
+	clientstat(STAT_QDC_SEEN1, EV_FLOAT, qdc_seen1);
+	clientstat(STAT_QDC_SEEN2, EV_FLOAT, qdc_seen2);
+	clientstat(STAT_QDC_SEEN3, EV_FLOAT, qdc_seen3);
 
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");
@@ -144,6 +147,8 @@ void StartFrame()
 {
 	if (level_num && !gen_done)
 		Gen_Level();
+	if (gd_w)
+		Sight_Frame();
 	Riders_Frame();
 	Count_Monsters();
 	Fx_Frame();

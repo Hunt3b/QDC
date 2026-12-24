@@ -282,20 +282,26 @@ void Decor_Pick(float lv, float r)
 	dk_left = r * 100;
 	if (lv == 1)
 	{
-		if (Decor_Try(15)) Decor_Is("qdc_console", DECOR_FLOOR, 16, 22, FALSE);
-		else if (Decor_Try(14)) Decor_Is("qdc_servers", DECOR_FLOOR, 16, 20, FALSE);
-		else if (Decor_Try(14)) Decor_Is("qdc_valve", DECOR_FLOOR, 18, 20, FALSE);
-		else if (Decor_Try(13)) Decor_Is("qdc_worklamp", DECOR_FLOOR, 24, 10, FALSE);
-		else if (Decor_Try(14)) Decor_Is("qdc_pod", DECOR_FLOOR, 18, 15, FALSE);
-		else if (Decor_Try(10)) Decor_Is("qdc_drums", DECOR_FLOOR, 20, 18, FALSE);
-		else if (Decor_Try(13)) Decor_Is("qdc_fallen", DECOR_FLOOR, 14, 0, TRUE);
+		// half of it carried down here, half of it here already
+		if (Decor_Try(9)) Decor_Is("qdc_console", DECOR_FLOOR, 16, 22, FALSE);
+		else if (Decor_Try(8)) Decor_Is("qdc_servers", DECOR_FLOOR, 16, 20, FALSE);
+		else if (Decor_Try(8)) Decor_Is("qdc_valve", DECOR_FLOOR, 18, 20, FALSE);
+		else if (Decor_Try(9)) Decor_Is("qdc_worklamp", DECOR_FLOOR, 24, 10, FALSE);
+		else if (Decor_Try(7)) Decor_Is("qdc_pod", DECOR_FLOOR, 18, 15, FALSE);
+		else if (Decor_Try(5)) Decor_Is("qdc_drums", DECOR_FLOOR, 20, 18, FALSE);
+		else if (Decor_Try(17)) Decor_Is("qdc_stalag", DECOR_FLOOR, 22, 16, FALSE);
+		else if (Decor_Try(10)) Decor_Is("qdc_fungus", DECOR_FLOOR, 22, 0, FALSE);
+		else if (Decor_Try(5)) Decor_Is("qdc_drill", DECOR_FLOOR, 30, 20, FALSE);
+		else if (Decor_Try(7)) Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
+		else if (Decor_Try(8)) Decor_Is("qdc_fallen", DECOR_FLOOR, 14, 0, TRUE);
 		else if (Decor_Try(4)) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
 		else Decor_Is("qdc_pile", DECOR_FLOOR, 30, 0, TRUE);
 		return;
 	}
 	if (lv == 2)
 	{
-		if (Decor_Try(17)) Decor_Is("qdc_banner", DECOR_WALL, 0, 0, FALSE);
+		if (Decor_Try(7)) Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
+		else if (Decor_Try(10)) Decor_Is("qdc_banner", DECOR_WALL, 0, 0, FALSE);
 		else if (Decor_Try(14)) Decor_Is("qdc_statue", DECOR_FLOOR, 18, 16, FALSE);
 		else if (Decor_Try(14)) Decor_Is("qdc_candles", DECOR_FLOOR, 22, 8, FALSE);
 		else if (Decor_Try(11)) Decor_Is("qdc_gibbet", DECOR_HANG, 0, 0, FALSE);

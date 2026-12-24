@@ -35,7 +35,7 @@ void main()
 void main()
 {
 	float shade = 1.0;
-	if (cut_height > 12.0)
+	if (cut_height > 30.0)     // the lower layer, just above the foot of the walls, stays
 	{
 		float seen = smoothstep(-48.0, 26.0, cut_north);
 		if (seen < 1.0)

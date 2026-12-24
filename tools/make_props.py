@@ -15,6 +15,7 @@ import sys
 import numpy as np
 
 import make_models as mm
+from bodies import BONE, OLD_BONE, RAW, cloth, flayed, lay, long_bone, skeleton, skull, skull_paint
 from make_models import CELL, W, body, curl, tentacle
 from mdl import Model, hexc, rot
 
@@ -26,93 +27,26 @@ def model(fn):
     return fn
 
 
-RAW = ["#160304", "#4a0a0a", "#8a1814", "#b8402e", "#ecc09c"]     # no skin on it
-BONE = ["#3a2e20", "#83714f", "#c2ae86", "#ece0c0"]
-HIDE = ["#24130f", "#543429", "#86604c", "#b08c70"]
+HIDE = ["#140a08", "#3a241c", "#64463a", "#8c6c58"]
 IRON = ["#0e0d0d", "#2a2725", "#4a4541", "#746c64"]
 PLANK = ["#160d07", "#382414", "#5c3f24", "#7e5c38"]
 
 
 def stuff(m, *names):
     """The usual materials, by name."""
-    kinds = dict(raw=("muscle", RAW, 11), bone=("plain", BONE, 12), hide=("flesh", HIDE, 13), iron=("metal", IRON, 14), plank=("bark", PLANK, 15),
-                 gore=("flesh", ["#180203", "#440607", "#74090a", "#a41612"], 16), black=("plain", ["#020102", "#0a0607"], 17),
-                 gut=("flesh", ["#2a090b", "#742420", "#b85c4c", "#e8b094"], 18), stone=("stone", ["#17171b", "#34343c", "#56565f", "#7c7c85"], 19),
+    kinds = dict(raw=("muscle", RAW, 11), bone=("bone", BONE, 12), hide=("flesh", HIDE, 13), iron=("metal", IRON, 14), plank=("bark", PLANK, 15),
+                 gore=("flesh", ["#0a0101", "#260303", "#4a0706", "#6e130e"], 16), black=("plain", ["#020102", "#0a0607"], 17),
+                 gut=("flesh", ["#180505", "#4c1713", "#84392e", "#b47862"], 18), stone=("stone", ["#17171b", "#34343c", "#56565f", "#7c7c85"], 19),
                  boot=("flesh", RAW, 20), belt=("flesh", RAW[:4], 21), steel=("metal", ["#101114", "#2b2d33", "#4c4f58", "#777b86", "#b4b8c2"], 22))
     for n in names:
         kind, cols, seed = kinds[n]
         m.mat(n, kind, cols, seed)
 
 
-def skullface(rgb, g):
-    for x in (23, 35):
-        rgb[24:32, x:x + 6] = hexc("#0a0405")
-    rgb[33:37, 30:34] = hexc("#160a08")
-    rgb[40:45, 23:41] = hexc("#2a1810")
-    for x in range(24, 41, 3):
-        rgb[40:45, x:x + 2] = hexc("#e4d6b2")
-
-
-def flayed(m, bulk=.95, spill=-1, scalp=True):
-    """Somebody without their skin, opened from the breastbone down. The bones
-    match make_models.body(), so the same poses work. spill: which way what was
-    inside hangs out of them, -1 toward the feet, 1 toward the head."""
-    stuff(m, "raw", "bone", "gore", "gut", "black")
-    m.mat("face", "muscle", ["#160404", "#561410", "#9a4432", "#d8b494", "#f0dcb8"], 30)
-    m.mat("scalp", "bark", ["#080504", "#16100c", "#2a1e16"], 36)
-    b = bulk
-    m.bone("hips", "root", (0, 0, -1)); m.bone("chest", "hips", (0, 0, 4)); m.bone("head", "chest", (0, 0, 21))
-    for s, y in (("l", 1), ("r", -1)):
-        m.bone("arm" + s, "chest", (0, y * 7.5 * b, 18)); m.bone("fore" + s, "arm" + s, (0, y * 9 * b, 9))
-        m.bone("leg" + s, "hips", (0, y * 3.4, -1)); m.bone("shin" + s, "leg" + s, (0, y * 3.6, -12))
-        # shoulder, upper arm, elbow, forearm, and a hand clawed open
-        m.ball((0, y * 7.3 * b, 18.2), (2.5, 2.7, 2.9), "arm" + s, "raw", 6, 8)
-        m.tube([(0, y * 7.4 * b, 18, 1.7), (.2, y * 8.4 * b, 14, 2.1), (0, y * 8.9 * b, 11, 1.7), (0, y * 9 * b, 8.8, 1.25)], "arm" + s, "raw", 8)
-        m.tube([(0, y * 9 * b, 9.6, 1.35), (.5, y * 9.4 * b, 7, 1.85), (1, y * 9.2 * b, 3.4, 1.25), (1.4, y * 9.2 * b, .2, .8)], "fore" + s, "raw", 8)
-        m.tube([(-.3, y * 9.0 * b, 8.8, .35), (.6, y * 8.6 * b, 1.2, .4)], "fore" + s, "bone", 4)
-        m.ball((1.6, y * 9.2 * b, -1.0), (.8, 1.5, 1.7), "fore" + s, "raw", 4, 7)
-        for k in range(4):
-            q = y * 9.2 * b + (k - 1.5) * .85
-            m.tube([(1.7, q, -2.0, .42), (2.6, q + (k - 1.5) * .3, -3.9, .36), (3.9, q + (k - 1.5) * .45, -4.3, .2)], "fore" + s, "raw", 4)
-        # thigh, knee, calf, foot
-        m.tube([(-.2, y * 2.9, 1, 3.0), (.3, y * 3.7, -4, 3.2), (.2, y * 3.7, -8.6, 2.3), (0, y * 3.6, -12.4, 1.6)], "leg" + s, "raw", 9)
-        m.ball((1.1, y * 3.6, -11.8), (1.0, 1.2, 1.4), "leg" + s, "bone", 4, 6)
-        m.tube([(0, y * 3.6, -11.6, 1.5), (-.8, y * 3.8, -15.2, 2.2), (-.3, y * 3.7, -19, 1.2), (0, y * 3.7, -22.6, .95)], "shin" + s, "raw", 8)
-        m.tube([(1.2, y * 3.6, -12.8, .45), (.9, y * 3.6, -21.6, .4)], "shin" + s, "bone", 4)
-        m.tube([(-1.2, y * 3.7, -22.8, 1.0), (1.6, y * 3.8, -22.9, 1.05), (4.6, y * 4.0, -23.5, .8)], "shin" + s, "raw", 6, flat=.8)
-    # pelvis, spine showing through the belly, chest
-    m.ball((-.3, 0, -.6), (3.2, 4.9, 3.0), "hips", "raw", 6, 10)
-    m.tube([(-1.8, 0, 0, 2.6 * b), (-1.9, 0, 6, 2.7 * b), (-1.4, 0, 10, 3.6 * b)], "chest", "gore", 9, flat=.8, up=(1, 0, 0))
-    m.tube([(-.6, 0, 9.5, 4.6 * b), (0, 0, 12, 5.8 * b), (0, 0, 16, 6.6 * b), (0, 0, 19, 5.2 * b), (0, 0, 21, 1.9)], "chest", "raw", 12, flat=.66, up=(1, 0, 0))
-    m.ball((.9, 0, 9.6), (3.4, 4.2, 2.0), "chest", "black", 5, 9)
-    for y in (1, -1):
-        m.ball((2.6, y * 2.9, 16.4), (1.9, 3.1, 2.5), "chest", "raw", 5, 8, turn=(y * 14, 0, 0))
-        m.tube([(-1.4, y * 1.5, 1, 1.0), (-.4, y * 4.1 * b, 4.5, 1.1), (-.2, y * 4.4 * b, 9.5, 1.2)], "chest", "raw", 6)                # what is left of the flanks
-        for k in range(4):                                                                                       # broken ribs, prised outward
-            z, r = 8.2 + k * 1.7, 4.5 + k * .35
-            m.tube([(-.6, y * r * 1.0, z + 1, .5), (2.6, y * r * .98, z + .3, .5), (4.6 - k * .3, y * (r * .78 - k * .5), z - .8, .32)], "chest", "bone", 4)
-    # guts
-    d = spill
-    m.ball((1.4, 0, 4.4), (2.8, 3.4, 3.0), "chest", "gut", 6, 9, lumps=.22, seed=2)
-    for i, (y, l, out) in enumerate(((-1.7, 11, 3.6), (.2, 17, 4.4), (1.9, 8, 3.4), (1.0, 13, 5.2))):
-        z0 = 4.5 if d < 0 else 6
-        m.tube([(2.2, y * .6, z0, 1.0), (out + 1, y, z0 + d * 1.2, 1.15), (out + 1.1, y + .9, z0 + d * l * .4, .95), (out + .8, y - .8, z0 + d * l * .75, 1.05), (out + .6, y + .5, z0 + d * l, .6)], "chest", "gut", 6)
-    # neck cords, and a head thrown open
-    m.tube([(-.6, 0, 19.5, 1.7), (0, 0, 23.6, 1.6)], "head", "raw", 7)
-    for y in (1, -1):
-        m.tube([(1.0, y * 1.9, 20, .5), (.8, y * 1.6, 24, .5)], "head", "bone", 4)
-    m.ball((-.2, 0, 27.8), (3.9, 3.2, 3.7), "head", "face", 8, 11)
-    m.ball((2.0, 0, 25.9), (2.2, 2.4, 2.5), "head", "face", 6, 9)
-    for y in (1, -1):
-        m.ball((3.25, y * 1.25, 27.0), (.85, .85, .8), "head", "black", 5, 7)
-        m.tube([(3.0, y * 2.4, 25.4, .55), (3.9, y * 1.1, 25.6, .5)], "head", "bone", 4)
-    m.tube([(3.9, 0, 25.9, .5), (3.7, 0, 25.2, .55)], "head", "black", 4)
-    m.ball((2.5, 0, 22.9), (1.7, 1.6, 1.9), "head", "black", 5, 8)                                                # the mouth
-    m.tube([(-.2, 2.2, 23.8, .7), (2.2, 1.9, 21.4, .75), (3.7, 0, 20.7, .8), (2.2, -1.9, 21.4, .75), (-.2, -2.2, 23.8, .7)], "head", "face", 6)
-    for z, r in ((24.3, 1.5), (21.6, 1.4)):
-        m.tube([(2.6, r, z, .3), (3.9, r * .5, z, .32), (3.9, -r * .5, z, .32), (2.6, -r, z, .3)], "head", "bone", 4)
-    if scalp:                                                                                                     # a strip they missed
-        m.ball((-1.5, .9, 29.0), (3.1, 2.7, 3.0), "head", "scalp", 5, 8, lumps=.08)
+def skulls(m):
+    """The materials for bodies.skull()."""
+    m.mat("skull", "bone", OLD_BONE, 31, fine_paint=skull_paint())
+    m.mat("bone", "bone", OLD_BONE, 12)
 
 
 def chain(m, a, b, bone="root", mat="iron", r=1.1):
@@ -134,15 +68,15 @@ def drips(m, spots, mat="gore", bone="root"):
         m.tube([(x, y, z, .7), (x, y, z - l * .6, .5), (x, y, z - l, .8)], bone, mat, 4)
 
 
-def puddle(m, r, mat="gore", seed=1, at=(0, 0), z=.35, k=32, spots=9):
+def puddle(m, r, mat="gore", seed=1, at=(0, 0), z=.35, k=56, spots=14):
     """A flat pool that has crept outward in fingers, and what splashed past it."""
     rng = np.random.default_rng(seed)
     ang = np.arange(k) * math.tau / k
     rad = np.ones(k) * .72
-    for f in (2, 3, 5):
-        rad += .16 / f ** .5 * np.sin(ang * f + rng.uniform(0, 6))
+    for f in (2, 3, 5, 9, 14):
+        rad += .16 / f ** .6 * np.sin(ang * f + rng.uniform(0, 6))
     for _ in range(4):
-        rad += rng.uniform(.15, .5) * np.exp(-(np.angle(np.exp(1j * (ang - rng.uniform(0, 6.28)))) / .16) ** 2)
+        rad += rng.uniform(.12, .4) * np.exp(-np.abs(np.angle(np.exp(1j * (ang - rng.uniform(0, 6.28)))) / .26) ** 3)
     rad *= r
     v = [(at[0], at[1], z)]
     uv = [(.5, .5)]
@@ -312,29 +246,22 @@ def qdc_impaled(m):
 def qdc_pile(m):
     """Nobody came to bury them."""
     stuff(m, "raw", "bone", "gore", "hide", "gut")
-    m.mat("skull", "plain", BONE, 31, paint=skullface)
+    skulls(m)
     rng = np.random.default_rng(6)
-    puddle(m, 40, seed=6)
-    m.ball((0, 0, 3), (26, 30, 9), "root", "gore", 6, 12, lumps=.14)
-    for i in range(13):                                    # trunks and limbs, heaped
-        a, r = rng.uniform(0, math.tau), rng.uniform(4, 24)
-        x, y, z = math.cos(a) * r, math.sin(a) * r, 13 - r * .35 + rng.uniform(-1, 3)
-        b = rng.uniform(0, math.tau); L = rng.uniform(9, 15)
-        dx, dy, dz = math.cos(b) * L, math.sin(b) * L, rng.uniform(-4, 4)
-        mat = ("raw", "hide", "raw", "gut")[i % 4]
-        m.tube([(x - dx, y - dy, z - dz, 2.6), (x, y, z + 1, 3.4 if i % 3 else 5.6), (x + dx, y + dy, z + dz, 1.8)], "root", mat, 7)
-        if i % 3 == 0:
-            m.ball((x + dx * 1.15, y + dy * 1.15, z + dz), (2.4, 1.8, 1.6), "root", mat, 4, 6)
-    for i in range(6):
-        a = i * 1.1 + .3
-        x, y = math.cos(a) * (12 + i * 2.4), math.sin(a) * (14 + i * 2.2)
-        m.ball((x, y, 13 - i * 1.5), (3.7, 3.1, 4.0), "root", "skull", 6, 9, turn=(rng.uniform(-60, 60), rng.uniform(-40, 40), rng.uniform(0, 360)))
-    keep = list(m.parts)
-    m.parts = []
-    flayed(m)                                              # and the last one, thrown on top
-    m.parts = keep + m.parts
-    m.anim("still", 1, lambda t: dict(hips=(0, -74, 40, -4, 6, 17), chest=(8, -24, 14), head=(24, -34, 20), arml=(66, 30, 0), armr=(-88, 20, 0), forel=(0, -20, 0), forer=(20, -30, 0),
-                                      legl=(24, 12, 0), legr=(-30, 24, 0), shinl=(0, 40, 0), shinr=(0, 18, 0)))
+    puddle(m, 46, seed=6, spots=22)
+    m.ball((0, 0, 2), (27, 29, 6), "root", "gore", 6, 16, lumps=.1)
+    heap = (                                               # how each of them came to lie
+        (skeleton, dict(hips=(20, 82, 0, 0, 0, 5), chest=(0, -10, 8), head=(0, -30, 30), arml=(40, 40, 0), armr=(-70, 10, 0), forel=(0, -40, 0), legl=(20, 10, 0), legr=(-14, -30, 0), shinr=(0, 50, 0)), (-8, -6, 0), 70),
+        (flayed, dict(hips=(0, 88, 0, 0, 0, 6), chest=(6, -8, 10), head=(10, -20, 40), arml=(120, 0, 0), armr=(-30, -60, 0), forer=(0, -30, 0), legl=(16, 0, 0), legr=(-20, 14, 0), shinl=(0, 30, 0)), (10, 14, 0), -60),
+        (flayed, dict(hips=(70, -84, 0, 0, 0, 9), chest=(0, 26, 10), head=(0, 40, -20), arml=(50, 60, 0), armr=(-60, 70, 0), forel=(0, -50, 0), legl=(10, -70, 0), legr=(-6, -30, 0), shinl=(0, 90, 0), shinr=(0, 60, 0)), (4, -18, 0), 160),
+        (skeleton, dict(hips=(0, -80, 0, 0, 0, 13), chest=(0, -14, 0), head=(0, -40, 40), arml=(130, 0, 0), armr=(-90, 0, 0), forel=(30, 0, 0), legl=(34, 0, 0), legr=(-10, 24, 0), shinr=(0, 20, 0)), (-14, 8, 0), 200),
+        (flayed, dict(hips=(0, -74, 0, -4, 0, 18), chest=(8, -24, 14), head=(24, -34, 20), arml=(66, 30, 0), armr=(-88, 20, 0), forel=(0, -20, 0), forer=(20, -30, 0), legl=(24, 12, 0), legr=(-30, 24, 0), shinl=(0, 40, 0), shinr=(0, 18, 0)), (0, 2, 0), 34))
+    for build, pose, at, turn in heap:
+        lay(m, build, pose, at, turn, fine=1.0)
+    for i in range(5):
+        a = i * 1.27 + .3
+        x, y = math.cos(a) * (24 + i * 1.6), math.sin(a) * (25 + i * 1.7)
+        skull(m, (x, y, 3.4), (rng.uniform(-50, 50), rng.uniform(-30, 10), rng.uniform(0, 360)), .95, jaw=None if i % 2 else 22, lat=9, lon=13)
 
 
 @model
@@ -481,7 +408,7 @@ def bleeding(m, seed, runs, wide=30):
     """A stretch of wall that is bleeding. The back is at x = 0; every run is
     alive: it swells, and drops slide down it and vanish into the pool."""
     stuff(m, "gore")
-    m.mat("wet", "flesh", ["#3a0405", "#7e0a0a", "#b8130f", "#ee5a44"], 44)
+    m.mat("wet", "flesh", ["#1e0202", "#4c0605", "#7c0e0a", "#b84a38"], 44)
     m.mat("old", "flesh", ["#0a0102", "#260405", "#480708", "#6a0d0c"], 45)
     rng = np.random.default_rng(seed)
 
@@ -546,7 +473,7 @@ def qdc_bleed3(m):
 @model
 def qdc_drip(m):
     """It is coming through the ceiling too: drops falling out of the dark into a pool."""
-    m.mat("wet", "flesh", ["#3a0405", "#7e0a0a", "#b8130f", "#ee5a44"], 44)
+    m.mat("wet", "flesh", ["#1e0202", "#4c0605", "#7c0e0a", "#b84a38"], 44)
     stuff(m, "gore")
     puddle(m, 25, seed=61, spots=12)
     rng = np.random.default_rng(7)
@@ -572,24 +499,6 @@ def qdc_drip(m):
 # ---------------------------------------------------------------------------
 # The Sunken Dungeon
 # ---------------------------------------------------------------------------
-def skeleton(m, bulk=.8):
-    stuff(m, "bone", "black")
-    m.mat("skull", "plain", BONE, 31, paint=skullface)
-    m.mat("boot", "plain", BONE, 32); m.mat("belt", "plain", BONE, 33); m.mat("thin", "plain", BONE, 34)
-    m.bone("hips", "root", (0, 0, -1)); m.bone("chest", "hips", (0, 0, 4)); m.bone("head", "chest", (0, 0, 21))
-    m.tube([(-1, 0, 0, 1.1), (-1.6, 0, 10, 1.1), (-.6, 0, 21, 1.1)], "chest", "bone", 5)
-    m.ball((0, 0, 0), (2.6, 4.8, 2.4), "hips", "bone", 4, 8)
-    m.ball((.8, 0, 26), (4.0, 3.5, 4.6), "head", "skull", 7, 10)
-    for k in range(5):
-        z, r = 9 + k * 2.4, 4.2 + k * .4
-        for y in (1, -1):
-            m.tube([(-1.4, 0, z + 1, .5), (0, y * r, z + .8, .5), (4.2, y * 1.2, z - .6, .4)], "chest", "bone", 4)
-    for s, y in (("l", 1), ("r", -1)):
-        m.bone("arm" + s, "chest", (0, y * 6, 18)); m.bone("fore" + s, "arm" + s, (0, y * 7.2, 9)); m.bone("leg" + s, "hips", (0, y * 3.4, -1)); m.bone("shin" + s, "leg" + s, (0, y * 3.6, -12))
-        m.tube([(0, y * 1, 19, .8), (0, y * 6, 18.6, 1.1), (0, y * 7.2, 9, .8)], "arm" + s, "bone", 5)
-        m.tube([(0, y * 7.2, 9, .9), (1, y * 7.4, 0, .6), (1.6, y * 7.4, -3, 1.2)], "fore" + s, "bone", 5)
-        m.tube([(0, y * 3.2, 0, 1.3), (0, y * 3.6, -12, 1.0)], "leg" + s, "bone", 5)
-        m.tube([(0, y * 3.6, -12, 1.2), (0, y * 3.7, -23, .8), (4, y * 3.7, -23.4, .8)], "shin" + s, "bone", 5)
 
 
 @model
@@ -615,22 +524,22 @@ def qdc_gibbet(m):
 @model
 def qdc_skulls(m):
     """Somebody has been collecting."""
-    m.mat("skull", "plain", BONE, 31, paint=skullface)
+    skulls(m)
     m.mat("wax", "plain", ["#8a7650", "#c8b484", "#ece0bc"], 36)
     m.mat("flame", "plain", ["#ff9020", "#ffe08a"], 37, glow=("#ffc850", 9))
-    stuff(m, "bone")
     rng = np.random.default_rng(2)
     n = 0
     for level, (count, r) in enumerate(((9, 17), (6, 10.5), (3, 5), (1, 0))):
         for i in range(count):
             a = i * math.tau / count + level * .5
-            m.ball((math.cos(a) * r, math.sin(a) * r, 4 + level * 6.2), (4.6, 4.0, 4.9), "root", "skull", 6, 9, turn=(rng.uniform(-14, 14), rng.uniform(-14, 14), math.degrees(a) + rng.uniform(-25, 25)))
+            skull(m, (math.cos(a) * r, math.sin(a) * r, 3.9 + level * 5.9), (rng.uniform(-24, 24), rng.uniform(-18, 12), math.degrees(a) + rng.uniform(-40, 40)), rng.uniform(.9, 1.06),
+                  jaw=(None, 6, None, 24)[(i + level) % 4], lat=9, lon=13)
     for x, y, h in ((17, 10, 9), (20, -7, 13), (-3, 21, 7)):
         m.tube([(x, y, 0, 2.0), (x, y, h, 1.7)], "root", "wax", 6)
         m.tube([(x, y, h, 1.0), (x, y, h + 1.6, 1.1), (x, y, h + 4.4, .1)], "root", "flame", 5)
     for i in range(4):
         a = rng.uniform(0, 6.28)
-        m.tube([(math.cos(a) * 14, math.sin(a) * 14, 1.4, 1.1), (math.cos(a + .7) * 27, math.sin(a + .7) * 27, 1.0, 1.1)], "root", "bone", 5)
+        long_bone(m, (math.cos(a) * 14, math.sin(a) * 14, 1.6), (math.cos(a + .7) * 27, math.sin(a + .7) * 27, 1.2), .95, "root")
 
 
 @model
@@ -745,7 +654,7 @@ def qdc_drums(m):
     """Leaking."""
     m.mat("drum", "metal", ["#2c2408", "#6a5814", "#a48c28", "#d0bc50"], 47, paint=lambda rgb, g: rgb.__setitem__((slice(24, 40), slice(None)), rgb[24:40] * .25))
     stuff(m, "steel")
-    m.mat("goo", "plain", ["#0c3008", "#208018", "#58d030"], 48, glow=("#80ff40", .25))
+    m.mat("goo", "plain", ["#0c3008", "#208018", "#58d030"], 48, glow=("#80ff40", .1))
     puddle(m, 32, mat="goo", seed=17, at=(10, 6))
     for x, y in ((-7, -10), (-8, 11)):
         m.tube([(x, y, 0, 9), (x, y, 28, 9)], "root", "drum", 11)
@@ -753,6 +662,95 @@ def qdc_drums(m):
             m.tube([(x, y, z - .7, 9.5), (x, y, z + .7, 9.5)], "root", "steel", 11, cap=(False, False))
     m.tube([(6, -6, 9, 9), (14, 18, 9, 9)], "root", "drum", 11)
     m.ball((14.6, 19.8, 7), (3, 2, 4), "root", "goo", 4, 7)
+
+
+ROCK = ["#0e0b08", "#2c251d", "#4c4235", "#6c604e"]
+
+
+def spike_of_rock(m, x, y, h, r, lean, seed):
+    """A stalagmite: rings, each a little off from the one below."""
+    rng = np.random.default_rng(seed)
+    rows, n, k = [], 11, 9
+    ang = np.arange(n) * math.tau / n
+    bump = rng.normal(0, .10, n)
+    for i in range(k + 1):
+        t = i / k
+        w = r * ((1 - t) ** 1.25 * .92 + .05 + .07 * (i % 2) * (1 - t)) * (1 + (.35 if i == 0 else 0))
+        c = (x + lean[0] * t * t * h, y + lean[1] * t * t * h)
+        rows.append([(c[0] + math.cos(a) * w * (1 + b + rng.normal(0, .04)), c[1] + math.sin(a) * w * (1 + b + rng.normal(0, .04)), h * t - (2 if i == 0 else 0)) for a, b in zip(-ang, bump)])
+    m._grid(rows[::-1], "root", "rock")
+
+
+@model
+def qdc_stalag(m):
+    """It was here before the outpost was."""
+    m.mat("rock", "stone", ROCK, 71)
+    for i, (x, y, h, r) in enumerate(((0, 0, 74, 13), (13, 10, 40, 8.5), (-7, 15, 27, 7), (8, -14, 33, 8), (-14, -8, 18, 6.5), (20, -4, 13, 5), (-3, -21, 11, 5))):
+        spike_of_rock(m, x, y, h, r, (.05 * math.sin(i * 2), .05 * math.cos(i * 3)), 71 + i)
+
+
+@model
+def qdc_fungus(m):
+    """Nobody planted it. It likes what is lying there."""
+    m.mat("rock", "stone", ROCK, 72)
+    m.mat("stem", "flesh", ["#1a1c18", "#444a3c", "#7c836a", "#a8ac8c"], 73)
+    m.mat("cap", "flesh", ["#0a1a1c", "#174448", "#2f7c78", "#66b4a0"], 74, glow=("#7cf0d0", .05))
+    m.mat("gill", "plain", ["#1c6c60", "#58d0b0"], 75, glow=("#60e8c8", 9))
+    rng = np.random.default_rng(7)
+    m.ball((0, 0, 0), (19, 22, 6), "root", "rock", 5, 13, lumps=.14)
+    for i in range(13):
+        a, d = i * 2.4, 4 + 15 * (i / 13) ** .6
+        x, y = math.cos(a) * d, math.sin(a) * d
+        h, r = rng.uniform(9, 30) * (1.15 - d / 30), rng.uniform(3.2, 7.5)
+        lx, ly = x + math.cos(a) * h * .22, y + math.sin(a) * h * .22
+        m.tube([(x, y, 2, 1.7), ((x + lx) / 2 + 1, (y + ly) / 2, h * .55, 1.0), (lx, ly, h, 1.2)], "root", "stem", 6)
+        ring = lambda q, z: [(lx + math.cos(b) * q, ly + math.sin(b) * q, z + .35 * math.sin(b * 3 + i)) for b in -np.arange(12) * math.tau / 12]
+        m._grid([ring(.4, h + r * .62), ring(r * .55, h + r * .5), ring(r * .92, h + r * .16), ring(r, h - r * .12)], "root", "cap", cap=(True, False))
+        m._grid([ring(r, h - r * .12), ring(.8, h + r * .1)], "root", "gill", cap=(False, False))
+    lay(m, skeleton, dict(hips=(0, 84, 0, 0, 0, 4), chest=(0, 0, 6), head=(0, -20, 50), arml=(110, 0, 0), armr=(-40, -20, 0), forel=(30, 0, 0)), (6, 6, 1), 25,
+        keep=lambda b: b in ("chest", "head", "arml", "forel"))
+
+
+@model
+def qdc_drill(m):
+    """They broke through into something that was already hollow."""
+    stuff(m, "steel", "iron", "black")
+    m.mat("rock", "stone", ROCK, 76)
+    m.mat("paint", "worn", ["#1e1606", "#5c4210", "#94701c", "#b8923a"], 77)
+    m.mat("lamp", "plain", ["#ffd890", "#fff8e0"], 78, glow=("#ffe8b0", 9))
+    for y in (-13, 13):                                    # tracks
+        m.box((-26, y - 5, 0), (12, y + 5, 9), "root", "black", taper=.9)
+        for x in range(-22, 11, 8):
+            m.tube([(x, y - 5.6, 4.6, 3.6), (x, y + 5.6, 4.6, 3.6)], "root", "iron", 9)
+    m.box((-25, -10, 9), (8, 10, 24), "root", "paint", taper=.93)
+    m.box((-23, -8, 24), (-8, 8, 38), "root", "paint", taper=.85)
+    m.box((-8.8, -6, 27), (-7.6, 6, 35), "root", "black")
+    m.tube([(-19, 7, 24, 1.6), (-19, 7.6, 44, 1.6)], "root", "iron", 7)
+    for y in (-7.4, 7.4):
+        m.tube([(7, y, 22, 2.2), (9.6, y, 22, 2.6)], "root", "lamp", 9)
+        m.tube([(-4, y, 20, 1.5), (14, y * .5, 17, 1.5)], "root", "steel", 7)
+    m.bone("bit", "root", (12, 0, 15))
+    m.tube([(6, 0, 15, 6), (15, 0, 15, 6.6), (17, 0, 15, 8.4)], "bit", "steel", 13, smooth=False)
+    m.tube([(17, 0, 15, 8.6), (25, 0, 15, 5.6), (35, 0, 15, .4)], "bit", "iron", 13, smooth=False)
+    for k in range(3):                                     # the thread on it
+        pts = [(17.5 + t * 16, math.cos(t * 7 + k * 2.094) * (8.8 - 8.2 * t), 15 + math.sin(t * 7 + k * 2.094) * (8.8 - 8.2 * t), 1.3 - t * .7) for t in np.linspace(0, 1, 9)]
+        m.tube(pts, "bit", "steel", 5)
+    rng = np.random.default_rng(5)
+    for i in range(9):
+        a = rng.uniform(-1.2, 1.2)
+        d = rng.uniform(22, 38)
+        r = rng.uniform(2, 5.5)
+        m.ball((math.cos(a) * d, math.sin(a) * d, r * .5), (r, r * 1.2, r * .8), "root", "rock", 4, 7, lumps=.16, seed=i, turn=(0, 0, 60 * i))
+
+
+@model
+def qdc_bones(m):
+    """Sat down against the wall to wait for somebody."""
+    m.mat("web", "cloth", ["#141210", "#2c2822", "#484238"], 79)
+    skeleton(m)
+    m.anim("still", 1, lambda t: dict(hips=(0, -14, 0, -7, 0, 4), chest=(9, 12, 6), head=(26, 22, 20), arml=(16, 14, 0), armr=(-24, -22, 0), forel=(0, -20, 0), forer=(0, -44, 0),
+                                      legl=(14, -74, 0), legr=(-18, -44, 0), shinl=(0, 6, 0), shinr=(0, 62, 0)))
+    m.tube([(14, -16, 1.0, .5), (30, -9, .8, .7)], "root", "bone", 5)
 
 
 # ---------------------------------------------------------------------------
@@ -785,10 +783,15 @@ def qdc_obelisk(m):
 def qdc_charred(m):
     """Chained between two posts, a little too near the fire."""
     m.mat("char", "bark", ["#0a0807", "#241c18", "#46382e", "#6c5a4a"], 52, glow=("#ff6a18", .05))
-    m.mat("skull", "bark", ["#0c0908", "#2a211c", "#4c4038"], 53, paint=lambda rgb, g: skullface(rgb, g))
-    m.mat("boot", "bark", ["#050404", "#14100e", "#2a211c"], 54); m.mat("belt", "bark", ["#050404", "#14100e"], 55)
     stuff(m, "iron", "black")
-    body(m, "char", "char", head="skull", hands="char", bulk=.86)
+    # what the fire left of the flesh, still burning along the cracks
+    flayed(m, .86, scalp=False)
+    crust = m.mats["char"]
+    for k in ("raw", "gut", "gore"):
+        m.mats[k] = crust
+    for k in ("bone", "face"):
+        m.mats[k] = (m.mats[k][0] * .3, m.mats[k][1])
+    m.mats["eyeball"] = m.mats["black"]
     for y in (1, -1):
         m.tube([(0, y * 34, 0, 3), (0, y * 33, 66, 2.4)], "root", "iron", 6)
         m.ball((0, y * 33, 67), 3.4, "root", "iron", 4, 7)
@@ -1208,13 +1211,13 @@ def qdc_altar(m):
     """What is on it changes. What it is for doesn't."""
     stuff(m, "stone", "bone", "gore", "gut")
     candles(m)
-    m.mat("skull", "plain", BONE, 31, paint=skullface)
-    m.mat("wet", "plain", ["#3a0406", "#7a0a0a", "#b01810"], 69, glow=("#600404", .3))
+    skulls(m)
+    m.mat("wet", "plain", ["#160202", "#3c0505", "#66100b"], 69)
     m.box((-14, -30, 0), (14, 30, 5), "root", "stone")
     m.box((-10, -25, 5), (10, 25, 24), "root", "stone", taper=.86)
     m.box((-14, -30, 24), (14, 30, 29), "root", "stone")
     for y in (-16, 0, 16):
-        m.ball((10.4, y, 14), (4, 4.4, 5.4), "root", "skull", 6, 9)
+        skull(m, (9.6, y, 14), (0, 0, 0), 1.15)
     m.tube([(0, 0, 29, 5), (0, 0, 33, 10), (0, 0, 35, 11)], "root", "bone", 11, cap=(True, False))
     m.tube([(0, 0, 33.6, 9.8), (0, 0, 34, 9.8)], "root", "wet", 11)
     for y, z in ((-6, 6), (3, 0), (9, 10)):                               # it runs down the front
@@ -1668,6 +1671,10 @@ def qdc_bed(m):
     m.loop = .1
 
 
+# How much rounder than drawn. 1 for things with straight edges.
+FINE = dict()
+
+
 def main():
     args = sys.argv[1:]
     pic = None
@@ -1676,6 +1683,7 @@ def main():
     shots = []
     for name in args or MODELS:
         m = Model(name)
+        m.res, m.fine = 128, FINE.get(name, 1.5)
         MODELS[name](m)
         v, t, f, size = m.write(os.path.join(mm.OUT, name + ".mdl"))
         print(f"{name}: {v} points, {t} triangles, {f} frames, {size // 1024} KB")

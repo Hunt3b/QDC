@@ -812,53 +812,87 @@ CURSOR_SIZES = (24, 32, 40, 48, 64, 80, 96, 128)     # keep in step with Cursor_
 
 
 def cursor(size):
-    """The mouse pointer: a little axe, drawn afresh at each size so it stays sharp.
+    """The mouse pointer: an old fire axe like the one the game starts with, drawn
+    afresh at each size so it stays sharp. Forged iron, a ground edge, blood, a
+    wooden haft with the grain showing.
 
-    Laid out on a 32 x 32 grid. The spike on top of the haft is what you point
-    with, at (2, 2). A black line and then a bright rim go round the whole axe,
-    so it shows up against dark and light alike.
+    Laid out on a 32 x 32 grid. The point of the iron cap is what you point with,
+    at (2, 2). A black line and then a thin pale rim go round the whole axe, so it
+    shows up against dark and light alike.
     """
     big = max(4, 512 // size) * size
     k = big / 32
     r2 = math.sqrt(0.5)
+    rng = np.random.default_rng(3)
 
     def at(t, s):       # t = down the haft, s = out toward the blade
         return ((2 + (t + s) * r2) * k, (2 + (t - s) * r2) * k)
 
-    edge = [(11, 10.6), (13, 12.6), (16, 13.4), (19, 13.2), (22, 12.0), (24.5, 10.2)]
-    blade = [(9.5, 1), (11, 6)] + edge + [(20.5, 6), (18.5, 1)]
-    inner = [(t + (17 - t) * 0.18, s - 2.6) for t, s in edge]
-    haft = [(8, -1.6), (36, -1.6), (36, 1.6), (8, 1.6)]
-    spike = [(0, 0), (9, -2.4), (9, 2.4)]
-    collar = [(8.5, -3.2), (19, -3.2), (19, 2.2), (8.5, 2.2)]
-    parts = [
-        (haft, "#ff8a1c"), ([(8, 0), (36, 0), (36, 1.6), (8, 1.6)], "#ffc04a"),
-        ([(27, -1.6), (29, -1.6), (29, 1.6), (27, 1.6)], "#8a2f08"),
-        ([(31.5, -1.6), (33.5, -1.6), (33.5, 1.6), (31.5, 1.6)], "#8a2f08"),
-        (blade, "#b9d3e6"), (edge + inner[::-1], "#ffffff"),
-        (spike, "#ffffff"), ([(0, 0), (9, -2.4), (9, 0)], "#b9d3e6"),
-        (collar, "#e0301c"), ([(8.5, 0), (19, 0), (19, 2.2), (8.5, 2.2)], "#ff6a3c"),
-    ]
-    shape = Image.new("L", (big, big), 0)
-    d = ImageDraw.Draw(shape)
-    for pts, _ in parts:
-        d.polygon([at(*p) for p in pts], fill=255)
+    def curve(a, b, c, n=14):
+        return [tuple((1 - u) ** 2 * p + 2 * u * (1 - u) * q + u * u * w for p, q, w in zip(a, b, c)) for u in np.linspace(0, 1, n)]
+    edge = curve((9.9, 9.4), (17.6, 17.0), (26.0, 10.6), 24)                       # toe, belly, heel
+    blade = curve((7.2, 1), (8.8, 5.6), (9.9, 9.4)) + edge + curve((26.0, 10.6), (17.8, 8.0), (16.4, 1))
+    haft = [(4, -1.35)] + curve((12, -1.35), (24, -.7), (37, -2.1)) + [(37.4, 1.5)] + curve((37, 1.6), (25, 2.0), (12, 1.35)) + [(4, 1.35)]
+    eye = [(5.4, -2.3), (17.6, -2.3), (18.2, 2.3), (4.9, 2.3)]
+    poll = [(7.6, -4.0), (15.6, -3.8), (16.8, -1.5), (6.2, -1.5)]
+    cap = [(0, 0), (5.6, -1.9), (5.6, 1.9)]
 
-    def grown(px):      # the shape, fattened by px grid units
-        im = shape.copy()
+    def fill(pts):
+        im = Image.new("L", (big, big), 0)
+        ImageDraw.Draw(im).polygon([at(*p) for p in pts], fill=255)
+        return np.asarray(im) > 0
+    yy, xx = np.mgrid[0:big, 0:big] / k - 2
+    T, S = (xx + yy) * r2, (xx - yy) * r2
+    ex, ey = zip(*edge)
+    out_to = np.interp(T, ex, ey) - S                       # how far in from the cutting edge
+    cloud = lambda n: blotches(rng, big, big, max(2, round(n * k)))
+    pits, stain, fine = cloud(1.1), cloud(3.2), cloud(.35)
+    rgb, shape = np.zeros((big, big, 3)), np.zeros((big, big), bool)
+    hue = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float)
+
+    def put(m, colour, light):
+        rgb[m] = (hue(colour) * np.clip(light, 0, 2.2)[..., None])[m]
+        shape[m] = True
+    wood = np.sin(S * 9 + 1.6 * np.sin(T * .5) + 1.2 * stain) * .16 + fine * .06
+    m = fill(haft)
+    put(m, "#7a4e2a", 1.12 - .34 * (S / 1.4) ** 2 - .16 * S + wood)               # round, lit from the left
+    rgb[m & (T > 27) & (np.sin(T * 5.2 + S * 1.4) > .1)] *= .52                   # cord round the grip
+    iron = .92 + .16 * pits + .12 * stain + .10 * fine
+    put(fill(poll), "#54504a", iron * .86)
+    m = fill(blade)
+    put(m, "#6e6a64", iron * (.62 + .05 * np.clip(S, 0, 12)))
+    rgb[m & (pits > 1.05)] = rgb[m & (pits > 1.05)] * .55 + hue("#5a2c12") * .4   # rust in the pits
+    ground = m & (out_to < 3.1 + .25 * fine)
+    put(ground, "#bdbab2", .78 + .10 * fine + .32 * np.clip(1 - out_to / 1.3, 0, 1))
+    rgb[m & (np.abs(out_to - 3.2) < .22)] *= .5                                   # where the grinding stopped
+    for t, s, l in ((13, 11.4, 3), (17, 12.4, 3.6), (21, 11.2, 2.4)):            # notches and scratches
+        rgb[m & (np.abs((T - t) - .35 * (S - s)) < .13) & (S < s) & (S > s - l)] *= .45
+    put(fill(eye), "#4b4741", iron * (1.12 - .30 * (S / 2.3) ** 2 - .10 * S))
+    for t in (7.2, 15.6):
+        rivet = (T - t) ** 2 + S ** 2 < .75
+        rgb[rivet] = hue("#8a837a") * .9
+    put(fill(cap), "#a8a49b", 1.05 - .32 * S)
+    # blood: thick along the edge, thrown back across the iron, a little on the wood
+    wet = m & (out_to < 1.3 + 2.2 * stain + 2.2 * np.sin(T * 1.1 + 1) ** 4) & (T > 13)
+    wet |= m & (stain + .5 * pits > 1.55)
+    wet |= fill(haft) & (T > 17) & (T < 24) & (stain + .6 * pits > .7)
+    lum = rgb @ np.array([.3, .59, .11]) / 255
+    rgb[wet] = (hue("#780b07") * (.34 + 1.15 * lum[..., None]))[wet]
+
+    def grown(px):
+        im = Image.fromarray((shape * 255).astype(np.uint8))
         dr = ImageDraw.Draw(im)
-        for pts, _ in parts:
+        for pts in (blade, haft, eye, poll, cap):
             q = [at(*p) for p in pts]
             dr.line(q + q[:2], fill=255, width=max(1, round(2 * px * k)), joint="curve")
-        return im
-
-    out = Image.new("RGBA", (big, big), (255, 226, 64, 0))
-    out.paste((255, 226, 64, 255), (0, 0), grown(1.9))
-    out.paste((12, 4, 2, 255), (0, 0), grown(1.0))
-    d = ImageDraw.Draw(out)
-    for pts, c in parts:
-        d.polygon([at(*p) for p in pts], fill=c)
-    out = np.asarray(out.resize((size, size), Image.BOX)).copy()
+        return np.asarray(im) > 0
+    full = np.zeros((big, big, 4))
+    rim, line = grown(1.55), grown(.85)
+    full[rim] = (232, 214, 176, 255)
+    full[line] = (6, 4, 3, 255)
+    full[shape, :3] = rgb[shape]
+    full[..., :3] = np.where(rim[..., None], full[..., :3], (232, 214, 176))
+    out = np.asarray(Image.fromarray(np.clip(full, 0, 255).astype(np.uint8), "RGBA").resize((size, size), Image.BOX)).copy()
     # Hard edges only: some systems show half-transparent pointer pixels in the wrong colour.
     out[..., 3] = np.where(out[..., 3] >= 110, 255, 0)
     return Image.fromarray(out, "RGBA")

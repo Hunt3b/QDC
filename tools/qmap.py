@@ -42,6 +42,38 @@ def box(x1, y1, z1, x2, y2, z2, tex, top=None, bottom=None, scale=1, ofs=(0, 0))
     ]
 
 
+def prism(points, z1, z2, tex, top=None, scale=1, hide=()):
+    """An upright brush over any convex outline, given anticlockwise. hide: edges
+    (by the number of their first point), or "t" and "b", that nobody will see."""
+    f = lambda a, b, c, t: f"{plane((a, b, c))} {t} 0 0 0 {scale:g} {scale:g}"
+    x, y = points[0]
+    out = [f((x, y, z1), (x + 1, y, z1), (x, y + 1, z1), "skip" if "b" in hide else tex),
+           f((x, y, z2), (x, y + 1, z2), (x + 1, y, z2), "skip" if "t" in hide else (top or tex))]
+    for i, (ax, ay) in enumerate(points):
+        bx, by = points[(i + 1) % len(points)]
+        out.append(f((bx, by, z1), (ax, ay, z1), (bx, by, z1 + 1), "skip" if i in hide else tex))
+    return out
+
+
+def octagon(cx, cy, r):
+    k = r * 0.4142
+    return [(cx + a, cy + b) for a, b in ((r, -k), (r, k), (k, r), (-k, r), (-r, k), (-r, -k), (-k, -r), (k, -r))]
+
+
+def shard(a, b, c, d, tex, scale=1):
+    """A four-cornered splinter of rock."""
+    pts = [a, b, c, d]
+    out = []
+    for i in range(4):
+        p, q, r = pts[:i] + pts[i + 1:]
+        u, v = [p[k] - q[k] for k in range(3)], [r[k] - q[k] for k in range(3)]
+        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+        if sum(n[k] * (pts[i][k] - p[k]) for k in range(3)) > 0:       # the odd one out has to be behind it
+            p, r = r, p
+        out.append(f"{plane((p, q, r))} {tex} 0 0 0 {scale:g} {scale:g}")
+    return out
+
+
 def roof(x1, y1, x2, y2, z, rise, tex, end):
     """A pitched roof with its ridge running east-west."""
     ym = (y1 + y2) / 2
@@ -92,6 +124,10 @@ class Level:
 
     def solid(self, x, y):
         return self.at(x, y) in (SOLID, PILLAR, HOUSE)
+
+    def cut(self, x, y):
+        """Which corner of a wall tile is taken off at an angle: (dx, dy) or None."""
+        return None
 
     # --- coordinates ---------------------------------------------------------
     def pos(self, x, y, z=0):
@@ -475,13 +511,31 @@ class Level:
         self.light()
         self.cover_secrets()
 
+    def outcrop(self, x1, y1, dx, dy, z):
+        """Broken rock along one side of a tile. x1, y1: its south-west corner; dx, dy: which way the wall is."""
+        r, tex, H = self.rng, self.t["rough"], self.ceil
+
+        def at(along, out, up):             # along the wall, out from it, up
+            if dy:
+                return (round(x1 + along), round(y1 + (TILE - out if dy > 0 else out)), round(up))
+            return (round(x1 + (TILE - out if dx > 0 else out)), round(y1 + along), round(up))
+        for i in range(1 if r.random() < 0.6 else 2):
+            a = i * 32 + r.uniform(-6, 6)
+            b = a + r.uniform(34, 58)
+            tall, deep = r.uniform(24, 130), r.uniform(8, 18)
+            self.detail.append(shard(at(a, 0, z), at(b, 0, z), at(r.uniform(a + 6, b - 6), deep, z), at(r.uniform(a, b), 0, z + tall), tex))
+        if r.random() < 0.4:                # and hanging over from the top
+            a = r.uniform(-4, 20)
+            b = a + r.uniform(30, 52)
+            self.detail.append(shard(at(a, 0, H), at(b, 0, H), at(r.uniform(a + 8, b - 8), r.uniform(10, 26), H), at(r.uniform(a, b), 0, H - r.uniform(40, 110)), tex))
+
     def dress_walls(self):
         """Skirting, buttresses and torches on the walls the camera can see."""
         t, H, W = self.t, self.ceil, self.detail
         for y in range(1, self.h):
             run = 0
             for x in range(self.w):
-                here = self.at(x, y) == SOLID and not self.solid(x, y - 1) and (x, y - 1) not in self.no_torch and (x, y) not in self.no_torch
+                here = self.at(x, y) == SOLID and not self.solid(x, y - 1) and (x, y - 1) not in self.no_torch and (x, y) not in self.no_torch and not self.cut(x, y)
                 if not here:
                     run = 0
                     continue
@@ -490,11 +544,19 @@ class Level:
                     continue
                 z = self.height(x, y - 1)
                 x1, y1, _ = self.pos(x - 0.5, y - 0.5)
-                W.append(box(x1, y1 - 5, z, x1 + TILE, y1, z + 14, t["trim"]))
-                W.append(box(x1, y1 - 7, H - 22, x1 + TILE, y1, H - 8, t["trim"]))
+                if t.get("rough"):
+                    if run % 4 != 3:
+                        self.outcrop(x1, y1 - TILE, 0, 1, z)
+                    # a pipe and a cable run along it
+                    W.append(box(x1, y1 - 11, H - 52, x1 + TILE, y1 - 1, H - 42, "qdc_metal", scale=0.5))
+                    W.append(box(x1, y1 - 6, H - 62, x1 + TILE, y1 - 2, H - 58, "qdc_black"))
+                else:
+                    W.append(box(x1, y1 - 5, z, x1 + TILE, y1, z + 14, t["trim"]))
+                    W.append(box(x1, y1 - 7, H - 22, x1 + TILE, y1, H - 8, t["trim"]))
                 every = t.get("buttress", 4)
                 if run % every == 1 and self.at(x + 1, y) == SOLID and self.at(x - 1, y) == SOLID:
                     W.append(box(x1 + 22, y1 - 12, z, x1 + 42, y1, H, t["pillar"]))
+                    W.append(box(x1 + 20, y1 - 14, z, x1 + 44, y1, z + 11, t["trim"]))      # a foot, which stays when the rest fades
                 elif run % every == 3:
                     if t.get("lamp"):
                         W.append(box(x1 + 16, y1 - 4, z + 72, x1 + 48, y1, z + 104, t["lamp"], scale=0.5))
@@ -509,7 +571,7 @@ class Level:
         for dx, dy in ((-1, 0), (1, 0), (0, -1)):              # which way the wall is from the floor
             for y in range(self.h):
                 for x in range(self.w):
-                    if not (0 <= x + dx < self.w and 0 <= y + dy < self.h) or self.at(x + dx, y + dy) != SOLID or self.solid(x, y):
+                    if not (0 <= x + dx < self.w and 0 <= y + dy < self.h) or self.at(x + dx, y + dy) != SOLID or self.solid(x, y) or self.cut(x + dx, y + dy):
                         continue
                     if (x + dx, y + dy) in self.no_torch or (x, y) in self.no_torch or self.at(x, y) == HAZARD:
                         continue
@@ -522,9 +584,13 @@ class Level:
                             W.append(box(min(wx, wx - dx * d), y1 + a, z1, max(wx, wx - dx * d), y1 + b, z2, tex))
                         else:
                             W.append(box(x1 + a, y1, z1, x1 + b, y1 + d, z2, tex))
-                    strip(4, 0, TILE, z, z + 14, t["trim"])
+                    if t.get("rough"):
+                        self.outcrop(x1, y1, dx, dy, z)
+                    else:
+                        strip(4, 0, TILE, z, z + 14, t["trim"])
                     if (x if dy else y) % 4 == 2:
                         strip(9, 22, 42, z, H, t["pillar"])
+                        strip(11, 20, 44, z, z + 11, t["trim"])     # a foot, which stays when the rest fades
 
     def light(self):
         t = self.t
