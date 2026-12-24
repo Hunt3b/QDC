@@ -152,6 +152,9 @@ vector Mon_Anchor(float mon, float s)
 	case 14: e = '16 0 10'; c = '20 0 -4'; b = '-4 0 10'; a = '14 20 -6'; break;     // crab
 	case 15: e = '2 4 62'; c = '12 0 24'; b = '-8 0 36'; a = '6 24 20'; break;       // treant
 	case 16: e = '8 0 22'; c = '12 0 2'; b = '-10 0 10'; a = '4 14 0'; break;        // floater
+	case 18: e = '20 0 6'; c = '14 0 -4'; b = '-4 0 8'; a = '12 8 -8'; break;        // fleeced one
+	case 19: e = '4 0 30'; c = '8 0 10'; b = '-7 0 14'; a = '4 12 6'; break;         // unburied
+	case 20: e = '10 0 52'; c = '14 0 22'; b = '-8 0 32'; a = '8 24 16'; break;      // woodwose
 	default: e = '3 -1 30'; c = '8 0 12'; b = '-7 0 14'; a = '4 12 8'; break;        // marine
 	}
 	return (s == PLACE_EYES) ? e : ((s == PLACE_HEART) ? c : ((s == PLACE_BACK) ? b : a));
@@ -159,7 +162,7 @@ vector Mon_Anchor(float mon, float s)
 
 float Mon_PartScale(float mon)
 {
-	if (mon == 11 || mon == 15) return 1.7;
+	if (mon == 11 || mon == 15 || mon == 20) return 1.7;
 	if (mon == 6 || mon == 8 || mon == 9 || mon == 10) return 1.3;
 	if (mon == 4 || mon == 14) return 0.95;
 	return 1.12;
@@ -386,7 +389,7 @@ void Eyes_Draw(float w, float h, float u)
 		}
 		vector li = getlight(player_org + '0 0 8');
 		float want = bound(0, (max(li_x, li_y, li_z) - 150) / 220, 1);
-		if (!getstatf(STAT_QDC_LEVEL))
+		if (!Place_Random(getstatf(STAT_QDC_LEVEL)))
 			want = 0.4;                             // the open sky
 		blind_now += (want - blind_now) * min(1, frametime * 4);
 		if (blind_now > 0.02)

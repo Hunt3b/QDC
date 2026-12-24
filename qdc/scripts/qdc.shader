@@ -74,3 +74,64 @@ qdc_rock4
 		map gfx/qdc/ceil4.tga
 	}
 }
+
+qdc_ceil5
+{
+	program qdc_ceil
+	{
+		map gfx/qdc/ceil5.tga
+	}
+}
+
+qdc_rock5
+{
+	program qdc_rock
+	{
+		map gfx/qdc/ceil5.tga
+	}
+}
+
+qdc_ceil6
+{
+	program qdc_ceil
+	{
+		map gfx/qdc/ceil6.tga
+	}
+}
+
+qdc_rock6
+{
+	program qdc_rock
+	{
+		map gfx/qdc/ceil6.tga
+	}
+}
+
+qdc_ceil7
+{
+	program qdc_ceil
+	{
+		map gfx/qdc/ceil7.tga
+	}
+}
+
+qdc_rock7
+{
+	program qdc_rock
+	{
+		map gfx/qdc/ceil7.tga
+	}
+}
+
+// Sheets of ground mist (csqc/fog.qc)
+qdc_mist
+{
+	cull disable
+	nopicmip
+	{
+		map gfx/qdc/mist.tga
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}

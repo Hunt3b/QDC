@@ -1,0 +1,27 @@
+place|L|The Lychgate|hall cloister|aaaaA|flank:statue north:candles
+place|A|The Aisles|colonnade nave|zzzzzzYY;uuuuuuuU*;yyyyyyY*|rows:pew flank:candles north:downcross
+place|Y|The Lady Chapel|altar cloister|yyyyyYY*;zzzzzzS*|north:altar sides:candles flank:statue
+place|P|The Nave, Flooded|flooded canal causeway|zzzzzzzZ*;cccccccC*;sssssYY|sides:statue flank:fungus north:downcross
+place|O|The Font|pool well islands|ccccccCC;yyyyyyY*;uuuuuuS*|mid:font sides:statue flank:fungus
+place|H|The Dormitory|cloister colonnade|zzzzzzzzZ*;uuuuuuYY|rows:bed hang:hung flank:candles
+place|B|The Bell Rope|well hall|uuuuuuU*;yyyyyYY|hang:hung north:tomb sides:fungus
+place|R|The Reliquary|altar well|yyyyyYY*;zzzzzzzV|north:statue flank:candles floor:sigil
+place|Q|The Prior's Table|nave cloister|zzzzzzzYYY;uuuuuuSSS|north:altar flank:downcross sides:candles
+place|T|Where the Stairs Go On Down|altar hall||north:idol flank:statue sides:fungus
+place|v|The Priest's Hole|-rcave hall||north:shelf sides:candles
+plan 5 4 2
+:A.=A. TE+QG v? 
+:|  |     2  %  
+:Y1 c.-P.=P.-c. 
+:   |     |  |  
+:RV1c.-cN-c. O2 
+:      |        
+:H.=H.-LS-c.-B. 
+plan 5 4 2
+:v?%H.-c.-A.=A. 
+:      |     |  
+:RV1c.-cN-B1 Y2 
+:   |  |        
+:O.=O. P.=P. TE 
+:|     |     +  
+:c.-LS c.-c.2QG 

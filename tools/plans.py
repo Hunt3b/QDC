@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The floor plans of the four levels, and what belongs in each place.
+"""The floor plans of the levels and the caves, and what belongs in each place.
 
     python3 tools/plans.py        check every plan and write them for the game
 
@@ -164,6 +164,60 @@ HV    cN    A.=AV
 "     |     |
 H.=H1-c.-P.-P.-TS
 """),
+# the caves under the Tithewood
+"qdc_c1": (5, """
+D.-c.-D2    v?
+|     |     %
+K.=K. cN-S.=S.
+|     |
+c.    M.-c.1RV
+|     |
+LS-c.-D1 QG+TE
+      |  2
+W.=W.-c.-c.
+""", """
+QG+TE v?%K.=K.
+2           |
+c.-M.-cN-c.-D1
+|     |
+W.=W. c.-S.=S.
+|     |     1
+D2    LS-c. RV
+"""),
+"qdc_c2": (5, """
+A.=A. TE+QG v?
+|  |     2  %
+Y1 c.-P.=P.-c.
+   |     |  |
+RV1c.-cN-c. O2
+      |
+H.=H.-LS-c.-B.
+""", """
+v?%H.-c.-A.=A.
+      |     |
+RV1c.-cN-B1 Y2
+   |  |
+O.=O. P.=P. TE
+|     |     +
+c.-LS c.-c.2QG
+"""),
+"qdc_c3": (5, """
+F.=F.-c.-F1 TE
+|     |     +
+c. v?%C.    QG
+|     |     2
+K.=K. cN-c.-c.
+   |  |  |
+RV1c.-LS M.=M2
+""", """
+QG+TE K.=K.-c.
+2     |     |
+c.-M.-c.-cN C1
+|        |
+F.=F. v? c.1RV
+|     %  |
+F2-c.-C.-LS
+"""),
 }
 
 # letter: name, rooms it may use, packs, what stands in it.
@@ -235,6 +289,42 @@ PLACES = {
 "P": ("Pilgrims' Way", "colonnade span river", "uuuuuuuM*;mmmmM*;kkkkkeeeeM*;hhhhkkkkH*", "sides:pilgrim north:idol flank:monolith"),
 "Z": ("The Antechamber", "throne arena", "mmmmM*;(LX)uuu;hhhhkkkkH*", "sides:watcher flank:monolith floor:sigil"),
 "v": ("Nowhere", "hall split", "", "north:lonedoor mid:hands"),
+},
+"qdc_c1": {
+"L": ("Under the Stones", "hall nooks", "aaaaA", "flank:candles north:tomb"),
+"D": ("Grave Goods", "keep towers cells", "kkkkkkkK*;zzzzzzYY;kkkkkYY", "north:statue sides:tomb flank:skulls"),
+"K": ("The King's Household", "crypt nave", "kkkkkkkkKK*;(WK)kkkk;zzzzzzzzK*", "sides:tomb flank:candles north:statue"),
+"S": ("Shelves of the Dead", "crypt nooks maze", "zzzzzzzZ*;yyyyyY*;uuuuuYY", "sides:skulls quad:tomb north:pile"),
+"M": ("The Mourners", "nave hall altar", "yyyyyyyY*;kkkkkkH;aaaaaaA*", "north:altar flank:candles hang:hung"),
+"R": ("What the King Kept", "throne altar", "kkkkkH*;yyyyyYY*", "north:obelisk sides:tomb ring:candles"),
+"W": ("Where the Roots Come In", "-rcave -rlobes cells", "aaaaaaaA*;uuuuuuYY;(WK)aaaa", "sides:wicker quad:bones north:deadfall"),
+"Q": ("The King's Bell", "arena throne", "kkkkkkkHH;zzzzzzKKK", "flank:statue sides:tomb floor:sigil"),
+"T": ("The King, Seated", "throne altar", "", "north:idol flank:candles sides:skulls"),
+"v": ("A Smaller Grave", "-rcave cells", "", "north:tomb sides:candles"),
+},
+"qdc_c2": {
+"L": ("The Lychgate", "hall cloister", "aaaaA", "flank:statue north:candles"),
+"A": ("The Aisles", "colonnade nave", "zzzzzzYY;uuuuuuuU*;yyyyyyY*", "rows:pew flank:candles north:downcross"),
+"Y": ("The Lady Chapel", "altar cloister", "yyyyyYY*;zzzzzzS*", "north:altar sides:candles flank:statue"),
+"P": ("The Nave, Flooded", "flooded canal causeway", "zzzzzzzZ*;cccccccC*;sssssYY", "sides:statue flank:fungus north:downcross"),
+"O": ("The Font", "pool well islands", "ccccccCC;yyyyyyY*;uuuuuuS*", "mid:font sides:statue flank:fungus"),
+"H": ("The Dormitory", "cloister colonnade", "zzzzzzzzZ*;uuuuuuYY", "rows:bed hang:hung flank:candles"),
+"B": ("The Bell Rope", "well hall", "uuuuuuU*;yyyyyYY", "hang:hung north:tomb sides:fungus"),
+"R": ("The Reliquary", "altar well", "yyyyyYY*;zzzzzzzV", "north:statue flank:candles floor:sigil"),
+"Q": ("The Prior's Table", "nave cloister", "zzzzzzzYYY;uuuuuuSSS", "north:altar flank:downcross sides:candles"),
+"T": ("Where the Stairs Go On Down", "altar hall", "", "north:idol flank:statue sides:fungus"),
+"v": ("The Priest's Hole", "-rcave hall", "", "north:shelf sides:candles"),
+},
+"qdc_c3": {
+"L": ("The Drift", "hall barricades", "aaaaA", "stack:crate north:deadfall"),
+"F": ("The Clamps", "quarry gantry trenches", "uuuuuuuU*;ddddddO;uuuuuuW", "sides:charred quad:deadfall north:charred"),
+"K": ("The Burners' Bunks", "barricades blocks", "uuuuuuuuU*;(WK)uuuu;aaaaaaaA*", "rows:bunk flank:charred stack:barrel"),
+"C": ("The Chimney", "arenapit gorge ziggurat", "llllL*;ddddddOO;uuuuuuW*", "sides:charred flank:deadfall north:impaled"),
+"M": ("The Smoulder", "arenapit terrace split", "llllL*;uuuuuuWW;aaaaaaaW*", "quad:charred north:pile sides:deadfall"),
+"R": ("Nine Pairs of Boots", "terrace blocks", "uuuuuuUU*;aaaaaWW", "north:rack sides:charred ring:bones"),
+"Q": ("The Shut Door", "split terrace", "uuuuuuUUU;aaaaaaWW", "flank:charred north:lonedoor sides:pile"),
+"T": ("Still Alight", "ziggurat hall", "", "north:charred flank:deadfall sides:skulls"),
+"v": ("Somebody's Hiding Place", "-rcave hall", "", "north:bones sides:drums"),
 },
 }
 

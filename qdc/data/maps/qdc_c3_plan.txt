@@ -1,0 +1,25 @@
+place|L|The Drift|hall barricades|aaaaA|stack:crate north:deadfall
+place|F|The Clamps|quarry gantry trenches|uuuuuuuU*;ddddddO;uuuuuuW|sides:charred quad:deadfall north:charred
+place|K|The Burners' Bunks|barricades blocks|uuuuuuuuU*;(WK)uuuu;aaaaaaaA*|rows:bunk flank:charred stack:barrel
+place|C|The Chimney|arenapit gorge ziggurat|llllL*;ddddddOO;uuuuuuW*|sides:charred flank:deadfall north:impaled
+place|M|The Smoulder|arenapit terrace split|llllL*;uuuuuuWW;aaaaaaaW*|quad:charred north:pile sides:deadfall
+place|R|Nine Pairs of Boots|terrace blocks|uuuuuuUU*;aaaaaWW|north:rack sides:charred ring:bones
+place|Q|The Shut Door|split terrace|uuuuuuUUU;aaaaaaWW|flank:charred north:lonedoor sides:pile
+place|T|Still Alight|ziggurat hall||north:charred flank:deadfall sides:skulls
+place|v|Somebody's Hiding Place|-rcave hall||north:bones sides:drums
+plan 5 4 2
+:F.=F.-c.-F1 TE 
+:|     |     +  
+:c. v?%C.    QG 
+:|     |     2  
+:K.=K. cN-c.-c. 
+:   |  |  |     
+:RV1c.-LS M.=M2 
+plan 5 4 2
+:QG+TE K.=K.-c. 
+:2     |     |  
+:c.-M.-c.-cN C1 
+:|        |     
+:F.=F. v? c.1RV 
+:|     %  |     
+:F2-c.-C.-LS    

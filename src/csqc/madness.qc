@@ -187,7 +187,7 @@ float place_since;
 string place_text;
 void Place_Draw(float w, float h, float u)
 {
-	if (!getstatf(STAT_QDC_LEVEL) || mm_loaded != 1)
+	if (!Place_Random(getstatf(STAT_QDC_LEVEL)) || mm_loaded != 1)
 	{
 		place_now = 0;
 		return;

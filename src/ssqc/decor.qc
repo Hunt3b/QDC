@@ -64,7 +64,7 @@ void Chest_Give()
 	// The rest fans out in front. A bigger team finds more in the good ones.
 	if (self.ch_gear)
 		self.ch_gear += Party_Bonus((self.ch_rarity > RARITY_COMMON) ? 1 : 0.5);
-	float n = self.ch_gear + self.ch_gems + (self.ch_item != 0), i;
+	float n = self.ch_gear + self.ch_gems + (self.ch_item != 0) + (self.ch_set != 0), i;
 	for (i = 0; i < n; i++)
 	{
 		vector o = org + fwd * (50 + 8 * (i & 1)) + side * ((i - (n - 1) / 2) * 34) + '0 0 10';
@@ -84,12 +84,15 @@ void Chest_Give()
 		}
 		else if (i < self.ch_gear + self.ch_gems)
 			it = Gem_Random(0.15);
+		else if (self.ch_set && i == n - 1)
+			it = Set_Find(self.ch_set);
 		else
 			it = Item_Create(self.ch_item, min(self.ch_rarity, RARITY_ACCURSED));
 		it.loot_kind = LOOT_ITEM;
 		Loot_Place(it, o);
 		if (it.it_rarity >= RARITY_ACCURSED)
 			particle(o, '0 0 4', (it.it_rarity == RARITY_LEGENDARY) ? 111 : 145, 80);
+		Set_Announce(it);
 	}
 }
 
@@ -158,7 +161,12 @@ void Light_Update(entity e);
 void qdc_chest()
 {
 	self.classname = "chest";
-	setmodel(self, strcat("progs/qdc_chest", ftos(level_num ? level_num : 2), ".mdl"));
+	if (Wood_Gone(self))
+	{
+		remove(self);
+		return;
+	}
+	setmodel(self, strcat("progs/qdc_chest", ftos(Place_Cave(level_num) ? 2 : (level_num ? level_num : 2)), ".mdl"));
 	self.scale = (self.ch_rarity >= RARITY_ACCURSED) ? 1.7 : 1.35;      // the good ones are big
 	float w = 15 * self.scale;
 	setsize(self, [-w, -w, 0], [w, w, 26 * self.scale]);
@@ -171,7 +179,9 @@ void qdc_chest()
 	self.clickable = TRUE;
 	self.health = self.max_health = 1;
 	self.th_die = Chest_Hit;
-	self.netname = (self.ch_rarity >= RARITY_ACCURSED) ? "Great Chest" : "Chest";
+	if (self.ch_set)
+		self.colormod = self.qdc_tint = '0.7 1.15 0.7';
+	self.netname = self.ch_set ? "Reliquary" : ((self.ch_rarity >= RARITY_ACCURSED) ? "Great Chest" : "Chest");
 	self.nm_title = "Click to open";
 	Light_Update(self);
 	self.abslight += 0.12;               // easy to pick out in the dark
@@ -280,6 +290,53 @@ float Decor_Try(float share)
 void Decor_Pick(float lv, float r)
 {
 	dk_left = r * 100;
+	if (lv == 4 && Decor_Try(30))
+	{
+		// It has been wet in here for a long time.
+		dk_left = (r * 100 / 0.3) % 100;
+		if (Decor_Try(34)) Decor_Is("qdc_fungus", DECOR_FLOOR, 22, 0, FALSE);
+		else if (Decor_Try(30)) Decor_Is("qdc_stalag", DECOR_FLOOR, 22, 16, FALSE);
+		else if (Decor_Try(20)) Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
+		else Decor_Is("qdc_tendrils", DECOR_FLOOR, 20, 0, TRUE);
+		return;
+	}
+	if (lv == PLACE_BARROW)
+	{
+		if (Decor_Try(20)) Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
+		else if (Decor_Try(16)) Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
+		else if (Decor_Try(15)) Decor_Is("qdc_tomb", DECOR_FLOOR, 20, 22, FALSE);
+		else if (Decor_Try(12)) Decor_Is("qdc_candles", DECOR_FLOOR, 22, 8, FALSE);
+		else if (Decor_Try(10)) Decor_Is("qdc_hung", DECOR_HANG, 0, 0, TRUE);
+		else if (Decor_Try(9)) Decor_Is("qdc_stalag", DECOR_FLOOR, 22, 16, FALSE);
+		else if (Decor_Try(8)) Decor_Is("qdc_statue", DECOR_FLOOR, 18, 16, FALSE);
+		else if (Decor_Try(5)) Decor_Is("qdc_wicker", DECOR_FLOOR, 24, 14, FALSE);
+		else Decor_Is("qdc_fungus", DECOR_FLOOR, 22, 0, FALSE);
+		return;
+	}
+	if (lv == PLACE_CHAPEL)
+	{
+		if (Decor_Try(24)) Decor_Is("qdc_fungus", DECOR_FLOOR, 22, 0, FALSE);
+		else if (Decor_Try(20)) Decor_Is("qdc_stalag", DECOR_FLOOR, 22, 16, FALSE);
+		else if (Decor_Try(16)) Decor_Is("qdc_statue", DECOR_FLOOR, 18, 16, FALSE);
+		else if (Decor_Try(12)) Decor_Is("qdc_candles", DECOR_FLOOR, 22, 8, FALSE);
+		else if (Decor_Try(8)) Decor_Is("qdc_fallen", DECOR_FLOOR, 14, 0, TRUE);
+		else if (Decor_Try(8)) Decor_Is("qdc_tendrils", DECOR_FLOOR, 20, 0, TRUE);
+		else if (Decor_Try(6)) Decor_Is("qdc_downcross", DECOR_FLOOR, 12, 16, TRUE);
+		else Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
+		return;
+	}
+	if (lv == PLACE_PITS)
+	{
+		if (Decor_Try(26)) Decor_Is("qdc_charred", DECOR_FLOOR, 24, 12, TRUE);
+		else if (Decor_Try(20)) Decor_Is("qdc_deadfall", DECOR_FLOOR, 30, 22, FALSE);
+		else if (Decor_Try(14)) Decor_Is("qdc_stalag", DECOR_FLOOR, 22, 16, FALSE);
+		else if (Decor_Try(12)) Decor_Is("qdc_bones", DECOR_FLOOR, 14, 0, FALSE);
+		else if (Decor_Try(9)) Decor_Is("qdc_wicker", DECOR_FLOOR, 24, 14, FALSE);
+		else if (Decor_Try(7)) Decor_Is("qdc_impaled", DECOR_FLOOR, 30, 10, TRUE);
+		else if (Decor_Try(6)) Decor_Is("qdc_pile", DECOR_FLOOR, 30, 0, TRUE);
+		else Decor_Is("qdc_skulls", DECOR_FLOOR, 24, 0, FALSE);
+		return;
+	}
 	if (lv == 1)
 	{
 		// half of it carried down here, half of it here already

@@ -1,17 +1,19 @@
-# QDC: Quake Dungeon Crawler (prototype, round 18)
+# QDC: Quake Dungeon Crawler (prototype, round 19)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 18:**
+**New in round 19:**
 
-- **Walk and fight.** With W A S D held, left click attacks toward the cursor while you keep walking, and right click fires. A click during a swing is kept for the next one.
-- **Height counts up close.** Nobody can hit anybody with a blade across a ledge any more, neither you nor the monsters. Slopes and stairs are fine.
-- **Playing together.** Your friends' health is listed on the left and over their heads, and what one hero explores appears on everybody's minimap. Friends who are far away show at its edge.
-- **Saved games.** The game saves itself. Press **C** in the town to pick it up again.
-- **Four more grafts**, and any part can go into your **weapon** instead: hold **H** at the body. Some items now make grafts stronger.
-- **Better loot later on.** From the second run plain things are mostly gone, items carry more bonuses, and the longer you go without an improvement, the likelier one becomes. Nine more legendaries, four more bonuses.
-- **Shadows.** Heroes and monsters throw shadows, long ones away from the light you carry and from lamps. Stone has relief and glints when wet, bright things glow, and dust, embers and worse hang in the air. Each has its own setting (O). If the game runs slowly, it turns them down by itself and says so.
-- **No more flashing messages** from the engine about certificates. They are still in the console (~).
+- **The Tithewood.** Follow the south road out of Hallowmere, past the farms, to its very end. The wood is dark, full of fog, and its people are gone. What walks there now used to be sheep, or men, or trees. Something bigger follows you about with a bell round its neck, and it is standing between you and the way out.
+- **Three caves**, each a level of its own with new rooms every visit: **the Bell Barrow** in the west, **the Drowned Chapel** in the east and **the Charcoal Pits** in the south-west.
+- **Item sets** (green). Each cave keeps one, and the wood itself has a fourth. A set has four pieces. Two or three of them help each other, and all four together do something nothing else in the game does. See [Item sets](#item-sets).
+- **Marrowby**, a second town on the far side of the wood, with its own people, its own trouble and three new shops. Once you have been there, the carter in Hallowmere will take you straight back.
+- **Rumours.** Stop beside people in Hallowmere: they have heard things.
+- **New music** for the wood, the caves, Marrowby and what carries the bell: hurdy-gurdy, wooden flute, harp and monks, some way off.
+- **The Hollow Star** (level 4) is filthier: wet black stone, slime, dripping water, a murk in the air and less purple light.
+- **Fog** has its own slider in the settings (O).
+
+**From round 18:** walking while you fight, height counts up close, friends' health and a shared map, saved games (**C** in the town), parts sewn into weapons, better loot on later runs, and shadows. If the game runs slowly it turns shadows, relief and glow down by itself and says so.
 
 **From round 17:**
 
@@ -219,6 +221,24 @@ portal to the south-east. Beyond them an old track circles the whole country, an
 the worst places are along it. There is treasure in each. When a ring appears
 on the ground, a star is about to land in it. You don't have to go out there at all.
 
+## The Tithewood and Marrowby
+
+At the end of the south road a sign says so. Stand between the last two lamps for a moment and the whole
+team goes on. The same goes for every cave mouth and every road off the edge of a map.
+
+- The paths are cut through thicket. The straight way south crosses the crossroads, a ring of old stones and **the Fold**.
+  Side paths lead to the caves and to most of the chests, and one of them goes round the Fold for anybody who would sooner not meet what lives there.
+- A cave ends in a gate that brings you back to the wood. The door you came in by does too.
+- What you killed and opened in the wood stays that way while you are down a cave. It comes back when you leave for a town.
+- **The Bellwether** calls with its bell. When rings appear on the ground, be somewhere else. When it lowers its head, side-step. It comes back once you have
+  finished another run of the four levels.
+- You can take the wood before, between or after the four levels. The caves are about as hard as levels 2 to 4.
+- **Marrowby**'s shops are always open:
+  - **Hob Tarrow, the Tanner**: armour, gloves and boots.
+  - **Mother Sexton**: rings, amulets, runes, and one piece of a set, for a great deal of gold.
+  - **Pike, the Eel-wife**: medkits, ammunition and parcels nobody has claimed.
+- The carter stands in Hallowmere's square, near the hay cart.
+
 ## Loot
 
 - **Common** (white), **Enchanted** (blue, one or two bonuses) and **Accursed**
@@ -263,9 +283,25 @@ on the ground, a star is about to land in it. You don't have to go out there at 
 - Dying costs a quarter of your gold and one of the team's three lives. Out of
   lives, the level starts again with what you brought into it.
 
+### Item sets
+
+Set items have green names. Hover over one to see all four pieces, which of them you wear, and what
+two, three and four of them do.
+
+| Set | Where | With all four |
+|---|---|---|
+| The Barrow King's Rest | The Bell Barrow | Three barrow-lights circle you and burn what they touch |
+| The Drowned Vestments | The Drowned Chapel | A black tide goes out from you every five seconds |
+| The Charcoal Burner's Best | The Charcoal Pits | You smoulder: whatever comes close catches fire |
+| The Shepherd's Keeping | The Tithewood and the Bellwether | Every twelfth kill tolls the bell, and all who hear it stand still |
+
+A cave always holds two pieces of its set, in **reliquaries**: one near the way out and one in a locked vault.
+Its named monsters may carry more. You are never given a piece somebody in the team already has, so a second visit
+finishes most sets.
+
 ## Named monsters
 
-A few of the twelve turn up in every level, somewhere different each time, and one
+A few of them turn up in every level, somewhere different each time, and one
 or two more are made up on the spot. The bar at the top of the screen shows a monster's name and powers when
 you point at it:
 
@@ -375,6 +411,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_shadows` | 2 | 0 = none, 1 = only from above, 2 = from lamps and your own light too (settings screen) |
 | `qdc_shadow_lamps` | 3 | How many lights throw shadows at the same time, up to 6 |
 | `qdc_relief` / `qdc_bloom` / `qdc_air` | 1 / 0.3 / 1 | Relief in stone, glow, dust and embers (settings screen) |
+| `qdc_fog` | 1 | Fog, 0 to 1 (settings screen) |
 | `qdc_auto` | 1 | 0 = never turn shadows, relief and glow down when the game runs slowly |
 | `qdc_team` | 1 | 0 = no health bars for the other heroes |
 | `qdc_luck` | 1 | How much the loot leans toward things better than yours (0 = plain chance) |
@@ -393,14 +430,16 @@ for example `set qdc_enemy_damage 0.7`.
 **For testing**, type these in the console: `impulse 21` to `impulse 24` jump to
 levels 1 to 4 (`impulse 20` is the town), `impulse 12` drops a random item,
 `impulse 13`, `14` and
-`15` give a grenade launcher, nailgun or rocket launcher with ammo (if that slot is empty), `impulse 101` to `impulse 117`
-spawn one of each monster, `impulse 121` to `impulse 132` the named ones and `133` a random one.
+`15` give a grenade launcher, nailgun or rocket launcher with ammo (if that slot is empty), `impulse 101` to `impulse 120`
+spawn one of each monster, `impulse 121` to `impulse 132` named ones and `133` a random one.
 `impulse 16` drops a legendary and two runes and gives you 5000 gold.
 `impulse 25` takes you to the town with the vendors open.
 `impulse 26` gives you a level, `impulse 28` (on level 4) goes straight to the boss.
 `impulse 17` kills everything near you, `impulse 141` to `160` bring a monster with each
 strange attack, `impulse 171` to `204` put on each legendary, and `impulse 211` to `222`
 bring a rider on each kind of mount.
+`map qdc_woods`, `map qdc_marrow` and `map qdc_c1` to `qdc_c3` go straight to the new places, and with `sv_cheats 1`
+`cmd qdc_set 1` to `4` puts on a whole set.
 
 ## Co-op
 
@@ -435,12 +474,13 @@ The game is written in QuakeC, Quake's own scripting language.
   - `classes.qc`, `player.qc`: the classes and their attacks.
   - `items.qc`: items, bonuses, drops and the inventory.
   - `legends.qc`: the legendaries. `named.qc`: the named monsters. `vendor.qc`: the shops.
+  - `sets.qc`: the item sets. `ways.qc`: roads, cave mouths and signs. `bellwether.qc`: the thing in the wood.
   - `effects.qc`: burning, freezing and poison.
   - `monsters.qc`: every monster's numbers and behaviour.
   - `boss.qc`, `horrors.qc`: the Furnace God, and the bosses that are put together at random.
   - `party.qc`: how the game grows with the number of players.
   - `growth.qc`: how fast monsters, loot and heroes grow. `skills.qc`: the abilities.
-  - `town.qc`: the townsfolk and everything they say, the wards, the falling stars.
+  - `town.qc`: the townsfolk and everything they say, the wards, the falling stars. `marrow.qc`: the rumours, and everyone in Marrowby.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
   - `props.qc`: crates, barrels, cracked walls, doors, lifts, switches, keys. `decor.qc`: chests and scenery.
   - `traps.qc`: every trap, with its damage at the top.
@@ -451,7 +491,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `glow.qc` (light from
-  lamps and candles), `shadows.qc`, `air.qc` (dust), `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor).
+  lamps and candles), `shadows.qc`, `air.qc` (dust), `fog.qc`, `trees.qc`, `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor).
 - `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
   skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you.
@@ -465,11 +505,11 @@ To rebuild after an edit:
 
 ## Maps and art
 
-- `tools\rooms.py` holds the rooms that levels are made from: 25 for each of the
-  four themes, drawn as 16 by 16 grids of letters, plus the boss halls. To add a
+- `tools\rooms.py` holds the rooms that levels are made from: 37 of them, some for each
+  theme, drawn as 16 by 16 grids of letters, plus the boss halls. To add a
   room, draw another grid. `tools\passages.py` holds the corridors, caves and odd rooms.
   `tools\plans.py` holds the floor plans and what each place in them contains: they are drawn
-  with letters too, and running it checks them. `tools\town.py` describes the town.
+  with letters too, and running it checks them. `tools\town.py` describes the town, `tools\wood.py` the Tithewood and Marrowby.
   `tools/build_map.sh` compiles them (needs Python and
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
@@ -482,6 +522,7 @@ To rebuild after an edit:
   `src\csqc\heroanims.qc`, which tells the game where their hands are.
 - `tools\make_props.py` builds the chests, traps and scenery, and
   `tools\bodies.py` the bones and bodies in it.
+- `tools\make_flock.py` builds what lives in the Tithewood, and its trees.
 - `tools\shapes.py` gives the rooms their outlines.
 - `tools\make_voices.py` made the voices in the Flesh Temple (kept in `tools\voices`). They come from a speech
   synthesiser, [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), and are nobody's real voice.

@@ -519,6 +519,7 @@ void PlayerPreThink()
 	Player_CheckPick();
 	if (self.st_leg)
 		Leg_Frame();
+	Set_Frame();
 
 	if (self.combo && time - self.last_swing > COMBO_WINDOW)
 	{

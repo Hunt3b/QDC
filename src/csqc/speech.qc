@@ -17,7 +17,7 @@ void Say_Read()
 	string who = readstring(), text = readstring();
 	for (i = 0; i < SAY_MAX; i++)
 	{
-		if (say_until[i] > time && (vlen(say_org[i] - o) < 20 || (getstatf(STAT_QDC_LEVEL) && say_who[i] == who && vlen(say_org[i] - o) < 500)))
+		if (say_until[i] > time && (vlen(say_org[i] - o) < 20 || (Place_Random(getstatf(STAT_QDC_LEVEL)) && say_who[i] == who && vlen(say_org[i] - o) < 500)))
 		{
 			best = i;       // the same speaker carries on
 			break;

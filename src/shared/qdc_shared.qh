@@ -35,7 +35,7 @@
 #define STAT_QDC_SECRETMAX  60  // secret rooms on this level
 #define STAT_QDC_BOSSHP     61  // boss health, 0 to 1 (0 = no boss awake)
 #define STAT_QDC_LOCKRAD    62  // half-width of the target under the cursor (big monsters)
-#define STAT_QDC_LEVEL      63  // 0 = village, 1-4 = campaign level
+#define STAT_QDC_LEVEL      63  // which place this is (PLACE_*)
 #define STAT_QDC_RANGED     64  // 1 if this class attacks from a distance
 
 // Minimap: every level is built from square tiles of this size
@@ -91,8 +91,21 @@
 #define STAT_QDC_BEAST      85  // you are the beast until this time
 #define STAT_QDC_BEASTCD    86  // it can be let out again at this time
 
+#define STAT_QDC_DREAD      93  // the Tithewood: how thick the fog is, 0 to 1
 #define CSENT_CARCASS 6     // something named, dead, with a part worth taking
 #define CSENT_WORN 7        // what a monster wears that isn't its own
 
 #define EVT_SENSE    8      // Stitched Eyes: where the monsters are
 #define EVT_SAVED    9      // there is a campaign to go back to: who|where|when
+
+// Every map has a number (qdc_zone in the map). 1-4 are the way down through
+// the portal; the caves are what the Tithewood grew over.
+#define PLACE_TOWN 0         // Hallowmere
+#define PLACE_BARROW 5
+#define PLACE_CHAPEL 6
+#define PLACE_PITS 7
+#define PLACE_WOODS 8        // the Tithewood
+#define PLACE_MARROW 9       // Marrowby, on the far side of it
+#define PLACE_LAST 9
+#define Place_Random(n) ((n) >= 1 && (n) <= 7)       // built out of rooms, new every time
+#define Place_Cave(n) ((n) >= 5 && (n) <= 7)

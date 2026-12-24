@@ -15,7 +15,15 @@ float item_power;              // multiplies item numbers
 
 var float autocvar_qdc_xp = 1; // multiplies the experience monsters give
 
-float Threat() { return max(0, level_num - 1) + run_num * 4; }
+float Threat()
+{
+	float t = max(0, level_num - 1);
+	if (place_num == PLACE_WOODS || place_num == PLACE_MARROW)
+		t = 1;
+	else if (Place_Cave(place_num))
+		t = 1.5 + (place_num - PLACE_BARROW) * 0.4;
+	return t + run_num * 4;
+}
 
 float Threat_Health(float t) { return 1 + 0.5 * t + 0.032 * t * t; }
 float Threat_Damage(float t) { return 0.77 * (1 + 0.24 * t); }

@@ -2,7 +2,7 @@
 // Named monsters: tougher, stranger, and never alone. Each has two or three
 // powers and a pack of weaker followers, and drops far better loot.
 //
-// generate.qc puts some of the ones below in every level (qdc_named = 1 to 12).
+// generate.qc puts some of the ones below in every level (qdc_named = 1 to 15).
 // On top of those, one or two ordinary monsters per level are picked
 // at random and given a made-up name and powers, so no two runs are the same.
 
@@ -25,6 +25,9 @@ string Named_Name(float n)
 	case 10: return "The Thrice-Crowned";
 	case 11: return "Choirmaster Ulm";
 	case 12: return "Pale Thirst";
+	case 13: return "Tam Underhill, the King's Bell";
+	case 14: return "The Prior";
+	case 15: return "Happy Nol";
 	}
 	tokenize("Gor Mal Vex Skar Ur Thul Rot Zeth Naz Hark Mor Ghul");
 	string a = argv(floor(random() * 12));
@@ -50,6 +53,9 @@ float Named_Kind(float n)
 	case 10: return MON_SHAMBLER;
 	case 11: return MON_OGRE;
 	case 12: return MON_SCRAG;
+	case 13: return MON_HELLKNIGHT;
+	case 14: return MON_HANGER;
+	case 15: return MON_WOSE;
 	}
 	return 0;
 }
@@ -70,6 +76,9 @@ float Named_Powers(float n)
 	case 10: return NM_STORM | NM_SOUL;
 	case 11: return NM_SUMMON | NM_POIS;
 	case 12: return NM_VAMP | NM_COLD | NM_SWIFT;
+	case 13: return NM_SOUL | NM_STORM;
+	case 14: return NM_COLD | NM_BLINK;
+	case 15: return NM_FIRE | NM_SWIFT;
 	}
 	// Two at random
 	float a = pow(2, floor(random() * NM_COUNT)), b = pow(2, floor(random() * NM_COUNT));
@@ -88,6 +97,9 @@ float Named_Follower(float kind)
 	case MON_SPAWN: return MON_SPAWN;
 	case MON_SCRAG:
 	case MON_VORE: return MON_SCRAG;
+	case MON_LAMB:
+	case MON_WOSE: return MON_LAMB;
+	case MON_HANGER: return MON_HANGER;
 	}
 	return MON_KNIGHT;
 }

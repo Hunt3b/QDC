@@ -110,7 +110,7 @@ void Sk_Draw(float w, float h, float u)
 	if (sk_hover < 0)
 	{
 		Hud_Wrap(tp + [2 * u, 2 * u, 0], "Point at a skill to see what it does. Click to put a point in it. Each skill needs a point in the one above it.", 6 * u, bw - 4 * u, '0.7 0.65 0.58');
-		if (!getstatf(STAT_QDC_LEVEL))
+		if (!getstatf(STAT_QDC_LEVEL) || getstatf(STAT_QDC_LEVEL) == PLACE_MARROW)
 		{
 			t = "Forget everything and choose again";
 			vector rp = tp + [2 * u, 48 * u, 0];

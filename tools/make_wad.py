@@ -122,6 +122,32 @@ TEXTURES = {
     "voi_door": ("drawn", "voi_door"),
     "voi_crack": ("drawn", "voi_crack"),
     "*lava_void": ("drawn", "void"),
+    "*slime_deep": ("drawn", "deep"),
+    "*lava_coal": ("drawn", "coal"),
+    # the Tithewood
+    "wod_floor": ("drawn", "wod_floor"),
+    "wod_floor2": ("drawn", "wod_floor2"),
+    "wod_mud": ("drawn", "wod_mud"),
+    "wod_ash": ("drawn", "wod_ash"),
+    "wod_bank": ("drawn", "wod_bank"),
+    "wod_rock": ("drawn", "wod_rock"),
+    # its caves: the barrow, the drowned chapel and the charcoal pits
+    "bar_wall": ("drawn", "bar_wall"),
+    "bar_wall2": ("drawn", "bar_wall2"),
+    "bar_floor": ("drawn", "bar_floor"),
+    "bar_crack": ("drawn", "bar_crack"),
+    "gro_wall": ("drawn", "gro_wall"),
+    "gro_wall2": ("drawn", "gro_wall2"),
+    "gro_floor": ("drawn", "gro_floor"),
+    "gro_crack": ("drawn", "gro_crack"),
+    "pit_wall": ("drawn", "pit_wall"),
+    "pit_wall2": ("drawn", "pit_wall2"),
+    "pit_floor": ("drawn", "pit_floor"),
+    "pit_crack": ("drawn", "pit_crack"),
+    # Marrowby
+    "mar_board": ("drawn", "mar_board"),
+    "mar_plank": ("drawn", "mar_plank"),
+    "mar_shingle": ("drawn", "mar_shingle"),
 }
 
 
@@ -263,9 +289,197 @@ def eyeball(rgb, cx, cy, r, look=(0, 0), shut=False, seed=0, pupil=(6, 2, 10), i
     rgb[ball & (np.hypot(ix + r * .2, iy + r * .22) < r * .1)] = (236, 230, 240)
 
 
+def dank(rgb, seed, down=True):
+    """Years of damp: grit in it, a brown and green bloom, black that has run down from every seam."""
+    n = rgb.shape[0]
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:n, 0:n]
+    grey = rgb.mean(2, keepdims=True)
+    rgb = grey * .45 + rgb * .55
+    rgb *= (1 + .34 * (rng.random((n, n)) - .5) + .5 * (fog(n, seed + 1, 6, 4) - .5))[..., None]        # grit
+    for i in range(int(n * n / 300)):                              # pits, lit on the lower lip
+        a, b = rng.integers(0, n, 2)
+        rgb[a, b] *= .35
+        rgb[(a + 1) % n, b] *= 1.35
+    bloom = np.clip((fog(n, seed + 2, 6, 2) - .5) * 3.2, 0, .75)[..., None]
+    rgb = rgb * (1 - bloom) + shade(fog(n, seed + 3, 6, 3), (14, 13, 8), (44, 42, 24), (72, 66, 40)) * bloom
+    if down:
+        run = np.zeros((n, n))
+        for i in range(n // 9):
+            a, b, l, w = rng.integers(n), rng.integers(n), rng.integers(n // 6, n), rng.uniform(.8, 2.6)
+            for k in range(l):
+                c = a + 1.6 * math.sin(k * .07 + i)
+                for q in range(-3, 4):
+                    v = max(0, 1 - abs(q) / (w + .6)) * (1 - k / l)
+                    run[(b + k) % n, int(c + q) % n] = max(run[(b + k) % n, int(c + q) % n], v)
+        rgb *= (1 - .68 * run)[..., None]
+        rgb += (np.clip(run - np.roll(run, 1, 1), 0, 1) * 20)[..., None]                               # and is still wet
+    else:
+        wet = np.clip((fog(n, seed + 4, 4, 1) - .6) * 5, 0, .8)[..., None]
+        rgb = rgb * (1 - wet) + np.array((13, 16, 17)) * wet
+    return np.clip(rgb, 0, 255)
+
+
+def wood_drawn(what, rng, out):
+    """The Tithewood, what is under it, and the town on the far side."""
+    n = 128
+    y, x = np.mgrid[0:n, 0:n]
+    if what in ("bar_crack", "gro_crack", "pit_crack"):
+        img, glow = wood_drawn(what[:4] + "wall", rng, out)
+        return add_cracks(img, 9), glow
+    if what in ("wod_floor", "wod_floor2"):       # dead leaves over black earth
+        n = 256
+        y, x = np.mgrid[0:n, 0:n]
+        rgb = shade(.75 * fog(n, 201, 6, 2) + .25 * rng.random((n, n)), (10, 9, 7), (28, 24, 17), (48, 40, 27), (62, 54, 38))
+        damp = fog(n, 203, 4, 1)
+        leaves = 1900
+        rng = np.random.default_rng(207)          # the same leaves in both, so one runs into the other
+        for i in range(leaves):
+            a, b = rng.integers(0, n, 2)
+            if damp[a, b] > .72:
+                continue
+            c = np.array(((92, 58, 28), (74, 44, 24), (108, 78, 40), (60, 44, 30), (84, 34, 22), (52, 50, 34))[rng.integers(6)]) * rng.uniform(.45, 1.05)
+            t, l, w = rng.uniform(0, math.pi), rng.uniform(2, 5), rng.uniform(.8, 1.9)
+            r = int(l) + 1
+            v, u = np.mgrid[-r:r + 1, -r:r + 1]
+            p, q = u * math.cos(t) + v * math.sin(t), -u * math.sin(t) + v * math.cos(t)
+            on = (p / l) ** 2 + (q / w) ** 2 < 1
+            yy, xx = (a + v[on]) % n, (b + u[on]) % n
+            rgb[(yy + 1) % n, xx] *= .55
+            rgb[yy, xx] = c * (1.15 - .5 * (np.abs(q[on]) < .5))[:, None]
+        if what == "wod_floor2":
+            moss = np.clip((fog(n, 205, 6, 3) - .56) * 4, 0, .75)[..., None]
+            rgb = rgb * (1 - moss) + shade(fog(n, 206, 6, 4), (16, 22, 9), (38, 50, 18), (66, 78, 30), (92, 96, 44)) * moss
+        rgb *= (.72 + .4 * damp)[..., None]
+        return out(rgb)
+    if what == "wod_mud":                         # a track that many feet have used
+        n = 256
+        y, x = np.mgrid[0:n, 0:n]
+        h = fog(n, 211, 6, 2) + .25 * fog(n, 212, 4, 4)
+        light = (np.roll(h, 2, 0) - h) * 4 + (np.roll(h, 2, 1) - h) * 2
+        rgb = shade(.62 * h + light, (13, 10, 8), (36, 28, 20), (62, 49, 34), (88, 73, 52))
+        for i in range(34):                       # hoof prints, two toes each, and some with five
+            a, b, t = *rng.integers(0, n, 2), rng.uniform(0, math.tau)
+            for s in (-1, 1) if i % 4 else (-2, -1, 0, 1, 2):
+                v, u = np.mgrid[-6:7, -6:7]
+                p, q = u * math.cos(t) + v * math.sin(t), -u * math.sin(t) + v * math.cos(t)
+                on = (p / 4.6) ** 2 + ((q - s * 2.4) / 1.5) ** 2 < 1
+                rgb[(a + v[on]) % n, (b + u[on]) % n] *= .42
+                rgb[(a + v[on] + 1) % n, (b + u[on] + 1) % n] *= 1.12
+        wet = np.clip((.3 - fog(n, 214, 4, 1)) * 8, 0, .8)[..., None]
+        rgb = rgb * (1 - wet) + np.array((22, 26, 26)) * wet
+        under = wood_drawn("wod_floor", rng, lambda im: (im, None))[0].astype(float)
+        keep = np.clip((fog(n, 216, 5, 5) - .3) * 3, .25, .85)[..., None]       # leaves trodden into it
+        rgb *= under.mean() / rgb.mean() * 1.08
+        return out(rgb * (1 - keep) + under * keep)
+    if what == "wod_ash":                         # where something burned, once or every night
+        n = 256
+        under = wood_drawn("wod_mud", rng, lambda im: (im, None))[0].astype(float)
+        h = fog(n, 218, 6, 3)
+        ash = shade(h, (8, 8, 8), (30, 28, 27), (58, 55, 52), (96, 92, 88))
+        keep = np.clip((fog(n, 216, 5, 5) - .42) * 3, .06, .7)[..., None]
+        rgb = ash * (1 - keep) + under * .8 * keep
+        spark = (rng.random((n, n)) > .9988) & (h > .5)
+        rgb[spark] = (236, 110, 34)
+        return out(rgb, True)
+    if what == "wod_bank":                        # cut earth, with the roots coming through
+        h = fog(n, 221, 6, 2)
+        rgb = shade(h * .9 - .1 * (y / n), (8, 6, 5), (27, 20, 14), (50, 38, 26), (70, 57, 40))
+        for i in range(30):
+            a, t, w = rng.uniform(0, n), rng.uniform(-.7, .7), rng.uniform(1.0, 3.4)
+            b, tone = rng.uniform(0, n), rng.uniform(.7, 1.2)
+            for k in range(int(rng.uniform(40, 120))):
+                t += rng.normal(0, .12)
+                t *= .985
+                a += math.sin(t); b += math.cos(t) * .9
+                r = max(.6, w * (1 - k / 130))
+                for q in np.arange(-r, r + .1, .5):
+                    e = 1 - abs(q) / (r + .4)
+                    rgb[int(b) % n, int(a + q) % n] = np.array((84, 64, 42)) * (.35 + .75 * e) * tone
+                rgb[int(b) % n, int(a + r + 1) % n] *= .5
+        for i in range(12):
+            a, b, r = rng.integers(n), rng.integers(n), rng.uniform(2, 6)
+            d = np.hypot((x - a + n / 2) % n - n / 2, ((y - b + n / 2) % n - n / 2) * 1.3)
+            rgb[d < r] = shade(.4 + .5 * (r - d) / r + .2 * h, (30, 30, 28), (72, 72, 66), (106, 104, 94))[d < r]
+        return out(rgb)
+    if what in ("wod_rock", "bar_wall", "gro_wall", "gro_wall2", "bar_floor", "gro_floor"):
+        seed, count, wide = dict(wod_rock=(231, 9, .8), bar_wall=(241, 30, .5), gro_wall=(251, 11, .45), gro_wall2=(253, 7, 1.0), bar_floor=(245, 15, .9), gro_floor=(255, 22, 1.0))[what]
+        gap, slab, _ = cells(n, count, seed, wide)
+        tone = np.random.default_rng(seed + 1).random(40)[slab]
+        h = fog(n, seed + 2, 6, 2)
+        v = .22 + .34 * tone + .75 * (h - .42) + (np.roll(h, 1, 0) - h) * 2.4
+        cols = dict(w=((20, 21, 19), (52, 53, 47), (88, 87, 76), (122, 118, 102)), b=((17, 15, 13), (52, 46, 38), (90, 80, 64), (128, 116, 94)), g=((8, 15, 17), (26, 43, 46), (54, 78, 78), (96, 122, 116)))[what[0]]
+        rgb = shade(v, *cols) * (.3 + .7 * np.clip(gap / 5, 0, 1))[..., None]
+        moss = np.clip((fog(n, seed + 3, 5, 2) - dict(w=.42, b=.62, g=.6)[what[0]]) * 3.5, 0, .85)[..., None] * (.4 + .6 * rng.random((n, n)))[..., None]
+        rgb = rgb * (1 - moss) + np.array(dict(w=(44, 58, 24), b=(40, 48, 26), g=(28, 62, 44))[what[0]]) * moss * (.6 + .8 * h)[..., None]
+        if what[0] == "g":                        # water has been running down it for a long time
+            run = np.abs(np.sin((x + 7 * np.sin(y * math.tau / n)) * math.tau * 5 / n + 9 * fog(n, seed + 4, 3, 1)))
+            rgb[run < .10] = rgb[run < .10] * .5 + np.array((92, 116, 104)) * .5 if what != "gro_floor" else rgb[run < .10]
+        return out(rgb)
+    if what == "bar_wall2":                       # shelves of the old dead
+        rgb = shade(.5 * fog(n, 261, 6, 2) + .1, (12, 10, 8), (42, 36, 29), (74, 65, 51))
+        for row in range(4):
+            for col in range(5):
+                cx, cy = col * 25.6 + 12.8 + (row % 2) * 12.8 + rng.uniform(-1.5, 1.5), row * 32 + 15 + rng.uniform(-1.5, 1.5)
+                dx, dy = (x - cx + n / 2) % n - n / 2, (y - cy + n / 2) % n - n / 2
+                turn = rng.uniform(-3, 3)
+                head = (dx / 10.4) ** 2 + ((dy + 2) / 10.6) ** 2 < 1
+                jaw = (np.abs(dx) < 6.4) & (dy > 4) & (dy < 13)
+                b = shade(np.clip(.95 - np.hypot(dx + 3, dy + 5) / 19 + .24 * (fog(n, 262, 6, 3) - .5), 0, 1), (30, 24, 16), (86, 73, 52), (142, 125, 94), (170, 154, 122))
+                rgb[head | jaw] = b[head | jaw]
+                for s in (-1, 1):
+                    rgb[((dx - s * 4.2 - turn * .5) / 2.9) ** 2 + ((dy + .4) / 3.1) ** 2 < 1] = (7, 5, 4)
+                rgb[(np.abs(dx - turn * .7) < 1.5) & (dy > 3.4) & (dy < 6.6)] = (9, 7, 5)
+                teeth = (np.abs(dx) < 5.6) & (dy > 8.4) & (dy < 12)
+                rgb[teeth & ((x % 3) == 0)] *= .3
+            edge = ((y - row * 32 - 28) % n) < 4
+            rgb[edge] = shade(.4 + .5 * fog(n, 263, 5, 3), (22, 19, 15), (62, 55, 45), (98, 90, 74))[edge]
+        return out(rgb)
+    if what in ("pit_wall", "pit_wall2", "pit_floor"):       # burnt, and not altogether out
+        if what == "pit_floor":
+            n = 256
+        gap, slab, _ = cells(n, 26, 271, .45) if what != "pit_floor" else cells(n, 60, 275, 1)
+        h = fog(n, 272, 6, 3)
+        tone = np.random.default_rng(273).random(80)[slab]
+        rgb = shade(.12 + .3 * tone + .7 * (h - .4), (9, 8, 8), (32, 28, 27), (58, 52, 49), (90, 82, 76))
+        heat = np.clip((fog(n, 274, 4, 1) - dict(pit_wall=.84, pit_wall2=.66, pit_floor=.80)[what]) * 5, 0, 1)
+        rgb *= (.35 + .65 * np.clip(gap / 4, 0, 1))[..., None]
+        hot = (gap < 1.5 + 1.4 * heat) & (heat > .12)
+        rgb[hot] = shade(heat * (1 - gap / 4), (70, 16, 6), (190, 58, 12), (255, 164, 48))[hot]
+        if what == "pit_floor":
+            ash = np.clip((fog(n, 276, 5, 2) - .5) * 3, 0, .8)[..., None]
+            rgb = np.where(hot[..., None], rgb, rgb * (1 - ash) + np.array((74, 71, 68)) * (.5 + .7 * h)[..., None] * ash)
+        return out(rgb, True)
+    # weathered boards: across for floors, upright for walls, split into shingles for roofs
+    grain = fog(n, 281, 6, 2)
+    if what == "mar_shingle":
+        row, k = y // 16, (y % 16) / 16
+        u = (x + (row % 2) * 8 + (row * 5) % 7)
+        tone = np.random.default_rng(282).random(200)[(row * 13 + (u // 16) % 8 * 3) % 200]
+        rgb = shade(.2 + .45 * tone + .4 * (grain - .5) + .18 * k, (14, 15, 16), (42, 44, 45), (74, 75, 73), (102, 101, 94))
+        rgb[(u % 16 < 1) | (k < .13)] *= .4
+        moss = np.clip((fog(n, 283, 5, 2) - .6) * 4, 0, .8)[..., None]
+        return out(rgb * (1 - moss) + np.array((46, 56, 28)) * (.5 + grain)[..., None] * moss)
+    a, b = (x, y) if what == "mar_board" else (y, x)
+    board = a // 16
+    tone = np.random.default_rng(284).random(8)[board]
+    g2 = np.sin((a + 3 * np.sin(b * math.tau / 64 + board)) * 2.3 + board) * .12
+    rgb = shade(.2 + .3 * tone + .5 * (grain - .45) + g2, (15, 13, 12), (48, 43, 38), (84, 77, 67), (118, 110, 96))
+    rgb[a % 16 < 1] *= .22
+    rgb[a % 16 == 1] *= 1.25
+    end = ((b + board * 37) % 128) < 1
+    rgb[end] *= .3
+    nail = ((b + board * 37) % 128 == 5) & ((a % 16 == 4) | (a % 16 == 12))
+    rgb[nail] = (70, 40, 24)
+    stain = np.clip((fog(n, 285, 4, 1) - .55) * 2.4, 0, .6)[..., None]
+    return out(rgb * (1 - stain * .7))
+
+
 def drawn(what):
     rng = np.random.default_rng(11)
     out = lambda rgb, glow=False: (Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), glow)
+    if what[:4] in ("wod_", "bar_", "gro_", "pit_", "mar_"):
+        return wood_drawn(what, rng, out)
     if what in ("voi_floor", "voi_floor2"):       # slabs with nothing under them but stars
         n = 128
         gap, slab, _ = cells(n, 13 if what == "voi_floor" else 7, 71 if what == "voi_floor" else 75)
@@ -284,7 +498,7 @@ def drawn(what):
             a, b = rng.integers(0, n, 2)
             if gap[a, b] < 2:
                 rgb[a, b] = (190, 180, 230)
-        return out(rgb)
+        return out(dank(rgb, 301, False))
     if what in ("voi_wall", "voi_wall2", "voi_pillar", "voi_crack"):
         n = 128
         y, x = np.mgrid[0:n, 0:n]
@@ -300,6 +514,10 @@ def drawn(what):
         elif what == "voi_wall":
             for cx, cy, r in ((40, 88, 9), (98, 38, 7)):
                 eyeball(rgb, cx, cy, r, shut=True)
+        rgb = dank(rgb, 311)
+        if what == "voi_wall2":                   # the eyes stay clean. They blink
+            for i, (cx, cy, r) in enumerate(((30, 34, 13), (84, 22, 8), (100, 66, 15), (22, 98, 10), (72, 106, 12), (6, 62, 7))):
+                eyeball(rgb, cx, cy, r, ((i * 7 % 5 - 2) * r * .13, r * .14), iris=((60, 34, 20), (170, 140, 70)))
         img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
         return (add_cracks(img, 9) if what == "voi_crack" else img), False
     if what == "voi_trim":                        # teeth, or keys
@@ -309,7 +527,7 @@ def drawn(what):
         rgb = shade(.2 + .7 * np.sin(k * math.pi) ** .6 * (.6 + .4 * fog(n, 85, 4, 1)) - .25 * ((y % 32) / 32), (20, 14, 26), (84, 70, 86), (156, 142, 142), (200, 190, 180))
         rgb[(y % 32) < 3] = (10, 6, 14)
         rgb[(x % 16) < 1] = (10, 6, 14)
-        return out(rgb)
+        return out(dank(rgb, 321))
     if what == "voi_door":
         n = 128
         y, x = np.mgrid[0:n, 0:n]
@@ -317,8 +535,21 @@ def drawn(what):
         rgb[(np.abs(x - 63.5) > 57) | (np.abs(y - 63.5) > 57)] *= .55
         turned = np.transpose(rgb, (1, 0, 2)).copy()          # an eye that opens sideways, as a door does
         eyeball(turned, 64, 64, 30, iris=((120, 30, 20), (255, 150, 60)))
-        rgb = np.transpose(turned, (1, 0, 2))
+        rgb = dank(np.transpose(turned, (1, 0, 2)), 331)
         rgb[:, 63:65] *= .3
+        return out(rgb)
+    if what == "deep":                            # water with no bottom, and something pale just under the top
+        n = 128
+        a = fog(n, 95, 5, 1); b = np.abs(fog(n, 96, 5, 2) - .5) * 2
+        rgb = shade(a, (2, 8, 9), (5, 22, 24), (10, 44, 46), (22, 78, 76))
+        rgb += np.clip(1 - b * 9, 0, 1)[..., None] * np.array((34, 92, 86)) * a[..., None]
+        return out(rgb)
+    if what == "coal":                            # embers under ash
+        n = 128
+        a = fog(n, 97, 6, 2); b = np.abs(fog(n, 98, 5, 3) - .5) * 2
+        rgb = shade(a, (12, 9, 8), (34, 26, 23), (58, 46, 42))
+        heat = np.clip(1.15 - b * 5.5, 0, 1) * np.clip(a * 1.8 - .3, 0, 1)
+        rgb = rgb * (1 - heat[..., None]) + shade(heat, (90, 16, 4), (190, 58, 10), (255, 160, 50)) * heat[..., None]
         return out(rgb)
     if what == "void":                            # the hazard: a sky, underfoot
         n = 128
@@ -438,7 +669,7 @@ def drawn(what):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
 
 
-CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall")
+CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall")
 
 
 def tinted(img, colour, grey):
@@ -479,7 +710,7 @@ def main():
     header = struct.pack("<4sII", b"WAD2", len(lumps), offset)
     out_path.write_bytes(header + body + directory)
 
-    # The ceilings of the four levels, drawn by src/csqc/ceiling.qc. (The maps
+    # The ceilings of the levels and the caves, drawn by src/csqc/ceiling.qc. (The maps
     # have none, so that you can look into them from above.)
     for i, name in enumerate(CEILINGS, 1):
         rel = TEXTURES[name]

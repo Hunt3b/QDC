@@ -21,8 +21,11 @@ void Precache_All()
 	precache_model("progs/qdc_carcass.mdl");
 	precache_sound("qdc/heartbeat.ogg");
 	precache_sound("qdc/nemesis.ogg");
+	precache_sound("qdc/bell.ogg");
+	precache_sound("qdc/bleat.ogg");
+	precache_sound("qdc/lamb.ogg");
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag";
+	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -42,14 +45,29 @@ void Precache_All()
 
 void worldspawn()
 {
-	level_num = self.qdc_zone;      // set in the map: 0 village, 1-4 levels
+	place_num = self.qdc_zone;      // set in the map
+	level_num = Place_Random(place_num) ? place_num : 0;
+	level_deep = Place_Cave(place_num) ? 3 : level_num;
+	registercvar("qdc_from", "0");
+	registercvar("qdc_wood", "");
+	registercvar("qdc_deeds", "0");
+	came_from = cvar("qdc_from") - 1;
+	cvar_set("qdc_from", "0");
+	deeds = cvar("qdc_deeds");
 	registercvar("qdc_party", "1");
 	registercvar("qdc_run", "0");
 	registercvar("qdc_saved", "0");
-	Run_Set(level_num ? cvar("qdc_run") : 0);
+	Run_Set(place_num ? cvar("qdc_run") : 0);
 	party_size = max(1, cvar("qdc_party"));
-	if (!level_num && !cvar("qdc_run"))
-		cvar_set("qdc_saved", "0");             // a fresh start in the town
+	if (place_num == PLACE_TOWN && came_from < 0)
+	{
+		// A fresh start in the town
+		cvar_set("qdc_saved", "0");
+		cvar_set("qdc_wood", "");
+		Deeds_Set(0);
+	}
+	if (place_num == PLACE_MARROW)
+		Deeds_Set(deeds | DEED_MARROW);
 	team_lives = autocvar_qdc_lives + party_size - 1;
 	named_left = 1 + (random() < 0.5);
 	Nem_Level();
@@ -124,6 +142,7 @@ void worldspawn()
 	clientstat(STAT_QDC_BOSSHP, EV_FLOAT, qdc_bossstat);
 	clientstat(STAT_QDC_LOCKRAD, EV_FLOAT, qdc_lockrad);
 	clientstat(STAT_QDC_LEVEL, EV_FLOAT, qdc_levelstat);
+	clientstat(STAT_QDC_DREAD, EV_FLOAT, qdc_dreadstat);
 	clientstat(STAT_QDC_RANGED, EV_FLOAT, qdc_rangedstat);
 
 	clientstat(STAT_QDC_TGTHP, EV_FLOAT, qdc_tgthp);
@@ -167,6 +186,8 @@ void StartFrame()
 	Nem_Frame();
 	Count_Monsters();
 	Fx_Frame();
+	if (place_num == PLACE_WOODS)
+		Dread_Frame();
 	// Share the team's progress with every player's HUD.
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
@@ -176,7 +197,8 @@ void StartFrame()
 		p.qdc_lifestat = team_lives;
 		p.qdc_secretstat = secrets_found;
 		p.qdc_secretmaxstat = secrets_total;
-		p.qdc_levelstat = level_num;
+		p.qdc_levelstat = place_num;
+		p.qdc_dreadstat = dread;
 		p.qdc_runstat = run_num;
 		if (gd_w && time > p.light_time)
 		{

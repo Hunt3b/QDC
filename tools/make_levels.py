@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The village, tile by tile, and the look of the four random levels.
+"""The village, tile by tile, and the look of the random levels.
 
     python3 tools/make_levels.py            write every map
     python3 tools/make_levels.py qdc_e2     write just one
@@ -15,6 +15,7 @@ import sys
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, WATER, Level, box, roof
 from rooms import make_kit
 from town import town
+from wood import marrowby, tithewood
 
 VILLAGE = dict(
     floor="vil_grass", floor2="vil_moss", metal="vil_path", side="vil_rock", wall="vil_rock", wall2="vil_rock2",
@@ -50,7 +51,29 @@ VOID = dict(
     floor="voi_floor", floor2="voi_floor2", metal="voi_floor2", side="voi_wall", wall="voi_wall", wall2="voi_wall2",
     trim="voi_trim", pillar="voi_pillar", door="voi_door", door_x="voi_door", cracked="voi_crack",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_void", hazard_light=230, hazard_color="0.62 0.3 1",
-    torch_color="0.75 0.45 1", torch=300, ambient=350, ambient_color="0.55 0.6 1", minlight=22, wall_mix=0.22)
+    torch_color="0.8 0.74 0.42", torch=300, ambient=325, ambient_color="0.5 0.62 0.56", minlight=20, wall_mix=0.22)
+# What the Tithewood grew over (see wood.py). Smaller: each has only some of the rooms.
+BARROW = dict(
+    deck=("vil_beam", "vil_beam"), caves=0.5, wall_mix=0.26,
+    floor="bar_floor", floor2="wod_mud", metal="vil_slab", side="bar_wall", wall="bar_wall", wall2="bar_wall2",
+    trim="vil_block", pillar="vil_block", door="dun_door", door_x="dun_doorx", cracked="bar_crack", raised="vil_slab",
+    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_deep", hazard_light=110, hazard_color="0.35 0.8 0.75",
+    torch_color="1 0.66 0.32", torch=290, ambient=300, ambient_color="0.62 0.72 0.8", minlight=22,
+    rooms=("crypt", "cells", "hall", "nooks", "altar", "throne", "keep", "maze", "towers", "span", "nave", "arena"))
+CHAPEL = dict(
+    deck=("vil_beam", "vil_beam"), caves=0.65, wall_mix=0.3,
+    floor="gro_floor", floor2="gro_floor", metal="vil_slab", side="gro_wall", wall="gro_wall", wall2="gro_wall2",
+    trim="vil_castle", pillar="vil_castle", door="dun_door", door_x="dun_doorx", cracked="gro_crack", raised="vil_slab", water="*vil_marsh",
+    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_deep", hazard_light=210, hazard_color="0.3 0.95 0.85",
+    torch_color="0.5 0.95 0.8", torch=290, ambient=320, ambient_color="0.4 0.75 0.85", minlight=22,
+    rooms=("nave", "flooded", "canal", "pool", "islands", "causeway", "colonnade", "cloister", "altar", "well", "hall", "river"))
+PITS = dict(
+    deck=("vil_beam", "vil_beam"), caves=0.75, wall_mix=0.34, rough="pit_wall",
+    floor="pit_floor", floor2="wod_mud", metal="qdc_metal", side="pit_wall", wall="pit_wall", wall2="pit_wall2",
+    trim="vil_beam", pillar="vil_beam", door="dun_door", door_x="dun_doorx", cracked="pit_crack", raised="mar_plank",
+    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_coal", hazard_light=260, hazard_color="1 0.45 0.15",
+    torch_color="1 0.5 0.2", torch=300, ambient=290, ambient_color="0.85 0.62 0.55", minlight=22,
+    rooms=("hall", "trenches", "arenapit", "quarry", "gorge", "barricades", "blocks", "split", "terrace", "gantry", "catwalk", "ziggurat"))
 
 
 
@@ -73,7 +96,8 @@ def stall(m, x, y, kind, cloth, light):
 
 
 KITS = (("qdc_e1", 1, "Outpost 9", BASE), ("qdc_e2", 2, "The Sunken Dungeon", DUNGEON),
-        ("qdc_e3", 3, "The Flesh Temple", FLESH), ("qdc_e4", 4, "The Hollow Star", VOID))
+        ("qdc_e3", 3, "The Flesh Temple", FLESH), ("qdc_e4", 4, "The Hollow Star", VOID),
+        ("qdc_c1", 5, "The Bell Barrow", BARROW), ("qdc_c2", 6, "The Drowned Chapel", CHAPEL), ("qdc_c3", 7, "The Charcoal Pits", PITS))
 
 
 def main():
@@ -86,6 +110,12 @@ def main():
         m.check()
         m.build()
         m.write(os.path.join(root, "maps", m.name + ".map"), os.path.join(data, m.name + ".txt"))
+    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall))):
+        if want(name):
+            m = make()
+            m.check()
+            m.build()
+            m.write(os.path.join(root, "maps", m.name + ".map"), os.path.join(data, m.name + ".txt"))
     for name, number, title, theme in KITS:
         if want(name):
             make_kit(name, number, title, theme).write(os.path.join(root, "maps", name + ".map"), os.path.join(data, name + ".txt"))

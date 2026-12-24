@@ -127,12 +127,12 @@ void Plan_Update()
 
 void Map_Load()
 {
-	if (getstatf(STAT_QDC_LEVEL))
+	if (Place_Random(getstatf(STAT_QDC_LEVEL)))
 	{
 		Map_LoadLayout();
 		return;
 	}
-	if (mapname != "qdc_village")
+	if (mapname != "qdc_village" && mapname != "qdc_woods" && mapname != "qdc_marrow")
 		return;              // the level number hasn't arrived yet
 	mm_loaded = -1;
 	float f = fopen(strcat("maps/", mapname, ".txt"), FILE_READ);
@@ -310,7 +310,7 @@ void Map_Update()
 		Map_Load();
 	if (mm_loaded != 1)
 		return;
-	if (seen_map && getstatf(STAT_QDC_LEVEL) && (getstatf(STAT_QDC_SEEN1) || getstatf(STAT_QDC_SEEN2) || getstatf(STAT_QDC_SEEN3)))
+	if (seen_map && Place_Random(getstatf(STAT_QDC_LEVEL)) && (getstatf(STAT_QDC_SEEN1) || getstatf(STAT_QDC_SEEN2) || getstatf(STAT_QDC_SEEN3)))
 	{
 		// Came in later than the others: they have been to these rooms already.
 		for (i = 0; i < mm_w * mm_h; i++)
@@ -364,7 +364,7 @@ void Map_Draw(float w, float h, float u)
 		vector col = '0.5 0.44 0.36';                       // floor
 		float ta = a * 0.75;
 		if (mm_rt[i] == MM_WALL) { col = '0.17 0.15 0.14'; ta = a * 0.8; }
-		if (mm_rt[i] == MM_HAZARD) col = !getstatf(STAT_QDC_LEVEL) ? '0.2 0.35 0.55' : (getstatf(STAT_QDC_LEVEL) == 4) ? '0.9 0.35 0.08' : ((getstatf(STAT_QDC_LEVEL) == 3) ? '0.65 0.08 0.08' : '0.2 0.5 0.15');
+		if (mm_rt[i] == MM_HAZARD) col = (!Place_Random(getstatf(STAT_QDC_LEVEL)) || getstatf(STAT_QDC_LEVEL) == PLACE_CHAPEL) ? '0.2 0.35 0.55' : (getstatf(STAT_QDC_LEVEL) == PLACE_PITS) ? '0.9 0.35 0.08' : (getstatf(STAT_QDC_LEVEL) == 4) ? '0.9 0.35 0.08' : ((getstatf(STAT_QDC_LEVEL) == 3) ? '0.65 0.08 0.08' : '0.2 0.5 0.15');
 		if (mm_rt[i] == MM_DOOR) col = '0.9 0.7 0.3';
 		if (mm_rt[i] == MM_SECRET) col = '0.55 0.35 0.75';
 		Map_Fill(mm_rx[i], mm_ry[i], mm_rn[i], 1, col, ta);

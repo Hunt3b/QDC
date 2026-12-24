@@ -7,6 +7,8 @@
 
 string Leg_Name(float l)
 {
+	if (l > 100)
+		return Set_Piece(l);
 	switch (l)
 	{
 	case 1: return "Gravemaker";
@@ -249,6 +251,7 @@ entity Leg_Random()
 // Something this player just hit or killed counts towards their powers.
 void Leg_Kill(entity p, entity victim)
 {
+	Set_Kill(p);
 	if (p.st_leg & LP_FRENZY)
 	{
 		p.frenzy = (time < p.frenzy_until) ? min(8, p.frenzy + 1) : 1;

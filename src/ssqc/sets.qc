@@ -1,0 +1,397 @@
+// sets.qc
+// Things that belong together. Each of the four sets has four pieces; two or
+// three of one set help each other, and all four do something nothing else in
+// the game does. Three of the sets lie in the caves under the Tithewood, the
+// fourth belongs to what walks about in it.
+//
+// A piece is an ordinary item whose it_leg is 100 + set * 10 + piece, so packs
+// and saved games need to know nothing about it.
+
+#define SET_BARROW 1
+#define SET_DROWNED 2
+#define SET_BURNER 3
+#define SET_SHEPHERD 4
+#define SETS 4
+#define SET_PIECES 4
+
+.float st_set;               // sets this hero wears all of, 1 bit each
+.float set_ready, set_kills, set_seen;
+.float ch_set;               // chests: holds a piece of this set
+
+float Set_Of(float l) { return (l > 100) ? floor((l - 100) / 10) : 0; }
+
+string Set_Name(float s)
+{
+	switch (s)
+	{
+	case SET_BARROW: return "The Barrow King's Rest";
+	case SET_DROWNED: return "The Drowned Vestments";
+	case SET_BURNER: return "The Charcoal Burner's Best";
+	}
+	return "The Shepherd's Keeping";
+}
+
+string Set_Piece(float l)
+{
+	switch (l)
+	{
+	case 110: return "The King's Shut Eyes";
+	case 111: return "Coat of Coffin Nails";
+	case 112: return "Hands That Were Folded";
+	case 113: return "The Bell-Wire Ring";
+	case 120: return "The Prior's Diving Hood";
+	case 121: return "Habit of the Undertow";
+	case 122: return "Lead Sandals";
+	case 123: return "The Saint of Still Water";
+	case 130: return "Soot Cowl";
+	case 131: return "Tongs and Mittens";
+	case 132: return "Clinker Boots";
+	case 133: return "Ring of Slow Coals";
+	case 140: return "Fleece, Still Warm";
+	case 141: return "Shearing Gloves";
+	case 142: return "The Tally Ring";
+	}
+	return "The Bell With No Tongue";
+}
+
+float Set_Base(float l)
+{
+	switch (l)
+	{
+	case 110: case 120: case 130: return ITEM_HELM;
+	case 111: case 121: case 140: return ITEM_HAUBERK;
+	case 112: case 131: case 141: return ITEM_GAUNTLETS;
+	case 122: case 132: return ITEM_GREAVES;
+	case 113: case 133: case 142: return ITEM_RING;
+	}
+	return ITEM_AMULET;
+}
+
+// What wearing n of a set gives, in words
+string Set_Text(float s, float n)
+{
+	float k = item_power;
+	switch (s * 10 + n)
+	{
+	case 12: return strcat("+5 armour, +", ftos(rint(20 * k)), " health");
+	case 13: return strcat("Whatever strikes you takes ", ftos(rint(30 * k)), " damage");
+	case 14: return "Three barrow-lights circle you and burn what they touch";
+	case 22: return strcat("+", ftos(rint(8 * k)), " cold damage, slows and freezes");
+	case 23: return "+4% life steal, +40% stamina";
+	case 24: return "Every five seconds a black tide goes out from you";
+	case 32: return strcat("+", ftos(rint(8 * k)), " fire damage, burns");
+	case 33: return "+12% attack speed, +6% move speed";
+	case 34: return "You smoulder: whatever comes close catches fire";
+	case 42: return "+12% damage, +6% critical chance";
+	case 43: return strcat("+", ftos(rint(5 * k)), " health for every kill");
+	}
+	return "Every twelfth kill tolls the bell, and all who hear it stand still";
+}
+
+entity Set_Create(float l)
+{
+	entity it = Item_Create(Set_Base(l), RARITY_COMMON);
+	vector st = Item_BaseStats(it.it_base);
+	it.it_rarity = RARITY_SET;
+	it.it_leg = l;
+	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
+	it.af_fire = it.af_cold = it.af_pois = it.af_pow = 0;
+	it.af_graft = it.af_stam = it.af_thorn = it.af_feast = 0;
+	it.it_dmg = rint(st_x * item_power) + ((it.it_base <= ITEM_GREAVES) ? 2 : 0);
+	it.it_curse = 0;
+	it.it_g1 = it.it_g2 = it.it_g3 = 0;
+	it.it_sock = Item_CanSocket(it) ? 1 : 0;
+	switch (l)
+	{
+	case 110: it.af_hp = 24; it.af_crit = 4; break;
+	case 111: it.af_hp = 30; it.af_thorn = 10; break;
+	case 112: it.af_dmg = 11; it.af_armor = 1; break;
+	case 113: it.af_dmg = 8; it.af_hp = 18; break;
+	case 120: it.af_hp = 20; it.af_stam = 25; break;
+	case 121: it.af_hp = 28; it.af_leech = 2; break;
+	case 122: it.af_move = 7; it.af_stam = 20; break;
+	case 123: it.af_cold = 6; it.af_dmg = 8; break;
+	case 130: it.af_hp = 18; it.af_dmg = 7; break;
+	case 131: it.af_spd = 9; it.af_dmg = 6; break;
+	case 132: it.af_move = 8; it.af_armor = 1; break;
+	case 133: it.af_fire = 6; it.af_crit = 4; break;
+	case 140: it.af_hp = 34; it.af_armor = 1; break;
+	case 141: it.af_dmg = 10; it.af_crit = 4; break;
+	case 142: it.af_feast = 3; it.af_dmg = 8; break;
+	case 143: it.af_hp = 26; it.af_dmg = 9; break;
+	}
+	it.af_fire = rint(it.af_fire * item_power);
+	it.af_cold = rint(it.af_cold * item_power);
+	it.af_hp = rint(it.af_hp * item_power);
+	it.af_thorn = rint(it.af_thorn * item_power);
+	it.af_feast = rint(it.af_feast * item_power);
+	Item_BuildText(it, "", "");
+	return it;
+}
+
+float Set_Wears(entity p, float l)
+{
+	entity e;
+	for (e = findfloat(world, it_leg, l); e; e = findfloat(e, it_leg, l))
+		if (e.classname == "invitem" && e.owner == p && e.it_equip)
+			return TRUE;
+	return FALSE;
+}
+
+float Set_Count(entity p, float s)
+{
+	float i, n = 0;
+	for (i = 0; i < SET_PIECES; i++)
+		n += Set_Wears(p, 100 + s * 10 + i);
+	return n;
+}
+
+// The lines under a piece: all four by name, and what 2, 3 and 4 of them do.
+// A # is one you wear, or a bonus you have; a ~ is one you don't.
+string Set_Lines(entity it)
+{
+	float s = Set_Of(it.it_leg), i, l, n = 0;
+	entity p = (it.classname == "invitem") ? it.owner : world;
+	if (p)
+		n = Set_Count(p, s);
+	string d = strcat("=\n#", Set_Name(s), sprintf("  (%g of 4 worn)\n", n));
+	for (i = 0; i < SET_PIECES; i++)
+	{
+		l = 100 + s * 10 + i;
+		d = strcat(d, (p && Set_Wears(p, l)) ? "#  " : "~  ", Set_Piece(l), "\n");
+	}
+	for (i = 2; i <= SET_PIECES; i++)
+		d = strcat(d, (n >= i) ? "#" : "~", sprintf("With %g: ", i), Set_Text(s, i), "\n");
+	return d;
+}
+
+// Called while Player_RecalcStats is adding up.
+void Set_Stats(entity p)
+{
+	float s, n, k = item_power;
+	p.st_set = 0;
+	for (s = 1; s <= SETS; s++)
+	{
+		n = Set_Count(p, s);
+		if (n >= 2)
+			switch (s)
+			{
+			case SET_BARROW: sarm += 5; shp += rint(20 * k); break;
+			case SET_DROWNED: scold += rint(8 * k); break;
+			case SET_BURNER: sfire += rint(8 * k); break;
+			case SET_SHEPHERD: sdmg += 12; scrit += 6; break;
+			}
+		if (n >= 3)
+			switch (s)
+			{
+			case SET_BARROW: sthorn += rint(30 * k); break;
+			case SET_DROWNED: sleech += 4; sstam += 40; break;
+			case SET_BURNER: sspd += 12; smove += 6; break;
+			case SET_SHEPHERD: sfeast += rint(5 * k); break;
+			}
+		if (n >= 4)
+			p.st_set = p.st_set | pow(2, s);
+	}
+}
+
+// Somebody put a piece on or took one off: every piece they carry says so.
+void Set_Reword(entity p)
+{
+	entity e;
+	float s;
+	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+		if (e.owner == p && Set_Of(e.it_leg))
+			Item_Describe(e);
+	if (p.set_seen != p.st_set)
+	{
+		for (s = 1; s <= SETS; s++)
+			if ((p.st_set & pow(2, s)) && !(p.set_seen & pow(2, s)) && time > 5)
+			{
+				centerprint(p, strcat(Set_Name(s), "\n\nis whole again\n", Set_Text(s, 4)));
+				sound(p, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
+				particle(p.origin, '0 0 5', 111, 160);
+			}
+		p.set_seen = p.st_set;
+	}
+}
+
+// A piece of this set that nobody here has yet. When they have them all, a
+// legendary instead.
+entity Set_Find(float s)
+{
+	float i, n = 0, pick = 0;
+	for (i = 0; i < SET_PIECES; i++)
+		if (!findfloat(world, it_leg, 100 + s * 10 + i))
+		{
+			n++;
+			if (random() * n < 1)
+				pick = 100 + s * 10 + i;
+		}
+	return pick ? Set_Create(pick) : Leg_Random();
+}
+
+// The set that is kept in this place
+float Set_Here()
+{
+	return Place_Cave(place_num) ? place_num - PLACE_BARROW + 1 : SET_SHEPHERD;
+}
+
+void Set_Announce(entity it)
+{
+	if (it.it_rarity != RARITY_SET)
+		return;
+	particle(it.origin, '0 0 5', 56, 200);
+	sound(it, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
+	Team_Print(strcat(it.netname, "\n\npart of ", Set_Name(Set_Of(it.it_leg))));
+}
+
+void Set_Drop(vector org, float s)
+{
+	entity it = Set_Find(s);
+	Loot_Drop(it, org);
+	Set_Announce(it);
+}
+
+// ---------------------------------------------------------------------------
+// What a whole set does
+// ---------------------------------------------------------------------------
+.float set_touched, set_lights;
+
+void Set_BellToll(entity p)
+{
+	float i, a;
+	sound(p, CHAN_AUTO, "qdc/bell.ogg", 1, 0.5);
+	for (i = 0; i < 40; i++)
+	{
+		a = i * 0.157;
+		particle(p.origin + [cos(a) * 60, sin(a) * 60, 0], [cos(a) * 9, sin(a) * 9, 0], 111, 6);
+	}
+	entity e = findradius(p.origin, 340), nx;
+	while (e)
+	{
+		nx = e.chain;
+		if (e.classname == "enemy" && e.health > 0 && e.takedamage)
+		{
+			if (e != boss)
+				e.stun_until = max(e.stun_until, time + (e.qdc_elite ? 1.2 : 2.6));
+			T_Damage(e, p, 20 + p.st_dmg * 1.5, FlatDir(p.origin, e.origin), 120, 0, FALSE);
+		}
+		e = nx;
+	}
+}
+
+// One of the three: it only has to be seen, Set_Frame does the hurting.
+void Light_Think()
+{
+	entity p = self.owner;
+	self.nextthink = time + 0.05;
+	if (p.classname != "player" || p.health <= 0 || !(p.st_set & pow(2, SET_BARROW)))
+	{
+		p.set_lights = FALSE;
+		remove(self);
+		return;
+	}
+	float a = time * 2.6 + self.count * 2.094;
+	vector o = p.origin + [cos(a) * 92, sin(a) * 92, 14 + sin(time * 3 + self.count * 2) * 8];
+	self.velocity = (o - self.origin) * 12;
+	self.angles = [0, a * 57.3 + 90, 0];
+	particle(self.origin, '0 0 0.6', (random() < 0.5) ? 250 : 254, 4);
+}
+
+void Light_Make(entity p, float n)
+{
+	entity e = spawn();
+	e.owner = p;
+	e.count = n;
+	e.solid = SOLID_NOT;
+	e.movetype = MOVETYPE_NOCLIP;
+	setmodel(e, "progs/w_spike.mdl");
+	setsize(e, '0 0 0', '0 0 0');
+	setorigin(e, p.origin);
+	e.scale = 1.6;
+	e.effects = EF_FULLBRIGHT | (n ? 0 : EF_DIMLIGHT);
+	e.think = Light_Think;
+	e.nextthink = time + 0.05;
+}
+
+void Set_Kill(entity p)
+{
+	if (!(p.st_set & pow(2, SET_SHEPHERD)) || p.health <= 0)
+		return;
+	p.set_kills += 1;
+	if (p.set_kills < 12)
+		return;
+	p.set_kills = 0;
+	Set_BellToll(p);
+}
+
+// Every frame, for the hero in self.
+void Set_Frame()
+{
+	entity e, nx;
+	float i, a;
+	if (!self.st_set)
+		return;
+	if (self.st_set & pow(2, SET_BARROW))
+	{
+		if (!self.set_lights)
+		{
+			self.set_lights = TRUE;
+			for (i = 0; i < 3; i++)
+				Light_Make(self, i);
+		}
+		for (i = 0; i < 3; i++)
+		{
+			a = time * 2.6 + i * 2.094;
+			vector o = self.origin + [cos(a) * 92, sin(a) * 92, 10 + sin(time * 3 + i * 2) * 8];
+			if (time < self.light_time2)
+				continue;
+			e = findradius(o, 58);
+			while (e)
+			{
+				nx = e.chain;
+				if (e.classname == "enemy" && e.health > 0 && e.takedamage && time > e.set_touched)
+				{
+					e.set_touched = time + 0.7;
+					particle(e.origin, '0 0 3', 250, 30);
+					Fx_Apply(e, self, max(6, 6 * item_power), 0, 0, FALSE);
+					T_Damage(e, self, 8 + self.st_dmg * 0.55, FlatDir(self.origin, e.origin), 90, 0, FALSE);
+				}
+				e = nx;
+			}
+		}
+		if (time >= self.light_time2)
+			self.light_time2 = time + 0.1;
+	}
+	if ((self.st_set & pow(2, SET_DROWNED)) && time > self.set_ready)
+	{
+		self.set_ready = time + (Leg_Nearest(self.origin + '0 0 10', 300) ? 5 : 0.4);
+		if (self.set_ready > time + 1)
+		{
+			Frost_Nova(self, 270, max(12, self.st_cold));
+			sound(self, CHAN_AUTO, "misc/h2ohit1.wav", 1, ATTN_NORM);
+			e = findradius(self.origin, 270);
+			while (e)
+			{
+				nx = e.chain;
+				if (e.classname == "enemy" && e.health > 0 && e.takedamage)
+					T_Damage(e, self, 12 + self.st_dmg * 0.9, FlatDir(self.origin, e.origin), 200, 0, FALSE);
+				e = nx;
+			}
+		}
+	}
+	if ((self.st_set & pow(2, SET_BURNER)) && time > self.set_burn)
+	{
+		self.set_burn = time + 0.5;
+		particle(self.origin + [crandom() * 14, crandom() * 14, -10], '0 0 4', 234, 8);
+		if (vlen(self.velocity) > 60 && (self.flags & FL_ONGROUND))
+			Patch_Leave(self, self.origin, 12 * item_power, 0, 2.4);
+		e = findradius(self.origin, 150);
+		while (e)
+		{
+			if (e.classname == "enemy" && e.health > 0 && e.takedamage)
+				Fx_Apply(e, self, 9 * item_power + self.st_fire * 0.4, 0, 0, FALSE);
+			e = e.chain;
+		}
+	}
+}

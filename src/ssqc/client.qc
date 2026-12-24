@@ -15,6 +15,9 @@ vector Pick_PlayerStart()
 			if (!trace_startsolid && !Spot_Occupied(o))
 				return o;
 		}
+	spot = Way_Start();
+	if (spot)
+		return spot.origin + '0 0 1';
 	for (spot = find(world, classname, "info_player_start"); spot; spot = find(spot, classname, "info_player_start"))
 		if (!Spot_Occupied(spot.origin))
 			return spot.origin + '0 0 1';
@@ -58,8 +61,8 @@ void Player_Respawn()
 	self.safe_org = where;
 	self.angles = '0 90 0';
 	self.fixangle = TRUE;
-	self.in_dungeon = (level_num != 0);
-	self.qdc_invillage = !level_num;
+	self.in_dungeon = (place_num != PLACE_TOWN);
+	self.qdc_invillage = (place_num == PLACE_TOWN);
 	self.qdc_classstat = self.qdc_class;
 	self.xp_level = max(1, self.xp_level);
 	Growth_Stats(self);
@@ -305,7 +308,7 @@ void ImpulseCommands()
 		entity mt = Mon_Create(self.impulse - 210, self.origin + '0 130 10', 0, TRUE);
 		Mount_Up(Mon_Create(1 + floor(random() * 3), self.origin + '0 130 90', 0, FALSE), mt);
 	}
-	else if (self.impulse >= 100 && self.impulse <= 117)
+	else if (self.impulse >= 100 && self.impulse <= 100 + MON_COUNT)
 		// Testing: one monster of any kind, 100 + its number (MON_* in monsters.qc).
 		Mon_Create(self.impulse - 100, self.origin + '0 170 10', 0, TRUE);
 	self.impulse = 0;

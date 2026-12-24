@@ -107,7 +107,7 @@ float Plan_Try()
 		cell_from[i] = -1;
 		cell_room[i] = -1;
 	}
-	float want = 18 + level_num * 2;
+	float want = 18 + level_deep * 2;
 	if (level_num == 4) want = 21;
 	want = bound(6, rint(want * autocvar_qdc_rooms), cw * rows - 3);
 
@@ -377,7 +377,7 @@ void Plan_Rooms()
 			}
 		}
 		if (best < 0)
-			best = RndInt(18);
+			best = RndInt(min(18, kit_n));
 		cell_room[i] = best;
 		room_dealt[best] += 1;
 	}
@@ -791,12 +791,57 @@ entity Put_Monster(float mon, float x, float y, float lesser)
 // strong ones the same strange attack (see mutants.qc).
 float Pack_Kind(string l)
 {
-	return strstrofs("KGEDZOSFBVHXUCTLM", strtoupper(l), 0) + 1;
+	return strstrofs("KGEDZOSFBVHXUCTLMAYW", strtoupper(l), 0) + 1;
+}
+
+// Under the Tithewood
+string Pack_Cave()
+{
+	float r = RndInt(9);
+	if (level_num == PLACE_BARROW)
+		switch (r)
+		{
+		case 0: return "kkkkkYY";
+		case 1: return "zzzzzzK*";
+		case 2: return "yyyyyY*";
+		case 3: return "kkkkkkkkK*";
+		case 4: return "aaaaaaA";
+		case 5: return "(WK)zzzz";
+		case 6: return "uuuuuYY";
+		case 7: return "zzzzzkkkH";
+		}
+	else if (level_num == PLACE_CHAPEL)
+		switch (r)
+		{
+		case 0: return "zzzzzYY";
+		case 1: return "uuuuuuU*";
+		case 2: return "sssssYY";
+		case 3: return "ccccccC*";
+		case 4: return "zzzzzzzzZ*";
+		case 5: return "bbbbyyyY";
+		case 6: return "yyyyyyY*";
+		case 7: return "uuuussV";
+		}
+	else
+		switch (r)
+		{
+		case 0: return "uuuuuuW";
+		case 1: return "aaaaaaaA*";
+		case 2: return "(WK)uuuu";
+		case 3: return "ddddddO";
+		case 4: return "uuuuuuuuU*";
+		case 5: return "llllL*";
+		case 6: return "aaaaWW";
+		case 7: return "zzzzzO*";
+		}
+	return "aaaayyyW*";
 }
 
 string Pack_Pick()
 {
 	float r;
+	if (Place_Cave(level_num) && Rnd() > 0.12)
+		return Pack_Cave();
 	// Now and then something from anywhere at all.
 	float lv = level_num;
 	if (Rnd() < 0.16 + run_num * 0.08)
@@ -894,6 +939,8 @@ string Pack_Pick()
 string Pack_Few()
 {
 	float r = RndInt(6);
+	if (Place_Cave(level_num))
+		return (r == 0) ? "aaa" : ((r == 1) ? "yy" : ((r == 2) ? "uuu" : ((r == 3) ? "A*" : ((r == 4) ? "zzz" : "ay"))));
 	if (level_num == 1)
 		return (r == 0) ? "ggg" : ((r == 1) ? "dddd" : ((r == 2) ? "G" : ((r == 3) ? "eg" : ((r == 4) ? "zzz" : "(GD)"))));
 	if (level_num == 2)
@@ -962,7 +1009,7 @@ void Put_Pack(float c, string p, float group)
 		e.qdc_group = group;
 		e.qdc_rider = rider;
 		if (!lesser)
-			e.qdc_mutant = mutant ? mutant : ((Rnd() < 0.1 + level_num * 0.03 + run_num * 0.06) ? Mut_Random() : 0);
+			e.qdc_mutant = mutant ? mutant : ((Rnd() < 0.1 + level_deep * 0.03 + run_num * 0.06) ? Mut_Random() : 0);
 		else if (Rnd() < 0.03 + run_num * 0.02)
 			e.qdc_mutant = Mut_Random();
 		if (!lesser && !rider && Rnd() < 0.05 + run_num * 0.03)
@@ -1212,7 +1259,7 @@ float Put_Spitter(float c, float corridor)
 			e.origin_z = o_z;
 			setorigin(e, e.origin);
 			e.angles = [0, wall_yaw, 0];
-			e.qdc_kind = plate ? 2 : 1 + (Rnd() < 0.3 + level_num * 0.1);
+			e.qdc_kind = plate ? 2 : 1 + (Rnd() < 0.3 + level_deep * 0.1);
 			e.wait = 1.8 + Rnd() * 1.6;
 			e.delay = i * 0.2;
 			e.trap_plate = plate;
@@ -1369,7 +1416,7 @@ void Put_Decor(float c)
 	float corridor = Cell_Corridor(c), i, n, tries = 0;
 	entity e;
 	n = corridor ? RndInt(3) : 4 + RndInt(3);
-	if (level_num == 3)
+	if (level_num == 3 || level_num == 4)
 		n = corridor ? 1 + RndInt(2) : 5 + RndInt(3);
 	string had = "";
 	for (i = 0; i < n && tries < 20; tries++)
@@ -1450,7 +1497,7 @@ void Put_Stains(float c)
 	entity e;
 	if (level_num == 3 && Rnd() < 0.36)
 		Put_Bleeding(c);
-	n = (level_num == 3) ? 2 + RndInt(3) : ((Rnd() < 0.4) ? 1 : 0);
+	n = (level_num == 3 || level_num == 4) ? 2 + RndInt(3) : ((Rnd() < 0.4) ? 1 : 0);
 	for (i = 0; i < n; i++)
 	{
 		if (!Gen_Spot(c, SPOT_ANY))
@@ -1468,6 +1515,8 @@ void Put_Stains(float c)
 // --- filling one room ------------------------------------------------------------------
 float gen_grenades;        // the launcher that opens secrets has been placed
 
+.float qdc_to;
+void qdc_way();
 void Gen_Fill(float c)
 {
 	float role = cell_role[c], i, n;
@@ -1485,6 +1534,20 @@ void Gen_Fill(float c)
 			setorigin(e, Grid_Pos(Cell_X(c) * CELL + 7 + (i & 1), n + floor(i / 2)) + '0 0 25');
 			e.angles = '0 90 0';
 			i++;
+		}
+		if (Place_Cave(level_num))
+		{
+			// Daylight, of a sort: back up to the wood
+			e = spawn();
+			setorigin(e, Grid_Pos(Cell_X(c) * CELL + 7, n) + '108 -4 28');
+			e.qdc_to = PLACE_WOODS;
+			e.message = "the Tithewood";
+			e.height = 46;
+			Gen_As(e, qdc_way);
+			local entity door = spawn();
+			setmodel(door, "progs/qdc_lonedoor.mdl");
+			setorigin(door, e.origin - '0 0 28');
+			door.angles = '0 90 0';
 		}
 	}
 	if (role == ROLE_EXIT)
@@ -1577,9 +1640,9 @@ void Gen_Fill(float c)
 	// Traps
 	if (role != ROLE_START && role != ROLE_SECRET && role != ROLE_EXIT)
 	{
-		if (Rnd() < 0.44 + level_num * 0.06)
+		if (Rnd() < 0.44 + level_deep * 0.06)
 			Put_Trap(c, corridor);
-		if (!corridor && Rnd() < 0.05 + level_num * 0.05)
+		if (!corridor && Rnd() < 0.05 + level_deep * 0.05)
 			Put_Trap(c, corridor);
 	}
 
@@ -1599,6 +1662,19 @@ void Gen_Fill(float c)
 		if (r < 0.5) Put_Prop(c, strcat("crate", ftos(RndInt(4))), BRK_CRATE);
 		else if (r < 0.72) Put_Prop(c, "barrel", BRK_BARREL);
 		else Put_Prop(c, "urn", BRK_URN);
+	}
+
+	// A cave keeps two pieces of its set: one by the way out, one in the vault.
+	if (Place_Cave(level_num) && (role == ROLE_EXIT || role == ROLE_VAULT))
+	{
+		e = Put_Chest(c, RARITY_ENCHANTED);
+		if (e)
+		{
+			e.ch_set = Set_Here();
+			e.ch_gold = 60;
+			e.ch_gems = 1;
+			Gen_As(e, qdc_chest);
+		}
 	}
 
 	// Supplies are locked up. Nothing worth having lies about on the floor.
@@ -1624,9 +1700,9 @@ void Gen_Fill(float c)
 			e.ch_gear = (Rnd() < 0.3);
 			e.ch_gems = (Rnd() < 0.24);
 			e.ch_gold = 10 + RndInt(30);
-			if (role != ROLE_START && !corridor && Rnd() < 0.16 + level_num * 0.05)
+			if (role != ROLE_START && !corridor && Rnd() < 0.16 + level_deep * 0.05)
 				Put_Guard(e, wall_dir);
-			e.ch_rigged = (role != ROLE_START && Rnd() < 0.04 + level_num * 0.02);
+			e.ch_rigged = (role != ROLE_START && Rnd() < 0.04 + level_deep * 0.02);
 			Gen_As(e, qdc_chest);
 		}
 	}
@@ -1649,7 +1725,7 @@ void Gen_Fill(float c)
 	pack_formed = dressed;              // standing in ranks where the plan put them
 	Put_Pack(c, dressed ? Place_Pack(c) : Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
 	pack_formed = FALSE;
-	if (role == ROLE_GUARD || (cell_named[c] <= 0 && Rnd() < 0.08 + level_num * 0.05 + run_num * 0.08))
+	if (role == ROLE_GUARD || (cell_named[c] <= 0 && Rnd() < 0.08 + level_deep * 0.05 + run_num * 0.08))
 		Put_Pack(c, Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
 }
 
@@ -1731,6 +1807,9 @@ void Gen_Boss()
 // Which hand-made named monsters live here
 float Gen_NamedFor(float n)
 {
+	if (level_num == PLACE_BARROW) return (n % 3 == 0) ? 13 : ((n % 3 == 1) ? 4 : 3);
+	if (level_num == PLACE_CHAPEL) return (n % 3 == 0) ? 14 : ((n % 3 == 1) ? 5 : 12);
+	if (level_num == PLACE_PITS) return (n % 3 == 0) ? 15 : ((n % 3 == 1) ? 8 : 3);
 	if (level_num == 1) return 1 + (n & 1);
 	if (level_num == 2) return 3 + n % 3;
 	if (level_num == 3) return (n % 4 == 3) ? 12 : ((n % 4 == 2) ? 10 : 6 + n % 4);
@@ -1768,8 +1847,8 @@ void Gen_Level()
 		Rnd();
 	if (!Kit_Load(mapname))
 		return;
-	cw = (level_num == 1 || level_num == 4) ? 6 : 7;
-	ch = (level_num == 4) ? 8 : ((level_num == 1) ? 5 : 6);
+	cw = Place_Cave(level_num) ? 5 : ((level_num == 1 || level_num == 4) ? 6 : 7);
+	ch = Place_Cave(level_num) ? 4 : (level_num == 4) ? 8 : ((level_num == 1) ? 5 : 6);
 	plan_drawn = (autocvar_qdc_rooms == 1 && Plan_Drawn());
 	for (tries = 0; tries < 400 && !plan_drawn; tries++)
 		if (Plan_Try())
@@ -1782,6 +1861,11 @@ void Gen_Level()
 
 	// Homes for the named ones: whoever holds a key, the guards, then anywhere.
 	float n = RndInt(12), left = 3 + (level_num > 2) + min(3, run_num);
+	if (Place_Cave(level_num))
+	{
+		n = 0;                 // whoever the place belongs to is always there
+		left = 2 + min(3, run_num);
+	}
 	for (i = 0; i < cw * ch; i++)
 		if ((cell_role[i] == ROLE_GUARD || cell_named[i] == 100) && left > 0)
 		{

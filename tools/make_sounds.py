@@ -69,10 +69,56 @@ def nemesis():
     save("nemesis", x)
 
 
+def room(rng, x, secs, wet, lo=150, hi=3500):
+    """The same thing heard through trees, or down a stone hole."""
+    t = np.arange(int(secs * SR)) / SR
+    ir = band(rng.normal(0, 1, len(t)) * np.exp(-4.6 / secs * t), lo, hi)
+    ir /= np.sqrt((ir ** 2).sum())
+    m = len(x) + len(t)
+    return np.fft.irfft(np.fft.rfft(x, m) * (1 + wet * np.fft.rfft(ir, m)), m)
+
+
+def bell():
+    """Cracked, a third flat, and somewhere among trees."""
+    rng = np.random.default_rng(19)
+    t = np.arange(int(4.6 * SR)) / SR
+    x = np.zeros(len(t))
+    for f, g, d in ((104, 1, .7), (208.6, .9, .9), (247.5, .85, 1.0), (311, .5, 1.4), (417, .6, 1.7), (523, .35, 2.2), (628, .3, 2.8), (842, .22, 3.8), (1106, .16, 5), (1571, .1, 7)):
+        for det in (-.35, .4):                       # every partial beats against itself
+            x += g * .5 * np.sin(2 * np.pi * (f + det * (1 + f / 400)) * t + rng.uniform(0, 6)) * np.exp(-d * t)
+    x *= np.minimum(1, t * 700)
+    put(x, 0, band(rng.normal(0, 1, int(.05 * SR)), 300, 3000) * np.exp(-90 * np.arange(int(.05 * SR)) / SR) * .8)
+    buzz = np.sign(np.sin(2 * np.pi * 208.6 * t)) * np.exp(-5 * t) * .16             # the crack
+    x = room(rng, x + band(buzz, 400, 3000), 2.6, .7)
+    save("bell", x * np.minimum(1, (len(x) - np.arange(len(x))) / SR))
+
+
+def bleat(name, seed, dur, f0, rough, people):
+    """A sheep, if a sheep were several people."""
+    rng = np.random.default_rng(seed)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    env = np.minimum(1, t / .07) * np.minimum(1, (dur - t) / (dur * .45))
+    x = np.zeros(n)
+    for k in range(people):
+        f = f0 * (1 + .09 * k * rng.choice((-1, 1))) * (1.12 - .3 * t / dur) * (1 + .02 * np.sin(2 * np.pi * 2.3 * t + k))
+        shake = 1 - .75 * (.5 + .5 * np.sin(2 * np.pi * (7.5 + k * .6) * t * (1 - .15 * t / dur) + k)) ** 1.5
+        ph = 2 * np.pi * np.cumsum(f * (1 + rough * band(rng.normal(0, 1, n), 5, 60) / 3)) / SR
+        saw = sum(np.sin(h * ph + h) / h for h in range(1, 22))
+        v = band(saw, 420, 1000) * 1.3 + band(saw, 1500, 2300) * .9 + band(saw, 60, 300) * .5
+        x += np.tanh(v * 2.2) * shake
+    breath = band(rng.normal(0, 1, n), 700, 3600)
+    x += .3 * breath / np.abs(breath).max() * np.abs(x).max()
+    save(name, room(rng, x * env, 1.4, .5))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     heartbeat()
     nemesis()
+    bell()
+    bleat("bleat", 5, 2.2, 92, .5, 4)
+    bleat("lamb", 8, .75, 236, .3, 2)
     for i, (line, slower) in enumerate((("w_help", 1.5), ("m_letdie", 1.7), ("w_skin", 1.6), ("m_killme", 1.8))):
         rng = np.random.default_rng(900 + i)
         n = int(5.5 * SR)

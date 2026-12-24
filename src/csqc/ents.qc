@@ -17,6 +17,7 @@ vector Rarity_Color(float r)
 	if (r == 1) return '0.45 0.6 1';     // Enchanted: blue
 	if (r == 2) return '0.85 0.35 1';    // Accursed: purple
 	if (r == 3) return '1 0.62 0.15';    // Legendary: burning gold
+	if (r == 4) return '0.42 0.95 0.4';  // Part of a set: green
 	return '0.9 0.9 0.9';                // Common: white
 }
 
@@ -112,7 +113,7 @@ void Loot_Update(float isnew)
 			self.scale = 0.8;
 			self.colormod = Rarity_Color(self.it_rarity) * 1.4;
 		}
-		if (self.it_rarity == 3)
+		if (self.it_rarity >= 3)
 			self.effects = EF_FULLBRIGHT | EF_DIMLIGHT;
 	}
 	setorigin(self, self.base_org);
@@ -182,6 +183,9 @@ string Vendor_Title(float k)
 {
 	if (k == 1) return "Grim, the Smith";
 	if (k == 2) return "Ysolde, the Rune Trader";
+	if (k == 4) return "Hob Tarrow, the Tanner";
+	if (k == 5) return "Mother Sexton, Relics";
+	if (k == 6) return "Pike, the Eel-wife";
 	return "Old Wen, the Alchemist";
 }
 
@@ -206,7 +210,10 @@ void Vendor_Update(float isnew)
 		self.drawmask = MASK_QDC;
 		self.predraw = Vendor_Predraw;
 		self.angles = '0 270 0';
-		if (self.vendor_kind == 1) { setmodel(self, "progs/ogre.mdl"); self.idle_count = 9; self.colormod = '1.2 1 0.85'; }
+		if (self.vendor_kind == 4) { setmodel(self, "progs/qdc_farmer.mdl"); self.idle_count = 8; self.colormod = '0.95 0.8 0.65'; }
+		else if (self.vendor_kind == 5) { setmodel(self, "progs/qdc_elder.mdl"); self.idle_count = 8; self.colormod = '0.7 0.75 0.95'; }
+		else if (self.vendor_kind == 6) { setmodel(self, "progs/qdc_maid.mdl"); self.idle_count = 8; self.colormod = '0.7 0.95 0.95'; }
+		else if (self.vendor_kind == 1) { setmodel(self, "progs/ogre.mdl"); self.idle_count = 9; self.colormod = '1.2 1 0.85'; }
 		else if (self.vendor_kind == 2) { setmodel(self, "progs/wizard.mdl"); self.idle_count = 15; self.colormod = '1.2 0.8 1.6'; }
 		else { setmodel(self, "progs/zombie.mdl"); self.idle_count = 15; self.colormod = '0.8 1.35 0.8'; }
 	}
@@ -304,7 +311,7 @@ void Loot_DrawName(entity e, vector p, float over, float alpha, float u)
 		drawstring(p + [2 * u, 1.5 * u, 0], e.label, [5 * u, 5 * u, 0], col, 0.8 * alpha, 0);
 		return;
 	}
-	if (e.it_rarity == 3)
+	if (e.it_rarity >= 3)
 		drawfill(p - [u, u, 0], label_size + [2 * u, 2 * u, 0], col, (0.5 + 0.3 * sin(time * 6)) * alpha, 0);
 	drawfill(p, label_size, over ? '0.3 0.25 0.1' : '0 0 0', (over ? 0.85 : 0.55) * alpha, 0);
 	drawstring(p + [2 * u, 1.5 * u, 0], e.label, [6 * u, 6 * u, 0], col, alpha, 0);

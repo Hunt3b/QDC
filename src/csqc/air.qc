@@ -23,7 +23,11 @@ void Air_Draw()
 	case 0: drift = '14 -6 -7'; c = '0.9 0.75 0.45'; n = 50; break;                  // the village: sparks off the torches
 	case 2: drift = '3 5 4'; c = '0.4 0.65 0.75'; n = 70; break;
 	case 3: drift = '9 6 26'; c = '1.3 0.42 0.12'; size = 0.95; glow = 0.6; break;
-	case 4: drift = '-5 7 34'; c = '0.7 0.4 1.25'; size = 1.05; glow = 0.55; break;
+	case 4: drift = '-2 2 -120'; c = '0.42 0.5 0.3'; size = 0.7; glow = 0.5; break;            // it drips
+	case PLACE_CHAPEL: drift = '1 1 -105'; c = '0.4 0.75 0.75'; size = 0.7; break;
+	case PLACE_PITS: drift = '6 4 24'; c = '1.3 0.5 0.15'; glow = 0.6; break;
+	case PLACE_WOODS: drift = '16 -5 -3'; c = '0.65 0.85 0.5'; size = 1.1; glow = 0.6; n = 70; break;    // something that glows, and drifts
+	case PLACE_MARROW: drift = '-14 4 -14'; c = '0.55 0.6 0.65'; n = 50; break;
 	}
 	makevectors(getproperty(VF_ANGLES));
 	vector rt = v_right, up = v_up;

@@ -9,6 +9,9 @@ string Level_Map(float n)
 	if (n == 2) return "qdc_e2";
 	if (n == 3) return "qdc_e3";
 	if (n == 4) return "qdc_e4";
+	if (Place_Cave(n)) return strcat("qdc_c", ftos(n - 4));
+	if (n == PLACE_WOODS) return "qdc_woods";
+	if (n == PLACE_MARROW) return "qdc_marrow";
 	return "qdc_village";
 }
 
@@ -18,7 +21,12 @@ string Level_Name(float n)
 	if (n == 2) return "The Sunken Dungeon";
 	if (n == 3) return "The Flesh Temple";
 	if (n == 4) return "The Hollow Star";
-	return "The Village";
+	if (n == PLACE_BARROW) return "The Bell Barrow";
+	if (n == PLACE_CHAPEL) return "The Drowned Chapel";
+	if (n == PLACE_PITS) return "The Charcoal Pits";
+	if (n == PLACE_WOODS) return "The Tithewood";
+	if (n == PLACE_MARROW) return "Marrowby";
+	return "Hallowmere";
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +180,7 @@ void Hero_FromParms()
 	self.qdc_nails = parm5;
 	self.qdc_kills = parm6;
 	self.qdc_runs = parm7;
-	if (!level_num)
+	if (place_num == PLACE_TOWN)
 		Run_Set(max(run_num, self.qdc_runs));
 	Pack_Load(self, parm_string);
 	Class_Arm(self);
@@ -189,6 +197,48 @@ void Hero_FromParms()
 // ---------------------------------------------------------------------------
 float next_level;
 
+void Deeds_Set(float d)
+{
+	deeds = d;
+	cvar_set("qdc_deeds", ftos(d));
+}
+
+// The wood stays as you left it while you are in one of its caves: who is
+// dead and what has been opened, one character for each, in the order the map
+// has them.
+float wood_n;
+string wood_gone;
+
+float Wood_Gone(entity e)
+{
+	if (place_num != PLACE_WOODS)
+		return FALSE;
+	if (!wood_n)
+		wood_gone = strzone(cvar_string("qdc_wood"));
+	e.wood_id = ++wood_n;
+	return substring(wood_gone, wood_n - 1, 1) == "x";
+}
+
+float Wood_Left(entity e)
+{
+	if (e.classname == "chest")
+		return e.clickable;
+	return e.classname == "monster_waiting" || e.classname == "lair" || (e.classname == "enemy" && e.health > 0);
+}
+
+string Wood_Remember()
+{
+	string s = "";
+	float i;
+	entity e;
+	for (i = 1; i <= wood_n; i++)
+	{
+		e = findfloat(world, wood_id, i);
+		s = strcat(s, Wood_Left(e) ? "-" : "x");
+	}
+	return s;
+}
+
 void Level_Change()
 {
 	// Monsters are placed before anyone has joined the new level, so leave
@@ -200,6 +250,12 @@ void Level_Change()
 		n++;
 		r = max(r, p.qdc_runs);
 	}
+	if (place_num == PLACE_WOODS)
+		cvar_set("qdc_wood", Place_Cave(next_level) ? Wood_Remember() : "");
+	else if (!Place_Cave(place_num) || next_level != PLACE_WOODS)
+		if (!(level_restart && Place_Cave(place_num)))
+			cvar_set("qdc_wood", "");
+	cvar_set("qdc_from", ftos((level_restart ? came_from : place_num) + 1));
 	cvar_set("qdc_party", ftos(n));
 	cvar_set("qdc_run", ftos(r));
 	changelevel(Level_Map(next_level));
@@ -260,13 +316,19 @@ void Exit_Think()
 		return;
 	}
 	float to = level_num + 1;
-	if (to > 4)
+	if (Place_Cave(level_num))
+	{
+		Team_Print(strcat(Level_Name(level_num), "\n\nSecrets ", ftos(secrets_found), strcat(" of ", ftos(secrets_total), "\n\nBack up into the trees")));
+		to = PLACE_WOODS;
+	}
+	else if (to > 4)
 	{
 		Team_Print(strcat("VICTORY\n\nThe Furnace God is dead.\nKills: ", ftos(p.qdc_kills), "\n\nTraders have come to the village.\nThe dark below is already stirring again..."));
 		entity q;
 		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 			q.qdc_runs = run_num + 1;
 		to = 0;
+		Deeds_Set(deeds & DEED_MARROW);
 	}
 	else if (level_num)
 		{

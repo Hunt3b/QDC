@@ -50,13 +50,15 @@ void Ceiling_Strip(string sh, float x1, float x2, float y, vector tint)
 void Ceiling_Draw()
 {
 	float lv = getstatf(STAT_QDC_LEVEL);
-	if (!gd_w || lv < 1 || lv > 4)
+	if (!gd_w || lv < 1 || lv > 7)
 		return;
 	string sh = strcat("qdc_ceil", ftos(lv));
 	vector tint = '0.95 1.05 1.2';
 	if (lv == 2) tint = '0.95 0.85 0.7';
 	if (lv == 3) tint = '1.35 0.75 0.7';
-	if (lv == 4) tint = '1.2 0.78 0.55';
+	if (lv == 4) tint = '0.95 0.8 0.55';
+	if (lv == 6) tint = '0.8 1.05 1.05';
+	if (lv == 7) tint = '1.25 0.85 0.65';
 	float px = floor((player_org_x - gd_ox) / QDC_TILE), py = floor((player_org_y - gd_oy) / QDC_TILE);
 	float x, y, from;
 	for (y = max(0, py - CEIL_FAR); y < min(gd_h, py + CEIL_FAR); y++)
@@ -112,7 +114,7 @@ float Cell_Seen(float c)
 // Tell the shaders which rooms to leave out, and which are coming into view.
 void Seen_Update()
 {
-	float wide = (mm_loaded == 1 && gd_w && getstatf(STAT_QDC_LEVEL) && !cam_first) ? cw : 0;
+	float wide = (mm_loaded == 1 && gd_w && Place_Random(getstatf(STAT_QDC_LEVEL)) && !cam_first) ? cw : 0;
 	if (cvar("qdc_seen_wide") != wide)
 	{
 		cvar_set("qdc_seen_wide", ftos(wide));
@@ -240,7 +242,7 @@ void Rock_Layer(string sh, float z, vector tint)
 void Rock_Draw()
 {
 	float lv = getstatf(STAT_QDC_LEVEL);
-	if (!gd_w || lv < 1 || lv > 4 || mm_loaded != 1)
+	if (!gd_w || lv < 1 || lv > 7 || mm_loaded != 1)
 		return;
 	float px = floor((player_org_x - gd_ox) / QDC_TILE), py = floor((player_org_y - gd_oy) / QDC_TILE);
 	if (px != rk_px || py != rk_py || time > rk_next || rk_next > time + 1)
@@ -254,7 +256,10 @@ void Rock_Draw()
 	vector tint = '1 0.92 0.8';
 	if (lv == 2) tint = '0.95 0.85 0.68';
 	if (lv == 3) tint = '1.15 0.62 0.58';
-	if (lv == 4) tint = '1.05 0.7 0.5';
+	if (lv == 4) tint = '0.85 0.72 0.5';
+	if (lv == 5) tint = '0.85 0.78 0.68';
+	if (lv == 6) tint = '0.62 0.85 0.85';
+	if (lv == 7) tint = '0.9 0.6 0.48';
 	Rock_Layer(sh, cam_floor + 28.6, tint * 0.7);
 	Rock_Layer(sh, CEIL_Z, tint);
 }

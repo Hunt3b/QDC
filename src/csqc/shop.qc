@@ -74,6 +74,12 @@ void Tip_Draw(vector pos, string name, string desc, float rarity, string foot, f
 			line = substring(line, 1, -1);
 			lc = '0.45 0.95 0.4';
 		}
+		if (c == "#" || c == "~")
+		{
+			// A set: what you wear of it and what that does, and what's still missing
+			line = substring(line, 1, -1);
+			lc = (c == "#") ? '0.42 0.95 0.4' : '0.47 0.5 0.44';
+		}
 		if (c == "*")
 		{
 			line = substring(line, 1, -1);

@@ -331,6 +331,23 @@ class Town(Level):
     def folk(self, kind, x, y, roam=200):
         self.ent("qdc_townsfolk", x, y, 25, qdc_kind=kind, height=roam)
 
+    def way(self, x, y, to, title, r=70):
+        """Somewhere to walk off the map. `to` is the place it goes."""
+        self.ent("qdc_way", x, y, 28, qdc_to=to, message=title, height=r)
+        self.mark("E", x, y)
+
+    def arrive(self, x, y, frm, yaw=270):
+        """Where you come in from there."""
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            self.ent("qdc_arrive", x + dx, y + dy, 25, qdc_to=frm, angle=yaw)
+
+    def board(self, x, y, text):
+        """Somebody's warning, on a post."""
+        px, py, _ = self.pos(x, y)
+        self.detail += [box(px - 3, py - 3, 0, px + 3, py + 3, 52, "vil_beam"), box(px - 24, py - 6, 30, px + 24, py - 3, 48, "mar_plank", scale=.4)]
+        self.ent("qdc_sign", x, y, 28, message=text)
+        self.use(int(round(x)), int(round(y)))
+
 
 HUSK, CRAB, TREANT, FLOATER, MARINE = 13, 14, 15, 16, 17
 
@@ -356,6 +373,10 @@ def town(theme, stall):
     for i in range(30):                      # to the place where they came through
         m.disc("y", 52 + i, 17 + math.sin(i * .25) * 1.5, 1.4, only=(FLOOR,))
 
+    for y in range(LO + 2, LO + 9):          # the south road goes on, into the Tithewood
+        c = round(1.6 * math.sin(y * 0.22))
+        for i in range(47, 53):
+            m.g[y][i + c] = "y" if 48 <= i < 52 else FLOOR
     track(m)
 
     # --- the town --------------------------------------------------------------
@@ -421,6 +442,9 @@ def town(theme, stall):
     m.detail += [box(px - 40, py - 22, 14, px + 40, py + 22, 20, "vil_beam"), box(px - 36, py - 19, 20, px + 30, py + 19, 46, "vil_thatch", scale=0.6),
                  box(px - 28, py - 27, 0, px - 6, py - 22, 28, "vil_beam"), box(px + 8, py - 27, 0, px + 30, py - 22, 28, "vil_beam"), box(px + 40, py - 4, 14, px + 84, py + 4, 19, "vil_beam")]
     m.use(55, 41, 3, 2)
+    m.way(55.6, 39.4, 9, "Marrowby, on the carter's cart", 44)          # once he has seen you there
+    m.arrive(52, 38, 9)
+    m.board(58, 39.6, "THE CARTER\nMarrowby and back, for anyone he has seen there.")
     # Townsfolk: 1 farmer, 2 maid, 3 monk, 4 guard, 5 elder
     for k, x, y, roam in ((5, 47, 43.6, 0), (3, 44, 49, 260), (2, 41, 50, 300), (1, 55, 49, 300), (2, 54, 57, 240), (1, 39, 45, 220),
                           (3, 38, 58, 200), (4, 47.4, 35, 0), (4, 51.6, 66, 0), (4, 33, 49.3, 0), (4, 66, 52.6, 0), (2, 58, 41, 220), (1, 46, 38, 200), (4, 50, 58, 320)):
@@ -623,6 +647,15 @@ def outer_ring(m):
         m.lamp(x, y, light=320)
         m.use(int(round(x)), int(round(y)))
 
+    c = round(1.6 * math.sin((LO + 3) * 0.22))
+    m.way(49.5 + c, LO + 2.6, 8, "the Tithewood", 90)
+    m.arrive(49 + c, LO + 5, 8, 90)
+    m.board(46.4 + c, LO + 6.4, "SOUTH: THE TITHEWOOD\nThe parish takes no further responsibility.")
+    for s in (-3.4, 3.4):
+        m.lamp(49.5 + s + c, LO + 4.4, light=300)
+        m.use(int(round(49.5 + s + c)), LO + 4)
+    m.use(47 + c, LO + 2, 6, 6)
+
     # South-west: a chapel that went under
     m.disc(WATER, -11, -14, 4.6, only=(FLOOR, ALT, "y"), rough=.7)
     m.disc(WATER, -5, -15, 3, only=(FLOOR, ALT, "y"), rough=.5)
@@ -801,7 +834,7 @@ def outer_ring(m):
 
 
 def outer_packs(m):
-    m.pack(49.5, -9, 6, (HUSK, 6, 1), (FLOATER, 1, 0))
+    m.pack(56, -8, 5, (HUSK, 6, 1), (FLOATER, 1, 0))
     m.pack(-10, -8, 6, (HUSK, 4, 1), (FLOATER, 3, 0))
     m.pack(103, -9, 6, (MARINE, 5, 0), (MARINE, 3, 1))
     m.monsters(MARINE, (104, -10), qdc_elite=1)

@@ -6,6 +6,11 @@
 //   Grim, the smith      weapons and armour, and cuts new sockets
 //   Ysolde, the jeweller gems, rings and amulets
 //   Old Wen, the alchemist  potions, ammunition, odd weapons, mystery parcels
+//
+// Marrowby has three of its own, and they are always there:
+//   Hob Tarrow, the tanner  armour, and a weapon or two
+//   Mother Sexton           relics: rings, amulets, a gem, and one piece of a set
+//   Pike, the eel-wife      medkits, ammunition, parcels
 
 #define SHOP_MAX 10
 
@@ -13,6 +18,9 @@ string Vendor_Name(float k)
 {
 	if (k == 1) return "Grim, the Smith";
 	if (k == 2) return "Ysolde, the Rune Trader";
+	if (k == 4) return "Hob Tarrow, the Tanner";
+	if (k == 5) return "Mother Sexton, Relics";
+	if (k == 6) return "Pike, the Eel-wife";
 	return "Old Wen, the Alchemist";
 }
 
@@ -20,6 +28,9 @@ string Vendor_Greeting(float k)
 {
 	if (k == 1) return "Good steel. Mostly not haunted.";
 	if (k == 2) return "They were eyes, once. Now they are pretty.";
+	if (k == 4) return "It's leather. Don't ask off what.";
+	if (k == 5) return "Buried once. We thought better of it.";
+	if (k == 6) return "It'll keep you alive, mostly.";
 	return "Drink it. Don't smell it first.";
 }
 
@@ -84,6 +95,38 @@ void Vendor_Stock()
 			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 2) ? RARITY_ENCHANTED : RARITY_ACCURSED);
 			Shop_Add(it, Item_Value(it));
 		}
+	}
+	else if (self.qdc_kind == 4)
+	{
+		for (i = 0; i < 8; i++)
+		{
+			it = Item_Create((i < 6) ? ITEM_HELM + (i & 3) : Item_RandomBase(), (random() < 0.3) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			Shop_Add(it, Item_Value(it));
+		}
+	}
+	else if (self.qdc_kind == 5)
+	{
+		it = Set_Find(1 + floor(random() * SETS));
+		Shop_Add(it, Item_Value(it));
+		for (i = 0; i < 5; i++)
+		{
+			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 3) ? RARITY_ENCHANTED : RARITY_ACCURSED);
+			Shop_Add(it, Item_Value(it));
+		}
+		for (i = 0; i < 2; i++)
+		{
+			it = Gem_Random(0.2);
+			Shop_Add(it, Item_Value(it));
+		}
+	}
+	else if (self.qdc_kind == 6)
+	{
+		Shop_AddKind(SHOP_POTION, "Medkit", "Restores 60 health,\nor two fifths if that is more", 35);
+		Shop_AddKind(SHOP_ROCKETS, "5 Rockets", "For grenade and rocket launchers", 50);
+		Shop_AddKind(SHOP_NAILS, "50 Nails", "For the nailgun", 40);
+		it = Item_Create(ITEM_GRENADES + floor(random() * 3), RARITY_ENCHANTED);
+		Shop_Add(it, Item_Value(it));
+		Shop_AddKind(SHOP_MYSTERY, "Something In A Net", "It came up this morning.\nCould be anything. Even a legendary.", 320);
 	}
 	else
 	{
@@ -253,7 +296,7 @@ void Vendor_Think()
 	if (!self.trap_state)
 	{
 		// The stalls stand empty until someone has beaten the campaign.
-		if (!run_num)
+		if (!run_num && self.qdc_kind < 4)
 			return;
 		self.trap_state = 1;
 		setmodel(self, "progs/player.mdl");      // a size to cull with

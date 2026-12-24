@@ -898,6 +898,24 @@ def cursor(size):
     return Image.fromarray(out, "RGBA")
 
 
+def mist(n=256):
+    """Ground mist for csqc/fog.qc: soft banks with gaps between them. Repeats."""
+    rng = np.random.default_rng(8)
+    a = np.zeros((n, n))
+    f = np.fft.fftfreq(n) * n
+    fx, fy = np.meshgrid(f, f)
+    r = np.hypot(fx * .7, fy * 1.3)
+    for lo, hi, g in ((1, 4, 1), (4, 10, .55), (10, 28, .22)):
+        k = np.fft.fft2(rng.normal(0, 1, (n, n))) * ((r >= lo) & (r < hi))
+        v = np.fft.ifft2(k).real
+        a += g * v / v.std()
+    a = np.clip((a - a.mean()) / a.std() * .24 + .46, 0, 1)
+    a = a * a * (3 - 2 * a)
+    im = np.full((n, n, 4), 255, np.uint8)
+    im[..., 3] = (a * 255).astype(np.uint8)
+    return Image.fromarray(im, "RGBA")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     pics = {f"item{i + 1}": f() for i, f in enumerate(ITEMS)}
@@ -915,6 +933,7 @@ def main():
     pics = {k: v.image() for k, v in pics.items()}
     pics.update({f"face{c + 1}_{h}": faces(n, h) for c, n in enumerate(FACES) for h in range(5)})
     pics["dark"] = darkness()
+    pics["mist"] = mist()
     pics.update({f"cursor{n}": cursor(n) for n in CURSOR_SIZES})
     for k, im in pics.items():
         im.save(os.path.join(OUT, k + ".tga"))

@@ -129,6 +129,8 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 		Rock_Draw();
 	Glow_Draw();
 	Shadow_Done();
+	Trees_Draw();
+	Fog_Draw();
 	Air_Draw();
 	Mad_Update();
 	renderscene();

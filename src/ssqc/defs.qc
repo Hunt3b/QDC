@@ -175,6 +175,7 @@ float enemies_alive;
 #define RARITY_ENCHANTED 1
 #define RARITY_ACCURSED 2
 #define RARITY_LEGENDARY 3
+#define RARITY_SET 4          // part of something (sets.qc)
 
 #define SLOT_WEAPON 1
 #define SLOT_HEAD 2
@@ -221,13 +222,19 @@ float enemies_alive;
 
 // More stats networked to the client
 .float qdc_rockets, qdc_nails, qdc_found, qdc_range, qdc_keystat, qdc_lifestat;
-.float qdc_secretstat, qdc_secretmaxstat, qdc_bossstat, qdc_lockrad, qdc_levelstat, qdc_rangedstat;
+.float qdc_secretstat, qdc_secretmaxstat, qdc_bossstat, qdc_dreadstat, qdc_lockrad, qdc_levelstat, qdc_rangedstat;
 
 // Things you can click to attack: monsters, crates, barrels
 .float clickable;
 
 // Campaign state shared by the whole team
-float level_num;             // 0 = village, 1-4
+float place_num;             // which map this is (PLACE_*)
+float level_num;             // the same for random levels; 0 in the open and in the towns
+float level_deep;            // how far down that is, for everything that gets worse with depth
+float came_from;             // the place the team was in before this one, -1 = none
+float deeds;                 // DEED_*: what the team has done above ground
+#define DEED_MARROW 1        // found the way to Marrowby
+#define DEED_BELL 2          // killed the Bellwether
 float team_keys;             // 1 silver, 2 gold
 float team_lives;
 float secrets_found, secrets_total;

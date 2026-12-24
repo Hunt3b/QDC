@@ -1278,6 +1278,8 @@ def make_kit(name, number, title, theme):
     kit = Kit(name, number, title, theme)
     n = 0
     for key, text in LAYOUTS.items():
+        if key not in theme.get("rooms", LAYOUTS):
+            continue
         rows = parse(text)
         how = (n + number) % 4
         r = ring(flip(rows, how))

@@ -388,7 +388,7 @@ void Nem_Go(entity e)
 // How much more health than an ordinary one of its kind
 float Nem_Health(float base)
 {
-	return ((base > 500) ? 1.8 : ((base > 220) ? 2.8 : 4.4)) * (1 + 0.22 * min(8, nem_rank - 1, (level_num + run_num * 4) * 1.5 - 1));
+	return ((base > 500) ? 1.8 : ((base > 220) ? 2.8 : 4.4)) * (1 + 0.22 * min(8, nem_rank - 1, (level_deep + run_num * 4) * 1.5 - 1));
 }
 
 entity Nem_Create(vector org)

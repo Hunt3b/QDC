@@ -1,3 +1,4 @@
+entity Set_Create(float l);
 // items.qc
 // Loot and inventory, following the Diablo 2 model from the design doc:
 //   - random base items with random magic affixes and rarity tiers
@@ -65,6 +66,18 @@
 
 void Team_Print(string s);
 string Leg_Name(float l);
+float Set_Of(float l);        // sets.qc
+string Set_Piece(float l);
+string Set_Lines(entity it);
+void Set_Stats(entity p);
+void Set_Reword(entity p);
+entity Set_Find(float s);
+void Set_Announce(entity it);
+void Set_Drop(vector org, float s);
+float Set_Here();
+void Set_Kill(entity p);
+void Set_Frame();
+.float ch_set, light_time2, set_burn;
 string Power_Text(float p, float launcher);
 string Power_Prefix(float p);
 string Leg_Power(float l);
@@ -348,7 +361,8 @@ float Item_Value(entity it)
 	float v;
 	if (it.it_kind == SLOT_GEM)
 		return (it.it_dmg >= 3) ? 480 : ((it.it_dmg == 2) ? 190 : 70);
-	if (it.it_rarity == RARITY_LEGENDARY) v = 2200;
+	if (it.it_rarity == RARITY_SET) v = 1800;
+	else if (it.it_rarity == RARITY_LEGENDARY) v = 2200;
 	else if (it.it_rarity == RARITY_ACCURSED) v = 620;
 	else if (it.it_rarity == RARITY_ENCHANTED) v = 240;
 	else v = 60;
@@ -421,6 +435,8 @@ void Item_Describe(entity it)
 	else if (it.it_kind == SLOT_RING) d = strcat(d, "Iron Band");
 	else if (it.it_kind == SLOT_AMULET) d = strcat(d, "Relic");
 	else d = strcat(d, "Armour");
+	if (Set_Of(it.it_leg))
+		d = strcat(d, "\n", Set_Lines(it));
 	it.it_desc = d;
 }
 
@@ -779,6 +795,7 @@ void Player_RecalcStats(entity p)
 		Gem_Add(e.it_g2, e.it_kind == SLOT_WEAPON);
 		Gem_Add(e.it_g3, e.it_kind == SLOT_WEAPON);
 	}
+	Set_Stats(p);
 	p.st_stam = Soft(sstam, 150);
 	p.st_thorn = sthorn;
 	p.st_feast = sfeast;
@@ -999,6 +1016,7 @@ void Inv_Send(entity p)
 void Inv_Changed(entity p)
 {
 	Player_RecalcStats(p);
+	Set_Reword(p);
 	Inv_Send(p);
 }
 
@@ -1110,7 +1128,7 @@ void Loot_Take(entity p, entity l)
 	sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
 	if (l.it_rarity == RARITY_ACCURSED)
 		sound(p, CHAN_AUTO, "items/protect.wav", 0.6, ATTN_NORM);
-	if (l.it_rarity == RARITY_LEGENDARY)
+	if (l.it_rarity >= RARITY_LEGENDARY)
 		sound(p, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
 	sprint(p, strcat("Picked up ", l.netname, "\n"));
 	Inv_Changed(p);
@@ -1301,6 +1319,7 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 		Loot_Drop(Gem_Random(0.3), org);
 		if (random() < 0.5) Loot_Drop(Gem_Random(0.1), org);
 		if (random() < 0.16) Loot_Item(org, RARITY_LEGENDARY);
+		if (Place_Cave(place_num) && random() < 0.4) Set_Drop(org, Set_Here());
 		return;
 	}
 	if (rank)
@@ -1308,6 +1327,7 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 		Loot_Item(org, (random() < 0.03) ? RARITY_LEGENDARY : ((random() < 0.4) ? RARITY_ACCURSED : RARITY_ENCHANTED));
 		for (i = Party_Bonus(0.5); i > 0; i--)
 			Loot_Item(org, RARITY_ENCHANTED);
+		if ((Place_Cave(place_num) || place_num == PLACE_WOODS) && random() < 0.09) Set_Drop(org, Set_Here());
 		if (random() < 0.4) Loot_Drop(Gem_Random(0), org);
 		return;
 	}
@@ -1524,7 +1544,7 @@ void Player_SetClass(entity p, float c)
 	Inv_Send(p);
 	sound(p, CHAN_AUTO, "items/protect.wav", 1, ATTN_NORM);
 	particle(p.origin, '0 0 4', 15, 80);
-	centerprint(p, strcat("You are a ", Class_Name(c), level_num ? "" : "\nStep into the gate to begin"));
+	centerprint(p, strcat("You are a ", Class_Name(c), (place_num != PLACE_TOWN) ? "" : "\nStep into the gate to begin"));
 }
 
 void Shop_Buy(entity p, float n);
@@ -1746,6 +1766,16 @@ void SV_ParseClientCommand(string cmd)
 		for (mv = findradius(self.origin, 600); mv; mv = mv.chain)
 			if (mv.flags & FL_MONSTER)
 				T_Damage(mv, self, mv.health + 200, normalize(mv.origin - self.origin), 0, 0, 0);
+		return;
+	}
+	if (c == "qdc_set" && cvar("sv_cheats"))
+	{
+		// Testing: a whole set, put on. qdc_set <1 to 4> [how many pieces]
+		float sp, sn = stof(argv(2));
+		if (!sn) sn = 4;
+		for (sp = 0; sp < sn; sp++)
+			Inv_Give(self, Set_Create(100 + stof(argv(1)) * 10 + sp), TRUE);
+		Inv_Changed(self);
 		return;
 	}
 	if (c == "qdc_spill" && cvar("sv_cheats"))

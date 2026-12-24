@@ -31,6 +31,8 @@
 	ceiling.qc
 	glow.qc
 	air.qc
+	fog.qc
+	trees.qc
 	settings.qc
 	input.qc
 	skilltree.qc

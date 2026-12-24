@@ -1039,7 +1039,7 @@ void Mut_Frame(float f)
 	self.colormod = self.qdc_tint;
 	if (!self.qdc_elite)
 		self.effects = self.effects - (self.effects & EF_DIMLIGHT);
-	float dmg = Mon_Dmg(13) * (1 + level_num * 0.08);
+	float dmg = Mon_Dmg(13) * (1 + level_deep * 0.08);
 	if (self.qdc_mutant == PW_CHARGE)
 	{
 		Power_Cast(self, PW_CHARGE, self.m_aim, dmg);

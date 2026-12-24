@@ -137,6 +137,11 @@ string Level_Title(float n)
 	if (n == 1) return "Outpost 9";
 	if (n == 2) return "The Sunken Dungeon";
 	if (n == 3) return "The Flesh Temple";
+	if (n == PLACE_BARROW) return "The Bell Barrow";
+	if (n == PLACE_CHAPEL) return "The Drowned Chapel";
+	if (n == PLACE_PITS) return "The Charcoal Pits";
+	if (n == PLACE_WOODS) return "The Tithewood";
+	if (n == PLACE_MARROW) return "Marrowby";
 	return "The Hollow Star";
 }
 
@@ -153,7 +158,7 @@ void Hud_Darkness(float w, float h)
 	if (cam_first)
 		d *= 0.55;
 	float hurt = bound(0, 1 - getstatf(STAT_HEALTH) / max(1, getstatf(STAT_QDC_MAXHP)) * 2.2, 1);
-	float s = h * (lv ? 2.5 : 3.1) * (1 + 0.012 * sin(time * 1.3) + 0.008 * sin(time * 7.1)) * (1 - 0.15 * hurt);
+	float s = h * (Place_Random(lv) ? 2.5 : 3.1) * (1 + 0.012 * sin(time * 1.3) + 0.008 * sin(time * 7.1)) * (1 - 0.15 * hurt);
 	if (I_Wear(PT_CLUSTER))
 	{
 		s *= 0.66;              // all those eyes, and none of them see far
@@ -367,7 +372,7 @@ void Hud_Bar(float w, float h, float u)
 	Hud_Life(o + [42 * u, 0, 0], health, frac, u);
 
 	// Lives
-	if (getstatf(STAT_QDC_LEVEL))
+	if (Place_Random(getstatf(STAT_QDC_LEVEL)))
 	{
 		drawpic(o + [113 * u, 0, 0], Gfx("heart"), [16 * u, 16 * u, 0], '1 1 1', 1, 0);
 		Hud_Num(o + [115 * u, 17 * u, 0], getstatf(STAT_QDC_LIVES), 1, 12 * u, "num");
@@ -503,9 +508,9 @@ void Hud_Draw(float w, float h)
 	if (lv && !set_open)
 	{
 		vector ti = [12 * u, 10 * u, 0];
-		Inv_Text(ti, strcat("Level ", ftos(lv), ": ", Level_Title(lv), getstatf(STAT_QDC_RUN) ? strcat("  (run ", ftos(getstatf(STAT_QDC_RUN) + 1), ")") : ""), 9 * u, '0.85 0.68 0.46');
+		Inv_Text(ti, strcat((lv <= 4) ? strcat("Level ", ftos(lv), ": ") : "", Level_Title(lv), getstatf(STAT_QDC_RUN) ? strcat("  (run ", ftos(getstatf(STAT_QDC_RUN) + 1), ")") : ""), 9 * u, '0.85 0.68 0.46');
 		drawpic(ti + [0, 11 * u, 0], Gfx("skull"), [12 * u, 12 * u, 0], '1 1 1', 0.9, 0);
-		Inv_Text(ti + [14 * u, 14 * u, 0], strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))), 6.5 * u, '0.74 0.65 0.52');
+		Inv_Text(ti + [14 * u, 14 * u, 0], (lv == PLACE_MARROW) ? "None, they say" : strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left", Place_Random(lv) ? strcat("    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))) : ""), 6.5 * u, '0.74 0.65 0.52');
 	}
 
 	float below = Team_Draw(w, h, u, (lv ? 42 : 12) * u);

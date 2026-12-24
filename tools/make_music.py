@@ -16,6 +16,10 @@ past the end wraps round to the beginning.
   qdc_e3        a heartbeat, and people begging: men, women and sometimes a child
   qdc_e4        ambient doom: slow walls of distortion, feedback, screaming in the distance
   qdc_boss      rocking industrial: a drop-tuned riff, a backbeat, a chorus
+  qdc_woods     the Tithewood: hurdy-gurdy, a wooden flute, monks a long way off, a bell
+  qdc_caves     under the wood: the same tune in pieces, and the monks nearer
+  qdc_marrow    Marrowby: the same tune again, as people who have to live there play it
+  qdc_boss5     the Bellwether: a march in six for bells, a gurdy and guitars
   qdc_boss4     the end of the last level: death metal and thrash, guitars first
 """
 import math
@@ -1051,8 +1055,245 @@ def wilds():
     tr.render("qdc_wilds", 4.5, 3000, -17.5)
 
 
+# --- the Tithewood: old instruments, played by nobody you can see ----------------
+def reed(midi, dur, rng, bright=1.0, bend=0.0):
+    """A hurdy-gurdy's melody string: a wheel for a bow, a box like a throat, and a rattle on the way in."""
+    n = int(dur * SR); s = np.arange(n) / SR
+    f = 440 * 2 ** ((midi - 69 + bend * np.exp(-s * 9) + .10 * np.sin(TAU * 5.1 * s + rng.uniform(0, 6)) * np.clip(s * 2 - .4, 0, 1)) / 12)
+    v = saw(f) + .6 * saw(f * 1.004)
+    v += band(rng.normal(0, 1, n), 1200, 5000) * .22
+    v = peaks(v, ((330, 90, .8), (760, 160, 1.0), (1450, 260, .7 * bright), (2700, 420, .35 * bright)))
+    v *= 1 + .16 * np.sin(TAU * 11 * s)                      # the wheel isn't quite round
+    return v / np.abs(v).max() * env(n, .05, min(.35, dur * .4))
+
+
+def flute(midi, dur, rng, fall=0.0):
+    """A wooden pipe with more breath than note. It sags at the end if it's asked to."""
+    n = int(dur * SR); s = np.arange(n) / SR; x = s / dur
+    f = 440 * 2 ** ((midi - 69 - .5 * np.exp(-s * 16) - fall * np.clip(x * 3 - 2, 0, 1) ** 2 + .16 * np.sin(TAU * 4.6 * s) * np.clip(s * 1.6 - .5, 0, 1)) / 12)
+    ph = TAU * np.cumsum(f) / SR
+    v = np.sin(ph) + .22 * np.sin(2 * ph) + .13 * np.sin(3 * ph) + .03 * np.sin(4 * ph)
+    mid = 440 * 2 ** ((midi - 69) / 12)
+    v += band(rng.normal(0, 1, n), mid * .8, mid * 3.5) * .30 + band(rng.normal(0, 1, n), 2500, 7000) * np.exp(-s * 30) * .5
+    return v * env(n, .07, min(.5, dur * .45)) * .6
+
+
+def monk(midi, dur, rng, vowel="o"):
+    """Three men on one note, none of them opening their mouths very far."""
+    n = int(dur * SR); s = np.arange(n) / SR
+    v = np.zeros(n)
+    for _ in range(3):
+        drift = np.interp(s, np.linspace(0, dur, 6), rng.normal(0, .10, 6))
+        f = 440 * 2 ** ((midi - 69 + drift + .07 * np.sin(TAU * rng.uniform(4, 5.4) * s + rng.uniform(0, 6)) - .8 * np.exp(-s * 6)) / 12)
+        late = int(rng.uniform(0, .10) * SR)
+        v[late:] += saw(f)[:n - late] * rng.uniform(.8, 1.1)
+    shape = {"o": ((420, 70, 1), (780, 90, .5), (2500, 200, .07)), "u": ((310, 55, 1), (640, 80, .28), (2300, 200, .03)), "a": ((650, 90, 1), (1080, 110, .7), (2500, 220, .16))}[vowel]
+    v = peaks(v, ((130, 60, .5),) + shape) + band(rng.normal(0, 1, n), 400, 2500) * .02
+    return v / np.abs(v).max() * env(n, min(.5, dur * .3), min(.9, dur * .4))
+
+
+def skin(rng, f=74, dur=.7, jingle=0.0):
+    """A hoop of wood, a goat, and sometimes a few bits of tin."""
+    v = thud(rng, f, dur); s = np.arange(len(v)) / SR
+    v = v + band(rng.normal(0, 1, len(v)), 200, 1800) * np.exp(-s * 38) * .5
+    return v + band(rng.normal(0, 1, len(v)), 4500, 11000) * np.exp(-s * 13) * jingle
+
+
+# The tune the wood hums, in D: eight bars of three, as (beat, note, beats). It keeps
+# leaning on the E flat, which belongs to some other tune.
+TITHE_A = [((0, 62, 2), (2, 65, 1)), ((0, 64, 1.5), (1.5, 62, .5), (2, 60, 1)), ((0, 62, 1), (1, 65, 1), (2, 67, 1)), ((0, 69, 3),),
+           ((0, 70, 1.5), (1.5, 69, .5), (2, 67, 1)), ((0, 65, 1), (1, 67, 1), (2, 64, 1)), ((0, 63, 2), (2, 60, 1)), ((0, 62, 3),)]
+TITHE_B = [((0, 69, 2), (2, 72, 1)), ((0, 74, 1.5), (1.5, 72, .5), (2, 69, 1)), ((0, 70, 1), (1, 69, 1), (2, 67, 1)), ((0, 69, 3),),
+           ((0, 65, 2), (2, 69, 1)), ((0, 67, 1.5), (1.5, 65, .5), (2, 64, 1)), ((0, 65, 1), (1, 63, 1), (2, 60, 1)), ((0, 62, 3),)]
+# What the monks stand on under each bar (they sing it and the fifth above: nobody has told them about thirds)
+UNDER_A = (50, 48, 50, 53, 55, 53, 51, 50)
+UNDER_B = (50, 50, 55, 53, 50, 48, 51, 50)
+
+
+def gurdy_drone(tr, cyc, gain):
+    """The two strings that never stop, and the loose bridge that buzzes when the wheel is jerked."""
+    t = np.arange(tr.n) / SR
+    for f0, g, ch in ((73.42, 1, 0), (110.0, .7, 1), (146.83, .5, 0), (73.42, .8, 1)):
+        f = round(f0 * (1 + (.0015 if ch else 0)) * tr.len) / tr.len
+        v = sum(np.sin(TAU * f * k * t + k * .7) / k ** .8 for k in range(1, 14))
+        v = peaks(v, ((300, 120, 1), (820, 200, .8), (1700, 300, .35)))
+        side = np.zeros((2, tr.n)); side[ch] = v / np.abs(v).max() * tr.lfo(cyc + ch, .35, 1)
+        tr.bed(side * g, gain, .45)
+
+
+def woods():
+    """Walking pace, if you were walking behind a coffin."""
+    beat = 60 / 63
+    form = [("in", None, None), ("flute", TITHE_A, UNDER_A), ("gurdy", TITHE_A, UNDER_A), ("both", TITHE_B, UNDER_B), ("hollow", None, UNDER_B), ("round", TITHE_A, UNDER_A), ("both", TITHE_B, UNDER_B)]
+    tr = Track(len(form) * 8 * 3 * beat, 191); r = tr.rng; L = tr.len
+    gurdy_drone(tr, 5, .13)
+    tr.bed(drone(tr, 36.71, (1, 1.498, 2.0, 2.119), cycles=5, bright=230, drive=1.4), .42, .4)
+    tr.bed(band(tr.noise(), 260, 900) * tr.lfo(11, 0, 1) ** 2, .11, .6)            # the trees
+    tr.bed(band(tr.noise(), 1800, 5200) * tr.lfo(7, 0, 1) ** 3, .022, .6)          # and what's left on them
+    for part, (kind, tune, under) in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 3 * beat
+            at = lambda b: t0 + b * beat
+            if kind != "in" or bar >= 4:                                           # a skin drum: one, and then not quite two
+                tr.add(skin(r, 62, .9), at(0), .30, -.1, .5)
+                if bar % 2:
+                    tr.add(skin(r, 78, .5, .10), at(1.5), .13, .2, .5)
+                if kind in ("gurdy", "both"):
+                    tr.add(skin(r, 84, .4, .16), at(2), .16, .25, .45)
+            for b, m, d in (tune[bar] if tune else ()):
+                j = r.normal(0, .018)
+                if kind in ("flute", "both", "round"):
+                    tr.add(flute(m + 12, d * beat * 1.04, r, 1.1 if d >= 3 else 0), at(b) + j, .19 if kind == "flute" else .13, .3, .7)
+                if kind in ("gurdy", "both"):
+                    tr.add(reed(m, d * beat * 1.02, r, bend=-1), at(b) + j, .17, -.25, .4)
+                if kind == "round":                                                # the same thing again, from further back and a bar late
+                    tr.add(reed(m, d * beat, r, .5), at(b + 3) + j, .10, -.6, .8)
+                    tr.add(flute(m + 11 if bar == 6 else m + 12, d * beat, r, .7), at(b + 6), .05, .8, .95)
+            if kind in ("both", "hollow", "round") and under:
+                m = under[bar]
+                for up, g, pan in ((0, .19, -.4), (7, .15, .4)) + (((12, .07, 0),) if kind == "hollow" else ()):
+                    tr.add(monk(m + up - (12 if m > 52 else 0), 3 * beat * 1.12, r, "ou"[bar % 2]), at(0), g * (1.35 if kind == "hollow" else 1), pan, .85)
+            if kind == "hollow" and bar % 2 == 0:                                  # a harp somebody left out in the rain
+                for k, up in enumerate((0, 7, 12, 13 if bar == 6 else 15)):
+                    tr.add(pluck(under[bar] + up, r, .8), at(k * .75), .22, .5 - k * .3, .7)
+    for x, f in ((.0, 73.4), (.143, 73.4), (.33, 69.3), (.57, 73.4), (.645, 77.8), (.72, 73.4), (.93, 69.3)):
+        tr.add(toll(r, f, 10), L * x, .16, r.uniform(-.6, .6), .9)                 # it's the bell round something's neck
+    scatter(tr, lambda: scrape(r, r.uniform(5, 8), 180, 120), [L * x for x in (.05, .30, .60, .87)], .07, .9)      # one tree leaning on another
+    scatter(tr, lambda: whisper(r, r.uniform(4, 7)), [L * x for x in (.02, .52, .61)], .07, .6, .95)
+    tr.render("qdc_woods", 5.5, 3200, -17.5, .95, edge=3)
+
+
+def caves():
+    """Under the hill. Somebody is still singing the office for a village that isn't there."""
+    beat = 60 / 50; bars = 40
+    tr = Track(bars * 3 * beat, 207); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 36.71, (1, 1.498, 2.119, 2.997), cycles=5, bright=250, drive=1.7), .60, .35)
+    tr.bed(band(tr.noise(), 110, 420) * tr.lfo(9, 0, 1) ** 2, .22, .6)
+    under = (38, 38, 41, 39, 38, 36, 39, 38)
+
+    def drip(f):
+        s = np.arange(int(.2 * SR)) / SR
+        return np.sin(TAU * (f * s + f * .8 * s ** 2)) * np.exp(-s * 34)
+    for bar in range(bars):
+        t0, sec, i = bar * 3 * beat, bar // 8, bar % 8
+        at = lambda b: t0 + b * beat
+        if sec in (1, 3, 4):                                                       # organum: two lines a fifth apart, moving together like one animal
+            for up, g, pan in ((0, .26, -.5), (7, .20, .5), (12, .09 if sec == 4 else 0, 0)):
+                if g:
+                    tr.add(monk(under[i] + up, 3 * beat * 1.15, r, "uoua"[i % 4]), at(0), g, pan, .82)
+        if sec in (0, 2, 4):                                                       # the tune, with most of it missing
+            for b, m, d in (TITHE_A, TITHE_B)[sec // 2 % 2][i]:
+                if r.random() < .62:
+                    tr.add(pluck(m - (0 if sec == 2 else 12), r, .8), at(b), .30, r.uniform(-.5, .5), .75)
+                    if r.random() < .3:
+                        tr.add(pluck(m + 1, r, .7), at(b) + beat * 1.5, .07, r.uniform(-.9, .9), .95)
+        if sec in (2, 3) and i % 4 == 3:
+            tr.add(flute(TITHE_A[i][0][1] + 12, 4 * beat, r, 2.2), at(0), .09, .5, .92)
+        if sec in (1, 2, 3):                                                       # a pulse, under the floor
+            tr.add(skin(r, 48, 1.1), at(0), .42, 0, .4)
+            tr.add(skin(r, 46, 1.0), at(.45), .24, 0, .4)
+        for _ in range(int(r.integers(1, 4))):
+            w, f, pn = at(r.uniform(0, 3)), r.choice([587, 698, 880, 1047, 1244, 1760]), r.uniform(-.9, .9)
+            for e in range(4):
+                tr.add(drip(f), w + e * .41, .055 * .5 ** e, pn * (-1) ** e, .8)
+    spread = lambda n, o=0.0: [L * (k + o) / n for k in range(n)]
+    scatter(tr, lambda: toll(r, r.choice([73.4, 69.3, 77.8]), 11), spread(5, .1), .20, .92, .6)
+    scatter(tr, lambda: toll(r, 73.4, 8)[::-1].copy(), spread(3, .6), .13, .92, .6)                    # and one being un-rung
+    scatter(tr, lambda: scrape(r, r.uniform(6, 9), r.uniform(120, 200), r.uniform(80, 150)), spread(5, .3), .13, .85)
+    scatter(tr, lambda: whisper(r, r.uniform(4, 8)), spread(6, .45), .10, .5, .95)
+    tr.render("qdc_caves", 7.5, 2500, -17, 1.0, sub=-1, edge=5)
+
+
+def marrow():
+    """Marrowby: a harp, a fiddle that needs a new string, and a drum to keep the cold off."""
+    beat = 60 / 84
+    form = [(TITHE_A, UNDER_A, 0), (TITHE_A, UNDER_A, 1), (TITHE_B, UNDER_B, 1), (TITHE_A, UNDER_A, 2), (TITHE_B, UNDER_B, 2), (None, UNDER_B, 0)]
+    tr = Track(len(form) * 8 * 3 * beat, 223); r = tr.rng
+    gurdy_drone(tr, 4, .045)
+    tr.bed(band(tr.noise(), 240, 800) * tr.lfo(7, .05, 1), .035, .5)               # wind over the marsh
+    for part, (tune, under, lvl) in enumerate(form):
+        for bar in range(8):
+            t0, m = (part * 8 + bar) * 3 * beat, under[bar]
+            at = lambda b: t0 + b * beat + r.normal(0, .008)
+            third = 4 if m in (48, 53, 55, 51) else 3
+            for b, up in ((0, 0), (.5, 7), (1, 12), (1.5, 12 + third), (2, 12), (2.5, 7)) if bar % 2 == 0 else ((0, 0), (1, 12), (1.5, 7), (2, 12 + third)):
+                tr.add(pluck(m + up - (12 if m > 53 and up == 0 else 0), r, .9), at(b), .34 if up else .44, -.3, .35)
+            for b, n, d in tune[bar] if tune else ():
+                tr.add(pluck(n + 12, r, 1.0), at(b), .42 if lvl == 0 else .22, .2, .4)
+                if lvl == 1:
+                    tr.add(flute(n + 12, d * beat, r), at(b), .16, .25, .5)
+                if lvl == 2:
+                    tr.add(reed(n, d * beat * 1.03, r, .7, -.6), at(b), .17, .15, .4)
+                    if d >= 1.5:
+                        tr.add(flute(n + 15 if n in (62, 69, 74) else n + 16, d * beat, r), at(b), .07, .55, .6)
+            if lvl:
+                tr.add(skin(r, 70, .6), at(0), .20, 0, .4)
+                tr.add(skin(r, 96, .3, .15), at(1), .07, .3, .4)
+                tr.add(skin(r, 96, .3, .15), at(2 if bar % 2 else 2.5), .08, .3, .4)
+            if tune is None and bar % 4 == 0:                                      # the chapel, across the green
+                tr.add(toll(r, 146.8, 6), at(0), .10, .5, .85)
+    tr.render("qdc_marrow", 3.0, 4000, -18.5, .85)
+
+
+def boss5():
+    """The Bellwether. Six in a bar, as a thing with that many legs would count it."""
+    q = 60 / 132 / 2                                                               # an eighth note: six to the bar
+    form = [("in", 4), ("riff", 8), ("tune", 8), ("riff", 4), ("tune2", 8), ("chant", 8), ("riff", 4), ("tune", 8), ("tune2", 8)]
+    plan = [(sec, i) for sec, n in form for i in range(n)]
+    tr = Track(len(plan) * 12 * q, 239); r = tr.rng                                # twelve steps: two beats of six
+    R = 38 - 12                                                                    # D, dropped
+    tr.bed(drone(tr, 36.71, (1, 1.498, 2, 2.119), bright=420, drive=3), .16, .25)
+    riff = ("0-xx0-x3-1--", "0-xx0-x6-5--", "0-xx0-x3-1--", "8---7---1---")
+    chug = {50: 0, 48: -2, 53: 3, 55: 5, 51: 1}
+    for bar, (sec, i) in enumerate(plan):
+        t0 = bar * 12 * q
+        at = lambda k: t0 + k * q
+        tune, under = (TITHE_B, UNDER_B) if sec == "tune2" else (TITHE_A, UNDER_A)
+        root = chug[under[i % 8]]
+        pat = {"in": "0-----------", "riff": riff[i % 4], "chant": "0-----0-----"}.get(sec, "0-x0-x0-x0xx")
+        for k, c in enumerate(pat):
+            if c == "-":
+                continue
+            ring = 1
+            while k + ring < 12 and pat[k + ring] == "-":
+                ring += 1
+            up = 0 if c == "x" else int(c, 16)
+            m, mute = R + 12 + up + (root if sec != "riff" and sec != "in" else 0), c == "x"
+            ln = q * (1.3 if mute else ring * .98)
+            for seed, pan in ((1, -.75), (2, .75)):
+                tr.add(guitar(m, ln, seed, mute), at(k) + (seed - 1) * .008, .44, pan, .07)
+            tr.add(synth(m - 12, ln, bright=420, bite=1300, drive=4, snap=8), at(k), .26, 0, .05)
+        if sec in ("tune", "tune2"):                                               # the wood's own tune, out in the open at last
+            for b, n, d in tune[i % 8]:
+                for pan, seed in ((-.3, 5), (.35, 6)):
+                    tr.add(guitar(n, d * 4 * q, seed, fifth=False), at(b * 4), .11, pan, .35)
+                tr.add(reed(n + 12, d * 4 * q, r, 1.3, -1), at(b * 4), .20, .1, .35)
+        if sec in ("chant", "tune2"):
+            for up, g, pan in ((0, .30, -.5), (7, .24, .5), (12, .16, 0)):
+                tr.add(monk(under[i % 8] + up, 12 * q * 1.08, r, "ao"[i % 2]), at(0), g * (1 if sec == "chant" else .6), pan, .6)
+        if sec == "chant" and i % 2:
+            for k in range(6):
+                tr.add(pluck(under[i % 8] + (0, 7, 12, 13, 12, 7)[k] + 12, r, 1.1), at(k * 2), .20, .5 - k * .2, .5)
+        # drums: a stamp and a clap, and they keep out of the way
+        for k in {"in": (0,), "chant": (0, 6)}.get(sec, (0, 3, 6, 9) if i % 4 == 3 else (0, 5, 6)):
+            tr.add(kick(r, 47, .4, 1.4, 2.6), at(k), .62, 0, .1)
+        if sec != "in":
+            tr.add(skin(r, 66, .7), at(0), .30, -.2, .35)
+            for k in ((6,) if sec == "chant" else (3, 9) if sec != "riff" else (6,)):
+                tr.add(snare(r, 170, .32, 2.6), at(k), .44, 0, .28)
+            if sec != "chant":
+                for k in range(0, 12, 2 if sec == "riff" else 3):
+                    tr.add(tick(r, .07, 5000, 12000), at(k), .13, .35, .15)
+        if i % 4 == 0:
+            tr.add(toll(r, 73.4 if i % 8 == 0 else 77.8, 7), at(0), .36, (-.4, .4)[i // 4 % 2], .6)
+        if i == 0 and sec != "in":
+            tr.add(band(r.normal(0, 1, SR * 2), 2500, 12000) * np.exp(-np.arange(SR * 2) / SR * 2.2), at(0), .22, .4, .35)
+    tr.render("qdc_boss5", 1.9, 3800, -14.5, .85, sub=-3, edge=3)
+
+
 if __name__ == "__main__":
-    tracks = dict(qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4)
+    tracks = dict(qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
+                  qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5)
     for k, f in tracks.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:
             f()

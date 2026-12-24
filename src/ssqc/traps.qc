@@ -386,7 +386,7 @@ void Spit_Go()
 void qdc_trap_spit()
 {
 	self.classname = "trap_spit";
-	setmodel(self, strcat("progs/qdc_spit", ftos(bound(1, level_num, 4)), ".mdl"));
+	setmodel(self, strcat("progs/qdc_spit", ftos(Place_Cave(level_num) ? 2 : bound(1, level_num, 4)), ".mdl"));
 	self.solid = SOLID_NOT;
 	self.movetype = MOVETYPE_NONE;
 	self.pvsflags = PVSF_IGNOREPVS;

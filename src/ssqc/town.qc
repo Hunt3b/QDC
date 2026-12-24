@@ -3,11 +3,16 @@
 // its walls, and the things that keep falling out of the sky around it.
 // (The map itself is drawn by tools/town.py.)
 
+#define RUMOURS 5
 #define FOLK_FARMER 1
 #define FOLK_MAID 2
 #define FOLK_MONK 3
 #define FOLK_GUARD 4
 #define FOLK_ELDER 5
+#define FOLK_SEXTON 6        // Marrowby's own: see marrow.qc
+#define FOLK_BURNER 7
+#define FOLK_WIDOW 8
+#define FOLK_REEVE 9
 
 vector town_min, town_max;       // the walls
 .float qdc_poskind;              // walking or resting
@@ -225,8 +230,15 @@ void Star_Sky()
 .float fk_met;
 .float fk_walk;            // walking until, or resting until
 
+string Rumour(float k, float n, float after);
+string Elder_Wood(float n);
+string Marrow_Name(float k);
+string Marrow_Line(float k, float n, float after);
+
 string Folk_Name(float k)
 {
+	if (place_num == PLACE_MARROW)
+		return Marrow_Name(k);
 	if (k == FOLK_FARMER) return "Farmhand";
 	if (k == FOLK_MAID) return "Goodwife";
 	if (k == FOLK_MONK) return "Brother of the Lamp";
@@ -249,14 +261,21 @@ string Elder_Line(float n)
 	case 7: return "The old wards on the walls still hold. Nothing that fell can cross our gates.";
 	case 8: return "But the first door is still open, there, in the middle of our square. Whatever is calling them down sits at the bottom of it.";
 	}
+	if (n == 10 || n == 11)
+		return Elder_Wood(n - 10);
 	return "Choose your calling at the stones, and go in when you are ready. Four halls down. Then the thing itself. It is never the same thing twice.";
 }
 
 string Folk_Line(float k, float n, float runs)
 {
+	if (place_num == PLACE_MARROW)
+		return Marrow_Line(k, n, deeds & DEED_BELL);
 	if (k == FOLK_ELDER)
 		return Elder_Line(n);
-	n = n % 9;
+	// Every other thing they say is about the wood
+	if (n & 1)
+		return Rumour(k, floor(n / 2) % RUMOURS, deeds & DEED_BELL);
+	n = floor(n / 2) % 9;
 	if (runs && n == 4)
 	{
 		if (k == FOLK_MONK) return "You killed it, and still they fall. I begin to think it was only a finger.";
@@ -371,7 +390,7 @@ void Folk_Think()
 {
 	self.nextthink = time + 0.1;
 	self.m_f += 1;
-	entity p = Player_Near(self.origin, (self.qdc_kind == FOLK_ELDER) ? 190 : 110);
+	entity p = Player_Near(self.origin, (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) ? 190 : 110);
 	if (time < self.fk_until)
 	{
 		// Talking
@@ -394,13 +413,13 @@ void Folk_Think()
 	{
 		float parts = Graft_Count(p);
 		string s = Folk_Line(self.qdc_kind, self.fk_say, p.qdc_runs);
-		if ((parts && !(self.fk_say & 1)) || (nem_on && self.qdc_kind != FOLK_ELDER && self.fk_say % 3 == 1))
+		if ((parts && self.fk_say % 4 == 2) || (place_num == PLACE_TOWN && nem_on && self.qdc_kind != FOLK_ELDER && self.fk_say % 6 == 4))
 			s = Folk_Taint(parts, floor(self.fk_say / 2) + self.qdc_kind);
 		float secs = 2.4 + strlen(s) * 0.045;
 		self.fk_until = time + secs;
 		self.fk_next = self.fk_until + ((self.qdc_kind == FOLK_ELDER) ? 0.4 : 5 + random() * 4);
 		self.fk_say += 1;
-		if (self.qdc_kind == FOLK_ELDER && self.fk_say > 9)
+		if (self.qdc_kind == FOLK_ELDER && self.fk_say > 11)
 		{
 			self.fk_say = 0;
 			self.fk_next = time + 60;
@@ -452,7 +471,9 @@ void qdc_townsfolk()
 	if (self.qdc_kind == FOLK_MAID) m = "progs/qdc_maid.mdl";
 	if (self.qdc_kind == FOLK_MONK) m = "progs/qdc_monk.mdl";
 	if (self.qdc_kind == FOLK_GUARD) m = "progs/qdc_guard.mdl";
-	if (self.qdc_kind == FOLK_ELDER) m = "progs/qdc_elder.mdl";
+	if (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) m = "progs/qdc_elder.mdl";
+	if (self.qdc_kind == FOLK_WIDOW) m = "progs/qdc_maid.mdl";
+	if (self.qdc_kind == FOLK_SEXTON) m = "progs/qdc_monk.mdl";
 	self.classname = "townsfolk";
 	setmodel(self, m);
 	setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);
@@ -462,7 +483,7 @@ void qdc_townsfolk()
 	self.drawflags = 6;
 	self.abslight = 0.12;
 	self.fk_home = self.fk_to = self.origin;
-	self.fk_say = (self.qdc_kind == FOLK_ELDER) ? 0 : floor(random() * 9);
+	self.fk_say = (self.qdc_kind == FOLK_ELDER) ? 0 : ((self.qdc_kind == FOLK_REEVE) ? 0 : floor(random() * 18));
 	self.fk_next = time + 3;
 	self.angles_y = 270;
 	self.qdc_poskind = 0;
@@ -470,6 +491,14 @@ void qdc_townsfolk()
 	float t = floor(random() * 4);
 	if (self.qdc_kind <= FOLK_MAID)
 		self.colormod = (t == 0) ? '1 1 1' : ((t == 1) ? '0.85 0.95 1.2' : ((t == 2) ? '1.2 0.95 0.8' : '0.9 1.1 0.85'));
+	if (place_num == PLACE_MARROW)
+		self.colormod = self.colormod * 0.85 + '-0.02 0.02 0.08';         // everything they own has been in the mere
+	if (self.qdc_kind == FOLK_BURNER)
+		self.colormod = '0.5 0.42 0.4';
+	if (self.qdc_kind == FOLK_WIDOW)
+		self.colormod = '0.45 0.5 0.65';
+	if (self.qdc_kind == FOLK_SEXTON)
+		self.colormod = '0.6 0.62 0.5';
 	droptofloor();
 	self.think = Folk_Think;
 	self.nextthink = time + 0.5 + random();

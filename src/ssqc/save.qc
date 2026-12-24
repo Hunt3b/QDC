@@ -46,7 +46,7 @@ void Save_Write()
 	entity p;
 	float f, any = FALSE, n = 0, keep = FALSE;
 	string s, others = "";
-	if (!autocvar_qdc_save || level_ending || (!level_num && !run_num))
+	if (!autocvar_qdc_save || level_ending || (place_num == PLACE_TOWN && !run_num && !Save_Live()))
 		return;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class && p.save_id != "")
@@ -93,7 +93,7 @@ void Save_Write()
 	if (f < 0)
 		return;
 	fputs(f, "QDC save 1\n");
-	fputs(f, sprintf("C|%g|%g|", level_num, run_num), strftime(TRUE, "%b %d, %H:%M"), "\n");
+	fputs(f, sprintf("C|%g|%g|", place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), sprintf("|%g\n", deeds));
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class && p.save_id != "")
 			fputs(f, Save_Hero(p));
@@ -175,7 +175,7 @@ void Save_Hello(entity p, string id)
 			centerprint(p, strcat("Welcome back\n\n", Class_Name(p.qdc_class), ", level ", ftos(p.xp_level)));
 		return;
 	}
-	if (level_num || p != edict_num(1))
+	if (place_num != PLACE_TOWN || p != edict_num(1))
 		return;
 
 	// The host, in the town, with a campaign to go back to
@@ -209,14 +209,17 @@ void Save_Continue(entity p)
 	float f, to = -1;
 	string s;
 	entity q;
-	if (p != edict_num(1) || level_num || Save_Live() || level_ending)
+	if (p != edict_num(1) || place_num != PLACE_TOWN || Save_Live() || level_ending)
 		return;
 	f = fopen(SAVE_FILE, FILE_READ);
 	if (f < 0)
 		return;
 	while (to < 0 && (s = fgets(f)))
 		if (substring(s, 0, 2) == "C|" && tokenizebyseparator(s, "|") > 3)
-			to = bound(0, stof(argv(1)), 4);
+		{
+			to = bound(0, stof(argv(1)), PLACE_LAST);
+			Deeds_Set(stof(argv(4)));
+		}
 	fclose(f);
 	if (to < 0)
 		return;

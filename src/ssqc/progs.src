@@ -26,10 +26,12 @@
 	monsters.qc
 	named.qc
 	legends.qc
+	sets.qc
 	powers.qc
 	boss.qc
 	skills.qc
 	horrors.qc
+	bellwether.qc
 	props.qc
 	traps.qc
 	decor.qc
@@ -42,6 +44,8 @@
 	sight.qc
 	village.qc
 	town.qc
+	marrow.qc
+	ways.qc
 	vendor.qc
 	save.qc
 	client.qc
