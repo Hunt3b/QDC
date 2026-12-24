@@ -109,6 +109,9 @@ entity Shop_Find(entity v, float n)
 	return world;
 }
 
+// Wear too much of somebody else and it costs you.
+float Shop_Price(entity p, entity e) { return ceil(e.it_price * ((Graft_Count(p) >= CORRUPT_PRICE) ? 1.4 : 1)); }
+
 void Shop_Send(entity p, entity v)
 {
 	if (clienttype(p) != CLIENTTYPE_REAL)
@@ -118,7 +121,7 @@ void Shop_Send(entity p, entity v)
 	WriteByte(MSG_MULTICAST, v.qdc_kind);
 	WriteByte(MSG_MULTICAST, SHOP_MAX);
 	WriteString(MSG_MULTICAST, Vendor_Name(v.qdc_kind));
-	WriteString(MSG_MULTICAST, Vendor_Greeting(v.qdc_kind));
+	WriteString(MSG_MULTICAST, (Graft_Count(p) >= CORRUPT_PRICE) ? "For something like you, it costs more." : Vendor_Greeting(v.qdc_kind));
 	Evt_End(p);
 	for (i = 0; i < SHOP_MAX; i++)
 	{
@@ -129,7 +132,7 @@ void Shop_Send(entity p, entity v)
 		WriteByte(MSG_MULTICAST, i);
 		WriteByte(MSG_MULTICAST, e.it_base);
 		WriteByte(MSG_MULTICAST, e.it_rarity);
-		WriteShort(MSG_MULTICAST, e.it_price);
+		WriteShort(MSG_MULTICAST, Shop_Price(p, e));
 		WriteString(MSG_MULTICAST, e.netname);
 		WriteString(MSG_MULTICAST, e.it_desc);
 		WriteString(MSG_MULTICAST, (e.it_base < 30) ? Inv_Compare(p, e) : "");
@@ -156,7 +159,8 @@ void Shop_Buy(entity p, float n)
 	entity e = Shop_Find(v, n);
 	if (!e)
 		return;
-	if (p.qdc_gold < e.it_price)
+	float price = Shop_Price(p, e);
+	if (p.qdc_gold < price)
 	{
 		centerprint(p, "Not enough gold");
 		return;
@@ -206,7 +210,7 @@ void Shop_Buy(entity p, float n)
 			return;
 		}
 	}
-	p.qdc_gold -= e.it_price;
+	p.qdc_gold -= price;
 	sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
 	Inv_Changed(p);
 	// Everyone at this counter sees the shelf change.

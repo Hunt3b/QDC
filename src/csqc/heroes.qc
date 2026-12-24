@@ -34,6 +34,8 @@ float ranger_ok;       // ranger.qc has made models out of the original ranger
 .float hv_spin, hv_blades, hv_nblade;
 .float hv_dead, hv_painat, hv_state, hv_phase, hv_seen, hv_yaw, hv_legyaw, hv_airk, hv_runk;
 .vector hv_vel, hv_was;
+.float hv_grafts;               // what has been sewn onto them, packed (shared/grafts.qc)
+void Graft_Hero(entity body, float pack, float bones, float sc, float a, float inview, vector hand);
 
 string Weapon_Model(float b)
 {
@@ -482,6 +484,11 @@ float Hero_Predraw()
 		Hero_Half(low, la, lb, lf, o, e.hv_legyaw, sc, tint, 1);
 	Hero_Half(hv_view ? Hero_Model(e.hv_class, "_a") : top, Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, uo, yaw, sc, tint, 1);
 
+	if (e.hv_grafts)
+	{
+		Hero_Hand(1, hp_a, hp_b, hp_lf, yaw, sc);
+		Graft_Hero(hv_body, e.hv_grafts, ranger_ok, sc, 1, hv_view, Hero_ViewPoint(uo + hw_org));
+	}
 	if (e.hv_hand == 4 && e.hv_k < 1.4)            // the launcher off their back
 		Hero_Weapon(e.hv_found, 0, 0, hp_a, hp_b, hp_lf, uo, yaw, sc, 1);
 	else
@@ -557,6 +564,7 @@ void Hero_Update(float isnew)
 	self.hv_spin = time + readbyte() / 25;
 	self.hv_blades = time + readbyte() / 20;
 	self.hv_nblade = readbyte();
+	self.hv_grafts = readbyte();
 	if (isnew)
 	{
 		self.classname = "heroview";

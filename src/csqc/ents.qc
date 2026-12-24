@@ -214,6 +214,8 @@ void Vendor_Update(float isnew)
 }
 
 void Plan_Update();         // minimap.qc
+void Carcass_Update(float isnew);     // grafts.qc
+void Worn_Update(float isnew);
 void CSQC_Ent_Update(float isnew)
 {
 	float type = readbyte();
@@ -227,6 +229,10 @@ void CSQC_Ent_Update(float isnew)
 		Plan_Update();
 	else if (type == CSENT_HERO)
 		Hero_Update(isnew);
+	else if (type == CSENT_CARCASS)
+		Carcass_Update(isnew);
+	else if (type == CSENT_WORN)
+		Worn_Update(isnew);
 }
 
 void CSQC_Ent_Remove()

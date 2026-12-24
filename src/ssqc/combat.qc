@@ -4,6 +4,13 @@
 .float last_hurt;
 
 float Named_Guarded(entity e);
+float Graft_Damage(entity targ, entity attacker, float damage);
+void Graft_Struck(entity p, entity attacker);
+float Graft_Rise(entity p);
+void Nem_Remember(entity m, entity p, float damage, float fire, float cold, float pois);
+float Nem_Takes(entity e, entity p, float damage, float fire, float cold, float heavy);
+float Nem_Deals(entity e, float damage);
+float Has_Part(entity p, float k);
 void Leg_Kill(entity p, entity victim);
 
 // Life steal. However hard you hit, one blow gives back no more than a
@@ -69,7 +76,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		targ.health = targ.health - damage;
 		if (targ.classname == "player")
 			targ.last_hurt = time;
-		if (targ.health <= 0)
+		if (targ.health <= 0 && !Graft_Rise(targ))
 		{
 			dmg_dot = FALSE;
 			targ.takedamage = DAMAGE_NO;
@@ -101,6 +108,17 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 			if (attacker.nm_mods & NM_VAMP)
 				attacker.health = min(attacker.max_health, attacker.health + damage * 4);
 		}
+	}
+	if (attacker.nemesis && targ.classname == "player")
+		damage = Nem_Deals(attacker, damage);
+	if (targ.nemesis)
+		damage = Nem_Takes(targ, attacker, damage, fire, cold, heavy);
+	if (damage >= 0)
+		damage = Graft_Damage(targ, attacker, damage);
+	if (damage < 0)
+	{
+		Hit_Elements(carried_x, carried_y, carried_z, hv);
+		return;                 // it went past
 	}
 	if (targ.nm_mods && Named_Guarded(targ))
 		damage = damage * 0.2;
@@ -146,6 +164,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	if (attacker.classname == "player" && attacker.sk[10] && targ.classname == "enemy")
 		Lifeline(attacker, min(damage, targ.health));
 	targ.health = targ.health - damage;
+	if (attacker.classname == "player" && targ.classname == "enemy")
+		Nem_Remember(targ, attacker, damage, fire, cold, pois);
 
 	// Last Breath: a killing blow doesn't, once in a while.
 	if (targ.health <= 0 && (targ.st_leg & LP_REVIVE) && time > targ.leg_revive && targ.classname == "player")
@@ -157,6 +177,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		sound(targ, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
 		particle(targ.origin, '0 0 4', 111, 150);
 	}
+	if (targ.health <= 0)
+		Graft_Rise(targ);
 	if (targ.health > 0 && (fire || cold || pois))
 		Fx_Apply(targ, attacker, fire, cold, pois, hv);
 
@@ -180,6 +202,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 
 	if (targ.m_heavybody)
 		kick = kick * targ.m_heavybody;     // big monsters barely budge
+	if (targ.classname == "player" && Has_Part(targ, PT_WINGS))
+		kick = kick * 2;
 
 	if (targ.hitstop_until > time && targ.classname != "player")
 		targ.hitstop_vel = targ.hitstop_vel + kick;
@@ -217,6 +241,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	// Skin of the Furnace: attackers burn.
 	if (targ.classname == "player" && (targ.st_leg & LP_THORNS) && attacker.classname == "enemy" && attacker.health > 0)
 		Fx_Apply(attacker, targ, 14 * item_power, 0, 0, FALSE);
+	if (targ.classname == "player" && targ.gr_pack)
+		Graft_Struck(targ, attacker);
 	Hit_Elements(carried_x, carried_y, carried_z, hv);
 }
 

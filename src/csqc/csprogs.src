@@ -14,6 +14,7 @@
 	../shared/qdc_shared.qh
 	../shared/grid.qc
 	../shared/skills.qc
+	../shared/grafts.qc
 	camera.qc
 	heroanims.qc
 	rangerfit.qc
@@ -23,10 +24,11 @@
 	shop.qc
 	speech.qc
 	inventory.qc
+	grafts.qc
 	music.qc
 	minimap.qc
 	ceiling.qc
-glow.qc
+	glow.qc
 	settings.qc
 	input.qc
 	skilltree.qc

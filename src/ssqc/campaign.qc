@@ -39,10 +39,10 @@ string Item_Save(entity e)
 	return strcat(s, ftos(e.af_pow), "|", e.netname);
 }
 
-void Item_Load(entity p, string s)
+entity Item_Load(entity p, string s)
 {
 	if (tokenizebyseparator(s, "|") < 29)
-		return;
+		return world;
 	entity e = spawn();
 	e.classname = "invitem";
 	e.owner = p;
@@ -80,6 +80,7 @@ void Item_Load(entity p, string s)
 	e.it_w = sz_x;
 	e.it_h = sz_y;
 	Item_Describe(e);
+	return e;
 }
 
 .string saved_pack;       // the hero as they entered this level, in case the
@@ -103,7 +104,7 @@ void Pack_Load(entity p, string s)
 	for (i = 0; i < n; i++)
 	{
 		tokenizebyseparator(s, "\n");    // Item_Load tokenizes too, so redo it
-		if (!Hero_Load(p, argv(i)))
+		if (!Hero_Load(p, argv(i)) && !Graft_Load(p, argv(i)))
 			Item_Load(p, argv(i));
 	}
 }
@@ -133,14 +134,14 @@ void SetChangeParms()
 		parm3 = max(2, self.saved_stuff_y);
 		parm4 = self.saved_ammo_x;
 		parm5 = self.saved_ammo_y;
-		parm_string = strcat(Hero_Save(self), self.saved_pack);     // what you learned stays learned
+		parm_string = strcat(Hero_Save(self), Graft_Save(self), self.saved_pack);     // what you learned stays learned
 		return;
 	}
 	parm2 = self.qdc_gold;
 	parm3 = max(2, self.qdc_potions);
 	parm4 = self.qdc_rockets;
 	parm5 = self.qdc_nails;
-	parm_string = strcat(Hero_Save(self), Pack_Save(self));
+	parm_string = strcat(Hero_Save(self), Graft_Save(self), Pack_Save(self));
 }
 
 // How many times the team has beaten the campaign: monsters, loot and prices
@@ -163,6 +164,8 @@ void Hero_FromParms()
 	if (!level_num)
 		Run_Set(max(run_num, self.qdc_runs));
 	Pack_Load(self, parm_string);
+	Class_Arm(self);
+	Graft_Pack(self);
 	self.saved_pack = Pack_Save(self);
 	self.saved_stuff = [parm2, parm3, 0];
 	self.saved_ammo = [parm4, parm5, 0];
@@ -210,10 +213,12 @@ void Team_LoseLife()
 	team_lives -= 1;
 	if (team_lives > 0)
 	{
-		Team_Print(strcat(self.netname, " fell. ", ftos(team_lives), (team_lives == 1) ? " life left" : " lives left"));
+		Team_Print(strcat(nem_did, self.netname, " fell. ", ftos(team_lives), (team_lives == 1) ? " life left" : " lives left"));
+		nem_did = "";
 		return;
 	}
-	Team_Print("No lives left\n\nThe level begins again...");
+	Team_Print(strcat(nem_did, "No lives left\n\nThe level begins again..."));
+	nem_did = "";
 	Level_Goto(level_num, TRUE, 4);
 }
 

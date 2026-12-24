@@ -13,6 +13,8 @@
 //   O                          settings (minimap, camera)
 //   M                          show or hide the minimap
 //   E, R, F (or 2, 3, 4)       the three abilities;  T (or 5)  the Voidcaller's fourth
+//   G (hold)                   cut a part off a named monster's body and wear it;
+//                              with four of them, let the beast out
 //   K                          the skill tree
 //   1-4 (before picking a class)  choose a class
 //   V                          first person on or off
@@ -62,7 +64,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			// Clicks on the inventory screen, class cards or loot labels come first.
 			if (Set_Click(b))
 				return TRUE;
-			if (Sk_Click(b) || Inv_Click(b) || Shop_Click(b))
+			if (Sk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
 			if (b == 1 && Class_CardClick())
 				return TRUE;
@@ -110,6 +112,15 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		if (scanx == K_LALT || scanx == K_RALT)
 		{
 			alt_down = TRUE;
+			return TRUE;
+		}
+		if (scanx == 'g')
+		{
+			if (!carve_held)
+				localcmd("cmd qdc_carve 1\n");
+			carve_held = TRUE;
+			if (Carcass_Mine(CARVE_REACH))
+				has_dest = pending_swing = lock_ent = 0;
 			return TRUE;
 		}
 		if (scanx == 'v')
@@ -178,6 +189,12 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			mouse2_down = FALSE;
 			return TRUE;
 		}
+		if (scanx == 'g')
+		{
+			carve_held = FALSE;
+			localcmd("cmd qdc_carve 0\n");
+			return TRUE;
+		}
 		if (scanx == K_LSHIFT || scanx == K_RSHIFT)
 			shift_down = FALSE;
 		if (scanx == K_LCTRL || scanx == K_RCTRL)
@@ -212,7 +229,7 @@ float Input_Speed()
 	float speed = getstatf(STAT_QDC_MOVESPEED);
 	if (speed <= 0)
 		speed = 140;
-	if (shift_down != (autocvar_qdc_run != 0))
+	if (shift_down != (autocvar_qdc_run != 0) && getstatf(STAT_QDC_STAMINA) > 0)       // below 0: out of breath
 		speed *= SPRINT;
 	return speed;
 }
@@ -243,6 +260,8 @@ void Input_Frame()
 	if (cam_first)
 	{
 		Input_First();
+		if (carve_held && getstatf(STAT_QDC_CARVE))
+			input_movevalues = '0 0 0';
 		return;
 	}
 	float hover = getstatf(STAT_QDC_HOVER);
@@ -403,6 +422,11 @@ void Input_Frame()
 	input_movevalues = (move != '0 0 0') ? [speed, 0, 0] : '0 0 0';
 	input_buttons = (want_attack ? 1 : 0) | jump | (want_fire ? 4 : 0);   // 1 attack, 2 jump, 4 found weapon
 
+	if (carve_held && getstatf(STAT_QDC_CARVE))
+	{
+		input_movevalues = '0 0 0';
+		has_dest = pending_swing = lock_ent = 0;
+	}
 	if (set_open)
 	{
 		input_movevalues = '0 0 0';

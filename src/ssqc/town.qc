@@ -308,19 +308,60 @@ string Folk_Line(float k, float n, float runs)
 	return "Mind how you go.";
 }
 
-void Folk_Say(entity who, string line, float secs)
+// What they say to somebody who isn't quite themselves any more
+string Folk_Taint(float parts, float n)
+{
+	if (nem_on && (!parts || n % 3 == 1))
+	{
+		if (nem_n)
+			return strcat("Something called ", nem_name, " was seen on the north road. It was wearing ", Nem_Owned(0), ".");
+		return strcat("There's a thing below that asks for you by name. It calls itself ", nem_name, ".");
+	}
+	if (parts >= CORRUPT_BEAST)
+	{
+		switch (n % 5)
+		{
+		case 0: return "Don't come any closer. The wards can smell it on you. So can I.";
+		case 1: return "I knew whoever you used to be. I liked them.";
+		case 2: return "Lock the doors. Lock the doors. It's asking for bread.";
+		case 3: return "The bell rang by itself when you came through the gate.";
+		}
+		return "Is there anybody left in there?";
+	}
+	if (parts >= CORRUPT_PRICE)
+	{
+		switch (n % 5)
+		{
+		case 0: return "Which of those hands do I shake?";
+		case 1: return "The traders have put their prices up. For you. You know why.";
+		case 2: return "The children have a song about you now. It isn't a nice one.";
+		case 3: return "One more and the wards won't know you from the rest of them.";
+		}
+		return "Keep it covered when you pass the church. Please.";
+	}
+	switch (n % 5)
+	{
+	case 0: return "That... wasn't yours when you went down there, was it?";
+	case 1: return "It moved. You weren't moving, and it moved.";
+	case 2: return "I'm not staring. I'm not.";
+	case 3: return "Does it hurt? Does it... want anything?";
+	}
+	return "My grandfather came back from a war with one of those. We buried them separately.";
+}
+
+void Say_At(entity who, string name, string line, float secs)
 {
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
-		if (vlen(p.origin - who.origin) > 700 || clienttype(p) != CLIENTTYPE_REAL)
+		if (vlen(p.origin - who.origin) > 900 || clienttype(p) != CLIENTTYPE_REAL)
 			continue;
 		Evt_Begin(EVT_SAY);
 		WriteCoord(MSG_MULTICAST, who.origin_x);
 		WriteCoord(MSG_MULTICAST, who.origin_y);
 		WriteCoord(MSG_MULTICAST, who.origin_z);
 		WriteByte(MSG_MULTICAST, secs * 10);
-		WriteString(MSG_MULTICAST, Folk_Name(who.qdc_kind));
+		WriteString(MSG_MULTICAST, name);
 		WriteString(MSG_MULTICAST, line);
 		Evt_End(p);
 	}
@@ -351,7 +392,10 @@ void Folk_Think()
 	}
 	if (p && time > self.fk_next)
 	{
+		float parts = Graft_Count(p);
 		string s = Folk_Line(self.qdc_kind, self.fk_say, p.qdc_runs);
+		if ((parts && !(self.fk_say & 1)) || (nem_on && self.qdc_kind != FOLK_ELDER && self.fk_say % 3 == 1))
+			s = Folk_Taint(parts, floor(self.fk_say / 2) + self.qdc_kind);
 		float secs = 2.4 + strlen(s) * 0.045;
 		self.fk_until = time + secs;
 		self.fk_next = self.fk_until + ((self.qdc_kind == FOLK_ELDER) ? 0.4 : 5 + random() * 4);
@@ -361,7 +405,23 @@ void Folk_Think()
 			self.fk_say = 0;
 			self.fk_next = time + 60;
 		}
-		Folk_Say(self, s, secs);
+		Say_At(self, Folk_Name(self.qdc_kind), s, secs);
+		return;
+	}
+	// They stop and stare at what you've become, and back away from the worst of it.
+	entity st = Player_Near(self.origin, 260);
+	float odd = st ? Graft_Count(st) : 0;
+	if (odd)
+	{
+		self.frame = floor(self.m_f / 2) % 8;
+		self.ideal_yaw = vectoyaw(st.origin - self.origin);
+		self.yaw_speed = 14;
+		changeyaw();
+		if (odd >= CORRUPT_PRICE && self.height && FlatDist(st.origin, self.origin) < 150)
+		{
+			self.frame = 8 + self.m_f % 8;
+			walkmove(self.angles_y + 180, 3);
+		}
 		return;
 	}
 	// Going about their business

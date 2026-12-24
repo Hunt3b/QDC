@@ -6,6 +6,8 @@
 // The game does not pause while it's open.
 
 string boss_name;
+void Sense_Read();              // grafts.qc
+float set_open;
 
 #define INV_MAX 64
 #define INV_W 10
@@ -67,6 +69,8 @@ void CSQC_Parse_Event()
 	}
 	else if (type == EVT_SAY)
 		Say_Read();
+	else if (type == EVT_SENSE)
+		Sense_Read();
 	else if (type == EVT_BOSS)
 		boss_name = strtoupper(readstring());
 	else if (type == EVT_TARGET)

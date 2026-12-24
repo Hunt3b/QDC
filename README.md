@@ -1,15 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 16)
+# QDC: Quake Dungeon Crawler (prototype, round 17)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 16:**
+**New in round 17:**
 
-- **Rooms you haven't reached stay hidden.** They look like solid rock until somebody in the team comes up to the way in, monsters and all. First person shows everything as before, because there the walls do that job.
-- **Outpost 9 is a base dug into a cave.** Rock walls, gravel and stalagmites, with steel plating, pipes, lamps and machines wherever the marines got round to it, and things that were down there first.
-- **Rooms are less square.** Corners are cut, walls slant and curve, some rooms are round, some are shaped like a coffin, and pillars have eight sides. What stands in them is still dealt afresh every time.
-- **Bodies, skeletons and scenery were rebuilt** with several times the detail, proper bones and muscles, and darker, dirtier skins.
-- **A new pointer**: an old iron axe with blood on the edge.
-- **New music for the last boss**, with the drums further back and the guitars in front.
+- **Grafting.** Named monsters show a part that isn't theirs, and so does the boss when it dies. Kill one, stand by the opened body and hold **G** to cut the part out and sew it on. There are twelve: three arms, three pairs of eyes, three hearts and three things for your back. Each gives you something, takes something, and costs 8% of your health.
+- **It changes how you're treated.** With one or two parts the townsfolk stare. With three the vendors charge 40% more. With four the wards of the town burn you, and **G** lets the beast out for 12 seconds.
+- **A nemesis.** A monster that kills you gets a name, tears off one of your grafts (or takes your weapon if you wear none), uses it, and leaves. It comes back on a later level or a later run, stronger, changed by how you last fought it, and talking about it. Kill it and what it took is yours again, better than it was. In co-op it can wear parts from several of you.
+- **It remembers.** The nemesis is kept in `qdc\data\qdc_nemesis.txt` on the computer that hosts, so it is still out there after the game has been closed. Only killing it ends it (or deleting that file).
+- **Stamina.** Running empties the bar above your life, quickly with monsters after you and slowly without. Run it dry and you walk until a third is back. Running is free inside the town.
+
+**From round 16:** rooms stay hidden until you reach them, Outpost 9 is dug into a cave, rooms are less square, finer bodies and scenery, an iron axe for a pointer, and new music for the last boss.
 
 **From round 15:** levels planned by hand, The Hollow Star, blood and pieces to match the monster, loot names on Alt, automatic ammo and medkits, team healing for the Voidcaller, and a live portrait. If the visions in level 4 are too much, switch off "Madness effects" in the settings (O).
 
@@ -85,7 +86,8 @@ C:\QDC\
 | Left click on the floor | Walk there (hold to keep walking toward the cursor) |
 | Left click on a monster, crate or barrel | Get in range and attack (hold to keep attacking) |
 | Right click | Fire your found weapon at the cursor (needs rockets or nails) |
-| Shift (hold) | Sprint |
+| Shift (hold) | Sprint, while you have the breath for it |
+| G (hold) | Cut a part off a named monster's body and wear it. With four parts, press it anywhere else to let the beast out |
 | Ctrl + left click | Attack where you stand, toward the cursor |
 | V | First person on or off |
 | Left click on a loot label | Walk over and pick it up. Gold, ammo and medkits are picked up just by walking over them |
@@ -117,7 +119,28 @@ Everything else is the same. Friends can each use the view they like. The view
 goes back overhead while you are dead.
 
 **Sprint** is 1.7 times walking speed, with the mouse or with W A S D. Switch
-on "Always sprint" in the settings and Shift slows you to a walk instead.
+on "Always sprint" in the settings and Shift slows you to a walk instead. It
+costs stamina: the thin bar above your life. A medkit gives you all of it back.
+
+## Grafts
+
+| Part | Gives | Takes |
+|---|---|---|
+| Shambler Arm | Heavy attacks throw lightning | That hand can't hold a weapon |
+| Butcher's Saw | Heavy attacks send a saw blade out and back | That hand can't hold a weapon, swings cost stamina |
+| Soldier's Gun Arm | Fires at whatever is near by itself | That hand can't hold a weapon, the noise wakes things up |
+| Stitched Eyes | You see monsters through walls, and hurt the unaware more | Bright light blinds you |
+| Hunter's Eyes | More critical hits | No minimap |
+| Hatched Eyes | Some blows miss you | The dark closes in |
+| Second Heart | You get up once a level after dying | Monsters hear it beating |
+| Furnace Heart | Everything near you burns | Wounds no longer close by themselves |
+| Hound's Heart | More stamina, and kills refill it | You take 12% more damage |
+| Scrag Wings | You glide, and traps hurt less | A quarter less armour, thrown twice as far |
+| Vore Legs | Throws pods that hunt monsters | You walk 10% slower |
+| Spines | Whatever strikes you up close is hurt | Medkits heal half as much |
+
+What you wear is shown beside the inventory. Right click a part there to tear it
+out. A better or different part in the same place drops the old one.
 
 ## Classes
 
@@ -304,6 +327,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_cam_pitch` / `qdc_cam_dist` | 50 / 800 | Camera angle and distance (also on the settings screen) |
 | `qdc_fp` | 0 | 1 = first person (also V, and on the settings screen) |
 | `qdc_fp_fov` / `qdc_fp_sens` | 95 / 1 | First person: field of view, and mouse speed (on the settings screen as Look speed) |
+| `qdc_stamina` | 1 | 0 = run as much as you like (set by whoever hosts) |
 | `qdc_run` | 0 | 1 = always sprint, and Shift walks |
 | `qdc_dark` | 1 | How dark the edges of the screen are (0 = off; also on the settings screen) |
 | `qdc_glow` | 8 | How many lamps, candles and crystals near you give off light. Try 3 if the game runs slowly |

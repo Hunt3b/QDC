@@ -396,3 +396,23 @@ void Think_In(float delay)
 .float hz_kind;             // which boss
 .float hz_hits, hz_hittime;
 #define HZ_FURNACE 8
+
+// ---------------------------------------------------------------------------
+// Round 17: stamina, grafts, the nemesis
+// ---------------------------------------------------------------------------
+var float autocvar_qdc_stamina = 1;   // 0 = run for ever
+.float stamina, stam_max;             // seconds of running left, and with full lungs
+.float stam_rest;                     // begins to come back at this time
+.float winded;                        // ran until nothing was left: walk until some is back
+.float stam_look, stam_fight;         // is anything after them?
+
+.float gr_k[4], gr_g[4];              // grafts: which part is in each place, and its grade
+.string gr_who[4];                    // whose it was
+.float gr_pack;                       // the same, packed for the clients (shared/grafts.qc)
+.float carving, carve_t, carve_beat;
+.float beast_until, beast_ready;
+.float qdc_graftstat, qdc_gradestat, qdc_stamstat, qdc_carvestat, qdc_beaststat, qdc_beastcdstat;
+
+string nem_did;              // what it did to whoever just died, for the message
+.float nemesis;                       // this monster is the one (nemesis.qc)
+.entity worn_view;                    // tells the clients what a monster wears

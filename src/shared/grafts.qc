@@ -1,0 +1,166 @@
+// grafts.qc (shared)
+// The parts that can be cut off a monster and sewn onto a hero: what they are
+// called, what they give and what they take. What they do is in
+// ssqc/grafts.qc, how they look in csqc/grafts.qc and tools/make_grafts.py.
+//
+// A body has four places for one: arm, eyes, heart, back. Three kinds fit each,
+// so the number of a part also says where it goes.
+
+#define PT_SHAMBLER 1
+#define PT_SAW      2
+#define PT_GUN      3
+#define PT_STITCHED 4
+#define PT_HUNTER   5
+#define PT_CLUSTER  6
+#define PT_HEART    7
+#define PT_FURNACE  8
+#define PT_HOUND    9
+#define PT_WINGS    10
+#define PT_LEGS     11
+#define PT_SPINES   12
+#define PT_COUNT    12
+
+#define PLACE_ARM   0
+#define PLACE_EYES  1
+#define PLACE_HEART 2
+#define PLACE_BACK  3
+#define PLACES      4
+
+#define GRADE_MAX   9
+#define GRAFT_COST  8          // percent of your health, for every part you wear
+#define CARVE_TIME  2.6        // seconds of holding still
+#define CARVE_REACH 100
+#define CORRUPT_PRICE 3        // with this many, vendors charge more
+#define CORRUPT_BEAST 4        // with this many the wards burn you, and the beast is yours
+
+float Part_Place(float k) { return floor((k - 1) / 3); }
+
+string Place_Name(float s)
+{
+	if (s == PLACE_ARM) return "Arm";
+	if (s == PLACE_EYES) return "Eyes";
+	if (s == PLACE_HEART) return "Heart";
+	return "Back";
+}
+
+string Part_Name(float k)
+{
+	switch (k)
+	{
+	case PT_SHAMBLER: return "Shambler Arm";
+	case PT_SAW: return "Butcher's Saw";
+	case PT_GUN: return "Soldier's Gun Arm";
+	case PT_STITCHED: return "Stitched Eyes";
+	case PT_HUNTER: return "Hunter's Eyes";
+	case PT_CLUSTER: return "Hatched Eyes";
+	case PT_HEART: return "Second Heart";
+	case PT_FURNACE: return "Furnace Heart";
+	case PT_HOUND: return "Hound's Heart";
+	case PT_WINGS: return "Scrag Wings";
+	case PT_LEGS: return "Vore Legs";
+	case PT_SPINES: return "Spines";
+	}
+	return "Nothing";
+}
+
+string Part_Model(float k)
+{
+	switch (k)
+	{
+	case PT_SHAMBLER: return "progs/qdc_g_shambler.mdl";
+	case PT_SAW: return "progs/qdc_g_saw.mdl";
+	case PT_GUN: return "progs/qdc_g_gun.mdl";
+	case PT_STITCHED: return "progs/qdc_g_stitched.mdl";
+	case PT_HUNTER: return "progs/qdc_g_hunter.mdl";
+	case PT_CLUSTER: return "progs/qdc_g_cluster.mdl";
+	case PT_HEART: return "progs/qdc_g_heart.mdl";
+	case PT_FURNACE: return "progs/qdc_g_furnace.mdl";
+	case PT_HOUND: return "progs/qdc_g_hound.mdl";
+	case PT_WINGS: return "progs/qdc_g_wings.mdl";
+	case PT_LEGS: return "progs/qdc_g_legs.mdl";
+	}
+	return "progs/qdc_g_spines.mdl";
+}
+
+// The one number that grows with a part's grade.
+float Part_Num(float k, float g)
+{
+	switch (k)
+	{
+	case PT_SHAMBLER: return 90 + 25 * g;
+	case PT_SAW: return 75 + 20 * g;
+	case PT_GUN: return 40 + 12 * g;
+	case PT_STITCHED: return 70 + 30 * g;
+	case PT_HUNTER: return 10 + 3 * g;
+	case PT_CLUSTER: return 14 + 3 * g;
+	case PT_HEART: return 25 + 7 * g;
+	case PT_FURNACE: return 4 + 3 * g;
+	case PT_HOUND: return 60 + 20 * g;
+	case PT_WINGS: return min(95, 45 + 8 * g);
+	case PT_LEGS: return 70 + 25 * g;
+	case PT_SPINES: return 60 + 30 * g;
+	}
+	return 0;
+}
+
+// What it gives, with # for the number
+string Part_Gift(float k)
+{
+	switch (k)
+	{
+	case PT_SHAMBLER: return "Heavy attacks throw lightning for #% of your damage";
+	case PT_SAW: return "Heavy attacks send a saw blade out and back, #% damage";
+	case PT_GUN: return "Fires at whatever is near by itself, #% damage a burst";
+	case PT_STITCHED: return "You see monsters through walls. Those that haven't noticed you take #% more damage";
+	case PT_HUNTER: return "+#% critical chance";
+	case PT_CLUSTER: return "#% of blows miss you: you saw them coming";
+	case PT_HEART: return "Once a level you get up after dying, with #% health";
+	case PT_FURNACE: return "Everything near you burns for # a second";
+	case PT_HOUND: return "+#% stamina, and every kill gives you your breath back";
+	case PT_WINGS: return "You glide when you jump. Traps and burning floors hurt #% less";
+	case PT_LEGS: return "Throws a pod that hunts down monsters, #% damage";
+	case PT_SPINES: return "Whatever strikes you up close takes #% of your damage";
+	}
+	return "";
+}
+
+string Part_Price(float k)
+{
+	switch (k)
+	{
+	case PT_SHAMBLER: return "That hand can't hold a weapon. Two-handed ones swing 15% slower";
+	case PT_SAW: return "That hand can't hold a weapon, and every swing costs stamina";
+	case PT_GUN: return "That hand can't hold a weapon, and the noise wakes things up";
+	case PT_STITCHED: return "Bright light blinds you";
+	case PT_HUNTER: return "You can no longer read a map";
+	case PT_CLUSTER: return "The dark closes in around you";
+	case PT_HEART: return "Monsters can hear it beating";
+	case PT_FURNACE: return "Your wounds no longer close by themselves";
+	case PT_HOUND: return "You bleed: 12% more damage taken";
+	case PT_WINGS: return "A quarter less armour, and blows throw you twice as far";
+	case PT_LEGS: return "You walk 10% slower";
+	case PT_SPINES: return "Medkits only heal half as much";
+	}
+	return "";
+}
+
+string Part_Text(float k, float g)
+{
+	string s = Part_Gift(k);
+	float at = strstrofs(s, "#");
+	return strcat(substring(s, 0, at), ftos(Part_Num(k, g)), substring(s, at + 1, -1));
+}
+
+string Grade_Name(float g)
+{
+	tokenize("I II III IV V VI VII VIII IX");
+	return argv(bound(1, g, GRADE_MAX) - 1);
+}
+
+// Four parts in one byte: for each place, which of its three kinds (0 = none).
+float Parts_Get(float packed, float s)
+{
+	float i = floor(packed / pow(4, s)) % 4;
+	return i ? s * 3 + i : 0;
+}
+float Parts_Bits(float k) { return k ? (1 + (k - 1) % 3) * pow(4, Part_Place(k)) : 0; }

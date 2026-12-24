@@ -65,6 +65,11 @@ void Mut_Make(entity e, float p);
 float Mut_Random();
 void Mount_Up(entity rider, entity mount);
 void Named_Hurt();
+void Nem_Think();             // nemesis.qc
+float Nem_Rises(entity e);
+void Nem_Dies(entity e, entity killer);
+void Graft_Named(entity e);   // grafts.qc
+void Graft_NamedDies(entity e, entity killer);
 void Named_Die();
 void Named_Make(entity e, float n);
 float Named_Kind(float n);
@@ -963,6 +968,8 @@ void Mon_Think()
 		return;
 	if (self.nm_mods)
 		Named_Frame();
+	if (self.nemesis)
+		Nem_Think();
 	// Chilled: everything takes longer
 	if (time < self.fx_cold_until && self.nextthink > time)
 		self.nextthink = time + (self.nextthink - time) * (self.qdc_elite ? 1.35 : 1.9);
@@ -1008,6 +1015,8 @@ void Mon_Pain(entity attacker, float damage)
 
 void Mon_Die(entity attacker, float overkill, float heavy)
 {
+	if (self.nemesis && Nem_Rises(self))
+		return;
 	vector dir = FlatDir(attacker.origin, self.origin);
 	if (attacker == world)
 		dir = '0 0 0';
@@ -1040,7 +1049,12 @@ void Mon_Die(entity attacker, float overkill, float heavy)
 		Leg_Kill(attacker, self);
 	}
 	if (self.nm_mods)
+	{
+		Graft_NamedDies(self, attacker);
 		Named_Die();
+		if (self.nemesis)
+			Nem_Dies(self, attacker);
+	}
 	Fx_Clear(self);
 	self.colormod = self.qdc_tint;
 

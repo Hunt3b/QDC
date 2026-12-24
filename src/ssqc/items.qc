@@ -671,6 +671,18 @@ void Gem_Add(float code, float weapon)
 	if (g == ITEM_DIAMOND) sspd += v;
 }
 
+void Graft_Stats(entity p, float bothhands);      // grafts.qc
+float Graft_ArmTaken(entity p);
+void Graft_Key(entity p, float down);
+void Graft_Tear(entity p, float s);
+void Worn_Show(entity m);
+.float worn_base;
+void Graft_Attach(entity p, float k, float grade, string whose);
+entity Carcass_Make(vector org, float k, float grade, string whose);
+float Has_Part(entity p, float k);
+void Nem_Killed(entity p, entity killer);         // nemesis.qc
+float Nem_Comes(entity p);
+
 // Work out the player's real stats from class + everything equipped.
 void Player_RecalcStats(entity p)
 {
@@ -761,8 +773,9 @@ void Player_RecalcStats(entity p)
 	p.st_crit = autocvar_qdc_crit_chance + (Class_Crit(c) + Soft(scrit, 35) + kcrit) / 100;
 	p.st_move = max(40, autocvar_qdc_movespeed * Class_Move(c) * (1 + (Soft(smove, 45) + kmove) / 100));
 
-	float newmax = max(20, rint(Class_Health(c) + shp + khp + grown * 6));
-	p.max_health = newmax;
+	p.max_health = rint(Class_Health(c) + shp + khp + grown * 6);
+	Graft_Stats(p, w && !Item_OneHanded(w.it_base));
+	float newmax = p.max_health;
 	if (p.health > newmax)
 		p.health = newmax;
 	p.qdc_maxhp = newmax;
@@ -791,7 +804,7 @@ float Inv_SlotFor(entity p, entity it)
 		// Both fingers full: the plainer one makes way.
 		return (Item_Value(Inv_Equipped(p, SLOT_RING2)) < Item_Value(Inv_Equipped(p, SLOT_RING))) ? SLOT_RING2 : SLOT_RING;
 	}
-	if (slot == SLOT_WEAPON && w && Item_OneHanded(it.it_base) && Item_OneHanded(w.it_base))
+	if (slot == SLOT_WEAPON && w && Item_OneHanded(it.it_base) && Item_OneHanded(w.it_base) && !Graft_ArmTaken(p))
 	{
 		entity off = Inv_Equipped(p, SLOT_OFF);
 		if (!off || Item_Value(off) < Item_Value(w))
@@ -1304,9 +1317,27 @@ void Player_DrinkPotion(entity p)
 	}
 	p.qdc_potions -= 1;
 	p.potion_time = time + 1;
-	p.health = min(p.max_health, p.health + max(60, p.max_health * 0.4));
+	p.health = min(p.max_health, p.health + max(60, p.max_health * 0.4) * (Has_Part(p, PT_SPINES) ? 0.5 : 1));
+	p.stamina = p.stam_max;
+	p.winded = FALSE;
 	sound(p, CHAN_ITEM, "items/health1.wav", 1, ATTN_NORM);
 	particle(p.origin, '0 0 3', 73, 40);
+}
+
+float Class_Starter(float c)
+{
+	if (c == CLASS_WARDEN) return ITEM_WARAXE;
+	if (c == CLASS_HEXBLADE) return ITEM_LONGSWORD;
+	if (c == CLASS_VOIDCALLER) return ITEM_STAFF;
+	if (c == CLASS_STALKER) return ITEM_BOLTCASTER;
+	return ITEM_CLEAVER;
+}
+
+// Something plain in the hand of a hero who has lost their weapon
+void Class_Arm(entity p)
+{
+	if (p.qdc_class && !Inv_Equipped(p, SLOT_WEAPON))
+		Inv_Give(p, Item_Create(Class_Starter(p.qdc_class), RARITY_COMMON), TRUE);
 }
 
 // Starting weapon for each class, already in hand.
@@ -1320,14 +1351,10 @@ void Class_GiveStarter(entity p)
 			return;
 		remove(old);
 	}
-	float b = ITEM_CLEAVER;
+	float b = Class_Starter(p.qdc_class);
 	entity oh = Inv_Equipped(p, SLOT_OFF);
 	if (oh)
 		remove(oh);
-	if (p.qdc_class == CLASS_WARDEN) b = ITEM_WARAXE;
-	else if (p.qdc_class == CLASS_HEXBLADE) b = ITEM_LONGSWORD;
-	else if (p.qdc_class == CLASS_VOIDCALLER) b = ITEM_STAFF;
-	else if (p.qdc_class == CLASS_STALKER) b = ITEM_BOLTCASTER;
 	entity it = Item_Create(b, RARITY_COMMON);
 	vector st = Item_BaseStats(b);
 	it.it_dmg = st_x;   // starters always have the plain base damage
@@ -1430,6 +1457,39 @@ void SV_ParseClientCommand(string cmd)
 		Player_SetClass(self, stof(argv(1)));
 		return;
 	}
+	if (c == "qdc_carve")
+	{
+		Graft_Key(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_tear")
+	{
+		Graft_Tear(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_graft" && cvar("sv_cheats"))
+	{
+		// Testing: qdc_graft 4 2 wears part 4 at grade 2; qdc_graft 4 2 1 leaves it on the ground instead
+		vector gv = [stof(argv(1)), stof(argv(2)), stof(argv(3))];
+		if (gv_z)
+			Carcass_Make(self.origin + '70 30 0', gv_x, gv_y, "Somebody");
+		else
+			Graft_Attach(self, gv_x, gv_y, "Somebody");
+		return;
+	}
+	if (c == "qdc_nemesis" && cvar("sv_cheats"))
+	{
+		// Testing: the nearest monster kills you (1), or the nemesis comes now (2)
+		if (stof(argv(1)) == 2)
+			Nem_Comes(self);
+		else
+		{
+			entity nk = Leg_Nearest(self.origin + '0 0 10', 900);
+			if (nk)
+				T_Damage(self, nk, 9999, '1 0 0', 0, 0, FALSE);
+		}
+		return;
+	}
 	if (c == "qdc_cast")
 	{
 		Skill_Cast(self, stof(argv(1)));
@@ -1510,10 +1570,19 @@ void SV_ParseClientCommand(string cmd)
 	{
 		// Testing: monsters from kind a to kind b in rows in front of you, and
 		// qdc_kill to blow up everything within reach.
-		float mk, last = stof(argv(2)), mi = 0;
+		// A third number, 1 to 3, dresses each in a set of parts and a weapon.
+		float mk, last = stof(argv(2)), mi = 0, set = stof(argv(3)), at;
 		for (mk = stof(argv(1)); mk <= last; mk++)
 		{
-			Mon_Create(mk, self.origin + [(mi % 5 - 2) * 90, 90 + floor(mi / 5) * 100, 10], 0, FALSE);
+			entity mm = Mon_Create(mk, self.origin + [(mi % 5 - 2) * 90, 90 + floor(mi / 5) * 100, 10], 0, FALSE);
+			if (set)
+			{
+				for (at = 0; at < PLACES; at++)
+					mm.gr_k[at] = at * 3 + set;
+				mm.worn_base = ITEM_WARAXE;
+				mm.angles = '0 290 0';
+				Worn_Show(mm);
+			}
 			mi++;
 		}
 		return;

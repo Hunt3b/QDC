@@ -82,3 +82,16 @@
 #define SHOP_NAILS   32
 #define SHOP_MYSTERY 33
 #define SHOP_SOCKET  34
+
+// Round 17: grafts, the nemesis, stamina
+#define STAT_QDC_GRAFTS     81  // the parts you wear, packed (shared/grafts.qc)
+#define STAT_QDC_GRADES     82  // how good they are, four bits each
+#define STAT_QDC_STAMINA    83  // 0 to 1; below 0 while you are out of breath
+#define STAT_QDC_CARVE      84  // how far the cutting has got, 0 to 1
+#define STAT_QDC_BEAST      85  // you are the beast until this time
+#define STAT_QDC_BEASTCD    86  // it can be let out again at this time
+
+#define CSENT_CARCASS 6     // something named, dead, with a part worth taking
+#define CSENT_WORN 7        // what a monster wears that isn't its own
+
+#define EVT_SENSE    8      // Stitched Eyes: where the monsters are

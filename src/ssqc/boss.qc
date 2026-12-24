@@ -19,6 +19,7 @@ void Evt_Begin(float type);
 void Evt_End(entity p);
 void Horror_Wake(float k);
 string Horror_Name(float k);
+void Graft_Boss(vector org, string whose);
 
 .float bs_phase, bs_next, bs_mode, bs_pillar, bs_close;
 #define BS_HIDDEN 0
@@ -310,6 +311,7 @@ void Boss_Die(entity attacker, float overkill, float heavy)
 		Loot_EnemyDrop(self.qdc_pos + [crandom() * 120, crandom() * 60, 16], 1, 0);
 	Loot_Item(self.qdc_pos + '0 0 16', RARITY_LEGENDARY);
 	Loot_Drop(Gem_Random(0.6), self.qdc_pos + '0 0 16');
+	Graft_Boss(self.qdc_pos + '0 -60 16', self.netname);
 }
 
 void Boss_Wake(entity activator)

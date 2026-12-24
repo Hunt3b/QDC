@@ -18,8 +18,11 @@ void Precache_All()
 		precache_model(s);
 	}
 	Gore_Precache();
+	precache_model("progs/qdc_carcass.mdl");
+	precache_sound("qdc/heartbeat.ogg");
+	precache_sound("qdc/nemesis.ogg");
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed";
+	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -46,6 +49,7 @@ void worldspawn()
 	party_size = max(1, cvar("qdc_party"));
 	team_lives = autocvar_qdc_lives + party_size - 1;
 	named_left = 1 + (random() < 0.5);
+	Nem_Level();
 	Precache_All();
 
 	// Models and sounds come from your own copy of Quake (id1/pak0.pak).
@@ -132,6 +136,12 @@ void worldspawn()
 	clientstat(STAT_QDC_CD2, EV_FLOAT, qdc_cd2);
 	clientstat(STAT_QDC_CD3, EV_FLOAT, qdc_cd3);
 	clientstat(STAT_QDC_CD4, EV_FLOAT, qdc_cd4);
+	clientstat(STAT_QDC_GRAFTS, EV_FLOAT, qdc_graftstat);
+	clientstat(STAT_QDC_GRADES, EV_FLOAT, qdc_gradestat);
+	clientstat(STAT_QDC_STAMINA, EV_FLOAT, qdc_stamstat);
+	clientstat(STAT_QDC_CARVE, EV_FLOAT, qdc_carvestat);
+	clientstat(STAT_QDC_BEAST, EV_FLOAT, qdc_beaststat);
+	clientstat(STAT_QDC_BEASTCD, EV_FLOAT, qdc_beastcdstat);
 	clientstat(STAT_QDC_SEEN1, EV_FLOAT, qdc_seen1);
 	clientstat(STAT_QDC_SEEN2, EV_FLOAT, qdc_seen2);
 	clientstat(STAT_QDC_SEEN3, EV_FLOAT, qdc_seen3);
@@ -150,6 +160,7 @@ void StartFrame()
 	if (gd_w)
 		Sight_Frame();
 	Riders_Frame();
+	Nem_Frame();
 	Count_Monsters();
 	Fx_Frame();
 	// Share the team's progress with every player's HUD.

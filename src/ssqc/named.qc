@@ -6,6 +6,7 @@
 // On top of those, one or two ordinary monsters per level are picked
 // at random and given a made-up name and powers, so no two runs are the same.
 
+string Nem_Title();
 entity Mon_Create(float t, vector org, float elite, float arrive);
 
 string Named_Name(float n)
@@ -206,6 +207,7 @@ void Named_Make(entity e, float n)
 	e.colormod = e.qdc_tint;
 	e.nm_next = time + 5;
 	e.nm_blink = time + 4;
+	Graft_Named(e);
 	Named_Call(e, (e.qdc_mon == MON_SHAMBLER) ? 4 : 5 + floor(random() * 2), FALSE);
 }
 
@@ -296,7 +298,8 @@ void Named_Die()
 {
 	float m = self.nm_mods, i;
 	sound(self, CHAN_AUTO, "ambience/thunder1.wav", 1, ATTN_NONE);
-	Team_Print(strcat(self.netname, " is slain"));
+	if (!self.nemesis)          // (nemesis.qc has more to say about that)
+		Team_Print(strcat(self.netname, " is slain\n\nCut something off it: hold G"));
 	if (m & NM_FIRE)
 		Boom_Later(self.origin, self, 40, 150, 1.1, TRUE);
 	if (m & NM_POIS)

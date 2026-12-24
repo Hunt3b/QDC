@@ -123,6 +123,11 @@ void Hud_Darkness(float w, float h)
 		d *= 0.55;
 	float hurt = bound(0, 1 - getstatf(STAT_HEALTH) / max(1, getstatf(STAT_QDC_MAXHP)) * 2.2, 1);
 	float s = h * (lv ? 2.5 : 3.1) * (1 + 0.012 * sin(time * 1.3) + 0.008 * sin(time * 7.1)) * (1 - 0.15 * hurt);
+	if (I_Wear(PT_CLUSTER))
+	{
+		s *= 0.66;              // all those eyes, and none of them see far
+		d = max(d * 1.12, 0.9);
+	}
 	vector p = [c_x - s / 2, c_y - s / 2, 0];
 	float a = bound(0, d * (lv ? 0.8 : 0.6), 1);
 	drawpic(p, Gfx("dark"), [s, s, 0], '0 0 0', a, 0);
@@ -384,7 +389,9 @@ void Hud_Bar(float w, float h, float u)
 		drawfill(pp, [10 * u, 5 * u, 0], col, 1, 0);
 	}
 	if (combo == 2)
-		Inv_Text(o + [48 * u, -15 * u, 0], "HEAVY READY", 6.5 * u, '1 0.45 0.2');
+		Inv_Text(o + [48 * u, -16.5 * u, 0], "HEAVY READY", 6 * u, '1 0.45 0.2');
+	Stamina_Draw(o, u);
+	Grafts_Hud(o, 421 * u, u);
 }
 
 void Hud_Draw(float w, float h)
@@ -396,6 +403,7 @@ void Hud_Draw(float w, float h)
 	float u = h / 400;
 
 	Hud_Darkness(w, h);
+	Eyes_Draw(w, h, u);
 
 	// Target rings: dim red for "under the cursor", bright for "locked on".
 	float hover = getstatf(STAT_QDC_HOVER);
@@ -428,6 +436,7 @@ void Hud_Draw(float w, float h)
 
 	// Loot labels and class names over the statues.
 	Labels_Draw(u);
+	Carcass_Hud(w, h, u);
 
 	// Everything below is laid out in units of u so it scales with the window.
 	float i;
@@ -456,7 +465,8 @@ void Hud_Draw(float w, float h)
 	Hud_Target(w, u, (bh > 0) ? 64 * u : 24 * u);
 
 	// Minimap, then the level's name and what's left beneath the top edge
-	Map_Draw(w, h, u);
+	if (!I_Wear(PT_HUNTER))         // Hunter's Eyes can't make sense of it
+		Map_Draw(w, h, u);
 	float lv = getstatf(STAT_QDC_LEVEL);
 	if (lv && !set_open)
 	{
@@ -473,7 +483,7 @@ void Hud_Draw(float w, float h)
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
 		string help = cam_first ? "W A S D: move    Mouse: look|Left click: attack / pick up|Right click: found weapon|" : "Left click: move / attack / pick up|Right click: found weapon|Ctrl+click: attack in place|";
-		help = strcat(help, "Hold Shift: sprint|V: first person / overhead|Space: jump    Alt: show item names|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    Q: medkit|O: settings    M: minimap|F1: hide this");
+		help = strcat(help, "Hold Shift: sprint    Hold G: cut a part off a named body|V: first person / overhead|Space: jump    Alt: show item names|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    Q: medkit|O: settings    M: minimap|F1: hide this");
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.72 0.66 0.56');
@@ -484,9 +494,11 @@ void Hud_Draw(float w, float h)
 	Sk_Draw(w, h, u);
 	Shop_Draw(w, h, u);
 	Inv_Draw(w, h, u);
+	Body_Draw(u);
 	Shop_Tip(w, h, u);
+	Body_Tip(w, h, u);
 	Set_Draw(w, h, u);
 
 	if (health <= 0)
-		Hud_Text([w / 2 - stringwidth("YOU DIED", FALSE, [20 * u, 20 * u, 0]) / 2, h / 2 - 50 * u, 0], "YOU DIED", 20 * u, '0.9 0.1 0.1', 1);
+		Hud_Text([w / 2 - stringwidth("YOU DIED", FALSE, [20 * u, 20 * u, 0]) / 2, h / 2 - 96 * u, 0], "YOU DIED", 20 * u, '0.9 0.1 0.1', 1);
 }

@@ -11,6 +11,7 @@
 	../shared/fteextensions.qc
 	../shared/qdc_shared.qh
 	../shared/skills.qc
+	../shared/grafts.qc
 	defs.qc
 	util.qc
 	growth.qc
@@ -18,7 +19,7 @@
 	gore.qc
 	effects.qc
 	party.qc
-combat.qc
+	combat.qc
 	missiles.qc
 	classes.qc
 	items.qc
@@ -32,7 +33,8 @@ combat.qc
 	props.qc
 	traps.qc
 	decor.qc
-
+	grafts.qc
+	nemesis.qc
 	player.qc
 	campaign.qc
 	generate.qc

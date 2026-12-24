@@ -214,6 +214,11 @@ void Leg_Kill(entity p, entity victim)
 		p.frenzy = (time < p.frenzy_until) ? min(8, p.frenzy + 1) : 1;
 		p.frenzy_until = time + 6;
 	}
+	if (Has_Part(p, PT_HOUND))
+	{
+		p.stamina = p.stam_max;
+		p.winded = FALSE;
+	}
 	if (p.st_leg & LP_CORPSE)
 		Boom_Later(victim.origin, p, 20 + p.st_dmg * 0.7, 120, 0.15, FALSE);
 }
@@ -242,8 +247,11 @@ entity Leg_Nearest(vector org, float range)
 }
 
 void Power_Heavy(entity p, float pw, vector dir);
+void Graft_Heavy(entity p, vector dir);
 void Leg_Heavy(entity p, vector dir)
 {
+	if (p.gr_pack)
+		Graft_Heavy(p, dir);
 	if (p.st_pow)
 		Power_Heavy(p, p.st_pow, dir);
 	if (p.st_pow2 && p.st_pow2 != p.st_pow)

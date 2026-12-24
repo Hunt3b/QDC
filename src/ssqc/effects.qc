@@ -126,6 +126,7 @@ void Fx_Clear(entity e)
 // Fire and poison on the floor. Left by heroes it hurts monsters, left by
 // monsters it hurts heroes.
 // ---------------------------------------------------------------------------
+float Has_Part(entity p, float k);
 void Patch_Think()
 {
 	if (time > self.attack_finished)
@@ -143,7 +144,8 @@ void Patch_Think()
 	{
 		nx = e.chain;
 		if (e.classname == who && e.takedamage && FlatDist(e.origin, self.origin) < 38 + (self.count ? e.maxs_x - 16 : 0) && e.origin_z - self.origin_z < 50)
-			Fx_Apply(e, self.owner, self.mi_fire, 0, self.mi_pois, FALSE);
+			if (!Has_Part(e, PT_WINGS) || random() < 0.3)
+				Fx_Apply(e, self.owner, self.mi_fire, 0, self.mi_pois, FALSE);
 		e = nx;
 	}
 }

@@ -67,6 +67,14 @@ void Player_StartSwing()
 	self.leg_echo = FALSE;
 	if (heavy)
 		dur = dur * (autocvar_qdc_heavy_time / autocvar_qdc_swing_time);
+	if (Has_Part(self, PT_SAW) && level_num && time > self.beast_until)
+	{
+		// The saw runs on your own breath.
+		if (self.stamina <= 0.05)
+			dur = dur * 1.35;
+		self.stamina = max(0, self.stamina - 0.4);
+		self.stam_rest = max(self.stam_rest, time + 0.5);
+	}
 	self.attack_finished = time + dur;
 	// Damage lands a little over a third of the way in.
 	self.swing_hit_time = time + dur * 0.37;
@@ -382,6 +390,9 @@ void Player_Die(entity attacker, float overkill, float heavy)
 	self.swing_hit_time = 0;
 	self.qdc_hover = 0;
 	self.pick_target = world;
+	self.beast_until = self.carving = 0;
+	self.stamina = self.stam_max;
+	self.winded = FALSE;
 	Fx_Clear(self);
 
 	if (overkill >= autocvar_qdc_gib_overkill)
@@ -405,6 +416,8 @@ void Player_Die(entity attacker, float overkill, float heavy)
 	}
 	// Death costs a quarter of your gold and one of the team's lives.
 	self.qdc_gold -= floor(self.qdc_gold * 0.25);
+	if (!level_ending)
+		Nem_Killed(self, attacker);
 	Team_LoseLife();
 }
 
@@ -498,6 +511,7 @@ void PlayerPreThink()
 	}
 
 	Skill_Frame(self);
+	Graft_Frame(self);
 	Player_UpdateHover();
 	Player_UpdateTarget();
 	Player_CheckPick();
@@ -552,7 +566,7 @@ void PlayerPostThink()
 	}
 
 	// Slow regeneration so a test session keeps going.
-	if (time - self.last_hurt > 6 && self.health < self.max_health)
+	if (time - self.last_hurt > 6 && self.health < self.max_health && !Has_Part(self, PT_FURNACE))
 	{
 		self.regen_accum = self.regen_accum + autocvar_qdc_regen * frametime;
 		if (self.regen_accum >= 1)
@@ -574,6 +588,52 @@ void PlayerPostThink()
 		self.frame = HS_OK;
 }
 
+// Running costs breath: a lot of it with something after you, less without,
+// none in the town. Run until it is all gone and you walk until a third is back.
+void Player_Stamina(float dt)
+{
+	float want = vlen([input_movevalues_x, input_movevalues_y, 0]), walk = max(1, self.qdc_movespeed);
+	float running = (want > walk * 1.25);
+	if (!autocvar_qdc_stamina || self.stam_max <= 0)
+	{
+		self.qdc_stamstat = 1;
+		return;
+	}
+	if (time > self.stam_look)
+	{
+		entity e;
+		self.stam_look = time + 0.5;
+		self.stam_fight = (time < self.last_hurt + 4);
+		for (e = findentity(world, enemy, self); e && !self.stam_fight; e = findentity(e, enemy, self))
+			if (e.classname == "enemy" && e.health > 0 && vlen(e.origin - self.origin) < 800)
+				self.stam_fight = TRUE;
+	}
+	if (running && self.winded)
+	{
+		input_movevalues = input_movevalues * (walk / want);
+		running = FALSE;
+	}
+	if (running && vlen([self.velocity_x, self.velocity_y, 0]) > 50)
+	{
+		if (self.qdc_invillage != 1 && time > self.beast_until)
+			self.stamina -= dt * (self.stam_fight ? 1 : 0.4);
+		self.stam_rest = time + 0.6;
+		if (self.stamina <= 0)
+		{
+			self.stamina = 0;
+			self.winded = TRUE;
+			self.stam_rest = time + 1.1;
+			sound(self, CHAN_VOICE, "player/plyrjmp8.wav", 0.5, ATTN_NORM);
+		}
+	}
+	else if (time > self.stam_rest)
+		self.stamina = min(self.stam_max, self.stamina + dt * self.stam_max / ((vlen(self.velocity) < 40) ? 3.2 : 5));
+	if (self.winded && self.stamina > self.stam_max * 0.34)
+		self.winded = FALSE;
+	float f = floor(self.stamina / self.stam_max * 100 + 0.5) / 100;
+	self.qdc_stamstat = self.winded ? -f - 0.001 : f;
+}
+
 // Defining this tells FTE to use QuakeWorld-style player movement, which the
 // client can predict. That keeps movement smooth when playing online.
 void SV_RunClientCommand()
@@ -582,6 +642,8 @@ void SV_RunClientCommand()
 	self.button0 = input_buttons & 1;
 	self.fire2 = input_buttons & 4;
 	self.first_person = (input_buttons & 8) != 0;
+	if (self.health > 0)
+		Player_Stamina(input_timelength);
 	float grounded = self.flags & FL_ONGROUND;
 	runstandardplayerphysics(self);
 
@@ -595,4 +657,6 @@ void SV_RunClientCommand()
 		self.velocity = normalize(wish) * max(155, self.st_move, vlen(wish));
 		self.velocity_z = jz;
 	}
+	if (self.gr_pack && self.velocity_z < -130 && !grounded && Has_Part(self, PT_WINGS))
+		self.velocity_z = -130;
 }

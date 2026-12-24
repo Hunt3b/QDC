@@ -34,3 +34,6 @@ maps/*.pts
 qdc/data/qdc_*.iqm
 qdc/data/qdc_*.tga
 qdc/data/qdc_ranger.txt
+
+# The monster that is hunting you (src/ssqc/nemesis.qc)
+qdc/data/qdc_nemesis.txt

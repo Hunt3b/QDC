@@ -13,9 +13,11 @@ void Say_Read()
 	o_x = readcoord();
 	o_y = readcoord();
 	o_z = readcoord();
+	float secs = readbyte() * 0.1;
+	string who = readstring(), text = readstring();
 	for (i = 0; i < SAY_MAX; i++)
 	{
-		if (say_until[i] > time && vlen(say_org[i] - o) < 20)
+		if (say_until[i] > time && (vlen(say_org[i] - o) < 20 || (getstatf(STAT_QDC_LEVEL) && say_who[i] == who && vlen(say_org[i] - o) < 500)))
 		{
 			best = i;       // the same speaker carries on
 			break;
@@ -25,9 +27,9 @@ void Say_Read()
 	}
 	say_org[best] = o;
 	say_from[best] = time;
-	say_until[best] = time + readbyte() * 0.1 + 0.3;
-	say_who[best] = readstring();
-	say_text[best] = readstring();
+	say_until[best] = time + secs + 0.3;
+	say_who[best] = who;
+	say_text[best] = text;
 }
 
 void Say_Draw(float w, float h, float u)
@@ -39,7 +41,7 @@ void Say_Draw(float w, float h, float u)
 		if (say_until[i] <= time)
 			continue;
 		vector p = project(say_org[i] + '0 0 62');
-		if (p_z < 0 || p_x < 0 || p_x > w || p_y < 0 || p_y > h)
+		if (p_z < 0 || p_x < -0.2 * w || p_x > 1.2 * w || p_y < -0.3 * h || p_y > h)
 			continue;
 		// Break it into lines
 		n = tokenizebyseparator(say_text[i], " ");
@@ -64,7 +66,7 @@ void Say_Draw(float w, float h, float u)
 		wide = max(wide, stringwidth(cur, FALSE, [fs, fs, 0]));
 		float a = bound(0, min((time - say_from[i]) * 5, (say_until[i] - time) * 3), 1);
 		float bw = wide + 12 * u, bh = (lines + 1) * 10.5 * u + 8 * u;
-		vector tl = [bound(4 * u, p_x - bw / 2, w - bw - 4 * u), max(4 * u, p_y - bh), 0];
+		vector tl = [bound(4 * u, p_x - bw / 2, w - bw - 4 * u), max(((getstatf(STAT_QDC_BOSSHP) > 0) ? 88 : ((getstatf(STAT_QDC_TGTHP) > 0) ? 58 : 40)) * u, p_y - bh), 0];
 		drawfill(tl, [bw, bh, 0], '0.05 0.035 0.03', a * 0.82, 0);
 		drawfill(tl, [bw, u, 0], '0.42 0.3 0.18', a, 0);
 		drawfill(tl + [0, bh - u, 0], [bw, u, 0], '0.42 0.3 0.18', a, 0);

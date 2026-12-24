@@ -48,6 +48,7 @@ float Hero_Send(entity to, float flags)
 	WriteByte(MSG_ENTITY, bound(0, (p.spin_until - time) * 25, 255));
 	WriteByte(MSG_ENTITY, bound(0, (p.blade_until - time) * 20, 255));
 	WriteByte(MSG_ENTITY, 4 + ((p.qdc_class == CLASS_HEXBLADE) ? p.sk[7] : 0));
+	WriteByte(MSG_ENTITY, p.gr_pack);
 	return TRUE;
 }
 

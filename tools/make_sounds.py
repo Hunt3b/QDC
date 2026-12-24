@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The whispers of the last level, written to qdc/sound/qdc/whisper1-4.ogg.
+"""Sounds of our own, written to qdc/sound/qdc: the whispers of the last level
+(whisper1-4), a heartbeat, and what you hear when a nemesis comes back.
 
 Breath with no voice in it: three layers of nonsense syllables, one of them
 close to the ear, and somewhere inside it one line from tools/voices, slowed
@@ -15,8 +16,63 @@ from make_music import SR, band, said, whisper
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "sound", "qdc")
 
 
+def save(name, x):
+    x = x / np.abs(x).max() * 0.9
+    path = os.path.join(OUT, name + ".ogg")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-",
+                    "-c:a", "libvorbis", "-q:a", "3", path], input=(x * 32000).astype("<i2").tobytes(), check=True)
+    print("wrote", path)
+
+
+def thud(f, dur, gain):
+    """One valve closing, from inside."""
+    t = np.arange(int(dur * SR)) / SR
+    return gain * np.sin(2 * np.pi * (f * t + f * 0.9 * (1 - np.exp(-22 * t)) / 22)) * np.exp(-13 * t) * np.minimum(1, t * 300)
+
+
+def put(x, at, y):
+    a = int(at * SR)
+    y = y[:max(0, len(x) - a)]
+    x[a:a + len(y)] += y
+
+
+def heartbeat():
+    rng = np.random.default_rng(41)
+    x = np.zeros(int(2.4 * SR))
+    for at in (0.02, 1.02):
+        put(x, at, thud(46, .5, 1.0))
+        put(x, at + .27, thud(58, .4, .7))
+        for d in (0, .27):                                  # wet
+            t = np.arange(int(.09 * SR)) / SR
+            put(x, at + d, band(rng.normal(0, 1, len(t)), 150, 900) * np.exp(-40 * t) * .35)
+    save("heartbeat", x)
+
+
+def nemesis():
+    """A horn made of people, a door dragged over stone, and a heart under it."""
+    rng = np.random.default_rng(77)
+    n = int(5.2 * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    env = np.minimum(1, t / 1.1) * np.minimum(1, (5.2 - t) / 1.8)
+    for f, g in ((55, 1), (58.3, .8), (82.4, .6), (87.3, .55), (116.5, .4), (155.6, .3)):
+        wob = f * (1 + .006 * np.sin(2 * np.pi * (3.1 + f * .01) * t + f)) * (1 - .05 * np.exp(-1.5 * t))
+        ph = 2 * np.pi * np.cumsum(wob) / SR
+        x += g * np.tanh(2.5 * (np.sin(ph) + .5 * np.sin(2 * ph + 1) + .3 * np.sin(3 * ph)))
+    x = band(x, 40, 1500) * env
+    x /= np.abs(x).max()
+    grind = band(rng.normal(0, 1, n), 90, 700) * (.5 + .5 * np.sin(2 * np.pi * (7 + 3 * np.sin(t * 2)) * t)) * np.exp(-((t - 1.6) / 1.1) ** 2)
+    x += .5 * grind / np.abs(grind).max()
+    for at in (.3, 1.2, 2.1, 3.0, 3.9):
+        put(x, at, thud(44, .6, .9))
+        put(x, at + .26, thud(54, .5, .6))
+    save("nemesis", x)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    heartbeat()
+    nemesis()
     for i, (line, slower) in enumerate((("w_help", 1.5), ("m_letdie", 1.7), ("w_skin", 1.6), ("m_killme", 1.8))):
         rng = np.random.default_rng(900 + i)
         n = int(5.5 * SR)

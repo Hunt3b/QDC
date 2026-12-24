@@ -56,6 +56,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));
+	Graft_Precache();
 	Ranger_Init();
 	for (i = 1; i <= 13; i++)
 		precache_pic(Gfx(strcat("ab", ftos(i))));
