@@ -124,6 +124,7 @@ float Class_CardClick()
 		return FALSE;
 	if (card_hover == CARD_SAVED)
 	{
+		cvar_set("qdc_newgame", "0");
 		localcmd("cmd qdc_continue\n");
 		saved_game = __NULL__;
 		return TRUE;
@@ -142,6 +143,7 @@ string Level_Title(float n)
 	if (n == PLACE_PITS) return "The Charcoal Pits";
 	if (n == PLACE_WOODS) return "The Tithewood";
 	if (n == PLACE_MARROW) return "Marrowby";
+	if (n == PLACE_FAR) return "The Ebb";
 	return "The Hollow Star";
 }
 
@@ -356,6 +358,7 @@ void Hud_Life(vector o, float health, float frac, float u)
 	}
 }
 
+float key_had, key_new, key_since;
 void Hud_Bar(float w, float h, float u)
 {
 	float health = getstatf(STAT_HEALTH), maxhealth = getstatf(STAT_QDC_MAXHP), i, n;
@@ -406,12 +409,27 @@ void Hud_Bar(float w, float h, float u)
 	Hud_Num(o + [(n > 9 ? 344 : 352) * u, 10 * u, 0], n, 1 + (n > 9), 16 * u, "num");
 	drawfill(o + [5 * u, 35.7 * u, 0], [(SBAR_W - 10) * u * getstatf(STAT_QDC_XP), 1.9 * u, 0], '0.62 0.36 0.12', 1, 0);
 
-	// Keys
-	float ks = getstatf(STAT_QDC_KEYS);
-	if (ks & 1)
-		drawpic(o + [382 * u, 7 * u, 0], Gfx("key_s"), [20 * u, 20 * u, 0], '1 1 1', 1, 0);
-	if (ks & 2)
-		drawpic(o + [401 * u, 7 * u, 0], Gfx("key_g"), [20 * u, 20 * u, 0], '1 1 1', 1, 0);
+	// Keys: bright once you have them. One that is somewhere on this level but
+	// not found yet is a dark hole in the shape of the key.
+	float ks = getstatf(STAT_QDC_KEYS), silver = Map_Has('S'), gold = Map_Has('G');
+	for (i = 0; i < 2; i++)
+	{
+		if (!(i ? gold : silver) && !(ks & (i + 1)))
+			continue;
+		vector kp = o + [((silver && gold) || ks == 3 ? 382 + i * 19 : 391.5) * u, 3 * u, 0], ksz = [20 * u, 20 * u, 0];
+		float have = ks & (i + 1);
+		string kn = have ? "FOUND" : "MISSING";
+		drawpic(kp, Gfx(i ? "key_g" : "key_s"), ksz, have ? '1.15 1.15 1.15' : (i ? '0.3 0.2 0.04' : '0.2 0.22 0.27'), 1, 0);
+		Inv_Text(kp + [10 * u - stringwidth(kn, FALSE, [3.6 * u, 3.6 * u, 0]) / 2, 22 * u, 0], kn, 3.6 * u, have ? '0.6 0.85 0.45' : '0.75 0.35 0.25');
+		if (i ? key_new & 2 : key_new & 1)       // just picked up
+			drawfill(kp - [0, 3 * u, 0], [19 * u, 34 * u, 0], '1 0.9 0.6', bound(0, 0.6 - (time - key_since) * 0.4, 0.6), 0);
+	}
+	if (ks != key_had)
+	{
+		key_new = ks - (ks & key_had);
+		key_had = ks;
+		key_since = time;
+	}
 
 	// Combo pips: the third lights up when the next attack is the heavy one.
 	float combo = getstatf(STAT_QDC_COMBO);
@@ -513,7 +531,27 @@ void Hud_Draw(float w, float h)
 		Inv_Text(ti + [14 * u, 14 * u, 0], (lv == PLACE_MARROW) ? "None, they say" : strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left", Place_Random(lv) ? strcat("    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))) : ""), 6.5 * u, '0.74 0.65 0.52');
 	}
 
-	float below = Team_Draw(w, h, u, (lv ? 42 : 12) * u);
+	// What still has to be found before every door here opens
+	float held = getstatf(STAT_QDC_KEYS), row = 0;
+	if (lv && !set_open && (Map_Has('S') || Map_Has('G')))
+	{
+		vector kt = [26 * u, 36 * u, 0];
+		string kw;
+		if (Map_Has('S'))
+		{
+			kw = (held & 1) ? "Silver key: found" : "Silver key: missing";
+			Inv_Text(kt, kw, 6 * u, (held & 1) ? '0.62 0.78 0.5' : '0.72 0.75 0.82');
+			kt_x += stringwidth(kw, FALSE, [6 * u, 6 * u, 0]) + 14 * u;
+		}
+		if (Map_Has('G'))
+		{
+			kw = (held & 2) ? "Gold key: found" : "Gold key: missing";
+			Inv_Text(kt, kw, 6 * u, (held & 2) ? '0.62 0.78 0.5' : '0.95 0.75 0.3');
+		}
+		row = 10;
+	}
+
+	float below = Team_Draw(w, h, u, (lv ? 42 + row : 12) * u) + row * u;
 	Feed_Draw(h, u);
 	if (autocvar_qdc_help && !inv_open && !set_open && !shop_open)
 	{
@@ -522,7 +560,7 @@ void Hud_Draw(float w, float h)
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
 		string help = cam_first ? "W A S D: move    Mouse: look|Left click: attack / pick up|Right click: found weapon|" : "Left click: move / attack / pick up|Right click: found weapon|Ctrl+click: attack in place|";
-		help = strcat(help, "Hold Shift: sprint    Hold G: cut a part off a named body|V: first person / overhead|Space: jump    Alt: show item names|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    Q: medkit|O: settings    M: minimap|F1: hide this");
+		help = strcat(help, "Hold Shift: sprint    Hold G: cut a part off a named body|V: first person / overhead|Space: jump    Alt: show item names|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    Q: medkit|O: settings    M: big map    N: small map|F1: hide this");
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.72 0.66 0.56');

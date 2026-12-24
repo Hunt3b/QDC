@@ -221,10 +221,16 @@ void Door_Slide()
 	}
 }
 
+.string plan_mark;            // the letter and place it has on the map (generate.qc)
+.float rift_lock;             // which lock this key, switch or rift belongs to
+void Plan_Mark(string mark, float on);
+void Rift_Wake(float lock);
+
 void Door_Open(entity activator)
 {
 	if (self.trap_state)
 		return;
+	Plan_Mark(self.plan_mark, FALSE);
 	self.trap_state = 1;
 	self.qdc_pos = self.origin;
 	self.think = Door_Slide;
@@ -348,6 +354,7 @@ void Switch_Think()
 	particle(Ent_Center(self), '0 0 2', 234, 40);
 	Team_Print((self.message != "") ? self.message : "Something opens in the distance");
 	SUB_UseTargets(self, p);
+	Rift_Wake(self.rift_lock);
 }
 
 void qdc_switch()
@@ -376,6 +383,7 @@ void Key_Think()
 	sound(p, CHAN_ITEM, "misc/medkey.wav", 1, ATTN_NORM);
 	Team_Print((self.qdc_key == 1) ? "The silver key!\nIt opens the silver door" : "The gold key!\nIt opens the gold door");
 	SUB_UseTargets(self, p);
+	Rift_Wake(self.rift_lock);
 	remove(self);
 }
 
@@ -390,6 +398,77 @@ void qdc_keyitem()
 	self.effects = EF_DIMLIGHT;
 	self.think = Key_Think;
 	Think_In(0.5);
+}
+
+// ---------------------------------------------------------------------------
+// Rifts: two doorways with nothing behind them. They stand unseen until the key
+// or switch they belong to is found, and then one leads to the other, so that
+// nobody has to walk all the way back.
+// ---------------------------------------------------------------------------
+.float rift_until;
+void Rift_Think()
+{
+	Think_In(0.1);
+	float a = random() * 6.283, d = 12 + random() * 14;
+	makevectors(self.angles);
+	particle(self.origin + v_right * cos(a) * d + v_up * (46 + sin(a) * d * 1.6), v_forward * 2, 44, 3);
+	entity p = Player_Near(self.origin + v_forward * 14 + '0 0 28', 40), o, m;
+	if (!p)
+		return;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		if (p.health <= 0 || vlen(p.origin - self.origin - v_forward * 14 - '0 0 28') > 40 || time < p.rift_until)
+			continue;
+		for (o = find(world, classname, "rift"); o; o = find(o, classname, "rift"))
+			if (o != self && o.rift_lock == self.rift_lock)
+				break;
+		if (!o)
+			return;
+		makevectors(o.angles);
+		vector to = o.origin + v_forward * 74 + '0 0 28';
+		for (m = findradius(to, 60); m; m = m.chain)
+			if (m.classname == "enemy" && m.health > 0)
+				m.velocity = v_forward * 200 + v_right * crandom() * 250 + '0 0 120';
+		te_teleport(p.origin);
+		p.rift_until = time + 1.2;
+		p.velocity = v_forward * 60;
+		setorigin(p, to);
+		p.protect_until = max(p.protect_until, time + 1);
+		te_teleport(to);
+		sound(p, CHAN_AUTO, "misc/r_tele3.wav", 0.8, ATTN_NORM);
+		makevectors(self.angles);
+	}
+}
+
+void Rift_Wake(float lock)
+{
+	entity e;
+	float any = FALSE;
+	if (!lock)
+		return;
+	for (e = find(world, classname, "rift"); e; e = find(e, classname, "rift"))
+	{
+		if (e.rift_lock != lock || e.trap_state)
+			continue;
+		e.trap_state = any = TRUE;
+		setmodel(e, "progs/qdc_lonedoor.mdl");
+		e.colormod = '0.5 1.1 1.4';
+		e.effects = EF_DIMLIGHT | EF_BLUE;
+		e.think = Rift_Think;
+		e.nextthink = time + 0.6;
+		te_teleport(e.origin + '0 0 30');
+		sound(e, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NORM);
+		Plan_Mark(e.plan_mark, TRUE);
+	}
+	if (any)
+		Team_Print("A rift opens beside you,\nback to the door it belongs to");
+}
+
+void qdc_rift()
+{
+	self.classname = "rift";
+	self.solid = SOLID_NOT;
+	self.movetype = MOVETYPE_NONE;
 }
 
 // ---------------------------------------------------------------------------

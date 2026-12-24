@@ -125,6 +125,83 @@ float Plan_Drawn()
 	return TRUE;
 }
 
+// The drawings are trees: every branch ends in a room you have to walk back out
+// of. So some neighbours that are far apart on foot get a way through. Never past
+// a lock, a crack in a wall or the guards at the end.
+float hops[CELLS_MAX];
+
+float Link_Barred(float a, float b)
+{
+	return Link_Get(a, b) == LINK_CRACK || (cell_from[b] == a && cell_lock[b]) || (cell_from[a] == b && cell_lock[a]);
+}
+
+// How many rooms it is from one to everywhere. Below 0: it can't be reached.
+// open: all the locks are.
+void Hops_From(float from, float open)
+{
+	float todo[CELLS_MAX], head = 0, tail = 1, c, n, d;
+	for (c = 0; c < cw * ch; c++)
+		hops[c] = -1;
+	todo[0] = from;
+	hops[from] = 0;
+	while (head < tail)
+	{
+		c = todo[head++];
+		for (d = 0; d < 4; d++)
+		{
+			n = Cell_Next(c, d);
+			if (n < 0 || !cell_used[n] || hops[n] >= 0 || Link_Get(c, n) == LINK_NONE || Link_Get(c, n) == LINK_CRACK)
+				continue;
+			if (!open && Link_Barred(c, n))
+				continue;
+			hops[n] = hops[c] + 1;
+			todo[tail++] = n;
+		}
+	}
+}
+
+float Loop_May(float c)
+{
+	float r = cell_role[c];
+	return cell_used[c] && r != ROLE_EXIT && r != ROLE_GUARD && r != ROLE_SECRET && r != ROLE_BOSS;
+}
+
+var float autocvar_qdc_loops = 5;
+void Plan_Loops()
+{
+	float i, c, d, n, best, a = 0, b = 0;
+	for (i = 0; i < autocvar_qdc_loops; i++)
+	{
+		best = 0;
+		for (c = 0; c < cw * ch; c++)
+		{
+			if (!Loop_May(c))
+				continue;
+			Hops_From(c, FALSE);
+			for (d = 0; d < 2; d++)
+			{
+				n = Cell_Next(c, d);
+				if (n < 0 || !Loop_May(n) || Link_Get(c, n) != LINK_NONE || hops[n] < 3)
+					continue;
+				// The room has to have a drawing with a way out there.
+				Link_Set(c, n, LINK_WAY);
+				float fits = (cell_place[c] == 'c' || Place_Room(c, Cell_Links(c)) >= 0) && (cell_place[n] == 'c' || Place_Room(n, Cell_Links(n)) >= 0);
+				Link_Set(c, n, LINK_NONE);
+				float s = hops[n] + (cell_role[c] == ROLE_KEY || cell_role[n] == ROLE_KEY) * 2 + Rnd();
+				if (fits && s > best)
+				{
+					best = s;
+					a = c;
+					b = n;
+				}
+			}
+		}
+		if (!best)
+			return;
+		Link_Set(a, b, (Rnd() < 0.5) ? LINK_DOOR : LINK_WAY);
+	}
+}
+
 // One of the rooms this place may use, whichever has been seen least.
 float Place_Room(float c, float links)
 {

@@ -221,6 +221,12 @@ entity Leg_Create(float l)
 	return it;
 }
 
+// Somewhere a legendary might lie. On the first way down it is only something good.
+entity Leg_May()
+{
+	return Rare_May() ? Leg_Random() : Item_Create(Item_RandomBase(), RARITY_ACCURSED);
+}
+
 // A legendary somebody in the party can use, and doesn't already carry.
 entity Leg_Random()
 {

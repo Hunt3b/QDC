@@ -40,6 +40,7 @@ float tile_used[GRID_MAX];
 float tile_keep[GRID_MAX];      // stays free of anything solid, so there's always a way past
 
 float lock_n;                   // locks on this level
+float key_cell[6];               // where what opens it is kept
 float lock_kind[6];             // 1 silver key, 2 gold key, 3 switch, 4 guardians
 float gen_start, gen_exit, gen_done;
 string gen_marks;
@@ -49,6 +50,9 @@ float Plan_Drawn();
 float Place_Room(float c, float links);
 string Place_Pack(float c);
 void Place_Dress(float c);
+void Plan_Loops();
+void Hops_From(float from, float open);
+float hops[];
 
 // --- random numbers of our own, so a seed always gives the same level --------
 // (Three small generators added together, so the numbers stay small enough
@@ -958,6 +962,8 @@ float Pack_Rank(float c, float n)
 	float row = floor(n / 5), i = n % 5;
 	float x = ((i & 1) ? -1 : 1) * ceil(i / 2) * 2, y = row * 2 * ((row & 1) ? 1 : -1);
 	float gx = Cell_X(c) * CELL + 8 + x - (x > 0), gy = Cell_Y(c) * CELL + 9 - y;
+	if (fabs(x) > 6 || y < -5 || y > 7)
+		return FALSE;            // a pack with more ranks than the room has space for
 	float k = Grid_At(gx, gy);
 	if (tile_used[gy * gd_w + gx] || Grid_Solid(k) || k == '~' || k == 'm' || k == 'w' || k == 'L' || k == 'l' || Grid_Bridge(k))
 		return FALSE;
@@ -1065,6 +1071,12 @@ void Put_Door(float a, float b, float link)
 		e.targetname = strcat("lock", ftos(lock));
 	if (k == 4)
 		e.qdc_group = 77;
+	if (k > 0 && k < 4)
+	{
+		// The map shows what it wants, until it is open.
+		e.plan_mark = strzone(strcat((k == 1) ? "A " : ((k == 2) ? "B " : "L "), ftos((o_x - gd_ox) / QDC_TILE), " ", strcat(ftos((o_y - gd_oy) / QDC_TILE), " ")));
+		gen_marks = strcat(gen_marks, e.plan_mark);
+	}
 	Gen_As(e, qdc_door);
 }
 
@@ -1517,6 +1529,32 @@ float gen_grenades;        // the launcher that opens secrets has been placed
 
 .float qdc_to;
 void qdc_way();
+// The way back from a key to its door: a pair of rifts, shut until the key is
+// taken or the switch is pressed, if it is far enough to be a bore.
+void Put_Rifts(float c)
+{
+	float i, k, l;
+	for (k = 1; k <= lock_n; k++)
+	{
+		for (l = -1, i = 0; i < cw * ch; i++)
+			if (cell_lock[i] == k)
+				l = cell_from[i];
+		if (l < 0 || key_cell[k] < 0 || (c != l && c != key_cell[k]))
+			continue;
+		Hops_From(key_cell[k], TRUE);
+		if (hops[l] < 3 || !Gen_Spot(c, SPOT_WALL))
+			continue;
+		Tile_Use(spot_x, spot_y, 1);
+		Tile_Keep(spot_x, spot_y);
+		entity e = spawn();
+		setorigin(e, Grid_Pos(spot_x, spot_y));
+		e.angles = [0, wall_yaw, 0];
+		e.rift_lock = k;
+		e.plan_mark = strzone(strcat("R ", ftos(spot_x + 0.5), " ", strcat(ftos(spot_y + 0.5), " ")));
+		Gen_As(e, qdc_rift);
+	}
+}
+
 void Gen_Fill(float c)
 {
 	float role = cell_role[c], i, n;
@@ -1566,6 +1604,7 @@ void Gen_Fill(float c)
 			setorigin(e, o - [0, 0, e.mins_z]);
 			e.target = strcat("lock", ftos(k));
 			e.message = "Somewhere, a door grinds open";
+			e.rift_lock = k;
 			Gen_As(e, qdc_switch);
 			Gen_Mark("W", sx, sy);
 		}
@@ -1575,6 +1614,7 @@ void Gen_Fill(float c)
 			e = spawn();
 			setorigin(e, o + '0 0 28');
 			e.qdc_key = lock_kind[k];
+			e.rift_lock = k;
 			Gen_As(e, qdc_keyitem);
 			Gen_Mark((e.qdc_key == 1) ? "S" : "G", sx, sy);
 		}
@@ -1598,6 +1638,7 @@ void Gen_Fill(float c)
 		e.ch_potions = 1;
 		Gen_As(e, qdc_chest);
 	}
+	Put_Rifts(c);
 	// A brazier past every lock
 	if (cell_lock[c] || (level_num == 4 && c == gen_exit))
 	{
@@ -1685,7 +1726,7 @@ void Gen_Fill(float c)
 		{
 			gen_grenades = TRUE;
 			e.ch_item = ITEM_GRENADES + ((level_num > 1) ? RndInt(3) : 0);
-			e.ch_rockets = 6;
+			e.ch_rockets = 4;
 			Gen_As(e, qdc_chest);
 		}
 	}
@@ -1695,7 +1736,7 @@ void Gen_Fill(float c)
 		if (e)
 		{
 			e.ch_potions = (role == ROLE_START || Rnd() < 0.6);
-			e.ch_rockets = (Rnd() < 0.6) ? 3 + RndInt(4) : 0;
+			e.ch_rockets = (Rnd() < 0.5) ? 2 + RndInt(3) : 0;
 			e.ch_nails = (Rnd() < 0.36) ? 40 + RndInt(40) : 0;
 			e.ch_gear = (Rnd() < 0.3);
 			e.ch_gems = (Rnd() < 0.24);
@@ -1818,13 +1859,22 @@ float Gen_NamedFor(float n)
 
 // Everyone gets the plan as an entity of its own, including late joiners: the
 // usual serverinfo strings are cut short for players on other machines.
-.string plan_marks;
+entity plan_ent;
 float Plan_Send(entity to, float flags)
 {
 	WriteByte(MSG_ENTITY, CSENT_PLAN);
 	WriteString(MSG_ENTITY, self.message);
-	WriteString(MSG_ENTITY, self.plan_marks);
+	WriteString(MSG_ENTITY, gen_marks);
 	return TRUE;
+}
+
+// Something on the map has come or gone.
+void Plan_Mark(string mark, float on)
+{
+	if (!plan_ent || mark == "")
+		return;
+	gen_marks = strzone(on ? strcat(gen_marks, mark) : strreplace(mark, "", gen_marks));
+	plan_ent.SendFlags = 1;
 }
 
 void Plan_Share()
@@ -1832,7 +1882,8 @@ void Plan_Share()
 	entity e = spawn();
 	e.classname = "plan";
 	e.message = strzone(Layout_Write());
-	e.plan_marks = strzone(gen_marks);
+	gen_marks = strzone(gen_marks);
+	plan_ent = e;
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.SendEntity = Plan_Send;
 	e.SendFlags = 1;
@@ -1853,6 +1904,8 @@ void Gen_Level()
 	for (tries = 0; tries < 400 && !plan_drawn; tries++)
 		if (Plan_Try())
 			break;
+	if (plan_drawn)
+		Plan_Loops();
 	dprint("generate: plan ", ftos(tries), "\n");
 	Plan_Rooms();
 	Grid_Build();
@@ -1886,6 +1939,12 @@ void Gen_Level()
 	for (i = 0; i < cw * ch; i++)
 		if (cell_named[i] == 100)
 			cell_named[i] = 0;
+
+	for (i = 0; i <= 5; i++)
+		key_cell[i] = -1;
+	for (i = 0; i < cw * ch; i++)
+		if (cell_role[i] == ROLE_KEY && cell_named[i] < 0)
+			key_cell[-cell_named[i]] = i;
 
 	Gen_Models();
 	gen_marks = "";

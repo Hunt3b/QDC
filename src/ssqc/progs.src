@@ -39,6 +39,7 @@
 	nemesis.qc
 	player.qc
 	campaign.qc
+	far.qc
 	generate.qc
 	places.qc
 	sight.qc

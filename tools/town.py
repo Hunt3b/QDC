@@ -832,6 +832,10 @@ def outer_ring(m):
             m.lamp(x, y, light=340)
             m.use(int(round(x)), int(round(y)))
 
+    from far import lamps
+    lamps(m)
+
+
 
 def outer_packs(m):
     m.pack(56, -8, 5, (HUSK, 6, 1), (FLOATER, 1, 0))

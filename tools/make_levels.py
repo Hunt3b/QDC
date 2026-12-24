@@ -15,6 +15,7 @@ import sys
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, WATER, Level, box, roof
 from rooms import make_kit
 from town import town
+from far import far
 from wood import marrowby, tithewood
 
 VILLAGE = dict(
@@ -110,7 +111,7 @@ def main():
         m.check()
         m.build()
         m.write(os.path.join(root, "maps", m.name + ".map"), os.path.join(data, m.name + ".txt"))
-    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall))):
+    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall)), ("qdc_far", far)):
         if want(name):
             m = make()
             m.check()

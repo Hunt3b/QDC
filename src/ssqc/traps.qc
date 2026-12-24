@@ -275,6 +275,8 @@ void Plate_Think()
 			self.frame = 0;
 		if (!Player_Near(self.origin, 500))
 			Think_In(0.3);
+		else if (!self.frame && random() < 0.12)
+			particle(self.origin + [crandom() * 24, crandom() * 24, 3], '0 0 1.5', 232 + random() * 3, 2);
 		return;
 	}
 	if (self.frame)
@@ -295,7 +297,8 @@ void Plate_Think()
 entity Plate_Make(vector org)
 {
 	entity e = Trap_Model("progs/qdc_plate.mdl", org, 0);
-	e.abslight += 0.05;
+	e.abslight += 0.12;
+	e.colormod = '1.7 0.75 0.6';        // only these glow red and smoulder: nothing else on a floor is a plate
 	e.think = Plate_Think;
 	e.nextthink = time + 0.5;
 	return e;

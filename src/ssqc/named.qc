@@ -100,6 +100,9 @@ float Named_Follower(float kind)
 	case MON_LAMB:
 	case MON_WOSE: return MON_LAMB;
 	case MON_HANGER: return MON_HANGER;
+	case MON_LURE:
+	case MON_HAND:
+	case MON_PLUMB: return MON_HAND;
 	}
 	return MON_KNIGHT;
 }

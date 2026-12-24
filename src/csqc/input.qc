@@ -13,7 +13,7 @@
 //                              and you keep walking while you do
 //   I or Tab                   inventory;  1 or Q  drink a potion
 //   O                          settings (minimap, camera)
-//   M                          show or hide the minimap
+//   M                          the big see-through map;  N  the small one in the corner
 //   E, R, F (or 2, 3, 4)       the three abilities;  T (or 5)  the Voidcaller's fourth
 //   G (hold)                   cut a part off a named monster's body and wear it;
 //                              with four of them, let the beast out
@@ -156,6 +156,11 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		}
 		if (scanx == 'm')
 		{
+			Map_Toggle();
+			return TRUE;
+		}
+		if (scanx == 'n')
+		{
 			cvar_set("qdc_map", autocvar_qdc_map ? "0" : "1");
 			Set_Save();
 			return TRUE;
@@ -167,6 +172,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		}
 		if (scanx == 'c' && saved_game && !getstatf(STAT_QDC_LEVEL))
 		{
+			cvar_set("qdc_newgame", "0");
 			localcmd("cmd qdc_continue\n");
 			saved_game = __NULL__;
 			return TRUE;

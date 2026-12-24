@@ -23,8 +23,6 @@ entity Way_Start()
 	return world;
 }
 
-float Mon_AudienceAt(vector o, float r) { return Player_Near(o, r) != world; }
-
 #define WAY_WAIT 11          // tenths of a second
 
 void Way_Think()
@@ -36,6 +34,8 @@ void Way_Think()
 		return;
 	if (self.qdc_to == PLACE_MARROW && place_num == PLACE_TOWN && !(deeds & DEED_MARROW))
 		return;              // the carter won't go where he hasn't been
+	if (self.qdc_to == PLACE_FAR && Lamps_Lit() < 3)
+		return;
 	if (Mon_AudienceAt(self.origin, 900))
 		for (i = 0; i < 2; i++)
 		{

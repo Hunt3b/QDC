@@ -207,6 +207,37 @@ void Rock_Gather(float px, float py)
 	}
 }
 
+// What is left of a pillar that stands in the way: you see through it, but it
+// is plain that something tall is there.
+void Rock_Ghost(vector o, string sh, vector tint)
+{
+	float gone = bound(0, (o_y - player_org_y + 48) / 74, 1), n, k, z, t1, t2;
+	gone = 1 - gone * gone;
+	if (gone < 0.05)
+		return;
+	sh = strcat(sh, "g");
+	for (n = 0; n < 8; n++)
+	{
+		t1 = (n * 45 + 22.5) * M_PI / 180;
+		t2 = t1 + M_PI / 4;
+		if (sin(t1 + M_PI / 8) > 0.1)
+			continue;                 // only the sides that face the camera
+		vector a = [cos(t1), sin(t1), 0] * 25, b = [cos(t2), sin(t2), 0] * 25;
+		float lit = 1.35 + 0.5 * cos(t1 + M_PI / 8);
+		for (k = 0; k < 3; k++)
+		{
+			z = k * 56;
+			float a1 = gone * (0.62 - k * 0.19), a2 = gone * (0.43 - k * 0.19);
+			R_BeginPolygon(sh, 0);
+			R_PolygonVertex(o + a + [0, 0, z + 56], [n * 0.4, (z + 56) / 64, 0], tint * lit, max(0, a2));
+			R_PolygonVertex(o + b + [0, 0, z + 56], [n * 0.4 + 0.4, (z + 56) / 64, 0], tint * lit, max(0, a2));
+			R_PolygonVertex(o + b + [0, 0, z], [n * 0.4 + 0.4, z / 64, 0], tint * lit, a1);
+			R_PolygonVertex(o + a + [0, 0, z], [n * 0.4, z / 64, 0], tint * lit, a1);
+			R_EndPolygon();
+		}
+	}
+}
+
 void Rock_Layer(string sh, float z, vector tint)
 {
 	float i;
@@ -217,16 +248,21 @@ void Rock_Layer(string sh, float z, vector tint)
 		float w = (x2 - x1) * QDC_TILE, h = QDC_TILE;
 		if (rk_in[i])
 		{
-			// a pillar: eight-sided, from above
-			float n;
+			// a pillar: eight-sided, from above. Low down it is cut off right at
+			// its foot, dark inside, so that it can't be taken for a step or a plate.
+			float n, low = (z < CEIL_Z), rad = low ? 29.5 : 32.4;
+			if (low)
+				a_z = cam_floor + 12.4;
 			R_BeginPolygon(sh, 0);
 			for (n = 8; n > 0; n--)
 			{
 				float t = (n * 45 - 22.5) * M_PI / 180;
-				vector e = [cos(t), sin(t), 0] * 32.4;
-				R_PolygonVertex(a + '32 32 0' + e, [x1 + 0.5 + e_x / 64, y + 0.5 + e_y / 64, 0], tint * 2, 1);
+				vector e = [cos(t), sin(t), 0] * rad;
+				R_PolygonVertex(a + '32 32 0' + e, [x1 + 0.5 + e_x / 64, y + 0.5 + e_y / 64, 0], tint * (low ? 0.32 : 2), 1);
 			}
 			R_EndPolygon();
+			if (low)
+				Rock_Ghost(a + '32 32 0', sh, tint);
 			continue;
 		}
 		float cut = rk_cut[i];

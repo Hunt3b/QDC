@@ -25,7 +25,7 @@ void Precache_All()
 	precache_sound("qdc/bleat.ogg");
 	precache_sound("qdc/lamb.ogg");
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker";
+	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker beam lurelight harpoon";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -186,8 +186,10 @@ void StartFrame()
 	Nem_Frame();
 	Count_Monsters();
 	Fx_Frame();
-	if (place_num == PLACE_WOODS)
+	if (Place_Wild(place_num))
 		Dread_Frame();
+	if (place_num == PLACE_FAR)
+		Far_Frame();
 	// Share the team's progress with every player's HUD.
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))

@@ -1,17 +1,20 @@
-# QDC: Quake Dungeon Crawler (prototype, round 19)
+# QDC: Quake Dungeon Crawler (prototype, round 20)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 19:**
+**New in round 20:**
 
-- **The Tithewood.** Follow the south road out of Hallowmere, past the farms, to its very end. The wood is dark, full of fog, and its people are gone. What walks there now used to be sheep, or men, or trees. Something bigger follows you about with a bell round its neck, and it is standing between you and the way out.
-- **Three caves**, each a level of its own with new rooms every visit: **the Bell Barrow** in the west, **the Drowned Chapel** in the east and **the Charcoal Pits** in the south-west.
-- **Item sets** (green). Each cave keeps one, and the wood itself has a fourth. A set has four pieces. Two or three of them help each other, and all four together do something nothing else in the game does. See [Item sets](#item-sets).
-- **Marrowby**, a second town on the far side of the wood, with its own people, its own trouble and three new shops. Once you have been there, the carter in Hallowmere will take you straight back.
-- **Rumours.** Stop beside people in Hallowmere: they have heard things.
-- **New music** for the wood, the caves, Marrowby and what carries the bell: hurdy-gurdy, wooden flute, harp and monks, some way off.
-- **The Hollow Star** (level 4) is filthier: wet black stone, slime, dripping water, a murk in the air and less purple light.
-- **Fog** has its own slider in the settings (O).
+- **A full-screen map** on **M**, faint enough to fight through. How faint and how wide is in the settings (O). The small one in the corner is on **N** now.
+- **Maps are remembered.** Changing between first person and overhead no longer clears them, and the country above ground stays explored for as long as the campaign lasts.
+- **Item names never lie on top of each other**, however many you hold up with Alt.
+- **Your settings, saved game and maps survive a new version.** They are also kept in `%APPDATA%\QDC`, outside the game folder.
+- **Keys.** The status bar shows which key you have and which is still missing, and a line under the level's name says it in words. Locked doors are on the map in the colour of their key.
+- **Less walking back.** Levels have more loops in them. When a key or switch lies a long way from its door, a rift opens beside it and takes you back to that door.
+- **Balance.** The first level starts slower: abilities begin weaker and grow more with each point, and what bends the rules turns up on a second run or in the country outside, which is harder than it was.
+- **Tall pillars** fade to see-through columns instead of leaving a flat stone behind. Real pressure plates glow red.
+- **Something else is out there.** People in Hallowmere have more to say than they used to.
+
+**From round 19:** the Tithewood at the end of the south road, its three caves, item sets, Marrowby on the far side, rumours, and new music for all of it. See [Item sets](#item-sets).
 
 **From round 18:** walking while you fight, height counts up close, friends' health and a shared map, saved games (**C** in the town), parts sewn into weapons, better loot on later runs, and shadows. If the game runs slowly it turns shadows, relief and glow down by itself and says so.
 
@@ -114,8 +117,9 @@ C:\QDC\
 | T (or 5) | The Voidcaller's fourth ability, once learned |
 | K | Skills: spend a point each time you level up |
 | 1 or Q | Use a medkit |
-| M | Show or hide the minimap |
-| O | Settings: minimap, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size, item names, madness effects, shadows, relief, glow, dust |
+| M | Show or hide the big map, over everything |
+| N | Show or hide the small map in the corner |
+| O | Settings: both maps, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size, item names, madness effects, shadows, relief, glow, dust |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
 | ~ | Open the console |
@@ -126,7 +130,8 @@ would change if you put it on, and what you are wearing now.
 
 **Moving the minimap:** press O, then drag the minimap anywhere with the mouse.
 The sliders change its size, how solid it is and how much it shows. Settings are
-remembered in `qdc\data\qdc_settings.txt`.
+remembered in `qdc\data\qdc_settings.txt`, with a copy in `%APPDATA%\QDC` so that
+a new version of the game finds them.
 
 **First person** (V) puts you behind the hero's eyes. The mouse looks around,
 W A S D walks, left click attacks (hold it to keep swinging) and picks up what

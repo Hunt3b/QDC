@@ -8,6 +8,7 @@ down and pushed back. The game plays one when the madness takes hold.
 """
 import os
 import subprocess
+import sys
 
 import numpy as np
 
@@ -112,13 +113,70 @@ def bleat(name, seed, dur, f0, rough, people):
     save(name, room(rng, x * env, 1.4, .5))
 
 
+def horn(name, seed, dur, f0, wet):
+    """A horn on a rock, for ships. Two notes, the second one lower than it ought to be."""
+    rng = np.random.default_rng(seed)
+    n = int(dur * SR)
+    s = np.arange(n) / SR
+    f = np.where(s < dur * .55, f0, f0 * .79) * (1 - .05 * np.exp(-s * 5)) * (1 - .04 * np.clip(s / dur * 3 - 2, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(np.sin(ph * k + k) / k ** .85 for k in range(1, 16)) * (1 + .12 * np.sin(2 * np.pi * 17 * s))
+    x += .4 * band(rng.normal(0, 1, n), 100, 1200)
+    save(name, room(rng, np.tanh(x * .8) * np.clip(s / .12, 0, 1) * np.clip((dur - s) / .7, 0, 1), 3.4, .7, 60, 1800))
+
+
+def deep():
+    """Something a long way up, singing to something a long way off."""
+    rng = np.random.default_rng(61)
+    n = int(7 * SR)
+    s = np.arange(n) / SR
+    f = np.interp(s, (0, 1.2, 2.6, 3.2, 4.6, 7), (58, 92, 74, 131, 88, 46)) * (1 + .015 * np.sin(2 * np.pi * 6 * s))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) + .6 * np.sin(2 * ph + .4) + .35 * np.sin(3.01 * ph) + .2 * np.sin(5.02 * ph)) * (.6 + .4 * np.sin(2 * np.pi * .7 * s) ** 2)
+    x += .25 * band(rng.normal(0, 1, n), 200, 900) * np.clip(np.sin(2 * np.pi * .23 * s), 0, 1)
+    save("deep", room(rng, x * np.clip(s / .8, 0, 1) * np.clip((7 - s) / 1.6, 0, 1), 5, .9, 50, 1500))
+
+
+def beam():
+    """A great lamp being struck, and starting to turn."""
+    rng = np.random.default_rng(71)
+    n = int(3.4 * SR)
+    s = np.arange(n) / SR
+    x = np.zeros(n)
+    for f, d, g in ((523, 1.1, .5), (784, 1.5, .34), (1318, 2.2, .2), (2093, 3, .1)):
+        x += np.sin(2 * np.pi * f * (1 + .002 * np.sin(2 * np.pi * 3 * s)) * s) * np.exp(-s * d) * g * np.clip(s / .3, 0, 1)
+    ph = 2 * np.pi * np.cumsum(np.interp(s, (0, 1.2, 3.4), (30, 55, 50))) / SR
+    x += .7 * np.sign(np.sin(ph)) * .3 * np.clip(s / 1, 0, 1) + .12 * band(rng.normal(0, 1, n), 60, 400)
+    save("beam", room(rng, x * np.clip((3.4 - s) / .8, 0, 1), 2, .5, 60, 5000))
+
+
+def whorl():
+    """Water, going round and going down."""
+    rng = np.random.default_rng(81)
+    n = int(6 * SR)
+    s = np.arange(n) / SR
+    x = band(rng.normal(0, 1, n), 120, 900) * (.6 + .4 * np.sin(2 * np.pi * s / 1.5)) + .4 * band(rng.normal(0, 1, n), 1200, 4200) * (.5 + .5 * np.sin(2 * np.pi * s / 1.5 + 1)) ** 2
+    for _ in range(26):                                      # swallowing
+        a, f = rng.uniform(.2, 5.4), rng.uniform(90, 260)
+        k = int(.22 * SR)
+        q = np.arange(k) / SR
+        i = int(a * SR)
+        x[i:i + k] += .16 * np.sin(2 * np.pi * (f * q + f * 2.2 * q * q)) * np.exp(-q * 14) * np.abs(x).max()
+    save("whorl", x * np.clip(s / .5, 0, 1) * np.clip((6 - s) / .5, 0, 1))
+
+
 def main():
+    if sys.argv[1:] == ["far"]:
+        os.makedirs(OUT, exist_ok=True)
+        horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
+        return
     os.makedirs(OUT, exist_ok=True)
     heartbeat()
     nemesis()
     bell()
     bleat("bleat", 5, 2.2, 92, .5, 4)
     bleat("lamb", 8, .75, 236, .3, 2)
+    horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
     for i, (line, slower) in enumerate((("w_help", 1.5), ("m_letdie", 1.7), ("w_skin", 1.6), ("m_killme", 1.8))):
         rng = np.random.default_rng(900 + i)
         n = int(5.5 * SR)

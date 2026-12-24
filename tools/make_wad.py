@@ -126,6 +126,11 @@ TEXTURES = {
     "*lava_coal": ("drawn", "coal"),
     # the Tithewood
     "wod_floor": ("drawn", "wod_floor"),
+    "far_sand": ("drawn", "far_sand"),
+    "far_sand2": ("drawn", "far_sand2"),
+    "far_mud": ("drawn", "far_mud"),
+    "far_rock": ("drawn", "far_rock"),
+    "far_rock2": ("drawn", "far_rock2"),
     "wod_floor2": ("drawn", "wod_floor2"),
     "wod_mud": ("drawn", "wod_mud"),
     "wod_ash": ("drawn", "wod_ash"),
@@ -475,9 +480,60 @@ def wood_drawn(what, rng, out):
     return out(rgb * (1 - stain * .7))
 
 
+def far_drawn(what, out):
+    """Ground that ought to have something on top of it."""
+    n = 256
+    rng = np.random.default_rng(311)
+    y, x = np.mgrid[0:n, 0:n]
+    h = fog(n, 301, 6, 2)
+    if what in ("far_rock", "far_rock2"):         # what grew there, one on top of the other, and stopped
+        a, b = (302, 70) if what == "far_rock" else (306, 34)
+        gap, slab, mid = cells(n, b, a, 1)
+        tone = np.random.default_rng(a + 1).random(b)[slab]
+        g = fog(n, a + 2, 6, 4)
+        light = (np.roll(gap, 2, 0) - gap) * .05
+        cols = ((14, 17, 17), (44, 50, 47), (84, 88, 78), (128, 126, 108)) if what == "far_rock" else ((20, 13, 13), (62, 38, 34), (108, 72, 60), (150, 116, 96))
+        rgb = shade(.2 + .3 * tone + .5 * (g - .4) + light, *cols) * (.35 + .65 * np.clip(gap / 7, 0, 1))[..., None]
+        rings = np.sin(mid * 1.5) > .4            # each one a head of coral
+        rgb[rings & (tone > .55)] *= .78
+        for i in range(500):
+            p, q, r = rng.integers(n), rng.integers(n), rng.uniform(1, 2.6)
+            v, u = np.mgrid[-3:4, -3:4]
+            d = np.hypot(u, v)
+            on = d < r
+            rgb[(p + v[on]) % n, (q + u[on]) % n] = np.array((138, 132, 112)) * (.4 + .6 * (d[on] / r))[:, None] * rng.uniform(.5, 1)
+            rgb[p, q] = (10, 10, 9)
+        green = np.clip((fog(n, a + 4, 5, 2) - .55) * 3, 0, .7)[..., None]
+        return out(rgb * (1 - green) + np.array((24, 48, 36)) * (.5 + g)[..., None] * green)
+    if what == "far_mud":                         # the same, where it hasn't dried
+        rgb = far_drawn("far_sand", lambda im: im).astype(float)
+        wet = np.clip((fog(n, 304, 5, 2) - .3) * 3, .22, .9)[..., None]
+        shine = np.clip(np.roll(h, 3, 0) - h, 0, 1)[..., None]
+        return out(rgb * (1 - wet) + (rgb * .34 + np.array((10, 24, 25)) + 90 * shine) * wet)
+    # ripples, as the last of it ran out
+    wob = 9 * (fog(n, 305, 4, 1) - .5) + 4 * np.sin(x * math.tau / n) + 2.5 * np.sin(2 * x * math.tau / n + 1)
+    r = np.sin((y + wob * 2.2) * math.tau * 16 / n)
+    crest = np.clip(r, -.3, 1)
+    rgb = shade(.42 + .15 * crest + .5 * (h - .45) + .08 * rng.random((n, n)), (24, 23, 19), (62, 58, 46), (106, 98, 76), (146, 136, 106))
+    if what == "far_sand2":
+        salt = np.clip((fog(n, 307, 6, 3) - .5) * 4, 0, .75)[..., None]
+        rgb = rgb * (1 - salt) + shade(fog(n, 308, 6, 4), (66, 70, 66), (118, 120, 110), (168, 168, 154)) * salt
+    for i in range(130):                          # shells, and bits of what lived in them
+        p, q, k, t = rng.integers(n), rng.integers(n), rng.uniform(1.4, 4), rng.uniform(0, math.tau)
+        v, u = np.mgrid[-5:6, -5:6]
+        a, b = u * math.cos(t) + v * math.sin(t), -u * math.sin(t) + v * math.cos(t)
+        on = (a ** 2 + (b * 1.5) ** 2 < k ** 2) & (a > -k * .6)
+        ribs = .7 + .3 * np.sin(np.arctan2(b, a + k) * 14)
+        rgb[(p + v[on] + 1) % n, (q + u[on] + 1) % n] *= .5
+        rgb[(p + v[on]) % n, (q + u[on]) % n] = (np.array(((176, 166, 142), (150, 122, 104), (120, 126, 118))[rng.integers(3)]) * ribs[on][:, None]) * rng.uniform(.6, 1)
+    return out(rgb)
+
+
 def drawn(what):
     rng = np.random.default_rng(11)
     out = lambda rgb, glow=False: (Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), glow)
+    if what[:4] == "far_":
+        return far_drawn(what, out)
     if what[:4] in ("wod_", "bar_", "gro_", "pit_", "mar_"):
         return wood_drawn(what, rng, out)
     if what in ("voi_floor", "voi_floor2"):       # slabs with nothing under them but stars

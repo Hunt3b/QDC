@@ -1,8 +1,8 @@
 // sets.qc
-// Things that belong together. Each of the four sets has four pieces; two or
+// Things that belong together. Each of the sets has four pieces; two or
 // three of one set help each other, and all four do something nothing else in
 // the game does. Three of the sets lie in the caves under the Tithewood, the
-// fourth belongs to what walks about in it.
+// fourth belongs to what walks about in it. The fifth is somewhere else.
 //
 // A piece is an ordinary item whose it_leg is 100 + set * 10 + piece, so packs
 // and saved games need to know nothing about it.
@@ -11,7 +11,8 @@
 #define SET_DROWNED 2
 #define SET_BURNER 3
 #define SET_SHEPHERD 4
-#define SETS 4
+#define SET_KEEPER 5
+#define SETS 5
 #define SET_PIECES 4
 
 .float st_set;               // sets this hero wears all of, 1 bit each
@@ -27,6 +28,7 @@ string Set_Name(float s)
 	case SET_BARROW: return "The Barrow King's Rest";
 	case SET_DROWNED: return "The Drowned Vestments";
 	case SET_BURNER: return "The Charcoal Burner's Best";
+	case SET_KEEPER: return "The Last Watch";
 	}
 	return "The Shepherd's Keeping";
 }
@@ -50,6 +52,10 @@ string Set_Piece(float l)
 	case 140: return "Fleece, Still Warm";
 	case 141: return "Shearing Gloves";
 	case 142: return "The Tally Ring";
+	case 150: return "The Lampblack Hood";
+	case 151: return "Oilskin, Never Dry";
+	case 152: return "Boots Full of Sand";
+	case 153: return "A Piece of the Glass";
 	}
 	return "The Bell With No Tongue";
 }
@@ -58,10 +64,10 @@ float Set_Base(float l)
 {
 	switch (l)
 	{
-	case 110: case 120: case 130: return ITEM_HELM;
-	case 111: case 121: case 140: return ITEM_HAUBERK;
+	case 110: case 120: case 130: case 150: return ITEM_HELM;
+	case 111: case 121: case 140: case 151: return ITEM_HAUBERK;
 	case 112: case 131: case 141: return ITEM_GAUNTLETS;
-	case 122: case 132: return ITEM_GREAVES;
+	case 122: case 132: case 152: return ITEM_GREAVES;
 	case 113: case 133: case 142: return ITEM_RING;
 	}
 	return ITEM_AMULET;
@@ -82,6 +88,9 @@ string Set_Text(float s, float n)
 	case 32: return strcat("+", ftos(rint(8 * k)), " fire damage, burns");
 	case 33: return "+12% attack speed, +6% move speed";
 	case 34: return "You smoulder: whatever comes close catches fire";
+	case 52: return strcat("+8% move speed, +", ftos(rint(26 * k)), " health");
+	case 53: return "+14% damage, +5 armour";
+	case 54: return "A beam of light turns about you, and burns what it finds";
 	case 42: return "+12% damage, +6% critical chance";
 	case 43: return strcat("+", ftos(rint(5 * k)), " health for every kill");
 	}
@@ -119,6 +128,10 @@ entity Set_Create(float l)
 	case 141: it.af_dmg = 10; it.af_crit = 4; break;
 	case 142: it.af_feast = 3; it.af_dmg = 8; break;
 	case 143: it.af_hp = 26; it.af_dmg = 9; break;
+	case 150: it.af_hp = 26; it.af_crit = 5; break;
+	case 151: it.af_hp = 34; it.af_cold = 4; break;
+	case 152: it.af_move = 9; it.af_stam = 25; break;
+	case 153: it.af_dmg = 12; it.af_fire = 5; break;
 	}
 	it.af_fire = rint(it.af_fire * item_power);
 	it.af_cold = rint(it.af_cold * item_power);
@@ -180,6 +193,7 @@ void Set_Stats(entity p)
 			case SET_DROWNED: scold += rint(8 * k); break;
 			case SET_BURNER: sfire += rint(8 * k); break;
 			case SET_SHEPHERD: sdmg += 12; scrit += 6; break;
+			case SET_KEEPER: smove += 8; shp += rint(26 * k); break;
 			}
 		if (n >= 3)
 			switch (s)
@@ -188,6 +202,7 @@ void Set_Stats(entity p)
 			case SET_DROWNED: sleech += 4; sstam += 40; break;
 			case SET_BURNER: sspd += 12; smove += 6; break;
 			case SET_SHEPHERD: sfeast += rint(5 * k); break;
+			case SET_KEEPER: sdmg += 14; sarm += 5; break;
 			}
 		if (n >= 4)
 			p.st_set = p.st_set | pow(2, s);
@@ -233,6 +248,8 @@ entity Set_Find(float s)
 // The set that is kept in this place
 float Set_Here()
 {
+	if (place_num == PLACE_FAR)
+		return SET_KEEPER;
 	return Place_Cave(place_num) ? place_num - PLACE_BARROW + 1 : SET_SHEPHERD;
 }
 
@@ -256,6 +273,8 @@ void Set_Drop(vector org, float s)
 // What a whole set does
 // ---------------------------------------------------------------------------
 .float set_touched, set_lights;
+.entity beam;                // what somebody is turning: far.qc
+entity Beam_Make(entity who, float z, float arms, float far, float rate, float dmg, float side);
 
 void Set_BellToll(entity p)
 {
@@ -332,6 +351,8 @@ void Set_Frame()
 	float i, a;
 	if (!self.st_set)
 		return;
+	if ((self.st_set & pow(2, SET_KEEPER)) && !self.beam)
+		Beam_Make(self, 6, 1, 310, 170, 10 * item_power, 1);
 	if (self.st_set & pow(2, SET_BARROW))
 	{
 		if (!self.set_lights)

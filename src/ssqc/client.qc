@@ -128,7 +128,7 @@ void Balance_Report(entity p)
 			for (i = 0; i < 45; i++)
 			{
 				k = random();
-				it = (k < 0.02) ? Leg_Random() : Item_Create(Item_RandomBase(), (k < 0.16) ? RARITY_ACCURSED : ((k < 0.6) ? RARITY_ENCHANTED : RARITY_COMMON));
+				it = (k < 0.02 && r) ? Leg_Random() : Item_Create(Item_RandomBase(), (k < 0.04 + t * 0.02) ? RARITY_ACCURSED : ((k < 0.6) ? RARITY_ENCHANTED : RARITY_COMMON));
 				float forc = Item_ForClass(it.it_base);
 				if (it.it_kind >= SLOT_FOUND && it.it_kind != SLOT_OFF || (forc && forc != p.qdc_class))
 				{

@@ -12,6 +12,7 @@ string Level_Map(float n)
 	if (Place_Cave(n)) return strcat("qdc_c", ftos(n - 4));
 	if (n == PLACE_WOODS) return "qdc_woods";
 	if (n == PLACE_MARROW) return "qdc_marrow";
+	if (n == PLACE_FAR) return "qdc_far";
 	return "qdc_village";
 }
 
@@ -26,6 +27,7 @@ string Level_Name(float n)
 	if (n == PLACE_PITS) return "The Charcoal Pits";
 	if (n == PLACE_WOODS) return "The Tithewood";
 	if (n == PLACE_MARROW) return "Marrowby";
+	if (n == PLACE_FAR) return "The Ebb";
 	return "Hallowmere";
 }
 
@@ -328,7 +330,7 @@ void Exit_Think()
 		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 			q.qdc_runs = run_num + 1;
 		to = 0;
-		Deeds_Set(deeds & DEED_MARROW);
+		Deeds_Set(deeds & (DEED_MARROW | DEED_LAMPS));
 	}
 	else if (level_num)
 		{

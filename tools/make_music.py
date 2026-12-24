@@ -18,6 +18,7 @@ past the end wraps round to the beginning.
   qdc_boss      rocking industrial: a drop-tuned riff, a backbeat, a chorus
   qdc_woods     the Tithewood: hurdy-gurdy, a wooden flute, monks a long way off, a bell
   qdc_caves     under the wood: the same tune in pieces, and the monks nearer
+  qdc_far       somewhere else
   qdc_marrow    Marrowby: the same tune again, as people who have to live there play it
   qdc_boss5     the Bellwether: a march in six for bells, a gurdy and guitars
   qdc_boss4     the end of the last level: death metal and thrash, guitars first
@@ -1291,9 +1292,126 @@ def boss5():
     tr.render("qdc_boss5", 1.9, 3800, -14.5, .85, sub=-3, edge=3)
 
 
+# --- further off: a shanty with nobody left to haul on it -------------------------------
+SHANTY_A = [((0, 57, 1.5), (1.5, 60, .5), (2, 62, 1), (3, 64, 1)), ((0, 65, 2), (2, 64, 1), (3, 60, 1)), ((0, 62, 1.5), (1.5, 60, .5), (2, 57, 1), (3, 55, 1)), ((0, 57, 4),),
+            ((0, 57, 1.5), (1.5, 60, .5), (2, 62, 1), (3, 64, 1)), ((0, 67, 2), (2, 65, 1), (3, 64, 1)), ((0, 62, 1), (1, 64, 1), (2, 58, 1), (3, 60, 1)), ((0, 57, 4),)]
+SHANTY_U = (45, 41, 43, 45, 45, 48, 46, 45)
+
+
+def squeeze(midi, dur, rng, bright=1.0):
+    """A squeezebox with sand in it: two reeds that no longer agree, and the bellows breathing."""
+    n = int(dur * SR); s = np.arange(n) / SR
+    f = 440 * 2 ** ((midi - 69) / 12)
+    v = saw(np.full(n, f)) + .8 * saw(np.full(n, f * 1.007)) + .4 * saw(np.full(n, f * 1.996))
+    v = peaks(v, ((420, 120, 1), (980, 200, .7 * bright), (1900, 300, .4 * bright)))
+    v += band(rng.normal(0, 1, n), 300, 2400) * .10
+    return v / np.abs(v).max() * env(n, .12, min(.4, dur * .4)) * (.85 + .15 * np.sin(TAU * .8 * s))
+
+
+def sonar(rng, f, dur=5):
+    n = int(dur * SR); s = np.arange(n) / SR
+    return (np.sin(TAU * f * s) + .3 * np.sin(TAU * f * 2.01 * s)) * np.exp(-s * 1.5) * np.clip(s * 200, 0, 1)
+
+
+def whale(rng, dur):
+    n = int(dur * SR); s = np.arange(n) / SR
+    f = np.interp(s, np.linspace(0, dur, 7), rng.choice([55, 73, 82, 98, 110, 131, 165], 7)) * (1 + .02 * np.sin(TAU * 5.5 * s))
+    ph = TAU * np.cumsum(f) / SR
+    return (np.sin(ph) + .5 * np.sin(2 * ph) + .25 * np.sin(3 * ph)) * env(n, dur * .25, dur * .4)
+
+
+def far():
+    beat = 60 / 58
+    form = ["in", "bones", "tune", "hollow", "tune", "both", "out"]
+    tr = Track(len(form) * 8 * 4 * beat, 311); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 27.5, (1, 1.498, 2.0, 3.17), cycles=5, bright=210, drive=1.6), .5, .4)
+    tr.bed(band(tr.noise(), 70, 320) * tr.lfo(17, .1, 1) ** 2, .30, .6)                # the weight of it
+    tr.bed(band(tr.noise(), 500, 2600) * tr.lfo(23, 0, 1) ** 4, .06, .6)                # surf, very far out
+    for part, kind in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 4 * beat
+            at = lambda b: t0 + b * beat
+            u = SHANTY_U[bar]
+            if kind not in ("in", "out"):                                                 # the capstan: a stamp and a drag of chain
+                tr.add(skin(r, 52, 1.0), at(0), .38, -.1, .45)
+                tr.add(skin(r, 58, .7), at(2), .20, .1, .45)
+                if bar % 2:
+                    tr.add(metal(r, 98 + 11 * (bar % 4), 2.5, .4), at(3), .07, .5, .6)
+            for b, m, d in SHANTY_A[bar] if kind in ("tune", "both") else ():
+                tr.add(squeeze(m, d * beat * 1.03, r, .8), at(b) + r.normal(0, .02), .20, -.25, .5)
+                if kind == "both":
+                    tr.add(flute(m + 12, d * beat, r, 1.0 if d > 2 else 0), at(b), .10, .4, .75)
+            if kind in ("bones", "out"):
+                for b, m, d in SHANTY_A[bar]:
+                    if r.random() < .6:
+                        tr.add(pluck(m, r, .7), at(b), .30, r.uniform(-.5, .5), .75)
+            if kind in ("hollow", "both"):                                                # the crew
+                for up, g, pan in ((0, .24, -.4), (7, .17, .4), (12, .07, 0)):
+                    tr.add(monk(u + up, 4 * beat * 1.08, r, "uo"[bar % 2]), at(0), g, pan, .85)
+            if bar % 4 == 2:
+                tr.add(sonar(r, 880 if part % 2 else 831), at(1), .07, r.uniform(-.7, .7), .9)
+                tr.add(sonar(r, 880 if part % 2 else 831), at(1) + 1.1, .025, r.uniform(-.7, .7), .95)
+    for x in (.04, .21, .38, .52, .66, .83, .95):
+        tr.add(whale(r, r.uniform(5, 8)), L * x, .13, r.uniform(-.7, .7), .92)
+    for x in (.0, .29, .57, .86):
+        tr.add(toll(r, 110, 9), L * x, .15, r.uniform(-.5, .5), .85)                      # a buoy, rolling
+        tr.add(toll(r, 110, 7), L * x + 1.9, .08, r.uniform(-.5, .5), .85)
+    scatter(tr, lambda: scrape(r, r.uniform(5, 9), 110, 70), [L * x for x in (.12, .46, .74)], .09, .9)       # a hull, settling
+    tr.render("qdc_far", 5.5, 3000, -17.5, .95, edge=3)
+
+
+def boss6():
+    """The same shanty, with the whole crew on it."""
+    q = 60 / 116 / 4                                                                      # sixteen to the bar
+    form = [("in", 4), ("riff", 8), ("tune", 8), ("riff", 4), ("chant", 8), ("tune", 8), ("blast", 8)]
+    plan = [(sec, i) for sec, n in form for i in range(n)]
+    tr = Track(len(plan) * 16 * q, 317); r = tr.rng
+    R = 33                                                                                 # A, dropped as low as it goes
+    tr.bed(drone(tr, 27.5, (1, 1.498, 2, 2.119), bright=380, drive=3), .16, .25)
+    riff = ("0-xx0-xx3---1-0-", "0-xx0-xx6-5-3-1-", "0-xx0-xx3---1-0-", "8---7---1---0-xx")
+    for bar, (sec, i) in enumerate(plan):
+        t0 = bar * 16 * q
+        at = lambda k: t0 + k * q
+        root = (SHANTY_U[i % 8] - 45) % 12
+        pat = {"in": "0---------------", "riff": riff[i % 4], "chant": "0-------0-----xx", "blast": "0x0x0x0x0x0x0x0x"}.get(sec, "0-xx0-xx0-xx0x0x")
+        for k, c in enumerate(pat):
+            if c == "-":
+                continue
+            ring = 1
+            while k + ring < 16 and pat[k + ring] == "-":
+                ring += 1
+            m, mute = R + (0 if c == "x" else int(c, 16)) + (root if sec not in ("riff", "in") else 0), c == "x"
+            ln = q * (1.3 if mute else ring * .98)
+            for seed, pan in ((1, -.75), (2, .75)):
+                tr.add(guitar(m, ln, seed, mute), at(k) + (seed - 1) * .008, .44, pan, .07)
+            tr.add(synth(m - 12, ln, bright=400, bite=1200, drive=4, snap=8), at(k), .26, 0, .05)
+        if sec in ("tune", "blast"):
+            for b, n, d in SHANTY_A[i % 8]:
+                for pan, seed in ((-.3, 5), (.35, 6)):
+                    tr.add(guitar(n, d * 4 * q, seed, fifth=False), at(b * 4), .12, pan, .35)
+                tr.add(squeeze(n + 12, d * 4 * q, r, 1.3), at(b * 4), .13, .1, .35)
+        if sec in ("chant", "blast"):
+            for up, g, pan in ((0, .32, -.5), (7, .24, .5), (12, .15, 0)):
+                tr.add(monk(SHANTY_U[i % 8] + up, 16 * q * 1.06, r, "ao"[i % 2]), at(0), g * (1 if sec == "chant" else .6), pan, .6)
+        kicks = {"in": (0,), "chant": (0, 8, 14), "blast": tuple(range(0, 16, 2))}.get(sec, (0, 3, 6, 8, 11, 14) if i % 2 else (0, 6, 8, 14))
+        for k in kicks:
+            tr.add(kick(r, 46, .4, 1.4, 2.6), at(k), .60, 0, .1)
+        if sec != "in":
+            for k in ((8,) if sec == "chant" else (4, 12)):
+                tr.add(snare(r, 165, .34, 2.6), at(k), .46, 0, .28)
+                tr.add(metal(r, 196, 1.4, .5), at(k), .06, .4, .4)
+            for k in range(0, 16, 4 if sec == "chant" else 2):
+                tr.add(tick(r, .07, 5000, 12000), at(k), .12, .35, .15)
+        if i % 4 == 0:
+            tr.add(toll(r, 110 if i % 8 == 0 else 103.8, 6), at(0), .30, (-.4, .4)[i // 4 % 2], .6)
+        if i == 0 and sec != "in":
+            tr.add(band(r.normal(0, 1, SR * 2), 2500, 12000) * np.exp(-np.arange(SR * 2) / SR * 2.2), at(0), .22, .4, .35)
+    tr.render("qdc_boss6", 1.9, 3800, -14.5, .85, sub=-3, edge=3)
+
+
 if __name__ == "__main__":
     tracks = dict(qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
-                  qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5)
+                  qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6)
     for k, f in tracks.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:
             f()

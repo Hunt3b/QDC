@@ -282,8 +282,52 @@ float Loot_LabelRect(entity e, float u)
 // In first person you have to be next to a thing to pick it up.
 #define LOOT_REACH 150
 
-#define LAB_MAX 32
-vector lab_pos[LAB_MAX], lab_size[LAB_MAX];
+#define LAB_MAX 72
+vector lab_pos[LAB_MAX], lab_size[LAB_MAX], lab_at[LAB_MAX];
+entity lab_ent[LAB_MAX];
+float lab_alpha[LAB_MAX];
+float lab_n;
+
+// Is this spot clear of the names already placed?
+float Lab_Free(vector p, vector s, float gap)
+{
+	float i;
+	for (i = 0; i < lab_n; i++)
+	{
+		vector op = lab_pos[i], os = lab_size[i];
+		if (p_x < op_x + os_x + gap && p_x + s_x + gap > op_x && p_y < op_y + os_y + gap && p_y + s_y + gap > op_y)
+			return FALSE;
+	}
+	return TRUE;
+}
+
+// The nearest free spot to where a name would like to be: rows above and below,
+// and beside itself, further and further out.
+vector Lab_Place(vector want, vector s, float gap)
+{
+	float ring, k, best = 99999, d, dx, dy;
+	vector at = want, p;
+	if (Lab_Free(want, s, gap))
+		return want;
+	for (ring = 1; ring <= 22; ring++)
+	{
+		dy = ring * (s_y + gap) * 0.5;
+		if (dy >= best)
+			break;
+		for (k = 0; k < 6; k++)
+		{
+			dx = (k < 2) ? 0 : ((k & 2) ? 0.55 : 1.05) * s_x * ((k > 3) ? -1 : 1);
+			p = want + [dx, (k & 1) ? dy : -dy, 0];
+			d = dy + fabs(dx) * 0.6 + ((k & 1) ? 1 : 0);
+			if (d < best && p_x > 0 && p_y > 0 && p_x + s_x < screen_size_x && Lab_Free(p, s, gap))
+			{
+				best = d;
+				at = p;
+			}
+		}
+	}
+	return at;
+}
 
 // Names show for a moment after something drops, while Alt is held, and for
 // whatever is under the cursor. (qdc_names 1 keeps them all up.)
@@ -320,7 +364,7 @@ void Loot_DrawName(entity e, vector p, float over, float alpha, float u)
 void Labels_Draw(float u)
 {
 	entity e, nearest = world, under = world;
-	float n = 0, i, moved, guard, alpha, d;
+	float i, alpha, d;
 	float neard = 110 * u;        // first person: aiming at the floor need not be exact
 	float underd = 13 * u;
 	vector p;
@@ -350,46 +394,47 @@ void Labels_Draw(float u)
 	}
 	hover_loot = cam_first ? nearest : world;
 
-	for (e = find(world, classname, "loot"); e; e = find(e, classname, "loot"))
-	{
-		alpha = Loot_NameAlpha(e);
-		if (alpha <= 0 || !Loot_LabelRect(e, u))
-			continue;
-		// Loot that lands in a pile would put its labels on top of each other:
-		// nudge each new label up until it clears the ones already drawn
-		for (guard = 0; guard < 16; guard++)
+	// First a place for every name, gear before supplies, so that none lies on
+	// top of another; then draw them all.
+	float pass, gap = 1.5 * u;
+	lab_n = 0;
+	for (pass = 0; pass < 2; pass++)
+		for (e = find(world, classname, "loot"); e; e = find(e, classname, "loot"))
 		{
-			moved = FALSE;
-			for (i = 0; i < n; i++)
-			{
-				vector op = lab_pos[i], os = lab_size[i];
-				if (label_pos_x < op_x + os_x && label_pos_x + label_size_x > op_x
-					&& label_pos_y < op_y + os_y && label_pos_y + label_size_y > op_y)
-				{
-					label_pos_y = op_y - label_size_y - u;
-					moved = TRUE;
-				}
-			}
-			if (!moved)
-				break;
+			if ((e.loot_kind == 1) == pass || lab_n >= LAB_MAX)
+				continue;
+			alpha = Loot_NameAlpha(e);
+			if (e == under || (cam_first && e == nearest))
+				alpha = 1;
+			if (alpha <= 0 || !Loot_LabelRect(e, u))
+				continue;
+			if (label_pos_x + label_size_x < 0 || label_pos_x > screen_size_x || label_pos_y + label_size_y < 0 || label_pos_y > screen_size_y)
+				continue;
+			p = Lab_Place(label_pos, label_size, gap);
+			lab_at[lab_n] = label_pos + [label_size_x / 2, label_size_y, 0];
+			lab_pos[lab_n] = p;
+			lab_size[lab_n] = label_size;
+			lab_alpha[lab_n] = alpha;
+			lab_ent[lab_n] = e;
+			lab_n++;
+			if (!cam_first && e.loot_kind == 1 && Cursor_On(p, label_size))
+				hover_loot = e;
 		}
-		if (n < LAB_MAX)    // (more than this and the rest just overlap)
-		{
-			lab_pos[n] = label_pos;
-			lab_size[n] = label_size;
-			n++;
-		}
-		if (!cam_first && e.loot_kind == 1 && Cursor_On(label_pos, label_size))
-			hover_loot = e;
-		if (e == under || (cam_first && e == nearest))
-			continue;               // drawn below, on top of the rest
-		Loot_DrawName(e, label_pos, e == hover_loot, alpha, u);
-	}
 	if (!hover_loot)
 		hover_loot = under;
-	e = cam_first ? nearest : under;
-	if (e && Loot_LabelRect(e, u))
-		Loot_DrawName(e, label_pos, e == hover_loot, 1, u);
+	for (i = 0; i < lab_n; i++)
+	{
+		// A name that had to move keeps a thin line to its thing.
+		p = lab_pos[i];
+		vector ls = lab_size[i], c = p + ls * 0.5, q = lab_at[i] + [0, 6 * u, 0];
+		if (lab_ent[i].loot_kind == 1 && vlen(c - q) > ls_y * 2.2)
+			drawline(1, c, q, Loot_LabelColor(lab_ent[i]), 0.35 * lab_alpha[i], 0);
+	}
+	for (i = 0; i < lab_n; i++)
+	{
+		label_size = lab_size[i];
+		Loot_DrawName(lab_ent[i], lab_pos[i], lab_ent[i] == hover_loot, lab_alpha[i], u);
+	}
 
 	for (e = find(world, classname, "vendor"); e; e = find(e, classname, "vendor"))
 	{

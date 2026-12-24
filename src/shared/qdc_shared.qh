@@ -106,6 +106,8 @@
 #define PLACE_PITS 7
 #define PLACE_WOODS 8        // the Tithewood
 #define PLACE_MARROW 9       // Marrowby, on the far side of it
-#define PLACE_LAST 9
+#define PLACE_FAR 10         // somewhere else (src/ssqc/far.qc)
+#define PLACE_LAST 10
 #define Place_Random(n) ((n) >= 1 && (n) <= 7)       // built out of rooms, new every time
 #define Place_Cave(n) ((n) >= 5 && (n) <= 7)
+#define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR)

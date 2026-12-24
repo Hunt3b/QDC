@@ -68,7 +68,7 @@ void Vendor_Stock()
 			r = random();
 			do
 			{
-				it = Item_Create(Item_RandomBase(), (r < 0.45) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+				it = Item_Create(Item_RandomBase(), (r < 0.12 + 0.4 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
 				// First four shelves are weapons, the rest armour.
 				if ((i < 4) == (it.it_kind == SLOT_WEAPON) && it.it_kind != SLOT_RING && it.it_kind != SLOT_AMULET)
 					break;
@@ -76,7 +76,7 @@ void Vendor_Stock()
 			} while (1);
 			Shop_Add(it, Item_Value(it));
 		}
-		if (random() < 0.5)
+		if (run_num && random() < 0.5)
 		{
 			it = Leg_Random();
 			Shop_Add(it, Item_Value(it));
@@ -100,7 +100,7 @@ void Vendor_Stock()
 	{
 		for (i = 0; i < 8; i++)
 		{
-			it = Item_Create((i < 6) ? ITEM_HELM + (i & 3) : Item_RandomBase(), (random() < 0.3) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			it = Item_Create((i < 6) ? ITEM_HELM + (i & 3) : Item_RandomBase(), (random() < 0.1 + 0.25 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
 			Shop_Add(it, Item_Value(it));
 		}
 	}
@@ -234,7 +234,7 @@ void Shop_Buy(entity p, float n)
 	else if (k == SHOP_MYSTERY)
 	{
 		float r = random();
-		entity it = (r < 0.07) ? Leg_Random() : ((r < 0.25) ? Gem_Random(0.4) : Item_Create(Item_RandomBase(), (r < 0.6) ? RARITY_ACCURSED : RARITY_ENCHANTED));
+		entity it = (r < 0.07) ? Leg_May() : ((r < 0.25) ? Gem_Random(0.4) : Item_Create(Item_RandomBase(), (r < 0.35 + 0.25 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED));
 		if (!Inv_Give(p, it, FALSE))
 		{
 			remove(it);

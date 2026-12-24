@@ -18,15 +18,27 @@ var float autocvar_qdc_xp = 1; // multiplies the experience monsters give
 float Threat()
 {
 	float t = max(0, level_num - 1);
-	if (place_num == PLACE_WOODS || place_num == PLACE_MARROW)
+	if (place_num == PLACE_MARROW)
 		t = 1;
+	else if (place_num == PLACE_WOODS)
+		t = 1.8;
+	else if (place_num == PLACE_FAR)
+		t = 3.6;
 	else if (Place_Cave(place_num))
-		t = 1.5 + (place_num - PLACE_BARROW) * 0.4;
+		t = 2.3 + (place_num - PLACE_BARROW) * 0.5;
 	return t + run_num * 4;
 }
 
-float Threat_Health(float t) { return 1 + 0.5 * t + 0.032 * t * t; }
-float Threat_Damage(float t) { return 0.77 * (1 + 0.24 * t); }
+float Threat_Health(float t) { return 1.4 + 0.62 * t + 0.045 * t * t; }
+float Threat_Damage(float t) { return 0.9 * (1 + 0.25 * t); }
+
+// How special the things you find may be, from 0 (the first level of the first
+// run) to 1. The way down is lined with plain good gear the first time. What
+// bends the rules comes the second time around, or from the country outside,
+// which is harder and off the road.
+float Off_Road() { return Place_Wild(place_num) || Place_Cave(place_num); }
+float Riches() { return bound(0, (Threat() + Off_Road() * 1.5) / 5, 1); }
+float Rare_May() { return run_num > 0 || Off_Road(); }      // legendaries at all
 float Threat_Loot(float t) { return 1 + 0.10 * t + 0.045 * max(0, t - 3); }      // a little faster once the campaign is beaten
 
 // Percent bonuses from many items add up to less and less: x is what is

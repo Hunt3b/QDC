@@ -4,7 +4,10 @@
 // together with the map (see tools/qmap.py). A random level's come from its
 // kit and the layout the server sends (see shared/grid.qc).
 //
-// Move, resize and fade it on the settings screen (O), or hide it with M.
+// Move, resize and fade it on the settings screen (O), or hide it with N.
+//
+// M lays the same map over the whole screen, thin enough to fight through:
+// the walls are drawn as lines and the floors hardly at all.
 
 var float autocvar_qdc_map = 1;           // show it at all
 var float autocvar_qdc_map_x = 1;         // position: 0 = left edge, 1 = right edge
@@ -12,6 +15,9 @@ var float autocvar_qdc_map_y = 0;         //           0 = top,       1 = bottom
 var float autocvar_qdc_map_size = 0.36;   // part of the screen's height
 var float autocvar_qdc_map_alpha = 0.6;   // 1 = solid, 0.1 = barely there
 var float autocvar_qdc_map_zoom = 30;     // how many tiles across
+var float autocvar_qdc_big_alpha = 0.45;  // the big map: 1 = solid lines, 0.1 = barely there
+var float autocvar_qdc_big_zoom = 56;     // how many tiles from top to bottom
+float big_open;                           // it is up
 
 #define MM_WALL 0
 #define MM_FLOOR 1
@@ -22,7 +28,7 @@ var float autocvar_qdc_map_zoom = 30;     // how many tiles across
 
 #define MM_MAX 20736       // tiles
 #define MM_SIGHT 9         // how many tiles around you get filled in
-#define MM_MARKS 32
+#define MM_MARKS 64
 
 float mm_w, mm_h, mm_ox, mm_oy;
 float mm_loaded;
@@ -42,6 +48,13 @@ float *mm_ry;
 float *mm_rn;
 float *mm_rt;
 
+// The big map's lines: where floor that has been seen meets wall that has
+#define MM_EDGES 12000
+float mm_edges;
+float *mm_ex;
+float *mm_ey;
+float *mm_en;               // how long. Below 0: it runs north, not east
+
 float mm_marks;
 float mm_markx[MM_MARKS], mm_marky[MM_MARKS], mm_markt[MM_MARKS];   // types: letters from the file
 
@@ -55,6 +68,9 @@ void Map_Memory()
 	mm_ry = (float*)memalloc(MM_MAX * sizeof(float));
 	mm_rn = (float*)memalloc(MM_MAX * sizeof(float));
 	mm_rt = (float*)memalloc(MM_MAX * sizeof(float));
+	mm_ex = (float*)memalloc(MM_EDGES * sizeof(float));
+	mm_ey = (float*)memalloc(MM_EDGES * sizeof(float));
+	mm_en = (float*)memalloc(MM_EDGES * sizeof(float));
 	gd_t = (float*)memalloc(GRID_MAX * sizeof(float));
 	kit_tile = (float*)memalloc(KIT_TILES * sizeof(float));
 }
@@ -78,6 +94,30 @@ void Map_Fresh()
 	seen_map = TRUE;
 	for (i = 0; i < MM_TEAM; i++)
 		mm_was[i] = -1;
+}
+
+// What there is to find, and where: a letter and a tile for each.
+void Map_Marks()
+{
+	float i, n = tokenize(plan_marks);
+	mm_marks = 0;
+	for (i = 0; i + 2 < n && mm_marks < MM_MARKS; i += 3)
+	{
+		mm_markt[mm_marks] = str2chr(argv(i), 0);
+		mm_markx[mm_marks] = stof(argv(i + 1));
+		mm_marky[mm_marks] = stof(argv(i + 2));
+		mm_marks++;
+	}
+}
+
+// Is there one of these on this level?
+float Map_Has(float letter)
+{
+	float i;
+	for (i = 0; i < mm_marks; i++)
+		if (mm_markt[i] == letter)
+			return TRUE;
+	return FALSE;
 }
 
 // The plan of a random level. FALSE if the server hasn't sent it yet.
@@ -104,15 +144,7 @@ float Map_LoadLayout()
 		mm_tile[i] = t;
 		mm_seen[i] = FALSE;
 	}
-	mm_marks = 0;
-	float n = tokenize(plan_marks);
-	for (i = 0; i + 2 < n && mm_marks < MM_MARKS; i += 3)
-	{
-		mm_markt[mm_marks] = str2chr(argv(i), 0);
-		mm_markx[mm_marks] = stof(argv(i + 1));
-		mm_marky[mm_marks] = stof(argv(i + 2));
-		mm_marks++;
-	}
+	Map_Marks();
 	mm_loaded = 1;
 	Map_Fresh();
 	return TRUE;
@@ -120,19 +152,107 @@ float Map_LoadLayout()
 
 void Plan_Update()
 {
-	plan_layout = strzone(readstring());
-	plan_marks = strzone(readstring());
+	string l = readstring(), m = readstring();
+	float same = (mm_loaded == 1 && plan_layout != "" && l == plan_layout);
+	plan_marks = strzone(m);
+	if (same)
+	{
+		// The server sends it again now and then. What has been explored stays.
+		Map_Marks();
+		return;
+	}
+	plan_layout = strzone(l);
 	mm_loaded = 0;
+}
+
+// The country outside is the same every time, so what you have seen of it is
+// kept in a file until somebody starts a new campaign: one letter for every
+// six tiles.
+float seen_changed, seen_save;
+#define SEEN_PLACES "qdc_village qdc_woods qdc_marrow qdc_far"
+
+float Map_Kept() { return strstrofs(strcat(" ", SEEN_PLACES, " "), strcat(" ", mapname, " ")) >= 0; }
+
+void Map_Keep()
+{
+	if (!seen_changed || mm_loaded != 1 || !Map_Kept())
+		return;
+	seen_changed = FALSE;
+	float f = fopen(strcat("qdc_seen_", mapname, ".txt"), FILE_WRITE), x, y, i, v;
+	if (f < 0)
+		return;
+	fputs(f, strcat(ftos(mm_w), " ", ftos(mm_h), "\n"));
+	for (y = 0; y < mm_h; y++)
+	{
+		string s = "";
+		for (x = 0; x < mm_w; x += 6)
+		{
+			v = 0;
+			for (i = 0; i < 6 && x + i < mm_w; i++)
+				if (mm_seen[y * mm_w + x + i])
+					v += pow(2, i);
+			s = strcat(s, chr2str(48 + v));
+		}
+		fputs(f, s, "\n");
+	}
+	fclose(f);
+}
+
+void Map_Recall()
+{
+	float f = fopen(strcat("qdc_seen_", mapname, ".txt"), FILE_READ), x, y, i, v;
+	if (f < 0)
+		return;
+	if (tokenize(fgets(f)) >= 2 && stof(argv(0)) == mm_w && stof(argv(1)) == mm_h)
+		for (y = 0; y < mm_h; y++)
+		{
+			string s = fgets(f);
+			for (x = 0; x < mm_w; x += 6)
+			{
+				v = str2chr(s, x / 6) - 48;
+				for (i = 0; i < 6 && x + i < mm_w && v > 0; i++)
+					if (v & pow(2, i))
+						mm_seen[y * mm_w + x + i] = TRUE;
+			}
+		}
+	fclose(f);
+}
+
+// A new campaign: all of it is unknown again. Picking a class begins one, but it
+// only counts once you leave the town, since until then you can still go back
+// to the old one.
+var float autocvar_qdc_newgame = 0;
+float bare_for, bare_last;
+void Map_NewGame()
+{
+	if (getstatf(STAT_QDC_CLASS) && bare_for > 1.5 && mapname == "qdc_village")
+		cvar_set("qdc_newgame", "1");
+	bare_for = getstatf(STAT_QDC_CLASS) ? 0 : bare_for + bound(0, time - bare_last, 0.1);
+	bare_last = time;
+}
+
+void Map_Forget()
+{
+	float i, f, n = tokenize(SEEN_PLACES);
+	for (i = 1; i < n; i++)              // all but the first: everybody knows Hallowmere
+	{
+		f = fopen(strcat("qdc_seen_", argv(i), ".txt"), FILE_WRITE);
+		if (f >= 0)
+			fclose(f);
+	}
+	cvar_set("qdc_newgame", "0");
 }
 
 void Map_Load()
 {
+	if (autocvar_qdc_newgame && mapname != "qdc_village")
+		Map_Forget();
 	if (Place_Random(getstatf(STAT_QDC_LEVEL)))
 	{
 		Map_LoadLayout();
 		return;
 	}
-	if (mapname != "qdc_village" && mapname != "qdc_woods" && mapname != "qdc_marrow")
+	if (!Map_Kept())
 		return;              // the level number hasn't arrived yet
 	mm_loaded = -1;
 	float f = fopen(strcat("maps/", mapname, ".txt"), FILE_READ);
@@ -180,6 +300,7 @@ void Map_Load()
 	}
 	fclose(f);
 	mm_loaded = 1;
+	Map_Recall();
 	Map_Fresh();
 }
 
@@ -262,6 +383,61 @@ void Map_Runs()
 	}
 }
 
+// 1 floor of some kind, 0 wall, -1 not seen
+float Map_Ground(float x, float y)
+{
+	if (x < 0 || y < 0 || x >= mm_w || y >= mm_h)
+		return -1;
+	float i = y * mm_w + x;
+	if (!mm_seen[i])
+		return -1;
+	return mm_tile[i] != MM_WALL && mm_tile[i] != MM_CRACK;
+}
+
+void Map_Edge(float x, float y, float n)
+{
+	if (mm_edges >= MM_EDGES)
+		return;
+	mm_ex[mm_edges] = x;
+	mm_ey[mm_edges] = y;
+	mm_en[mm_edges] = n;
+	mm_edges++;
+}
+
+void Map_Lines()
+{
+	float x, y, from, a, b, line;
+	mm_edges = 0;
+	for (y = 0; y <= mm_h; y++)
+		for (x = 0, from = -1, a = -1, b = -1; x <= mm_w; x++)
+		{
+			a = Map_Ground(x, y - 1);
+			b = Map_Ground(x, y);
+			line = (a >= 0 && b >= 0 && a != b);
+			if (line && from < 0)
+				from = x;
+			if (!line && from >= 0)
+			{
+				Map_Edge(from, y, x - from);
+				from = -1;
+			}
+		}
+	for (x = 0; x <= mm_w; x++)
+		for (y = 0, from = -1; y <= mm_h; y++)
+		{
+			a = Map_Ground(x - 1, y);
+			b = Map_Ground(x, y);
+			line = (a >= 0 && b >= 0 && a != b);
+			if (line && from < 0)
+				from = y;
+			if (!line && from >= 0)
+			{
+				Map_Edge(x, from, from - y);
+				from = -1;
+			}
+		}
+}
+
 // A filled rectangle in tile units, clipped to the map window.
 float mm_cell, mm_camx, mm_camy;
 void Map_Fill(float x, float y, float w, float h, vector rgb, float alpha)
@@ -306,6 +482,7 @@ void Map_Update()
 	float e, i, x, y, found = FALSE;
 	vector o;
 	entity h;
+	Map_NewGame();
 	if (!mm_loaded)
 		Map_Load();
 	if (mm_loaded != 1)
@@ -332,14 +509,155 @@ void Map_Update()
 		found = TRUE;
 	}
 	if (found)
+	{
 		Map_Runs();
+		if (big_open)
+			Map_Lines();
+		seen_changed = TRUE;
+	}
+	if (time > seen_save || seen_save > time + 60)
+	{
+		seen_save = time + 6;
+		Map_Keep();
+	}
+}
+
+vector Map_Hazard()
+{
+	float lv = getstatf(STAT_QDC_LEVEL);
+	if (!Place_Random(lv) || lv == PLACE_CHAPEL) return '0.2 0.35 0.55';
+	if (lv == PLACE_PITS || lv == 4) return '0.9 0.35 0.08';
+	return (lv == 3) ? '0.65 0.08 0.08' : '0.2 0.5 0.15';
+}
+
+// A lock on the map, in the colour of what opens it
+void Map_Lock(float x, float y, vector col, float sz, float alpha)
+{
+	Map_Fill(x - 0.75 * sz, y - 0.75 * sz, 1.5 * sz, 1.5 * sz, '0 0 0', alpha);
+	Map_Fill(x - 0.55 * sz, y - 0.55 * sz, 1.1 * sz, 1.1 * sz, col, alpha);
+	Map_Fill(x - 0.14 * sz, y - 0.3 * sz, 0.28 * sz, 0.6 * sz, '0 0 0', alpha);
+}
+
+// The things worth marking. grow: how much larger than on the corner map
+void Map_Symbols(float u, float a, float grow)
+{
+	float i, isz = max(12, 9 * u) * grow, keys = getstatf(STAT_QDC_KEYS), x, y, bright = min(1, a * 1.4);
+	for (i = 0; i < mm_marks; i++)
+	{
+		x = mm_markx[i];
+		y = mm_marky[i];
+		// (a door stands between two tiles, and only the near one has been seen)
+		if (!Map_Seen(x, y) && !((mm_markt[i] < 'C' || mm_markt[i] == 'L') && (Map_Seen(x - 1, y) || Map_Seen(x, y - 1))))
+			continue;
+		switch (mm_markt[i])
+		{
+		case 'E': Map_Fill(x - 0.8 * grow, y - 0.8 * grow, 1.6 * grow, 1.6 * grow, '0.7 0.4 1' * (0.8 + 0.2 * sin(time * 5)), bright); break;
+		case 'W': Map_Fill(x - 0.45 * grow, y - 0.45 * grow, 0.9 * grow, 0.9 * grow, '1 0.55 0.2', bright); break;
+		case 'C': Map_Fill(x - 0.35, y - 0.35, 0.7, 0.7, '1 0.9 0.4', bright); break;
+		case 'R': Map_Fill(x - 0.6 * grow, y - 0.6 * grow, 1.2 * grow, 1.2 * grow, '0.3 0.9 1' * (0.7 + 0.3 * sin(time * 4)), bright); break;
+		case 'S': if (!(keys & 1)) Map_Icon(x, y, "key_s", isz * 1.3, min(1, a * 1.6)); break;
+		case 'G': if (!(keys & 2)) Map_Icon(x, y, "key_g", isz * 1.3, min(1, a * 1.6)); break;
+		case 'A': if (!(keys & 1)) Map_Lock(x, y, '0.75 0.8 0.9', grow, bright); break;
+		case 'B': if (!(keys & 2)) Map_Lock(x, y, '1 0.75 0.15', grow, bright); break;
+		case 'L': Map_Lock(x, y, '1 0.45 0.15', grow, bright); break;
+		}
+	}
+}
+
+// Friends, in the colour of their class, then us. One who is off the edge
+// is shown on it, so you know which way to go.
+void Map_Heroes(float px, float py, float a, float grow)
+{
+	entity e;
+	float i;
+	for (e = find(world, classname, "heroview"); e; e = find(e, classname, "heroview"))
+	{
+		if (e.hv_ent == player_localentnum)
+			continue;
+		vector o = Hero_Where(e);
+		float halfx = mm_size_x * 0.5 / mm_cell - 1.6, halfy = mm_size_y * 0.5 / mm_cell - 1.6;
+		float fx = (o_x - mm_ox) / QDC_TILE, fy = (o_y - mm_oy) / QDC_TILE;
+		float far = max(fabs(fx - px) / halfx, fabs(fy - py) / halfy), out = (far > 1);
+		if (out)
+		{
+			fx = px + (fx - px) / far;
+			fy = py + (fy - py) / far;
+		}
+		if (!out)
+			Map_Fill(fx - 0.7 * grow, fy - 0.7 * grow, 1.4 * grow, 1.4 * grow, '0 0 0', min(1, a * 1.6));
+		Map_Fill(fx - 0.5 * grow, fy - 0.5 * grow, grow, grow, e.hv_class ? Class_Color(e.hv_class) * 1.25 : '0.4 1 0.4', min(1, a * 1.8) * (out ? 0.6 + 0.3 * sin(time * 5) : 1));
+	}
+	if (cam_first)
+	{
+		// The map doesn't turn with you, so show which way you look.
+		makevectors([0, view_angles_y, 0]);
+		for (i = 1; i <= 4; i++)
+			Map_Fill(px + v_forward_x * i * 0.62 * grow - 0.3 * grow, py + v_forward_y * i * 0.62 * grow - 0.3 * grow, 0.6 * grow, 0.6 * grow, '1 0.85 0.4', min(1, a * 1.8) * (1.1 - i * 0.2));
+	}
+	Map_Fill(px - 0.65 * grow, py - 0.65 * grow, 1.3 * grow, 1.3 * grow, '0 0 0', min(1, a * 1.6));
+	Map_Fill(px - 0.45 * grow, py - 0.45 * grow, 0.9 * grow, 0.9 * grow, '1 1 1', min(1, a * 1.8));
+}
+
+// The big one, over everything
+void Map_Big(float w, float h, float u)
+{
+	float i, a = bound(0.1, autocvar_qdc_big_alpha, 1);
+	mm_pos = '0 0 0';
+	mm_size = [w, h, 0];
+	mm_cell = h / bound(30, autocvar_qdc_big_zoom, 120);
+	mm_camx = (player_org_x - mm_ox) / QDC_TILE;
+	mm_camy = (player_org_y - mm_oy) / QDC_TILE;
+	vector haz = Map_Hazard();
+	for (i = 0; i < mm_runs; i++)
+	{
+		if (mm_rt[i] == MM_WALL)
+			continue;
+		vector col = '0.62 0.54 0.42';
+		float ta = a * 0.2;
+		if (mm_rt[i] == MM_HAZARD) { col = haz; ta = a * 0.5; }
+		if (mm_rt[i] == MM_DOOR) { col = '1 0.75 0.3'; ta = a; }
+		if (mm_rt[i] == MM_SECRET) { col = '0.6 0.35 0.85'; ta = a * 0.4; }
+		Map_Fill(mm_rx[i], mm_ry[i], mm_rn[i], 1, col, ta);
+	}
+	float t = max(2, floor(1.1 * u)), x, y, n;
+	vector line = '0.92 0.8 0.6';
+	for (i = 0; i < mm_edges; i++)
+	{
+		x = floor(w * 0.5 + (mm_ex[i] - mm_camx) * mm_cell);
+		y = floor(h * 0.5 - (mm_ey[i] - mm_camy) * mm_cell);
+		n = mm_en[i] * mm_cell;
+		if (n > 0)
+		{
+			if (y > -t && y < h && x < w && x + n > 0)
+				drawfill([x, y, 0], [ceil(n), t, 0], line, a, 0);
+		}
+		else if (x > -t && x < w && y > 0 && y + n < h)
+			drawfill([x, y + n, 0], [t, ceil(-n), 0], line, a, 0);
+	}
+	Map_Symbols(u, min(1, a * 1.6), 1.25);
+	Map_Heroes(mm_camx, mm_camy, min(1, a * 1.6), 1.25);
+}
+
+void Map_Toggle()
+{
+	big_open = !big_open;
+	if (big_open)
+		Map_Lines();
 }
 
 void Map_Draw(float w, float h, float u)
 {
 	if (shop_open)
 		return;          // it would cover the shopkeeper
-	if (mm_loaded != 1 || !(autocvar_qdc_map || set_open))
+	if (mm_loaded != 1)
+		return;
+	if (big_open && !set_open)
+	{
+		if (!inv_open && !sk_open)
+			Map_Big(w, h, u);
+		return;
+	}
+	if (!(autocvar_qdc_map || set_open))
 		return;
 
 	float px = (player_org_x - mm_ox) / QDC_TILE;
@@ -359,56 +677,19 @@ void Map_Draw(float w, float h, float u)
 
 	drawfill(mm_pos, mm_size, '0.02 0.02 0.03', a * 0.55, 0);
 	float i;
+	vector haz = Map_Hazard();
 	for (i = 0; i < mm_runs; i++)
 	{
 		vector col = '0.5 0.44 0.36';                       // floor
 		float ta = a * 0.75;
 		if (mm_rt[i] == MM_WALL) { col = '0.17 0.15 0.14'; ta = a * 0.8; }
-		if (mm_rt[i] == MM_HAZARD) col = (!Place_Random(getstatf(STAT_QDC_LEVEL)) || getstatf(STAT_QDC_LEVEL) == PLACE_CHAPEL) ? '0.2 0.35 0.55' : (getstatf(STAT_QDC_LEVEL) == PLACE_PITS) ? '0.9 0.35 0.08' : (getstatf(STAT_QDC_LEVEL) == 4) ? '0.9 0.35 0.08' : ((getstatf(STAT_QDC_LEVEL) == 3) ? '0.65 0.08 0.08' : '0.2 0.5 0.15');
+		if (mm_rt[i] == MM_HAZARD) col = haz;
 		if (mm_rt[i] == MM_DOOR) col = '0.9 0.7 0.3';
 		if (mm_rt[i] == MM_SECRET) col = '0.55 0.35 0.75';
 		Map_Fill(mm_rx[i], mm_ry[i], mm_rn[i], 1, col, ta);
 	}
-
-	float isz = max(12, 9 * u), keys = getstatf(STAT_QDC_KEYS);
-	for (i = 0; i < mm_marks; i++)
-	{
-		if (!Map_Seen(mm_markx[i], mm_marky[i]))
-			continue;
-		if (mm_markt[i] == 'E')
-			Map_Fill(mm_markx[i] - 0.8, mm_marky[i] - 0.8, 1.6, 1.6, '0.7 0.4 1' * (0.8 + 0.2 * sin(time * 5)), min(1, a * 1.4));
-		else if (mm_markt[i] == 'W')
-			Map_Fill(mm_markx[i] - 0.4, mm_marky[i] - 0.4, 0.8, 0.8, '1 0.55 0.2', min(1, a * 1.4));
-		else if (mm_markt[i] == 'C')
-			Map_Fill(mm_markx[i] - 0.35, mm_marky[i] - 0.35, 0.7, 0.7, '1 0.9 0.4', min(1, a * 1.4));
-		else if (mm_markt[i] == 'S' && !(keys & 1))
-			Map_Icon(mm_markx[i], mm_marky[i], "key_s", isz * 1.3, min(1, a * 1.6));
-		else if (mm_markt[i] == 'G' && !(keys & 2))
-			Map_Icon(mm_markx[i], mm_marky[i], "key_g", isz * 1.3, min(1, a * 1.6));
-	}
-
-	// Friends, in the colour of their class, then us. One who is off the edge
-	// is shown on it, so you know which way to go.
-	entity e;
-	for (e = find(world, classname, "heroview"); e; e = find(e, classname, "heroview"))
-	{
-		if (e.hv_ent == player_localentnum)
-			continue;
-		vector o = Hero_Where(e);
-		float half = sz * 0.5 / mm_cell - 1.6, fx = (o_x - mm_ox) / QDC_TILE, fy = (o_y - mm_oy) / QDC_TILE;
-		float out = (fabs(fx - px) > half || fabs(fy - py) > half);
-		if (out)
-		{
-			float back = half / max(fabs(fx - px), fabs(fy - py));
-			fx = px + (fx - px) * back;
-			fy = py + (fy - py) * back;
-		}
-		if (!out)
-			Map_Fill(fx - 0.7, fy - 0.7, 1.4, 1.4, '0 0 0', min(1, a * 1.6));
-		Map_Fill(fx - 0.5, fy - 0.5, 1, 1, e.hv_class ? Class_Color(e.hv_class) * 1.25 : '0.4 1 0.4', min(1, a * 1.8) * (out ? 0.6 + 0.3 * sin(time * 5) : 1));
-	}
-	Map_Fill(px - 0.65, py - 0.65, 1.3, 1.3, '0 0 0', min(1, a * 1.6));
-	Map_Fill(px - 0.45, py - 0.45, 0.9, 0.9, '1 1 1', min(1, a * 1.8));
+	Map_Symbols(u, a, 1);
+	Map_Heroes(px, py, a, 1);
 
 	drawpic(mm_pos - [3 * u, 3 * u, 0], Gfx("mapframe"), mm_size + [6 * u, 6 * u, 0], '1 1 1', min(1, a * 1.3), 0);
 }

@@ -29,7 +29,7 @@ float Class_Health(float c)
 // Multiplies swing time: above 1 is slower, below 1 is faster.
 float Class_SwingTime(float c)
 {
-	if (c == CLASS_WARDEN) return 1.3;
+	if (c == CLASS_WARDEN) return 1.22;
 	if (c == CLASS_HEXBLADE) return 0.9;
 	if (c == CLASS_VOIDCALLER) return 1.4;
 	if (c == CLASS_STALKER) return 0.95;
@@ -38,8 +38,8 @@ float Class_SwingTime(float c)
 
 float Class_Damage(float c)
 {
-	if (c == CLASS_WARDEN) return 1.3;
-	if (c == CLASS_HEXBLADE) return 1.12;
+	if (c == CLASS_WARDEN) return 1.22;
+	if (c == CLASS_HEXBLADE) return 1;
 	return 1;
 }
 

@@ -2,7 +2,7 @@
 // The settings screen (O). While it's open you can also drag the minimap
 // anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 23
+#define SET_COUNT 25
 #define SET_FILE "qdc_settings.txt"
 
 float set_drag;          // what the mouse is holding: 0 nothing, 1..n a slider, 100 the minimap
@@ -15,7 +15,7 @@ string Set_Name(float i)
 {
 	switch (i)
 	{
-	case 1: return "Show minimap";
+	case 1: return "Show minimap (N)";
 	case 2: return "Minimap size";
 	case 3: return "Minimap opacity";
 	case 4: return "Minimap area";
@@ -38,6 +38,8 @@ string Set_Name(float i)
 	case 21: return "Glow";
 	case 22: return "Dust and embers";
 	case 23: return "Fog";
+	case 24: return "Big map opacity (M)";
+	case 25: return "Big map area";
 	}
 	return "";
 }
@@ -68,6 +70,8 @@ string Set_Cvar(float i)
 	case 21: return "qdc_bloom";
 	case 22: return "qdc_air";
 	case 23: return "qdc_fog";
+	case 24: return "qdc_big_alpha";
+	case 25: return "qdc_big_zoom";
 	}
 	return (i == SET_COUNT + 1) ? "qdc_map_x" : ((i == SET_COUNT + 2) ? "qdc_map_y" : "qdc_me");     // the last three have no slider
 }
@@ -90,6 +94,8 @@ vector Set_Range(float i)
 	case 19: return '0 2 2';
 	case 20: return '0 1.5 0';
 	case 21: case 23: return '0 1 0';
+	case 24: return '0.1 1 0';
+	case 25: return '30 120 0';
 	}
 	return '0 1 1';
 }
@@ -99,7 +105,7 @@ string Set_Value(float i, float v)
 	if (r_z == 2) return (v > 1) ? "Full" : (v ? "Simple" : "Off");
 	if (r_z) return v ? "On" : "Off";
 	if (i == 5) return sprintf("%d deg", v);
-	if (i == 4) return sprintf("%d tiles", v);
+	if (i == 4 || i == 25) return sprintf("%d tiles", v);
 	return sprintf("%d%%", 100 * v / ((i == 6) ? 800 : 1));
 }
 
@@ -161,6 +167,8 @@ void Set_Reset()
 	cvar_set("qdc_bloom", "0.3");
 	cvar_set("qdc_air", "1");
 	cvar_set("qdc_fog", "1");
+	cvar_set("qdc_big_alpha", "0.45");
+	cvar_set("qdc_big_zoom", "56");
 }
 
 vector Set_BarPos(float i) { return set_pos + [set_size_x * 0.46, (i + 0.75) * set_row, 0]; }

@@ -235,6 +235,8 @@ float came_from;             // the place the team was in before this one, -1 = 
 float deeds;                 // DEED_*: what the team has done above ground
 #define DEED_MARROW 1        // found the way to Marrowby
 #define DEED_BELL 2          // killed the Bellwether
+#define DEED_LAMPS 28        // 4, 8 and 16: see far.qc
+#define DEED_KEEPER 32
 float team_keys;             // 1 silver, 2 gold
 float team_lives;
 float secrets_found, secrets_total;

@@ -84,6 +84,7 @@ string Leg_Power(float l);
 float Leg_Bits(float l);
 entity Leg_Create(float l);
 entity Leg_Random();
+entity Leg_May();
 void Item_BuildText(entity it, string prefix, string suffix);
 
 string Item_BaseName(float b)
@@ -187,13 +188,13 @@ vector Item_BaseStats(float b)
 	case ITEM_WARAXE: return '44 -15 86';
 	case ITEM_MACE: return '38 -5 80';
 	case ITEM_HELLBLADE: return '46 -20 100';
-	case ITEM_STAFF: return '26 0 300';
-	case ITEM_STORMROD: return '20 25 270';
+	case ITEM_STAFF: return '30 0 300';
+	case ITEM_STORMROD: return '23 25 270';
 	case ITEM_BOLTCASTER: return '25 0 420';
 	case ITEM_REPEATER: return '17 35 380';
-	case ITEM_GRENADES: return '110 0 0';
-	case ITEM_NAILGUN: return '15 0 0';
-	case ITEM_ROCKETS: return '130 0 0';
+	case ITEM_GRENADES: return '80 0 0';
+	case ITEM_NAILGUN: return '13 0 0';
+	case ITEM_ROCKETS: return '100 0 0';
 	case ITEM_HELM: return '1 0 0';
 	case ITEM_HAUBERK: return '3 0 0';
 	case ITEM_GAUNTLETS: return '1 0 0';
@@ -552,13 +553,15 @@ entity Item_Create(float base, float rarity)
 	}
 	if (two)
 		mult = mult * 1.35;       // it has to make up for the empty other hand
+	float rich = Riches();        // growth.qc
+	mult = mult * (0.62 + 0.38 * rich);
 
 	float i, used = 0, a;
 	if (it.it_kind == SLOT_FOUND)
 	{
 		// Found weapons are plain, or carry an element, a twist, or both.
 		n = 0;
-		float twist = (rarity >= RARITY_ACCURSED || random() < ((rarity == RARITY_ENCHANTED) ? 0.65 : 0.06));
+		float twist = (random() < rich * ((rarity >= RARITY_ACCURSED) ? 2 : ((rarity == RARITY_ENCHANTED) ? 0.8 : 0.06)));
 		if (twist)
 		{
 			it.af_pow = Launcher_Twist(base);
@@ -574,7 +577,7 @@ entity Item_Create(float base, float rarity)
 		}
 	}
 	// Some weapons do something terrible with every heavy attack.
-	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < ((rarity == RARITY_ACCURSED) ? 0.4 : 0.12))
+	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < rich * ((rarity == RARITY_ACCURSED) ? 0.45 : 0.14))
 	{
 		tokenize("4 5 6 11 12 3 18 2 19");
 		it.af_pow = stof(argv(floor(random() * 9)));
@@ -582,7 +585,7 @@ entity Item_Create(float base, float rarity)
 		n--;
 	}
 	// Many magic weapons burn, freeze or poison.
-	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < ((rarity == RARITY_ACCURSED) ? 0.75 : 0.45))
+	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < (0.4 + 0.6 * rich) * ((rarity == RARITY_ACCURSED) ? 0.75 : 0.45))
 	{
 		a = AFX_FIRE + floor(random() * 3);
 		Item_AddAffix(it, a, mult);
@@ -590,7 +593,7 @@ entity Item_Create(float base, float rarity)
 		n--;
 	}
 	// Weapons often roll one of the special effects.
-	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < ((rarity == RARITY_ACCURSED) ? 0.9 : 0.5))
+	if (it.it_kind == SLOT_WEAPON && n > 0 && random() < (0.25 + 0.75 * rich) * ((rarity == RARITY_ACCURSED) ? 0.9 : 0.5))
 	{
 		a = AFX_EXPLODE;
 		if (random() < 0.55)
@@ -849,7 +852,7 @@ void Player_RecalcStats(entity p)
 	entity fw = Inv_Equipped(p, SLOT_FOUND);
 	p.qdc_found = fw ? fw.it_base : 0;
 	p.st_armor = max(0, Class_Armor(c) + sarm + karm);
-	p.st_leech = max(0, Class_Leech(c) + Soft(sleech, 10) + kleech);
+	p.st_leech = max(0, Class_Leech(c) + Soft(sleech, 7) + kleech);
 	p.st_crit = autocvar_qdc_crit_chance + (Class_Crit(c) + Soft(scrit, 35) + kcrit) / 100;
 	p.st_move = max(40, autocvar_qdc_movespeed * Class_Move(c) * (1 + (Soft(smove, 45) + kmove) / 100));
 
@@ -1281,7 +1284,7 @@ void Loot_Item(vector org, float rarity)
 	// The second time down, plain things are mostly left behind.
 	if (rarity == RARITY_COMMON && run_num && random() < 0.75)
 		rarity = RARITY_ENCHANTED;
-	Loot_Drop((rarity >= RARITY_LEGENDARY) ? Leg_Random() : Item_Lucky(rarity), org);
+	Loot_Drop((rarity >= RARITY_LEGENDARY) ? Leg_May() : Item_Lucky(rarity), org);
 }
 
 // Roll what an enemy drops when it dies. Tougher ones drop more.
@@ -1315,7 +1318,7 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 		// Named monsters are what you came for.
 		float gifts = 3 + Party_Bonus(1);
 		for (i = 0; i < gifts; i++)
-			Loot_Item(org, (random() < 0.5) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			Loot_Item(org, (random() < 0.2 + 0.4 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
 		Loot_Drop(Gem_Random(0.3), org);
 		if (random() < 0.5) Loot_Drop(Gem_Random(0.1), org);
 		if (random() < 0.16) Loot_Item(org, RARITY_LEGENDARY);
@@ -1324,10 +1327,10 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 	}
 	if (rank)
 	{
-		Loot_Item(org, (random() < 0.03) ? RARITY_LEGENDARY : ((random() < 0.4) ? RARITY_ACCURSED : RARITY_ENCHANTED));
+		Loot_Item(org, (random() < 0.03) ? RARITY_LEGENDARY : ((random() < 0.1 + 0.4 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED));
 		for (i = Party_Bonus(0.5); i > 0; i--)
 			Loot_Item(org, RARITY_ENCHANTED);
-		if ((Place_Cave(place_num) || place_num == PLACE_WOODS) && random() < 0.09) Set_Drop(org, Set_Here());
+		if ((Place_Cave(place_num) || Place_Wild(place_num)) && random() < 0.09) Set_Drop(org, Set_Here());
 		if (random() < 0.4) Loot_Drop(Gem_Random(0), org);
 		return;
 	}
@@ -1335,7 +1338,7 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 	{
 		float th = min(14, Threat());
 		r = random();
-		Loot_Item(org, (r < 0.012 + th * 0.002) ? RARITY_LEGENDARY : ((r < 0.08 + th * 0.015) ? RARITY_ACCURSED : ((r < 0.42 + th * 0.03) ? RARITY_ENCHANTED : RARITY_COMMON)));
+		Loot_Item(org, (r < 0.012 + th * 0.002) ? RARITY_LEGENDARY : ((r < 0.02 + th * 0.02) ? RARITY_ACCURSED : ((r < 0.34 + th * 0.035) ? RARITY_ENCHANTED : RARITY_COMMON)));
 	}
 	if (random() < 0.025 * Party_Loot())
 		Loot_Drop(Gem_Random(-0.1), org);

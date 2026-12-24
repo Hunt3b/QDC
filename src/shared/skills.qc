@@ -108,8 +108,8 @@ float Skill_Num(float c, float i, float r)
 	if (i == 11) return 7 * r;         // % less damage taken
 	switch (c * 10 + i)
 	{
-	case 10: return 40 + 8 * r;       // % of your damage, four times a second
-	case 11: return 150 + 30 * r;     // % damage
+	case 10: return 24 + 9 * r;       // % of your damage, four times a second
+	case 11: return 95 + 34 * r;     // % damage
 	case 12: return 15 + 5 * r;       // % more damage
 	case 13: return 5 * r;
 	case 14: return 2 * r;
@@ -117,27 +117,27 @@ float Skill_Num(float c, float i, float r)
 	case 16: return 0.5 * r;          // % of health per monster struck
 	case 17: return 2 + r;            // lines of spikes
 	case 18: return 6 * r;            // % more damage taken
-	case 20: return 110 + 25 * r;
-	case 21: return 35 + 7 * r;
-	case 22: return 130 + 30 * r;
+	case 20: return 70 + 28 * r;
+	case 21: return 20 + 8 * r;
+	case 22: return 80 + 34 * r;
 	case 23: return 3 * r;
 	case 24: return 4 * r;
 	case 25: return r;
 	case 26: return 20 * r;           // % of your damage as bleeding
 	case 27: return r;
 	case 28: return 12 * r;
-	case 30: return 90 + 20 * r;
+	case 30: return 55 + 23 * r;
 	case 31: return 7.5 - 0.5 * r;    // seconds
-	case 32: return 70 + 14 * r;
+	case 32: return 42 + 17 * r;
 	case 33: return 5 * r;
 	case 34: return 2 * r;
 	case 35: return 4 * r;
 	case 36: return 10 * r;
 	case 37: return 80 + 40 * r;
 	case 38: return r;
-	case 40: return 50 + 8 * r;
+	case 40: return 32 + 10 * r;
 	case 41: return 6.5 - 0.5 * r;
-	case 42: return 45 + 9 * r;
+	case 42: return 28 + 11 * r;
 	case 43: return 3 * r;
 	case 44: return 3 * r;
 	case 45: return 5 * r;
@@ -201,16 +201,16 @@ float Skill_Cooldown(float c, float i, float r)
 	if (i == 9) return 18;
 	switch (c * 10 + i)
 	{
-	case 10: return 9;
+	case 10: return 10;
 	case 11: return 11;
 	case 12: return 22;
-	case 20: return 6;
+	case 20: return 7;
 	case 21: return 18;
 	case 22: return 13;
-	case 30: return 8;
+	case 30: return 10;
 	case 31: return Skill_Num(3, 1, r);
 	case 32: return 20;
-	case 40: return 7;
+	case 40: return 8;
 	case 41: return Skill_Num(4, 1, r);
 	case 42: return 16;
 	}

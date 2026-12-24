@@ -3,7 +3,7 @@
 // its walls, and the things that keep falling out of the sky around it.
 // (The map itself is drawn by tools/town.py.)
 
-#define RUMOURS 5
+#define RUMOURS 7
 #define FOLK_FARMER 1
 #define FOLK_MAID 2
 #define FOLK_MONK 3

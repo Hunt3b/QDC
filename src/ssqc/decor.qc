@@ -76,11 +76,11 @@ void Chest_Give()
 		{
 			float r = random(), th = min(14, Threat()), rar = RARITY_COMMON;
 			if (r < 0.004 + th * 0.001) rar = RARITY_LEGENDARY;
-			else if (r < 0.07 + th * 0.012) rar = RARITY_ACCURSED;
-			else if (r < 0.5 + th * 0.03) rar = RARITY_ENCHANTED;
+			else if (r < 0.02 + th * 0.016) rar = RARITY_ACCURSED;
+			else if (r < 0.42 + th * 0.035) rar = RARITY_ENCHANTED;
 			if (i == 0)
 				rar = max(rar, self.ch_rarity);
-			it = (rar >= RARITY_LEGENDARY) ? Leg_Random() : Item_Create(Item_RandomBase(), rar);
+			it = (rar >= RARITY_LEGENDARY) ? Leg_May() : Item_Create(Item_RandomBase(), rar);
 		}
 		else if (i < self.ch_gear + self.ch_gems)
 			it = Gem_Random(0.15);

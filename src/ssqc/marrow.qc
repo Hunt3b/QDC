@@ -19,24 +19,32 @@ string Rumour(float k, float n, float after)
 	case 12: return "There's an old king in a barrow under those trees, in a coat of nails. All his good things went in with him.";
 	case 13: return "My father burned charcoal in the wood. He said the best gear he ever owned he left down in the pits, and he'd not go back for it.";
 	case 14: return "A carter comes from Marrowby, other side of the wood. Came. He used to come.";
+	case 15: return "Well's gone salt again. A well, forty miles from any sea. My grandfather used to say it did that when the lamps went out.";
+	case 16: return "Grandfather was a lamplighter. Green glass, three of them, out in the fields. Nobody ever told me what for. There's no road there.";
 
 	case 20: return "If you hear a bell in the Tithewood, don't count the strokes. It's counting you.";
 	case 21: return "There's a chapel sunk in the wood, right down under the mere. The prior went down in his vestments and he's wearing them yet.";
 	case 22: return "They used to send a child into the wood every autumn, in Marrowby. We don't trade with Marrowby.";
 	case 23: return "Wear the whole of a dead man's clothes and you get the whole of what he had. That's what gran said. She only ever wore the hat.";
 	case 24: return "It wears a mask, my cousin says. Then she says: no. No, it doesn't.";
+	case 25: return "There's shells on the step of the old chapel, down south-west. Live ones. I put one back in the water and it wasn't there any more.";
+	case 26: return "One lamp for the old dead, one for the heart in the lake, one for the ring of stones. That's a skipping rhyme. We all knew it.";
 
 	case 30: return "Three holy places went under in that wood, and what was buried there was buried together. It wants to be together. Find all of it.";
 	case 31: return "The shepherd led them in to keep them safe from the stars. Something in there kept them. He still wears the bell.";
 	case 32: return "I have heard the Tithewood answer our bell for thirty years. It used to be late. Now it is early.";
 	case 33: return "The marines sent three men into the wood to put out the light at its heart. We heard them for a week.";
 	case 34: return "There is nothing in Scripture about a lamb with hands. I have looked.";
+	case 35: return "The chapel in the south-west did not sink. I have seen the plans. It was built with the stair going down.";
+	case 36: return "Three lamps were lit for travellers. I asked the old brother: travellers from where? He put his hand flat on the ground.";
 
 	case 40: return "Road south? Goes past the farms and into the Tithewood. After that it's Marrowby's problem.";
 	case 41: return "Fog comes out of that wood on a still night, against the wind. We shut the south gate for fog now.";
 	case 42: return "Treasure? Oh, there's treasure in the wood. Everyone who ever went in was carrying something.";
 	case 43: return "I saw it once, stood between two trees at the end of the south road. I thought it was two trees.";
 	case 44: return "Side-step it. That's all I know. Man who told me that had only the one side left.";
+	case 45: return "Found an anchor out past the south-west field. Took four of us to not move it.";
+	case 46: return "Somebody ought to light those old green lamps, I say. Stand by one a bit and you'd swear it wants you to.";
 	}
 	return "The wood's no place to talk about.";
 }

@@ -135,3 +135,75 @@ qdc_mist
 		alphagen vertex
 	}
 }
+
+// A pillar cut away in front of the hero: what is left to be seen of it
+qdc_rock1g
+{
+	cull disable
+	{
+		map gfx/qdc/ceil1.tga
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}
+qdc_rock2g
+{
+	cull disable
+	{
+		map gfx/qdc/ceil2.tga
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}
+qdc_rock3g
+{
+	cull disable
+	{
+		map gfx/qdc/ceil3.tga
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}
+qdc_rock4g
+{
+	cull disable
+	{
+		map gfx/qdc/ceil4.tga
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}
+qdc_rock5g
+{
+	cull disable
+	{
+		map gfx/qdc/ceil5.tga
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}
+qdc_rock6g
+{
+	cull disable
+	{
+		map gfx/qdc/ceil6.tga
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}
+qdc_rock7g
+{
+	cull disable
+	{
+		map gfx/qdc/ceil7.tga
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}
