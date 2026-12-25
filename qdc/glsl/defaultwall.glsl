@@ -165,7 +165,7 @@ void main()
 		{
 			// How far this is, on the screen, from the middle of the hero
 			vec2 off = vec2(cut_east, (cut_height - 24.0 + cut_north * 1.19) * 0.7);
-			seen = (cut_north > 40.0 || cvar_qdc_cut_ahead <= 0.0) ? 1.0 : mix(0.3, 1.0, smoothstep(42.0, 88.0, length(off)));
+			seen = (cut_north > 40.0 || cvar_qdc_cut_ahead <= 0.0) ? 1.0 : mix(0.36, 1.0, smoothstep(32.0, 66.0, length(off)));
 		}
 		if (seen < 1.0)
 		{

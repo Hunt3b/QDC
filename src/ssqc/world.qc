@@ -24,8 +24,12 @@ void Precache_All()
 	precache_sound("qdc/bell.ogg");
 	precache_sound("qdc/bleat.ogg");
 	precache_sound("qdc/lamb.ogg");
+	string own = "chest coins tread boulder hiss rubble";
+	n = tokenize(own);
+	for (i = 0; i < n; i++)
+		precache_sound(strcat("qdc/", argv(i), ".ogg"));
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker beam lurelight harpoon roast block hooks cauldron feast totem kneeler";
+	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker beam lurelight harpoon roast block hooks cauldron feast totem kneeler";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));

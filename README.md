@@ -1,15 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 22)
+# QDC: Quake Dungeon Crawler (prototype, round 23)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 22:**
+**New in round 23:**
 
-- **Good weapons take longer to find.** Fire, frost, poison and the special effects are smaller and rarer at first, and grow with every level and every run. Plain iron grows faster instead, so a new weapon is still worth picking up. Skills that strike many times no longer carry the whole of your fire and frost with every strike.
-- **Weapons are for hurting, armour is for staying alive.** Helmets, coats and boots no longer roll damage, speed, elements or explosions. Gloves can still have some speed, and rings and relics a little of everything.
-- **Runes matter.** The less is written on an item, the more sockets it has: a plain weapon has one to three. Two runes that are just alike can be joined into a better one, up to **Perfect**, which is never found. The rune traders can take runes out again unharmed, so they move on with you to the next weapon.
-- **Every class has a fourth ability, on T**, that doesn't attack anything: Iron Oath, Blood Price, Circle of Mending and Grave Shroud. What is helping you, and for how long, shows above the status bar.
-- **Smaller bolts** for the Stalker and the gunmen.
-- Things in a saved game from before this round are brought in line with the new numbers when you continue. Their names, powers and sockets stay.
+- **Pillars are solid.** You see the whole pillar, top and all. Only one that stands right in front of your hero turns see-through. The walls of a room still fade down to the floor on your side.
+- **No more false corners.** Where a slanting wall came close to a pillar or a high floor, the way between them looked open but was too narrow to walk. All of those are wide enough now.
+- **Traps keep quiet until they have you.** Spike floors are only a few dark holes, plates have the colour of the floor, and blades, tentacles, faces and lightning wait for you to come close. New ones: roofs that come down, boulders, gas, slots that shoot bolts, and old bones that aren't alone. Some chests are rigged in new ways too.
+- **Chests sound like chests**, with a latch, a creak and coins.
+- **Mines and spiked balls are smaller, and can be shot.** Bolts, lightning, nails and rockets set them off early, and the blast then hurts monsters.
+
+**From round 22:** slower growing elements and effects, armour that protects instead of hurting, runes that can be joined and taken out again, a fourth ability for every class on **T**, and smaller bolts.
 
 **From round 21:** items that compare themselves, the Tithewood as a real forest, a congregation in the caves, crossbow bolts and hot iron instead of lasers, and the horrors and townsfolk sculpted again.
 
@@ -380,12 +381,12 @@ wear, carry and have learned. The level itself is dealt again when you come back
 - **Chests** hold the supplies. Click one, or hit it. Gold, ammo and medkits go to
   every hero nearby; gear and runes land in front of it. If you hear it tick, run.
 - **Traps** hurt monsters too, so lead them in.
-  - *Spike floors* click before they fire. *Blades* can be jumped.
-  - *Floor plates* set something off: crushing walls in a doorway, or fireballs across
-    a room. Step round them or jump over. If the walls start to shake, keep moving.
-  - *Faces in the walls* glow before they spit. *Fire grates* light one after the other.
-  - *Lightning fences* go off for about a second and a half at a time.
-  - *Mouths in the floor* and *tentacles* only care about what comes close.
+  - Look for a few holes in the floor, a flagstone a shade too high, dust coming down, or
+    bones with nobody near. Nearly every trap makes a sound half a second before it hurts:
+    keep moving, or jump. A jump clears *spikes* and *blades*.
+  - *Plates* set something off: crushing walls, fireballs or bolts across the room, gas, or a
+    boulder from the end of the hall. Step out of its way; it doesn't turn.
+  - *Faces* in the walls spit when you cross in front of them.
 - **The boss** is a different horror each time, with its own name, body and
   attacks. Walk into the storm pylons to stun it, and step out of the
   glowing rings.

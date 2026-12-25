@@ -515,8 +515,18 @@ void Power_Vortex(entity by, vector at, float dmg, float secs)
 void Mine_Think()
 {
 	self.nextthink = time + 0.1;
+	if (self.mi_shoot && !self.pw_a && (self.mi_shoot == 2 || Shot_Down(17)))
+	{
+		// Shot: it goes off there and then, under whoever stands by it.
+		self.clickable = FALSE;
+		self.takedamage = DAMAGE_NO;
+		Explode(self.origin + '0 0 8', self.owner, self.mi_damage * 1.5, 100, self);
+		remove(self);
+		return;
+	}
 	if (self.pw_a)
 	{
+		self.takedamage = DAMAGE_NO;
 		Explode(self.origin + '0 0 8', Power_By(), self.mi_damage, 100, self);
 		remove(self);
 		return;
@@ -541,7 +551,9 @@ void Power_Mine(entity by, vector to, float dmg)
 	setmodel(e, "progs/grenade.mdl");
 	setsize(e, '-2 -2 -2', '2 2 2');
 	setorigin(e, e.origin);
-	e.scale = 1.7;
+	e.scale = 1.1;
+	if (by.classname == "enemy")
+		Shot_Make(e, "Mine");
 	e.movetype = MOVETYPE_TOSS;
 	e.solid = SOLID_TRIGGER;
 	e.velocity = [(to_x - e.origin_x) / 0.7, (to_y - e.origin_y) / 0.7, 300];
@@ -912,6 +924,9 @@ void Power_Cast(entity by, float p, vector at, float dmg)
 			m.mi_splash = dmg * 1.5;
 			m.mi_radius = 85;
 			m.mi_home = 0.24;
+			m.scale = 0.7;
+			if (by.classname == "enemy")
+				Shot_Make(m, "Spiked pod");
 			m.enemy = by.enemy;
 			m.attack_finished = time + 4.5;
 			m.think = Missile_Home;

@@ -13,7 +13,7 @@
 .float ch_rarity;        // at least this good
 .float ch_item;          // one more piece: this base item
 .float ch_gems;
-.float ch_rigged;        // somebody left a grenade in it
+.float ch_rigged;        // somebody left something in it: a grenade, bolts or gas
 
 string Chest_Say(string s, string more)
 {
@@ -113,12 +113,28 @@ void Chest_Tick()
 	self.nextthink = 0;
 }
 
+// Bolts in every direction, out of the lid
+void Chest_Bolts()
+{
+	float i;
+	for (i = 0; i < 14; i++)
+	{
+		float a = (i + 0.5) * M_PI / 7;
+		vector d = [cos(a), sin(a), 0];
+		entity m = Missile_Fire(self, self.origin + d * 22 + '0 0 26', d * 260, "progs/qdc_slug.mdl", 12);
+		Missile_Iron(m);
+	}
+	sound(self, CHAN_WEAPON, "weapons/spike2.wav", 1, ATTN_NORM);
+	self.think = SUB_Null;
+	self.nextthink = 0;
+}
+
 void Chest_Lift()
 {
 	self.frame += 1;
 	if (self.frame == 5)
 	{
-		sound(self, CHAN_ITEM, "misc/medkey.wav", 1, ATTN_NORM);
+		sound(self, CHAN_ITEM, "qdc/coins.ogg", 0.8, ATTN_NORM);
 		particle(self.origin + '0 0 20', '0 0 5', self.ch_rarity >= RARITY_ACCURSED ? 145 : 111, 60);
 		Chest_Give();
 	}
@@ -130,6 +146,22 @@ void Chest_Lift()
 	self.effects = 0;
 	if (self.ch_rigged)
 	{
+		// One of three surprises
+		float r = random();
+		if (r < 0.33)
+		{
+			self.think = Chest_Bolts;
+			sound(self, CHAN_VOICE, "qdc/tread.ogg", 1, ATTN_NORM);
+			Think_In(0.45);
+			return;
+		}
+		if (r < 0.66)
+		{
+			Gas_Burst(self.origin);
+			self.think = SUB_Null;
+			self.nextthink = 0;
+			return;
+		}
 		Team_Print("Something in the chest is ticking");
 		self.count = 6;
 		self.think = Chest_Tick;
@@ -152,7 +184,7 @@ void Chest_Hit(entity attacker, float overkill, float heavy)
 	self.clickable = FALSE;
 	self.colormod = self.qdc_tint;
 	self.flash_until = 0;
-	sound(self, CHAN_VOICE, "doors/meduse.wav", 1, ATTN_NORM);
+	sound(self, CHAN_VOICE, "qdc/chest.ogg", 1, ATTN_NORM);
 	self.think = Chest_Lift;
 	Think_In(0.05);
 }

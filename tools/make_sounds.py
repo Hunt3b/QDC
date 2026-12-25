@@ -165,7 +165,99 @@ def whorl():
     save("whorl", x * np.clip(s / .5, 0, 1) * np.clip((6 - s) / .5, 0, 1))
 
 
+def click(rng, f, dur, gain):
+    """Metal or stone on the same: a knock with a few partials."""
+    t = np.arange(int(dur * SR)) / SR
+    x = sum(g * np.sin(2 * np.pi * f * k * t + k) * np.exp(-t * (18 + 14 * k)) for k, g in ((1, 1), (2.76, .6), (5.4, .35), (8.9, .2)))
+    return gain * (x + band(rng.normal(0, 1, len(t)), 800, 6000) * np.exp(-t * 90) * 1.2)
+
+
+def creak(rng, dur, f0, f1):
+    """A dry hinge: it sticks and slips, faster and faster."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    k = t / dur
+    rate = f0 + (f1 - f0) * k + 9 * np.sin(2 * np.pi * 2.3 * t) + 5 * band(rng.normal(0, 1, n), 1, 12)
+    slips = np.diff(np.floor(np.cumsum(rate) / SR), prepend=0) > 0
+    x = np.zeros(n)
+    for a in np.where(slips)[0]:
+        put(x, a / SR, click(rng, 310 + 240 * a / n + rng.uniform(-25, 25), .06, rng.uniform(.5, 1)))
+    return band(x, 180, 3800) * np.minimum(1, t * 25) * np.minimum(1, (dur - t) * 12)
+
+
+def chest():
+    """The latch, the hinges, and the lid falling back."""
+    rng = np.random.default_rng(61)
+    x = np.zeros(int(1.5 * SR))
+    put(x, .01, click(rng, 1150, .12, .7))
+    put(x, .07, click(rng, 620, .2, .9))
+    c = creak(rng, .62, 26, 58)
+    put(x, .14, c / np.abs(c).max() * .8)
+    put(x, .78, thud(72, .4, 1.0))
+    put(x, .78, click(rng, 240, .25, .6))
+    save("chest", room(rng, x, .5, .25))
+
+
+def coins():
+    rng = np.random.default_rng(62)
+    x = np.zeros(int(.9 * SR))
+    for i in range(11):
+        put(x, .02 + i * .045 + rng.uniform(0, .03), click(rng, rng.uniform(2100, 3900), .3, rng.uniform(.25, .8)))
+    save("coins", room(rng, x, .4, .2, 600, 6000))
+
+
+def tread():
+    """A flagstone that gives: stone on stone, and something let go under it."""
+    rng = np.random.default_rng(63)
+    x = np.zeros(int(.6 * SR))
+    n = int(.12 * SR)
+    put(x, 0, band(rng.normal(0, 1, n), 200, 1800) * np.hanning(n) * 1.6)
+    put(x, .1, click(rng, 190, .2, 1.0))
+    put(x, .19, click(rng, 880, .15, .5))
+    save("tread", room(rng, x, .5, .3))
+
+
+def boulder():
+    """Three and a half seconds of a very big stone on its way."""
+    rng = np.random.default_rng(64)
+    n = int(3.5 * SR)
+    t = np.arange(n) / SR
+    x = band(rng.normal(0, 1, n), 28, 220)
+    x = x / np.abs(x).max() * (.6 + .4 * np.sin(2 * np.pi * 2.1 * t) ** 2)
+    for i in range(24):
+        put(x, .05 + i * .14 + rng.uniform(0, .06), thud(rng.uniform(38, 64), .3, rng.uniform(.3, .7)))
+        put(x, .05 + i * .14, click(rng, rng.uniform(120, 260), .1, .15))
+    save("boulder", x * np.minimum(1, t * 6) * np.minimum(1, (3.5 - t) * 2))
+
+
+def hiss():
+    rng = np.random.default_rng(65)
+    n = int(2.4 * SR)
+    t = np.arange(n) / SR
+    save("hiss", band(rng.normal(0, 1, n), 1800, 8000) * np.minimum(1, t * 14) * np.exp(-1.3 * t) * np.minimum(1, (2.4 - t) * 4))
+
+
+def rubble():
+    """The roof lets go of a little, then of the rest."""
+    rng = np.random.default_rng(66)
+    x = np.zeros(int(2.0 * SR))
+    for i in range(46):
+        at = rng.uniform(0, 1.5) ** 1.2
+        put(x, at, click(rng, rng.uniform(140, 900), .12, rng.uniform(.1, .45)))
+    n = int(1.6 * SR)
+    put(x, 0, band(rng.normal(0, 1, n), 60, 900) * np.hanning(n) * .5)
+    save("rubble", room(rng, x, .8, .3))
+
+
+def traps():
+    chest(), coins(), tread(), boulder(), hiss(), rubble()
+
+
 def main():
+    if sys.argv[1:] == ["traps"]:
+        os.makedirs(OUT, exist_ok=True)
+        traps()
+        return
     if sys.argv[1:] == ["far"]:
         os.makedirs(OUT, exist_ok=True)
         horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
@@ -177,6 +269,7 @@ def main():
     bleat("bleat", 5, 2.2, 92, .5, 4)
     bleat("lamb", 8, .75, 236, .3, 2)
     horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
+    traps()
     for i, (line, slower) in enumerate((("w_help", 1.5), ("m_letdie", 1.7), ("w_skin", 1.6), ("m_killme", 1.8))):
         rng = np.random.default_rng(900 + i)
         n = int(5.5 * SR)

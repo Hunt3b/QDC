@@ -269,6 +269,9 @@ float Affix_Fits(float kind, float a)
 float Iron(float ipow) { return ipow * (1 + (ipow - 1) * 0.43); }
 
 // Roll an affix and add it to the item. mult scales the roll (Accursed = 1.5).
+.entity trap_plate;
+void Power_Cast(entity by, float p, vector at, float dmg);
+void Power_Mine(entity by, vector to, float dmg);
 void Item_AddAffix(entity it, float a, float mult)
 {
 	float r = random();
@@ -1817,6 +1820,8 @@ void SV_ParseClientCommand(string cmd)
 			g2 = (substring(wanted, 0, 6) == "progs/") ? find(g2, model, wanted) : find(g2, classname, wanted);
 			nth--;
 		} while (g2 && nth > 0);
+		if (g2 && g2.trap_plate && argv(5) == "plate")
+			g2 = g2.trap_plate;          // on what sets it off
 		if (g2)
 		{
 			setorigin(self, g2.origin + [stof(argv(3)), stof(argv(4)) - 80, 30]);
@@ -1845,6 +1850,20 @@ void SV_ParseClientCommand(string cmd)
 				Worn_Show(mm);
 			}
 			mi++;
+		}
+		return;
+	}
+	if (c == "qdc_power" && cvar("sv_cheats"))
+	{
+		// Testing: qdc_power 13 makes the nearest monster lay mines (PW_ in defs.qc)
+		entity pm = Leg_Nearest(self.origin, 900);
+		if (pm)
+		{
+			pm.enemy = self;
+			if (argv(1) == "mine")           // just one, a little way up the screen
+				Power_Mine(pm, self.origin + '0 220 0', 20);
+			else
+				Power_Cast(pm, stof(argv(1)), self.origin, 10);
 		}
 		return;
 	}

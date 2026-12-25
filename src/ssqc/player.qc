@@ -317,7 +317,7 @@ void Player_SwingHit()
 	// Half-angle of the arc, as a cosine: 0.42 is about 65 degrees each side
 	// (a 130 degree arc); 0.09 is about 85 degrees each side.
 	float arc = heavy ? 0.09 : 0.42;
-	float hits = 0;
+	float hits = 0, flesh = FALSE;
 	float anycrit = FALSE;
 
 	Hit_Elements(self.st_fire, self.st_cold, self.st_pois, heavy);
@@ -326,7 +326,7 @@ void Player_SwingHit()
 	while (e)
 	{
 		nxt = e.chain;
-		if (e != self && e.takedamage && e.classname != "player")
+		if (e != self && e.takedamage && e.classname != "player" && !e.mi_shoot)      // (nobody hits a mine with an axe)
 		{
 			// Measure to the nearest edge, so big things are easy to hit.
 			vector np = BoxNearest(e, self.origin);
@@ -343,6 +343,8 @@ void Player_SwingHit()
 					heavy ? autocvar_qdc_hitstop_heavy : autocvar_qdc_hitstop,
 					heavy || anycrit);
 				hits++;
+				if (e.classname != "chest")
+					flesh = TRUE;
 				// Life steal (the Hexblade's blood magic, and items).
 				if (!prop)
 					Leech(self, dmg);
@@ -357,8 +359,9 @@ void Player_SwingHit()
 
 	if (hits)
 	{
-		sound(self, CHAN_AUTO, heavy ? "player/axhit2.wav" : "player/axhit1.wav", 1, ATTN_NORM);
-		if (anycrit || heavy)
+		if (flesh)                 // a chest has a sound of its own
+			sound(self, CHAN_AUTO, heavy ? "player/axhit2.wav" : "player/axhit1.wav", 1, ATTN_NORM);
+		if (flesh && (anycrit || heavy))
 			sound(self, CHAN_BODY, "zombie/z_hit.wav", 1, ATTN_NORM);
 		// Tell this player's client to shake the camera.
 		self.qdc_hitcount = self.qdc_hitcount + 1;
@@ -446,7 +449,7 @@ void Player_HoverFirst()
 	float bests = 1;
 	for (e = findradius(eye, 1500); e; e = e.chain)
 	{
-		if (!e.clickable || e.health <= 0)
+		if (!e.clickable || e.health <= 0 || (e.mi_shoot && !self.qdc_rangedstat))
 			continue;
 		float along = (e.origin - eye) * look;
 		vector on = BoxNearest(e, eye + look * max(0, along));
@@ -483,7 +486,7 @@ void Player_UpdateHover()
 	entity e = findradius(p, 220);
 	while (e)
 	{
-		if (e.clickable && e.health > 0 && fabs(e.absmin_z - p_z) < 110)
+		if (e.clickable && e.health > 0 && !(e.mi_shoot && !self.qdc_rangedstat) && fabs(e.absmin_z - p_z) < 110)
 		{
 			float d = FlatDist(BoxNearest(e, p), p);
 			d += e.qdc_solidprop ? 40 : 0;   // prefer monsters over crates

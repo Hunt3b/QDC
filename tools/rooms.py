@@ -700,7 +700,7 @@ class Piece(Level):
         self.ox = self.oy = 0
         self.include = include
         self.sided = False
-        self.upper = []                        # floors above the ground
+        self.upper = []                        # floors above the ground, and pillars
         self.g = [list(r) for r in rows]
         self.special = None
         self.free = name.startswith("-")       # walls only where there is floor (passages.py)
@@ -847,16 +847,17 @@ class Piece(Level):
                     else tuple(e or j for e, j in zip(self.edge(x, y), self.jamb(x, y))))
         for k, x1, y1, x2, y2 in self.merge(wall_key):
             if k[0] == "pillar":
-                # Eight-sided, one to a tile
+                # Eight-sided, one to a tile. They go with the raised floors: solid
+                # wherever they stand, and only open up right in front of the hero.
                 W.append(skip_faces(box(x1, y1, BASE, x2, y2, 0, t["side"], top=t["floor"]), "b"))
                 for i in range(round((x2 - x1) / TILE)):
                     for j in range(round((y2 - y1) / TILE)):
                         cx, cy = x1 + (i + .5) * TILE, y1 + (j + .5) * TILE
-                        W.append(prism(octagon(cx, cy, 23), 12, H - 40, t["pillar"], hide=("b", "t")))
-                        W.append(prism(octagon(cx, cy, 30), 0, 12, t["trim"], hide=("b",)))
-                        W.append(prism(octagon(cx, cy, 26), 12, 22, t["trim"], hide=("b",)))
-                        W.append(prism(octagon(cx, cy, 26), H - 48, H - 38, t["trim"], hide=("t",)))
-                        W.append(prism(octagon(cx, cy, 30), H - 38, H, t["trim"], hide=("t",)))
+                        self.upper.append(prism(octagon(cx, cy, 23), 12, H - 40, t["pillar"], hide=("b", "t")))
+                        self.upper.append(prism(octagon(cx, cy, 30), 0, 12, t["trim"], hide=("b",)))
+                        self.upper.append(prism(octagon(cx, cy, 26), 12, 22, t["trim"], hide=("b",)))
+                        self.upper.append(prism(octagon(cx, cy, 26), H - 48, H - 38, t["trim"], hide=("t",)))
+                        self.upper.append(prism(octagon(cx, cy, 30), H - 38, H, t["trim"], hide=("t",)))
             else:
                 # Nothing is drawn on the outsides of walls: solid rock. The
                 # tops are the client's business (src/csqc/ceiling.qc).
@@ -1036,6 +1037,35 @@ def check(name, rows, sides=15):
     assert not lost, (name, "sealed floor", lost)
 
 
+def widen(rows):
+    """Opens the corners nobody fits round. Where a wall's corner is cut off (Piece.cut)
+    right across from a pillar, another wall or a high floor, the slanting way between
+    the two looks open but is a hair too narrow for a hero. The whole corner goes."""
+    g = [list(r) for r in rows]
+    size = range(len(g))
+    ring = lambda v: v % CELL in (0, CELL - 1)
+    wall = lambda a, b: ring(a) or ring(b) or g[b][a] == SOLID
+    high = lambda c: 80 if c == "u" else 0 if c in "Ph" else RAISED.get(c, -16 if c == WATER else 0)
+    again = True
+    while again:
+        again = False
+        for y in size:
+            for x in range(len(g[0])):
+                if ring(x) or ring(y) or g[y][x] != SOLID:
+                    continue
+                for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+                    if wall(x + dx, y) or wall(x, y + dy) or not wall(x - dx, y) or not wall(x, y - dy):
+                        continue
+                    a, b, far = g[y][x + dx], g[y + dy][x], g[y + dy][x + dx]
+                    if a in "OLlnuv~" or b in "OLlnuv~" or high(a) != high(b):
+                        continue
+                    if far in (SOLID, PILLAR) or far != HAZARD and high(far) - high(a) > 18:
+                        g[y][x] = FLOOR if a in "Ph" else a
+                        again = True
+                        break
+    return ["".join(r) for r in g]
+
+
 class Kit:
     """All the pieces of one theme, laid out in rows in a big empty box."""
 
@@ -1088,6 +1118,7 @@ class Kit:
         self.out += o + ["}"]
 
     def room(self, name, rows, flags=""):
+        rows = widen(rows)
         w, h = len(rows[0]), len(rows)
         loose = lambda x, y: rows[y][x] == "h"
         p = Piece(name, self.t, self.number, rows, lambda x, y: not loose(x, y), seed=self.count + 5)

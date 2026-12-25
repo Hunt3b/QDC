@@ -197,7 +197,7 @@ void main ()
 		float seen = smoothstep(-48.0, 26.0, cut.x);
 		seen *= seen;
 		if (cut_floor > 0.5)
-			seen = (cut.x > 40.0) ? 1.0 : mix(0.3, 1.0, smoothstep(42.0, 88.0, length(vec2(cut.w, (cut.y - 24.0 + cut.x * 1.19) * 0.7))));
+			seen = (cut.x > 40.0) ? 1.0 : mix(0.36, 1.0, smoothstep(32.0, 66.0, length(vec2(cut.w, (cut.y - 24.0 + cut.x * 1.19) * 0.7))));
 		if (seen < 1.0 && seen <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))))
 			discard;
 	}

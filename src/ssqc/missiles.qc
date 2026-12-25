@@ -121,6 +121,8 @@ void Missile_Remove()
 	self.think = SUB_Remove;
 	self.nextthink = time + 0.01;
 	self.velocity = '0 0 0';
+	self.clickable = FALSE;
+	self.takedamage = DAMAGE_NO;
 }
 
 void Missile_Burst(entity direct)
@@ -182,9 +184,68 @@ void Missile_Touch()
 	Missile_Burst(world);
 }
 
+// Spiked balls and mines can be shot before they get to you. mi_shoot marks
+// them. TRUE if a hero's shot went by within r of self since the last look;
+// the shot is spent.
+.float mi_shoot;
+float Shot_Down(float r)
+{
+	entity m;
+	for (m = find(world, classname, "missile"); m; m = find(m, classname, "missile"))
+	{
+		if (m.owner.classname != "player" || m.solid == SOLID_NOT || m == self)
+			continue;
+		vector v = m.velocity * 0.1, d = self.origin - m.origin;
+		float back = bound(-1, (d * v) / max(1, v * v), 0.2);        // where on its way it was nearest
+		d = m.origin + v * back - self.origin;
+		if (fabs(d_z) > 48 || vlen([d_x, d_y, 0]) > r)
+			continue;
+		entity oself = self;
+		self.owner = m.owner;        // whoever it hurts now, they get the credit
+		self = m;
+		Missile_Burst(oself);
+		self = oself;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+// The same for lightning, blasts and anything else that hurts.
+void Shot_Die(entity attacker, float overkill, float heavy)
+{
+	if (attacker.classname != "player")
+	{
+		self.health = 1;
+		self.takedamage = DAMAGE_YES;
+		return;
+	}
+	self.clickable = FALSE;
+	self.owner = attacker;
+	self.mi_shoot = 2;               // it goes off at its next thought
+	self.nextthink = time + 0.05;
+}
+
+void Shot_Make(entity e, string name)
+{
+	e.mi_shoot = 1;
+	e.netname = name;
+	e.takedamage = DAMAGE_YES;
+	e.health = e.max_health = 1;
+	e.qdc_solidprop = TRUE;
+	e.clickable = TRUE;
+	e.th_die = Shot_Die;
+}
+
 void Missile_Home()
 {
 	self.nextthink = time + 0.1;
+	if (self.mi_shoot && (self.mi_shoot == 2 || Shot_Down(20)))
+	{
+		self.clickable = FALSE;
+		particle(self.origin, '0 0 1', 234, 40);
+		Missile_Burst(world);
+		return;
+	}
 	// A hero's shot finds somebody else if its target dies first.
 	if (self.owner.classname == "player" && (!self.enemy || self.enemy.health <= 0) && time < self.attack_finished)
 	{

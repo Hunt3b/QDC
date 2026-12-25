@@ -784,6 +784,8 @@ void Mon_AttackFrame(float f)
 			m.mi_splash = 30;
 			m.mi_radius = 90;
 			m.mi_home = 0.28;
+			m.scale = 0.7;
+			Shot_Make(m, "Spiked pod");
 			m.enemy = self.enemy;
 			m.attack_finished = time + 5;
 			m.think = Missile_Home;

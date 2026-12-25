@@ -998,7 +998,7 @@ def qdc_spit4(m):
 def qdc_plate(m):
     """Frame 0 waiting, 1 trodden on."""
     stuff(m, "iron", "stone")
-    m.mat("top", "metal", ["#2c2620", "#5e5140", "#8c7c60", "#b8a884"], 74)
+    m.mat("top", "metal", ["#17161a", "#302e34", "#4a474e", "#68646c"], 74)
     m.bone("pad", "root", (0, 0, 0))
     m.box((-30, -30, 0), (30, 30, 1.2), "root", "iron")
     m.box((-25, -25, .6), (25, 25, 5.0), "pad", "top", taper=.94)
@@ -1007,6 +1007,38 @@ def qdc_plate(m):
             m.ball((x * 19, y * 19, 5), (2.4, 2.4, 1.2), "pad", "iron", 3, 7)
     m.box((-9, -9, 4.4), (9, 9, 5.8), "pad", "iron", turn=(0, 0, 45))
     m.frames = [("up", {}), ("down", dict(pad=(0, 0, 0, 0, 0, -3.8)))]
+
+
+@model
+def qdc_holes(m):
+    """What gives a spike floor away: sixteen dark little holes and an old stain."""
+    stuff(m, "black", "gore")
+    n = 0
+    for x in range(-42, 43, 28):
+        for y in range(-42, 43, 28):
+            n += 1
+            r = 2.6 + (n * 7 % 5) * .16
+            m.ball((x, y, .1), (r, r, .35), "root", "black", 3, 7)
+    puddle(m, 17, seed=5, at=(12, -9), z=.25, k=26, spots=6)
+
+
+@model
+def qdc_slit(m):
+    """A slot in a wall with bolts waiting behind it. The wall is at x = 0, the room at +x."""
+    stuff(m, "stone", "black", "iron")
+    m.box((-4, -20, 22), (1.6, 20, 34), "root", "stone")
+    m.box((1.2, -17, 26), (2.0, 17, 30), "root", "black")
+    for y in (-12, -6, 0, 6, 12):
+        m.tube([(1, y, 28, .8), (3.2, y, 28, .1)], "root", "iron", 5)
+
+
+@model
+def qdc_boulder(m):
+    """Bigger than a man, and it has been over a few already."""
+    stuff(m, "stone", "gore")
+    m.ball((0, 0, 0), (40, 40, 40), "root", "stone", 13, 20, lumps=.045, seed=4)
+    for i, (x, y, z) in enumerate(((36, 8, 10), (-20, 30, 14), (6, -34, 17), (-8, 6, -37), (10, 12, 36))):
+        m.ball((x * .92, y * .92, z * .92), (7, 7, 7), "root", "gore", 6, 9, lumps=.12, seed=i)
 
 
 @model

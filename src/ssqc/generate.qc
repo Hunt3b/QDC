@@ -1100,10 +1100,8 @@ void Gen_Links()
 
 void Put_Spikes(vector o)
 {
-	entity e = Gen_Piece("spikes", o + '0 0 0.5');
-	e.solid = SOLID_NOT;
-	e.pvsflags = PVSF_IGNOREPVS;
-	e = spawn();
+	Trap_Model("progs/qdc_holes.mdl", o + '0 0 0.3', RndInt(4) * 90);
+	entity e = spawn();
 	setorigin(e, o + '0 0 2');
 	e.qdc_size = '118 118 0';
 	Gen_As(e, qdc_trap_spikes);
@@ -1177,21 +1175,31 @@ void Put_GapTrap(vector o, float yaw, float walls)
 	entity e;
 	if (level_num == 3 && r < 0.3)
 	{
-		Put_Inset(o);
 		e = spawn();
 		setorigin(e, o + '0 0 1');
 		Gen_As(e, qdc_trap_snap);
 		return;
 	}
-	if (r < 0.34 || (!walls && r < 0.5))
+	if (r < 0.32 || (!walls && r < 0.42))
 	{
 		Put_Spikes(o);
 		return;
 	}
 	e = spawn();
 	setorigin(e, o);
+	if (r < 0.54)
+	{
+		Gen_As(e, qdc_trap_fall);
+		return;
+	}
+	if (r < 0.64)
+	{
+		e.trap_plate = Plate_Make(o);
+		Gen_As(e, qdc_trap_gas);
+		return;
+	}
 	e.angles = [0, yaw, 0];
-	if (walls && r < 0.66)
+	if (walls && r < 0.84)
 	{
 		Gen_As(e, qdc_trap_crush);
 		return;
@@ -1246,7 +1254,7 @@ float Put_Spitter(float c, float corridor)
 		// By a plate somewhere along its line, or by the clock
 		entity plate = world, e;
 		vector o = Grid_Pos(x, y);
-		if (Rnd() < 0.5)
+		if (Rnd() < 0.6)
 		{
 			for (n = 0; n < 8 && !plate; n++)
 			{
@@ -1260,7 +1268,7 @@ float Put_Spitter(float c, float corridor)
 			}
 		}
 		n = (plate && Rnd() < 0.5) ? 2 : 1;
-		float i;
+		float i, bolts = (plate && Rnd() < 0.55);
 		for (i = 0; i < n; i++)
 		{
 			float sx = x + (wall_dir_y ? i : 0), sy = y + (wall_dir_x ? i : 0);
@@ -1272,8 +1280,9 @@ float Put_Spitter(float c, float corridor)
 			e.origin_z = o_z;
 			setorigin(e, e.origin);
 			e.angles = [0, wall_yaw, 0];
+			e.trap_bolts = bolts;
 			e.qdc_kind = plate ? 2 : 1 + (Rnd() < 0.3 + level_deep * 0.1);
-			e.wait = 1.8 + Rnd() * 1.6;
+			e.wait = 1.2 + Rnd() * 0.8;
 			e.delay = i * 0.2;
 			e.trap_plate = plate;
 			Gen_As(e, qdc_trap_spit);
@@ -1319,11 +1328,69 @@ float Put_Lash(float c)
 	return TRUE;
 }
 
+// A plate with a long clear way on one side of it, two tiles wide, for a
+// boulder to come down. FALSE if there's none.
+float Roll_Lane(float x, float y, vector d, float far)
+{
+	float n, i;
+	for (n = -1; n <= far; n++)
+		for (i = 0; i < 2; i++)
+		{
+			float gx = x + d_x * n + (d_y ? i : 0), gy = y + d_y * n + (d_x ? i : 0);
+			float k = Grid_At(gx, gy);
+			if ((k != '.' && k != ',' && k != '=') || tile_used[gy * gd_w + gx])
+				return FALSE;
+		}
+	return TRUE;
+}
+float Put_Roller(float c)
+{
+	float t, n, i;
+	for (t = 0; t < 40; t++)
+	{
+		float x = Cell_X(c) * CELL + 2 + RndInt(11), y = Cell_Y(c) * CELL + 2 + RndInt(11), far = 7 + RndInt(3);
+		vector d = (Rnd() < 0.5) ? '1 0 0' : '0 1 0';
+		if (Rnd() < 0.5)
+			d = d * -1;
+		if (!Roll_Lane(x, y, d, far))
+			continue;
+		vector side = [d_y ? 32 : 0, d_x ? 32 : 0, 0];
+		vector at = Grid_Pos(x, y) + side;
+		traceline(at + '0 0 40', at + d * (far * QDC_TILE + 20) + '0 0 40', TRUE, world);
+		if (trace_fraction < 1)
+			continue;
+		for (n = -1; n <= far; n++)
+			for (i = 0; i < 2; i++)
+				Tile_Use(x + d_x * n + (d_y ? i : 0), y + d_y * n + (d_x ? i : 0), 0);
+		entity e = spawn();
+		setorigin(e, at + d * far * QDC_TILE);
+		e.roll_dir = d * -1;
+		e.trap_plate = Plate_Make(at);
+		Gen_As(e, qdc_trap_roll);
+		return TRUE;
+	}
+	return FALSE;
+}
+
 // One trap, built into the room.
 void Put_Trap(float c, float corridor)
 {
 	float r = Rnd(), w;
 	entity e;
+	if (Rnd() < 0.2 && Put_Roller(c))
+		return;
+	if (!corridor && Rnd() < 0.2 && Gen_Spot(c, SPOT_ANY))
+	{
+		// In the open: a bad roof, or a grave
+		Tile_Use(spot_x, spot_y, 0);
+		e = spawn();
+		setorigin(e, Grid_Pos(spot_x, spot_y));
+		if (Rnd() < 0.45)
+			Gen_As(e, qdc_trap_fall);
+		else
+			Gen_As(e, qdc_trap_grave);
+		return;
+	}
 	if ((level_num == 3 || level_num == 1) && r < ((level_num == 3) ? 0.35 : 0.12) && Put_Lash(c))
 		return;
 	if (r < 0.62)
@@ -1346,6 +1413,7 @@ void Put_Trap(float c, float corridor)
 				Put_Inset(choke);
 				e = Gen_Piece("blade", choke);
 				e.speed = (150 + Rnd() * 60) * ((Rnd() < 0.5) ? 1 : -1);
+				e.wait = (Rnd() < 0.65);
 				Gen_As(e, qdc_trap_blade);
 				return;
 			}
@@ -1368,13 +1436,20 @@ void Put_Guard(entity chest, vector from)
 		for (i = x - 1; i <= x; i++)
 			tile_used[j * gd_w + i] = TRUE;
 	o = [gd_ox + x * QDC_TILE, gd_oy + y * QDC_TILE, 0];
+	entity e;
+	if (Rnd() < 0.4)
+	{
+		e = spawn();
+		setorigin(e, o);
+		Gen_As(e, qdc_trap_fall);
+		return;
+	}
 	if (level_num < 3)
 	{
 		Put_Spikes(o);
 		return;
 	}
-	Put_Inset(o);
-	entity e = spawn();
+	e = spawn();
 	setorigin(e, o + '0 0 1');
 	Gen_As(e, qdc_trap_snap);
 }
