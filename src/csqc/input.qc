@@ -3,6 +3,7 @@
 //
 //   Left click on the ground   walk there (hold to keep walking toward the cursor)
 //   Left click on an enemy     walk up to it and swing (hold to keep swinging)
+//   Left click on a chest      walk up to it and open it
 //   Ctrl + left click          swing where you stand, toward the cursor
 //   Shift                      sprint while held
 //   Right click                fire your found weapon (grenade launcher etc.)
@@ -38,6 +39,8 @@ float shift_down, ctrl_down;
 var float autocvar_qdc_run = 0;      // 1 = always sprint, and Shift walks
 #define SPRINT 1.7
 float picking;              // on our way to loot we clicked
+float lock_open;            // what we walk up to is a chest: open it, don't hit it
+float press_open;           // this press of the button opened one, until it is let go
 
 float pending_until;        // how long to hold the attack button for that swing
 float local_swing_until;    // we stand still while our own swing plays
@@ -100,6 +103,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			{
 				mouse1_down = TRUE;
 				mouse1_clicked = TRUE;
+				press_open = FALSE;
 			}
 			else
 				mouse2_down = TRUE;
@@ -198,7 +202,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 	case IE_KEYUP:
 		if (scanx == K_MOUSE1)
 		{
-			mouse1_down = FALSE;
+			mouse1_down = press_open = FALSE;
 			set_drag = 0;
 			return TRUE;
 		}
@@ -252,13 +256,24 @@ float Input_Speed()
 	return speed;
 }
 
+// Ask for this chest to be opened: the server does it as soon as we stand next to it.
+void Input_Open(float chest)
+{
+	localcmd(strcat("cmd qdc_pick ", ftos(chest), "\n"));
+	picking = press_open = TRUE;
+}
+
 // First person: Quake's own controls, at the hero's speed.
 void Input_First()
 {
 	vector keys = [input_movevalues_x, input_movevalues_y, 0];
 	float jump = input_buttons & 2;
 	float attack = (mouse1_down && cam_look), fire = (mouse2_down && cam_look && getstatf(STAT_QDC_FOUND));
+	if (mouse1_clicked && cam_look && getstatf(STAT_QDC_HOVEROPEN))
+		Input_Open(getstatf(STAT_QDC_HOVER));
 	mouse1_clicked = FALSE;
+	if (press_open)
+		attack = FALSE;
 	has_dest = pending_swing = picking = FALSE;
 	lock_ent = 0;
 	float speed = Input_Speed();
@@ -295,19 +310,35 @@ void Input_Frame()
 	// Drop the lock if the target died or vanished.
 	if (lock_ent)
 	{
-		if (getstatf(STAT_QDC_LOCKDEAD) == lock_ent || !(float)getentity(lock_ent, GE_ACTIVE))
+		if ((getstatf(STAT_QDC_LOCKDEAD) == lock_ent && !lock_open) || !(float)getentity(lock_ent, GE_ACTIVE))
 		{
 			lock_ent = 0;
 			pending_swing = FALSE;
 		}
 	}
 
-	float stand_attack = (ctrl_down && mouse1_down);
+	if (mouse1_clicked && getstatf(STAT_QDC_HOVEROPEN) && !ctrl_down)
+	{
+		mouse1_clicked = FALSE;
+		Input_Open(hover);
+		if (!key_moving)
+		{
+			lock_ent = hover;
+			lock_open = TRUE;
+			has_dest = pending_swing = FALSE;
+		}
+	}
+	else if (mouse1_clicked)
+		lock_open = FALSE;
+	if (!lock_ent)
+		lock_open = FALSE;
+
+	float stand_attack = (ctrl_down && mouse1_down && !press_open);
 
 	// With the keys the left button never means "go there".
 	if (key_moving)
 		keys_until = time + 1.2;
-	if ((mouse1_down && key_moving) || (mouse1_clicked && time < keys_until))
+	if ((mouse1_down && !press_open && key_moving) || (mouse1_clicked && time < keys_until))
 		keys_fight = time + 0.1;          // a quick click counts as well
 	else if (!mouse1_down && time > keys_fight)
 		keys_fight = FALSE;
@@ -334,7 +365,7 @@ void Input_Frame()
 		}
 	}
 
-	if (mouse1_down && !lock_ent && !ctrl_down && !keys_fight)
+	if (mouse1_down && !press_open && !lock_ent && !ctrl_down && !keys_fight)
 	{
 		dest = cursor_world;
 		has_dest = TRUE;
@@ -377,12 +408,16 @@ void Input_Frame()
 		// Big monsters are reached at their edge, not their middle.
 		float dist = vlen(to) - getstatf(STAT_QDC_LOCKRAD);
 		float range = getstatf(STAT_QDC_RANGE);
+		if (lock_open)
+			range = 44;
 		float ready = (dist <= range);
-		if (ready && getstatf(STAT_QDC_RANGED) && !Input_ClearShot(tpos))
+		if (ready && !lock_open && getstatf(STAT_QDC_RANGED) && !Input_ClearShot(tpos))
 			ready = FALSE;
 		if (ready)
 		{
-			if (mouse1_down)
+			if (lock_open)
+				lock_ent = 0;
+			else if (mouse1_down)
 				want_attack = TRUE;
 			else if (pending_swing)
 			{
@@ -398,7 +433,7 @@ void Input_Frame()
 			else
 				lock_ent = 0;
 		}
-		else if (mouse1_down || pending_swing)
+		else if (mouse1_down || pending_swing || lock_open)
 		{
 			move = normalize(to);
 			if (Input_PitAhead(move))

@@ -368,7 +368,7 @@ float Storm_ValidTarget(entity e)
 entity Storm_FindFirst(entity p, vector dir, float range)
 {
 	entity t = p.cursor_trace_ent;
-	if (t && t.clickable && t.health > 0 && FlatDist(p.origin, BoxNearest(t, p.origin)) < range + 40)
+	if (t && t.takedamage && t.clickable && t.health > 0 && FlatDist(p.origin, BoxNearest(t, p.origin)) < range + 40)
 		return t;
 	entity best = world;
 	float bestscore = 0;

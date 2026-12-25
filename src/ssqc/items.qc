@@ -1212,11 +1212,21 @@ void Loot_Touch()
 }
 
 // The player clicked some loot and is on their way to it (see PlayerPreThink).
+void Chest_Open(entity c);          // decor.qc
 void Player_CheckPick()
 {
 	entity l = self.pick_target;
 	if (!l)
 		return;
+	if (l.classname == "chest" && l.clickable && time <= self.pick_until)
+	{
+		if (FlatDist(self.origin, BoxNearest(l, self.origin)) < (self.first_person ? 90 : 54) && fabs(self.origin_z - 24 - l.origin_z) < 60)
+		{
+			self.pick_target = world;
+			Chest_Open(l);
+		}
+		return;
+	}
 	if (l.classname != "loot" || time > self.pick_until)
 	{
 		self.pick_target = world;
@@ -1686,7 +1696,7 @@ void SV_ParseClientCommand(string cmd)
 	if (c == "qdc_pick")
 	{
 		entity l = edict_num(stof(argv(1)));
-		self.pick_target = (l && l.classname == "loot" && self.health > 0) ? l : world;
+		self.pick_target = (l && (l.classname == "loot" || (l.classname == "chest" && l.clickable)) && self.health > 0) ? l : world;
 		self.pick_until = time + 12;
 		return;
 	}

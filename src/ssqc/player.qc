@@ -116,7 +116,7 @@ vector Player_ShotDir(vector org)
 	entity t = self.cursor_trace_ent;
 	if (!t || !t.clickable || t.health <= 0)
 		t = self.qdc_hover ? edict_num(self.qdc_hover) : world;
-	if (t && t.clickable && t.health > 0)
+	if (t && t.takedamage && t.clickable && t.health > 0)
 		return normalize((t.absmin + t.absmax) * 0.5 - org);
 	if (self.first_person)
 		return normalize(self.cursor_trace_endpos - org);
@@ -317,7 +317,7 @@ void Player_SwingHit()
 	// Half-angle of the arc, as a cosine: 0.42 is about 65 degrees each side
 	// (a 130 degree arc); 0.09 is about 85 degrees each side.
 	float arc = heavy ? 0.09 : 0.42;
-	float hits = 0, flesh = FALSE;
+	float hits = 0;
 	float anycrit = FALSE;
 
 	Hit_Elements(self.st_fire, self.st_cold, self.st_pois, heavy);
@@ -343,8 +343,6 @@ void Player_SwingHit()
 					heavy ? autocvar_qdc_hitstop_heavy : autocvar_qdc_hitstop,
 					heavy || anycrit);
 				hits++;
-				if (e.classname != "chest")
-					flesh = TRUE;
 				// Life steal (the Hexblade's blood magic, and items).
 				if (!prop)
 					Leech(self, dmg);
@@ -359,9 +357,8 @@ void Player_SwingHit()
 
 	if (hits)
 	{
-		if (flesh)                 // a chest has a sound of its own
-			sound(self, CHAN_AUTO, heavy ? "player/axhit2.wav" : "player/axhit1.wav", 1, ATTN_NORM);
-		if (flesh && (anycrit || heavy))
+		sound(self, CHAN_AUTO, heavy ? "player/axhit2.wav" : "player/axhit1.wav", 1, ATTN_NORM);
+		if (anycrit || heavy)
 			sound(self, CHAN_BODY, "zombie/z_hit.wav", 1, ATTN_NORM);
 		// Tell this player's client to shake the camera.
 		self.qdc_hitcount = self.qdc_hitcount + 1;
@@ -466,6 +463,7 @@ void Player_HoverFirst()
 		bests = s;
 	}
 	self.qdc_hover = best ? num_for_edict(best) : 0;
+	self.qdc_hoveropen = (best && best.classname == "chest");
 	self.qdc_lockrad = 0;
 	if (best)
 		self.cursor_trace_endpos = best.origin;
@@ -489,7 +487,8 @@ void Player_UpdateHover()
 		if (e.clickable && e.health > 0 && !(e.mi_shoot && !self.qdc_rangedstat) && fabs(e.absmin_z - p_z) < 110)
 		{
 			float d = FlatDist(BoxNearest(e, p), p);
-			d += e.qdc_solidprop ? 40 : 0;   // prefer monsters over crates
+			if (e.classname == "chest") d += 12;       // (the cursor is often on its lid, not at its foot)
+			else d += e.qdc_solidprop ? 40 : 0;   // prefer monsters over crates
 			if (d < bestd)
 			{
 				best = e;
@@ -499,6 +498,7 @@ void Player_UpdateHover()
 		e = e.chain;
 	}
 	self.qdc_hover = best ? num_for_edict(best) : 0;
+	self.qdc_hoveropen = (best && best.classname == "chest");
 	if (autocvar_qdc_debug && time > self.debug_time) { self.debug_time = time + 0.5; dprint("cursor ", vtos(p), " org ", vtos(self.origin)); dprint(" hover ", ftos(self.qdc_hover), " lock ", ftos(num_for_edict(self.cursor_trace_ent)), "\n"); }
 
 	// Tell the client when its locked target has died, so it stops chasing.

@@ -223,7 +223,7 @@ float enemies_alive;
 
 // More stats networked to the client
 .float qdc_rockets, qdc_nails, qdc_found, qdc_range, qdc_keystat, qdc_lifestat;
-.float qdc_secretstat, qdc_secretmaxstat, qdc_bossstat, qdc_dreadstat, qdc_lockrad, qdc_levelstat, qdc_rangedstat;
+.float qdc_secretstat, qdc_secretmaxstat, qdc_bossstat, qdc_dreadstat, qdc_lockrad, qdc_hoveropen, qdc_levelstat, qdc_rangedstat;
 
 // Things you can click to attack: monsters, crates, barrels
 .float clickable;

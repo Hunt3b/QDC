@@ -12,15 +12,7 @@
 !!cvarf qdc_seen_fade
 !!cvarf qdc_seen_wide
 !!cvarf qdc_seen_high
-!!cvarv qdc_keep_at
-!!cvarv qdc_keep1
-!!cvarv qdc_keep2
-!!cvarv qdc_keep3
-!!cvarv qdc_keep4
-!!cvarv qdc_tile1
-!!cvarv qdc_tile2
-!!cvarv qdc_tile3
-!!cvarv qdc_tile4
+!!cvarf qdc_cut_open
 !!samps diffuse
 !!samps =FULLBRIGHT fullbright
 !!samps lightmap
@@ -120,38 +112,22 @@ vec2 relief(vec2 at, vec3 here)
 	vec2 d = vec2(1.0 / 96.0);
 #endif
 	float h = dot(here, vec3(0.45, 0.4, 0.15));
-	return (cvar_qdc_cut_ahead > 0.0 ? 2.0 : 1.1) * vec2(h - relief_high(at + vec2(d.x, 0.0)), h - relief_high(at + vec2(0.0, d.y)));
+	// On a wall seen from the side many grains share a pixel, and each frame would show another
+	vec2 many = max(abs(dFdx(at)), abs(dFdy(at))) / d;
+	float near = 1.0 - smoothstep(1.2, 3.0, max(many.x, many.y));
+	return near * (cvar_qdc_cut_ahead > 0.0 ? 2.0 : 1.1) * vec2(h - relief_high(at + vec2(d.x, 0.0)), h - relief_high(at + vec2(0.0, d.y)));
 }
-// Not every wall fades (Keep_Send in csqc/ceiling.qc). There are two bits for each of
-// the tiles around the hero, 24 across and 12 up: 1 = rock that fades, 2 = rock that
-// only opens around the hero, 3 = rock that nobody can be behind and that stays whole.
-// What sticks out of a wall goes with the wall beside it.
-uniform vec3 cvar_qdc_keep_at;       // the south-west corner of those tiles, and 1 if there are any
-uniform vec3 cvar_qdc_keep1, cvar_qdc_keep2, cvar_qdc_keep3, cvar_qdc_keep4;
-uniform vec3 cvar_qdc_tile1, cvar_qdc_tile2, cvar_qdc_tile3, cvar_qdc_tile4;
-float keep_bit(vec3 a, vec3 b, vec3 c, vec3 d, vec2 p)
+// Walls are solid. Only when one of them hides the hero (Cut_Update in csqc/ceiling.qc
+// says so, 0 to 1) does a window open in it, round where they are; it is measured by
+// the floor that this bit of wall hides. Every wall and all that hangs on it goes by this.
+uniform float cvar_qdc_cut_open;
+float window(float east, float north, float high)
 {
-	vec2 g = floor((p - cvar_qdc_keep_at.xy) / 64.0);
-	if (g.x < 0.0 || g.y < 0.0 || g.x > 23.0 || g.y > 11.0)
-		return 0.0;
-	vec3 m = (g.y < 3.0) ? a : ((g.y < 6.0) ? b : ((g.y < 9.0) ? c : d));
-	float n = mod(g.y, 3.0), w = (n < 0.5) ? m.x : ((n < 1.5) ? m.y : m.z);
-	return mod(floor(w / floor(exp2(g.x) + 0.5)), 2.0);
-}
-float kept(vec2 p)
-{
-	return 2.0 * keep_bit(cvar_qdc_keep1, cvar_qdc_keep2, cvar_qdc_keep3, cvar_qdc_keep4, p)
-		+ keep_bit(cvar_qdc_tile1, cvar_qdc_tile2, cvar_qdc_tile3, cvar_qdc_tile4, p);
-}
-float stays(vec2 p)
-{
-	if (cvar_qdc_keep_at.z < 0.5)
+	if (cvar_qdc_cut_open <= 0.0)
 		return 1.0;
-	float k = kept(p);
-	if (k > 0.5)
-		return k;
-	k = max(max(kept(p + vec2(30.0, 0.0)), kept(p - vec2(30.0, 0.0))), max(kept(p + vec2(0.0, 30.0)), kept(p - vec2(0.0, 30.0))));
-	return (k > 1.5) ? 3.0 : k;
+	float off = length(vec2(east * 0.55, north + high * 0.84 - 24.0));
+	float seen = mix(1.0, smoothstep(84.0, 132.0, off), cvar_qdc_cut_open);
+	return mix(seen, 1.0, smoothstep(-4.0, 20.0, north));
 }
 float seen_bit(vec3 m, float c)
 {
@@ -179,8 +155,9 @@ float shadowed()
 	float gone = smoothstep(0.38, 0.48, max(far.x, far.y));     // nothing outside the picture
 	if (gone >= 1.0 || at.z >= 1.0 || at.z <= 0.0)
 		return 1.0;
-	// Eight looks around the spot, turned differently for each pixel: a soft edge
-	float turn = 6.2832 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+	// Eight looks around the spot, turned differently for each grain
+	// of the stone (not of the screen, or they would crawl as you walk): a soft edge
+	float turn = 6.2832 * fract(52.9829189 * fract(dot(floor(where.xy * 1.5 + 0.01), vec2(0.06711056, 0.00583715))));
 	vec2 a = vec2(cos(turn), sin(turn)) * 0.0021;
 	vec2 b = vec2(a.y, -a.x);
 	float lit = SHADOW_TAP(at.xy + a) + SHADOW_TAP(at.xy - a) + SHADOW_TAP(at.xy + b) + SHADOW_TAP(at.xy - b);
@@ -199,31 +176,15 @@ void main()
 	{
 		// Faded pixels are left out in a fine even pattern, and the wall darkens
 		// as it goes, so there is no edge to see.
-		float seen = smoothstep(-48.0, 26.0, cut_north);
-		seen *= seen;           // lamps shine on what is left of a fading wall, so leave less of it
-		if (cut_floor > 0.5)
+		float seen = 1.0;
+		if (cut_floor > 0.5 && cut_floor < 1.5)
 		{
 			// How far this is, on the screen, from the middle of the hero
 			vec2 off = vec2(cut_east, (cut_height - 24.0 + cut_north * 1.19) * 0.7);
 			seen = (cut_north > 40.0 || cvar_qdc_cut_ahead <= 0.0) ? 1.0 : mix(0.36, 1.0, smoothstep(32.0, 66.0, length(off)));
-			// A wall hides more than a pillar does: open it further, but not what is behind the hero
-			if (cut_floor > 1.5 && cvar_qdc_cut_ahead > 0.0)
-				seen = mix(mix(0.2, 1.0, smoothstep(52.0, 118.0, length(off))), 1.0, smoothstep(-4.0, 20.0, cut_north));
 		}
-		if (seen < 1.0 && where.z > 0.5 && (cut_floor < 0.5 || cut_floor > 1.5))
-		{
-			float k = stays(where.xy);
-			if (k > 2.5)
-				seen = 1.0;
-			else if (k > 1.5)
-				seen = mix(mix(0.2, 1.0, smoothstep(52.0, 118.0, length(vec2(cut_east, (cut_height - 24.0 + cut_north * 1.19) * 0.7)))), 1.0, smoothstep(-4.0, 20.0, cut_north));
-			// Beside it is not behind it: the hero has to be in line with this tile
-			if (k > 1.5 && k < 2.5)
-			{
-				float hero = mod(where.x - cvar_qdc_keep_at.x, 64.0) - cut_east;
-				seen = mix(seen, 1.0, smoothstep(2.0, 14.0, max(-hero, hero - 64.0)));
-			}
-		}
+		else if (cvar_qdc_cut_ahead > 0.0)
+			seen = window(cut_east, cut_north, cut_height);
 		if (seen < 1.0)
 		{
 			vec2 px = floor(gl_FragCoord.xy);

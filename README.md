@@ -2,12 +2,13 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 25:**
+**New in round 26:**
 
-- **The flicker is gone.** The extra effects laid a fine moving grain over everything, which showed as a constant flicker. The grain, the dripping and the shimmer over lava are out, and torches breathe instead of jittering.
-- **A wall only fades if somebody can be behind it.** Walls that run away from you, between two rooms side by side or out into a room, stay whole. By a doorway they open only when your hero stands in it.
-- **Bolts sound like arrows**: a string, a slap and a hiss. The marines' guns and the bolt traps have a heavier crossbow.
-- **Smooth edges** (settings, **O**) now draws the picture larger and shrinks it, at one and a half times the size (Simple) or twice (Full). It is off unless you switch it on.
+- **Steady reflections.** The mirrors in wet floors and blood used to catch things that weren't there, along every edge and all over a fading wall, and other ones in every frame. That was the flicker. They are softer now too, and the dripping rings and the hot air over lava are back.
+- **Walls are solid, all of them.** They only open in a window around your hero, and only while a wall hides your hero.
+- **Chests open when you click them, and no other way.** Your hero walks over and lifts the lid without swinging at it. Blades, bolts and explosions do nothing to a chest.
+
+**From round 25:** bolts that sound like arrows, and **Smooth edges** in the settings (**O**), which draws the picture larger and shrinks it.
 
 **From round 24:** solid walls inside rooms, reflections in wet floors and blood, shade in corners, colours for every place, and chests that groan. **Extra effects** in the settings turns the new graphics down, and a game that runs slowly does so by itself.
 
@@ -381,7 +382,7 @@ wear, carry and have learned. The level itself is dealt again when you come back
 - **Lifts** go when you have stood on them for a moment. Step off and on again to go back.
   Keys, switches and exits never need a lift; some chests do.
 - **Acid and lava** cost health and put you back on solid ground.
-- **Chests** hold the supplies. Click one, or hit it. Gold, ammo and medkits go to
+- **Chests** hold the supplies. Click one to open it; nothing else will. Gold, ammo and medkits go to
   every hero nearby; gear and runes land in front of it. If you hear it tick, run.
 - **Traps** hurt monsters too, so lead them in.
   - Look for a few holes in the floor, a flagstone a shade too high, dust coming down, or
@@ -551,8 +552,8 @@ To rebuild after an edit:
 
 ## Notes and known limits
 
-- The walls on your side of a room fade out as you come level with them, so you see the room you
-  are in. Their feet stay, to show where they are. Walls that nobody can be behind stay up.
+- Walls are solid. While one of them hides your hero, a window opens in it around them. The
+  foot of the wall stays, to show where it is.
 - A saved game remembers the level you were on, but not how far through it you were.
 - `impulse 21` to `24` jump to a level without your gear.
 

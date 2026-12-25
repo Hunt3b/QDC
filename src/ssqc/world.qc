@@ -148,6 +148,7 @@ void worldspawn()
 	clientstat(STAT_QDC_SECRETS, EV_FLOAT, qdc_secretstat);
 	clientstat(STAT_QDC_SECRETMAX, EV_FLOAT, qdc_secretmaxstat);
 	clientstat(STAT_QDC_BOSSHP, EV_FLOAT, qdc_bossstat);
+	clientstat(STAT_QDC_HOVEROPEN, EV_FLOAT, qdc_hoveropen);
 	clientstat(STAT_QDC_LOCKRAD, EV_FLOAT, qdc_lockrad);
 	clientstat(STAT_QDC_LEVEL, EV_FLOAT, qdc_levelstat);
 	clientstat(STAT_QDC_DREAD, EV_FLOAT, qdc_dreadstat);

@@ -186,10 +186,15 @@ void Hud_Target(float w, float u, float y)
 	float fs = (rank == 2) ? 9 * u : 7 * u;
 	Inv_Text([(w - stringwidth(tgt_name, FALSE, [fs, fs, 0])) / 2, p_y, 0], tgt_name, fs, col);
 	p_y += fs + 3 * u;
-	drawfill(p - [u, u, 0], [bw + 2 * u, bh + 2 * u, 0], '0.32 0.25 0.17', 0.9, 0);
-	drawfill(p, [bw, bh, 0], '0.08 0.02 0.02', 0.95, 0);
-	drawfill(p, [bw * hp, bh, 0], (rank == 2) ? '0.8 0.12 0.08' : '0.6 0.1 0.08', 1, 0);
-	drawfill(p, [bw * hp, bh * 0.3, 0], '1 0.5 0.4', 0.35, 0);
+	if (getstatf(STAT_QDC_HOVEROPEN))
+		bh = 0;                    // a chest: nothing to hurt
+	else
+	{
+		drawfill(p - [u, u, 0], [bw + 2 * u, bh + 2 * u, 0], '0.32 0.25 0.17', 0.9, 0);
+		drawfill(p, [bw, bh, 0], '0.08 0.02 0.02', 0.95, 0);
+		drawfill(p, [bw * hp, bh, 0], (rank == 2) ? '0.8 0.12 0.08' : '0.6 0.1 0.08', 1, 0);
+		drawfill(p, [bw * hp, bh * 0.3, 0], '1 0.5 0.4', 0.35, 0);
+	}
 	if (tgt_title != "")
 		Inv_Text([(w - stringwidth(tgt_title, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 3 * u, 0], tgt_title, 6 * u, '0.85 0.75 0.65');
 }

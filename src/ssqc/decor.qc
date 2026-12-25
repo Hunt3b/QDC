@@ -3,7 +3,7 @@
 // come from tools/make_props.py. src/ssqc/generate.qc decides where things go.
 
 // ---------------------------------------------------------------------------
-// Chests: click one (or hit it) and the lid comes up. Supplies go straight to
+// Chests: click one, and the hero walks over and lifts the lid. Supplies go straight to
 // every hero nearby; weapons, armour and gems jump out onto the floor.
 // ---------------------------------------------------------------------------
 #define CHEST_LIDFRAMES 9
@@ -172,21 +172,14 @@ void Chest_Lift()
 	self.nextthink = 0;
 }
 
-void Chest_Hit(entity attacker, float overkill, float heavy)
+// Somebody clicked it and is standing next to it (Player_CheckPick in items.qc).
+// Nothing else opens a chest: not a blade, not a rocket.
+void Chest_Open(entity c)
 {
-	if (attacker.classname != "player")
-	{
-		// Only heroes open things.
-		self.health = 1;
-		self.takedamage = DAMAGE_YES;
-		return;
-	}
-	self.clickable = FALSE;
-	self.colormod = self.qdc_tint;
-	self.flash_until = 0;
-	sound(self, CHAN_VOICE, "qdc/chest.ogg", 1, ATTN_NORM);
-	self.think = Chest_Lift;
-	Think_In(0.16);
+	c.clickable = FALSE;
+	sound(c, CHAN_VOICE, "qdc/chest.ogg", 1, ATTN_NORM);
+	c.think = Chest_Lift;
+	c.nextthink = time + 0.16;
 }
 
 void Light_Update(entity e);
@@ -207,10 +200,9 @@ void qdc_chest()
 	self.pvsflags = PVSF_IGNOREPVS;
 	setorigin(self, self.origin);
 	self.qdc_solidprop = TRUE;
-	self.takedamage = DAMAGE_YES;
+	self.takedamage = DAMAGE_NO;
 	self.clickable = TRUE;
 	self.health = self.max_health = 1;
-	self.th_die = Chest_Hit;
 	if (self.ch_set)
 		self.colormod = self.qdc_tint = '0.7 1.15 0.7';
 	self.netname = self.ch_set ? "Reliquary" : ((self.ch_rarity >= RARITY_ACCURSED) ? "Great Chest" : "Chest");
