@@ -546,7 +546,7 @@ void Nem_Think()
 	if (Has_Part(self, PT_GUN) && time > self.nm_gun)
 	{
 		self.nm_gun = time + 2.6;
-		sound(self, CHAN_BODY, "weapons/spike2.wav", 1, ATTN_NORM);
+		sound(self, CHAN_BODY, "qdc/crossbow.ogg", 1, ATTN_NORM);
 		for (i = -1; i <= 1; i++)
 		{
 			m = Mon_Shoot('16 14 14', p.origin, 400, "progs/qdc_slug.mdl", 7, i * 8);

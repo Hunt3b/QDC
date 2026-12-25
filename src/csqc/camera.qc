@@ -41,6 +41,12 @@ void Camera_Init()
 	registercvar("qdc_seen_fade", "0");
 	registercvar("qdc_seen_wide", "0");
 	registercvar("qdc_seen_high", "0");
+	registercvar("qdc_keep_at", "0 0 0");
+	for (float i = 1; i <= 4; i++)
+	{
+		registercvar(strcat("qdc_keep", ftos(i)), "0 0 0");
+		registercvar(strcat("qdc_tile", ftos(i)), "0 0 0");
+	}
 }
 float shake;               // current shake strength, 0..1, decays quickly
 float flash_alpha;         // full-screen hit flash

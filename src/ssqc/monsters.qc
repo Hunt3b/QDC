@@ -725,7 +725,7 @@ void Mon_AttackFrame(float f)
 		if (f < 6) Mon_Face();
 		if (f == 5 || f == 8)
 		{
-			sound(self, CHAN_WEAPON, "weapons/spike2.wav", 1, ATTN_NORM);
+			sound(self, CHAN_WEAPON, "qdc/crossbow.ogg", 1, ATTN_NORM);
 			m = Mon_Shoot('26 8 14', at, 420, "progs/qdc_slug.mdl", 12, crandom() * 3);
 			Missile_Iron(m);
 			m.effects = EF_DIMLIGHT;
@@ -923,7 +923,7 @@ void Mon_AttackFrame(float f)
 		if (f >= 3 && f <= 6)
 		{
 			// A burst that starts where you were and swings after you
-			sound(self, CHAN_WEAPON, "weapons/spike2.wav", 0.8, ATTN_NORM);
+			sound(self, CHAN_WEAPON, "qdc/crossbow.ogg", 0.8, ATTN_NORM);
 			m = Mon_Shoot('30 7 12', self.m_aim + (self.enemy.origin - self.m_aim) * ((f - 3) / 3), 430, "progs/qdc_slug.mdl", 8, 0);
 			Missile_Iron(m);
 			m.effects = (f == 4) ? EF_DIMLIGHT : 0;

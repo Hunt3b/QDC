@@ -790,7 +790,7 @@ void Skill_Do(entity p, float n)
 		at = Skill_Aim(p, 400);
 		p.swing_dir = FlatDir(p.origin, at);
 		p.found_face = time + 0.3;
-		sound(p, CHAN_WEAPON, "weapons/spike2.wav", 1, ATTN_NORM);
+		sound(p, CHAN_WEAPON, "qdc/bowheavy.ogg", 1, ATTN_NORM);
 		for (i = -4; i <= 4; i++)
 		{
 			a = (vectoyaw(p.swing_dir) + i * 8) * M_PI / 180;

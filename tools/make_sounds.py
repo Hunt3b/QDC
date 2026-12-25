@@ -247,6 +247,39 @@ def coins():
     save("coins", room(rng, x, .4, .25, 300, 4000))
 
 
+def bow(name, seed, heavy, iron):
+    """An arrow let go: the catch, the string slapping home, the limbs shaking, and the
+    shaft hissing away. iron: a crossbow of the marines' own making, more lever than string."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(int(.6 * SR))
+    put(x, 0, knock(rng, .03, 900, 3800, 160, .30 + .3 * iron))                      # the catch
+    at = .010
+    t = np.arange(int(.30 * SR)) / SR
+    f = (88 if heavy else 112) * rng.uniform(.96, 1.04)
+    # A slack string: it drops as it settles, and it is mostly slap
+    ph = 2 * np.pi * (f * t + f * .5 * (1 - np.exp(-40 * t)) / 40)
+    string = sum(g * np.sin(k * ph + k) * np.exp(-t * (20 + 9 * k)) for k, g in ((1, 1), (2, .8), (3, .55), (4, .35), (6, .2)))
+    put(x, at, string * (.62 - .25 * iron))
+    put(x, at, knock(rng, .05, 250, 1500, 75, .85))
+    put(x, at + .012, modes(rng, knock(rng, .02, 150, 900, 120, .2), LID[:4])[:int(.16 * SR)] * .22)
+    n = int((.30 if heavy else .22) * SR)                                             # the shaft in the air
+    k = np.arange(n) / n
+    hiss = band(rng.normal(0, 1, n), 1900, 6500) * (1 - k) + band(rng.normal(0, 1, n), 700, 2400) * k
+    hiss *= np.minimum(1, k * 9) * (1 - k) ** 2.2
+    put(x, at + .008, hiss / np.abs(hiss).max() * (.55 - .15 * iron))
+    if iron:
+        put(x, .055, knock(rng, .06, 400, 2200, 70, .28))                             # the lever
+    x = room(rng, x, .35, .12, 200, 3000)
+    save(name, x * np.minimum(1, (len(x) - np.arange(len(x))) / (.05 * SR)))
+
+
+def bows():
+    for i in range(3):
+        bow(f"bow{i + 1}", 700 + i, False, 0)
+    bow("bowheavy", 711, True, 0)
+    bow("crossbow", 712, True, 1)
+
+
 def tread():
     """A flagstone that gives: stone on stone, and something let go under it."""
     rng = np.random.default_rng(63)
@@ -299,6 +332,9 @@ def main():
         os.makedirs(OUT, exist_ok=True)
         traps()
         return
+    if sys.argv[1:] == ["bows"]:
+        bows()
+        return
     if sys.argv[1:] == ["far"]:
         os.makedirs(OUT, exist_ok=True)
         horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
@@ -310,7 +346,7 @@ def main():
     bleat("bleat", 5, 2.2, 92, .5, 4)
     bleat("lamb", 8, .75, 236, .3, 2)
     horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
-    traps()
+    traps(), bows()
     for i, (line, slower) in enumerate((("w_help", 1.5), ("m_letdie", 1.7), ("w_skin", 1.6), ("m_killme", 1.8))):
         rng = np.random.default_rng(900 + i)
         n = int(5.5 * SR)

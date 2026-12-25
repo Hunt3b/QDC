@@ -12,6 +12,15 @@
 !!cvarf qdc_seen_fade
 !!cvarf qdc_seen_wide
 !!cvarf qdc_seen_high
+!!cvarv qdc_keep_at
+!!cvarv qdc_keep1
+!!cvarv qdc_keep2
+!!cvarv qdc_keep3
+!!cvarv qdc_keep4
+!!cvarv qdc_tile1
+!!cvarv qdc_tile2
+!!cvarv qdc_tile3
+!!cvarv qdc_tile4
 !!samps diffuse
 !!samps =FULLBRIGHT fullbright
 !!samps lightmap
@@ -113,6 +122,37 @@ vec2 relief(vec2 at, vec3 here)
 	float h = dot(here, vec3(0.45, 0.4, 0.15));
 	return (cvar_qdc_cut_ahead > 0.0 ? 2.0 : 1.1) * vec2(h - relief_high(at + vec2(d.x, 0.0)), h - relief_high(at + vec2(0.0, d.y)));
 }
+// Not every wall fades (Keep_Send in csqc/ceiling.qc). There are two bits for each of
+// the tiles around the hero, 24 across and 12 up: 1 = rock that fades, 2 = rock that
+// only opens around the hero, 3 = rock that nobody can be behind and that stays whole.
+// What sticks out of a wall goes with the wall beside it.
+uniform vec3 cvar_qdc_keep_at;       // the south-west corner of those tiles, and 1 if there are any
+uniform vec3 cvar_qdc_keep1, cvar_qdc_keep2, cvar_qdc_keep3, cvar_qdc_keep4;
+uniform vec3 cvar_qdc_tile1, cvar_qdc_tile2, cvar_qdc_tile3, cvar_qdc_tile4;
+float keep_bit(vec3 a, vec3 b, vec3 c, vec3 d, vec2 p)
+{
+	vec2 g = floor((p - cvar_qdc_keep_at.xy) / 64.0);
+	if (g.x < 0.0 || g.y < 0.0 || g.x > 23.0 || g.y > 11.0)
+		return 0.0;
+	vec3 m = (g.y < 3.0) ? a : ((g.y < 6.0) ? b : ((g.y < 9.0) ? c : d));
+	float n = mod(g.y, 3.0), w = (n < 0.5) ? m.x : ((n < 1.5) ? m.y : m.z);
+	return mod(floor(w / floor(exp2(g.x) + 0.5)), 2.0);
+}
+float kept(vec2 p)
+{
+	return 2.0 * keep_bit(cvar_qdc_keep1, cvar_qdc_keep2, cvar_qdc_keep3, cvar_qdc_keep4, p)
+		+ keep_bit(cvar_qdc_tile1, cvar_qdc_tile2, cvar_qdc_tile3, cvar_qdc_tile4, p);
+}
+float stays(vec2 p)
+{
+	if (cvar_qdc_keep_at.z < 0.5)
+		return 1.0;
+	float k = kept(p);
+	if (k > 0.5)
+		return k;
+	k = max(max(kept(p + vec2(30.0, 0.0)), kept(p - vec2(30.0, 0.0))), max(kept(p + vec2(0.0, 30.0)), kept(p - vec2(0.0, 30.0))));
+	return (k > 1.5) ? 3.0 : k;
+}
 float seen_bit(vec3 m, float c)
 {
 	float w = (c < 16.0) ? m.x : ((c < 32.0) ? m.y : m.z);
@@ -169,6 +209,20 @@ void main()
 			// A wall hides more than a pillar does: open it further, but not what is behind the hero
 			if (cut_floor > 1.5 && cvar_qdc_cut_ahead > 0.0)
 				seen = mix(mix(0.2, 1.0, smoothstep(52.0, 118.0, length(off))), 1.0, smoothstep(-4.0, 20.0, cut_north));
+		}
+		if (seen < 1.0 && where.z > 0.5 && (cut_floor < 0.5 || cut_floor > 1.5))
+		{
+			float k = stays(where.xy);
+			if (k > 2.5)
+				seen = 1.0;
+			else if (k > 1.5)
+				seen = mix(mix(0.2, 1.0, smoothstep(52.0, 118.0, length(vec2(cut_east, (cut_height - 24.0 + cut_north * 1.19) * 0.7)))), 1.0, smoothstep(-4.0, 20.0, cut_north));
+			// Beside it is not behind it: the hero has to be in line with this tile
+			if (k > 1.5 && k < 2.5)
+			{
+				float hero = mod(where.x - cvar_qdc_keep_at.x, 64.0) - cut_east;
+				seen = mix(seen, 1.0, smoothstep(2.0, 14.0, max(-hero, hero - 64.0)));
+			}
 		}
 		if (seen < 1.0)
 		{

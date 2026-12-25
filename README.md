@@ -1,13 +1,15 @@
-# QDC: Quake Dungeon Crawler (prototype, round 24)
+# QDC: Quake Dungeon Crawler (prototype, round 25)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 24:**
+**New in round 25:**
 
-- **Walls inside a room are solid, like the pillars.** Blocks that stand on their own, dividers, and spurs that reach out from the sides stay up. A round opening follows your hero when one of them would hide them. Only the walls around a room still fade.
-- **Wet floors and blood reflect.** Puddles and spilled blood mirror the pillars, torches, monsters and heroes behind them, and here and there something drips into them. How wet it is depends on the place.
-- **More for a strong graphics card.** Shade gathers in corners and under things, hot air swims over fire and lava, every place has its own colours, five lamps throw shadows instead of three, and jagged edges are smoothed. **Extra effects** and **Smooth edges** in the settings (**O**) turn this down. "Full" smooth edges draws the picture larger than your screen and is off by default because it costs the most. If the game runs slowly it turns these down first, by itself.
-- **Chests groan.** Rusty hinges on old wood, and the lid lifts as slowly as it sounds. The coins are duller too.
+- **The flicker is gone.** The extra effects laid a fine moving grain over everything, which showed as a constant flicker. The grain, the dripping and the shimmer over lava are out, and torches breathe instead of jittering.
+- **A wall only fades if somebody can be behind it.** Walls that run away from you, between two rooms side by side or out into a room, stay whole. By a doorway they open only when your hero stands in it.
+- **Bolts sound like arrows**: a string, a slap and a hiss. The marines' guns and the bolt traps have a heavier crossbow.
+- **Smooth edges** (settings, **O**) now draws the picture larger and shrinks it, at one and a half times the size (Simple) or twice (Full). It is off unless you switch it on.
+
+**From round 24:** solid walls inside rooms, reflections in wet floors and blood, shade in corners, colours for every place, and chests that groan. **Extra effects** in the settings turns the new graphics down, and a game that runs slowly does so by itself.
 
 **From round 23:** solid pillars, no more gaps that are too narrow, traps that keep quiet until they have you, and mines that can be shot.
 
@@ -424,7 +426,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_shadow_lamps` | 5 | How many lights throw shadows at the same time, up to 6 |
 | `qdc_relief` / `qdc_bloom` / `qdc_air` | 1 / 0.3 / 1 | Relief in stone, glow, dust and embers (settings screen) |
 | `qdc_fx` | 2 | Extra effects: 0 = none, 1 = all but the reflections, 2 = all (settings screen) |
-| `qdc_smooth` | 1 | Smooth edges: 0 = none, 1 = simple, 2 = draw the picture half as large again and shrink it (settings screen) |
+| `qdc_edges` | 0 | Smooth edges: 0 = none, 1 = draw the picture one and a half times as large and shrink it, 2 = twice as large (settings screen) |
 | `qdc_fog` | 1 | Fog, 0 to 1 (settings screen) |
 | `qdc_auto` | 1 | 0 = never turn effects, shadows, relief and glow down when the game runs slowly |
 | `qdc_team` | 1 | 0 = no health bars for the other heroes |
@@ -549,8 +551,8 @@ To rebuild after an edit:
 
 ## Notes and known limits
 
-- Walls fade out as you come level with them, so you see the room you are in.
-  Their feet stay, to show where they are. Walls that stand inside a room stay up.
+- The walls on your side of a room fade out as you come level with them, so you see the room you
+  are in. Their feet stay, to show where they are. Walls that nobody can be behind stay up.
 - A saved game remembers the level you were on, but not how far through it you were.
 - `impulse 21` to `24` jump to a level without your gear.
 

@@ -19,7 +19,7 @@ varying vec3 tint;
 varying float cut_north;     // how far north of the hero
 varying float cut_height;    // height above the hero's floor
 varying float cut_east;      // how far to the side of the hero
-varying float cut_pillar;    // 1 for the top of a pillar, 2 for a wall inside a room
+varying float cut_pillar;    // 1 for the top of a pillar, 2 for a wall inside a room, 2.4 for one with a doorway behind, 3 for what never fades
 
 #ifdef VERTEX_SHADER
 void main()
@@ -30,7 +30,7 @@ void main()
 	cut_north = rel.y - cvar_qdc_cut_ahead;
 	cut_height = rel.z + cvar_qdc_cut_drop;
 	cut_east = rel.x;
-	cut_pillar = (v_colour.a < 0.4) ? 2.0 : (v_colour.a < 0.75) ? 1.0 : 0.0;
+	cut_pillar = (v_colour.a < 0.15) ? 3.0 : (v_colour.a < 0.22) ? 2.4 : (v_colour.a < 0.4) ? 2.0 : (v_colour.a < 0.75) ? 1.0 : 0.0;
 	gl_Position = ftetransform();
 }
 #endif
@@ -49,6 +49,13 @@ void main()
 			seen = (cut_north > 40.0) ? 1.0 : mix(0.36, 1.0, smoothstep(32.0, 66.0, length(off)));
 			if (cut_pillar > 1.5)
 				seen = mix(mix(0.2, 1.0, smoothstep(52.0, 118.0, length(off))), 1.0, smoothstep(-4.0, 20.0, cut_north));
+			if (cut_pillar > 2.2)       // only if the hero is in line with this tile
+			{
+				float hero = fract(tc.x) * 64.0 - cut_east;
+				seen = mix(seen, 1.0, smoothstep(2.0, 14.0, max(-hero, hero - 64.0)));
+			}
+			if (cut_pillar > 2.7)
+				seen = 1.0;
 		}
 		if (seen < 1.0)
 		{

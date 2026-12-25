@@ -103,8 +103,10 @@ void Glow_Draw()
 			return;
 		k = glow_kind[best];
 		float s = 1;
+		vector lamp = glow_org[best];
+		float gl_phase = (lamp_x + lamp_y) % 6.28;      // each at its own time, whatever its place in the list
 		if (glow_flicker[k])
-			s += glow_flicker[k] * (0.07 * sin(time * 11 + best * 3) + 0.05 * sin(time * 17.3 + best));
+			s += glow_flicker[k] * (0.045 * sin(time * 5.1 + gl_phase) + 0.03 * sin(time * 8.7 + gl_phase * 2));
 		else if (k == 8)
 			s = 0.75 + 0.5 * pow(max(0, sin(time * 6.3)), 3);       // the heart
 		// Fade in from far away, so that none of them pops

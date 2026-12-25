@@ -302,17 +302,13 @@ void Hero_Trail(entity e, float hand, float len, vector tint, vector o, float ya
 
 // The light a hero carries. It hangs above and a little behind, so that they
 // and everything around them throw shadows outward (shadows.qc).
-float light_flick, light_next;
+float light_flick;
 void Hero_Light(entity e, vector o, float state)
 {
 	vector c = '2 1 0.5';
 	if (e.hv_class == 2) c = '3 0.5 0.5';
 	else if (e.hv_class == 3) c = '0.55 0.55 3';
-	if (time > light_next || light_next > time + 1)
-	{
-		light_next = time + 0.05;
-		light_flick = random() * 14;
-	}
+	light_flick = 7 + 2.5 * sin(time * 5.3) + 1.5 * sin(time * 8.9);      // it breathes; it doesn't flicker
 	float mine = (e.hv_ent == player_localentnum);
 	if (autocvar_qdc_shadows > 1 && mine && state != HS_DEAD && !cam_first
 		&& Shadow_Lamp(o + '-54 40 112', 320 + light_flick, c * 0.52))

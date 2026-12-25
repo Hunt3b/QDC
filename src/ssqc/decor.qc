@@ -124,7 +124,7 @@ void Chest_Bolts()
 		entity m = Missile_Fire(self, self.origin + d * 22 + '0 0 26', d * 260, "progs/qdc_slug.mdl", 12);
 		Missile_Iron(m);
 	}
-	sound(self, CHAN_WEAPON, "weapons/spike2.wav", 1, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "qdc/crossbow.ogg", 1, ATTN_NORM);
 	self.think = SUB_Null;
 	self.nextthink = 0;
 }

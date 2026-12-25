@@ -416,7 +416,7 @@ void Spit_Bolts()
 		Missile_Iron(m);
 		m.mi_pois = (level_num == 3) ? 3 : 0;
 	}
-	sound(self, CHAN_WEAPON, "weapons/spike2.wav", 1, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "qdc/crossbow.ogg", 1, ATTN_NORM);
 }
 
 void Spit_Fire()

@@ -75,7 +75,7 @@ string Set_Cvar(float i)
 	case 24: return "qdc_big_alpha";
 	case 25: return "qdc_big_zoom";
 	case 26: return "qdc_fx";
-	case 27: return "qdc_smooth";
+	case 27: return "qdc_edges";
 	}
 	return (i == SET_COUNT + 1) ? "qdc_map_x" : ((i == SET_COUNT + 2) ? "qdc_map_y" : "qdc_me");     // the last three have no slider
 }
@@ -174,7 +174,7 @@ void Set_Reset()
 	cvar_set("qdc_big_alpha", "0.45");
 	cvar_set("qdc_big_zoom", "56");
 	cvar_set("qdc_fx", "2");
-	cvar_set("qdc_smooth", "1");
+	cvar_set("qdc_edges", "0");
 }
 
 vector Set_BarPos(float i) { return set_pos + [set_size_x * 0.46, (i + 0.75) * set_row, 0]; }

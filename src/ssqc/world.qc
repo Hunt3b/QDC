@@ -24,7 +24,7 @@ void Precache_All()
 	precache_sound("qdc/bell.ogg");
 	precache_sound("qdc/bleat.ogg");
 	precache_sound("qdc/lamb.ogg");
-	string own = "chest coins tread boulder hiss rubble";
+	string own = "chest coins tread boulder hiss rubble bow1 bow2 bow3 bowheavy crossbow";
 	n = tokenize(own);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat("qdc/", argv(i), ".ogg"));

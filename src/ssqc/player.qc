@@ -131,7 +131,7 @@ void Player_FireBolts()
 	float n = 1 + self.st_split;
 	float i;
 	float yaw = vectoyaw(dir);
-	sound(self, CHAN_WEAPON, "weapons/spike2.wav", heavy ? 1 : 0.8, ATTN_NORM);
+	sound(self, CHAN_WEAPON, heavy ? "qdc/bowheavy.ogg" : strcat("qdc/bow", ftos(1 + floor(random() * 2.99)), ".ogg"), heavy ? 1 : 0.85, ATTN_NORM);
 	for (i = 0; i < n; i++)
 	{
 		float ang = (yaw + (i - (n - 1) / 2) * 9) * (M_PI / 180);

@@ -54,14 +54,14 @@ void Slow_Watch()
 	float fps = slow_n / (now - slow_t);
 	slow_t = 0;
 	// The dearest things go first, and sooner: they are for fast graphics cards
-	float dear = (cvar("qdc_smooth") > 1 || cvar("qdc_fx") > 1);
+	float dear = (cvar("qdc_edges") > 0 || cvar("qdc_fx") > 1);
 	if (fps >= (dear ? 42 : 28))
 		return;
 	string what;
-	if (cvar("qdc_smooth") > 1)
+	if (cvar("qdc_edges") > 0)
 	{
-		cvar_set("qdc_smooth", "1");
-		what = "smooth edges are simple";
+		what = (cvar("qdc_edges") > 1) ? "smooth edges are simple" : "smooth edges are off";
+		cvar_set("qdc_edges", (cvar("qdc_edges") > 1) ? "1" : "0");
 	}
 	else if (cvar("qdc_fx") > 0)
 	{

@@ -634,7 +634,7 @@ void Graft_Frame(entity p)
 		if (t)
 		{
 			vector d = normalize((t.absmin + t.absmax) * 0.5 - p.origin - '0 0 12'), side = [-d_y, d_x, 0] * 11;
-			sound(p, CHAN_BODY, "weapons/spike2.wav", 0.7, ATTN_NORM);
+			sound(p, CHAN_BODY, "qdc/crossbow.ogg", 0.7, ATTN_NORM);
 			for (i = 0; i < 2; i++)
 			{
 				m = Missile_Fire(p, p.origin + '0 0 12' + side + d * (16 - i * 22), normalize(d + randomvec() * 0.03) * 620, "progs/qdc_slug.mdl", p.st_dmg * Part_Num(PT_GUN, g) / 200);
