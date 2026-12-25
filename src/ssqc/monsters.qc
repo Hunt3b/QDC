@@ -384,7 +384,7 @@ entity Mon_FindTarget(float range)
 	entity best = world, p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
-		if (p.health <= 0 || !p.takedamage)
+		if (p.health <= 0 || !p.takedamage || time < p.shroud_until)
 			continue;
 		float d = vlen(p.origin - self.origin);
 		if (d < range && Mon_Sees(p))
@@ -994,7 +994,7 @@ void Mon_Brain()
 		return;
 
 	case MS_RUN:
-		if (!self.enemy || self.enemy.health <= 0 || !self.enemy.takedamage)
+		if (!self.enemy || self.enemy.health <= 0 || !self.enemy.takedamage || (time < self.enemy.shroud_until && self != boss))
 		{
 			self.enemy = Mon_FindTarget(1000);
 			self.goalentity = self.enemy;

@@ -1,9 +1,10 @@
 // skills.qc
 // The skill trees, shared by the server (which applies them) and the client
-// (which draws them). Every class has nine skills in three columns, and the
-// Voidcaller has a fourth column, for looking after the others:
+// (which draws them). Every class has twelve skills in four columns. The
+// first three are mostly for hurting things. The fourth never is: it makes the
+// hero, or everybody near, better for a while.
 //
-//   top row      an ability with a key of its own (E, R, F) and a cooldown
+//   top row      an ability with a key of its own (E, R, F, T) and a cooldown
 //   middle row   a lasting bonus
 //   bottom row   something extra for the ability above
 //
@@ -11,7 +12,7 @@
 // numbers that matter are in Skill_Num: change them there and both the game
 // and the text on the screen follow.
 
-#define SKILLS 12              // 9, 10 and 11 are the Voidcaller's fourth column
+#define SKILLS 12              // 9, 10 and 11 are the fourth column
 #define SKILL_MAX 5            // points a skill can take
 #define LEVEL_MAX 40
 
@@ -19,7 +20,7 @@ float SK_COL(float i) { return (i > 8) ? 3 : i % 3; }
 float SK_ROW(float i) { return (i > 8) ? i - 9 : floor(i / 3); }
 
 // Does this class have it?
-float Skill_Exists(float c, float i) { return (i >= 0 && i < 9) || (i < SKILLS && i >= 0 && c == 3); }
+float Skill_Exists(float c, float i) { return c && i >= 0 && i < SKILLS; }
 
 // The skill above it, -1 = it's an ability, at the top
 float Skill_Above(float i) { return (i < 3 || i == 9) ? -1 : ((i > 9) ? i - 1 : i - 3); }
@@ -53,9 +54,22 @@ float Level_Need(float l) { return 400 + 620 * (l - 1); }
 
 string Skill_Name(float c, float i)
 {
-	if (i == 9) return "Circle of Mending";
-	if (i == 10) return "Lifeline";
-	if (i == 11) return "Last Light";
+	if (i > 8)
+		switch ((i - 9) * 10 + c)
+		{
+		case 1: return "Iron Oath";
+		case 11: return "Stone Blood";
+		case 21: return "An Eye for an Eye";
+		case 2: return "Blood Price";
+		case 12: return "Red Thirst";
+		case 22: return "Never Enough";
+		case 3: return "Circle of Mending";
+		case 13: return "Lifeline";
+		case 23: return "Last Light";
+		case 4: return "Grave Shroud";
+		case 14: return "From the Dark";
+		case 24: return "Pack Hunter";
+		}
 	switch (c * 10 + i)
 	{
 	case 10: return "Whirlwind";
@@ -103,9 +117,22 @@ float Skill_Num(float c, float i, float r)
 {
 	if (r < 1)
 		return 0;
-	if (i == 9) return 3 + r;          // % of full health a second
-	if (i == 10) return 1.5 * r;       // % of the damage dealt
-	if (i == 11) return 7 * r;         // % less damage taken
+	if (i > 8)
+		switch ((i - 9) * 10 + c)
+		{
+		case 1: return 12 + 5 * r;     // % less damage taken
+		case 11: return 0.5 + 0.5 * r; // % of full health a second
+		case 21: return 20 + 15 * r;   // % of your damage
+		case 2: return 10 + 5 * r;     // % attack speed
+		case 12: return r;             // % life steal
+		case 22: return 0.4 * r;       // seconds
+		case 3: return 3 + r;          // % of full health a second
+		case 13: return 1.5 * r;       // % of the damage dealt
+		case 23: return 7 * r;         // % less damage taken
+		case 4: return 2.5 + 0.7 * r;  // seconds
+		case 14: return 30 + 20 * r;   // % more damage, once
+		case 24: return 5 + 3 * r;     // % speed
+		}
 	switch (c * 10 + i)
 	{
 	case 10: return 24 + 9 * r;       // % of your damage, four times a second
@@ -150,9 +177,22 @@ float Skill_Num(float c, float i, float r)
 
 string Skill_Text(float c, float i)
 {
-	if (i == 9) return "A circle of pale light where you point, for 7 seconds. Every hero standing in it gets back #% of their health a second and stops burning or being poisoned.";
-	if (i == 10) return "#% of the damage you do goes to whichever hero nearby is worst hurt, you included.";
-	if (i == 11) return "Heroes in your Circle of Mending take #% less damage, and one who has fallen gets up again there at once. It costs the team no life.";
+	if (i > 8)
+		switch ((i - 9) * 10 + c)
+		{
+		case 1: return "You swear to stand: for 9 seconds you and friends nearby take #% less damage, and every monster that hears it turns on you.";
+		case 11: return "Whoever stands under your Iron Oath gets back #% of their health a second.";
+		case 21: return "Whatever strikes somebody under your Iron Oath up close is struck back for #% of your damage.";
+		case 2: return "Pay a tenth of your health. For 10 seconds you attack #% faster and move 15% faster.";
+		case 12: return "+#% life steal for as long as Blood Price lasts.";
+		case 22: return "Every kill makes Blood Price last # seconds longer.";
+		case 3: return "A circle of pale light where you point, for 7 seconds. Every hero standing in it gets back #% of their health a second, attacks 12% faster, and stops burning or being poisoned.";
+		case 13: return "#% of the damage you do goes to whichever hero nearby is worst hurt, you included.";
+		case 23: return "Heroes in your Circle of Mending take #% less damage, and one who has fallen gets up again there at once. It costs the team no life.";
+		case 4: return "Fade from sight for # seconds. Monsters lose you, and you move 20% faster. Attacking ends it. Only bosses still know where you are.";
+		case 14: return "The attack that ends your Grave Shroud deals #% more damage.";
+		case 24: return "When your Grave Shroud ends, you and friends nearby attack and move #% faster for 6 seconds.";
+		}
 	switch (c * 10 + i)
 	{
 	case 10: return "Spin through the crowd for 2 seconds, striking everything around you four times a second for #% damage. You can walk while you spin.";
@@ -198,7 +238,7 @@ string Skill_Text(float c, float i)
 // Seconds before an ability is ready again
 float Skill_Cooldown(float c, float i, float r)
 {
-	if (i == 9) return 18;
+	if (i == 9) return (c == 3) ? 18 : 24;
 	switch (c * 10 + i)
 	{
 	case 10: return 10;

@@ -35,6 +35,7 @@ float ranger_ok;       // ranger.qc has made models out of the original ranger
 .float hv_dead, hv_painat, hv_state, hv_phase, hv_seen, hv_yaw, hv_legyaw, hv_airk, hv_runk;
 .vector hv_vel, hv_was;
 .vector hv_at;                  // roughly where they are, however far away
+.float hv_buffs;                // BUFF_*: what is helping them just now
 .float hv_health, hv_level;      // out of 100, and what they have learned
 .float hv_grafts;               // what has been sewn onto them, packed (shared/grafts.qc)
 void Graft_Hero(entity body, float pack, float bones, float sc, float a, float inview, vector hand);
@@ -325,6 +326,19 @@ float Turn_To(float from, float to, float amount)
 	return from + d * bound(0, amount, 1);
 }
 
+// A thin ring on the floor under whoever has something helping them.
+void Hero_Aura(entity e, vector o)
+{
+	vector c = '0 0 0';
+	if (e.hv_buffs & BUFF_CRY) c = '1.3 0.6 0.15';
+	if (e.hv_buffs & BUFF_PACK) c = '0.45 1 0.35';
+	if (e.hv_buffs & BUFF_BLOOD) c = '1.3 0.12 0.08';
+	if (e.hv_buffs & BUFF_OATH) c = '1 0.9 0.6';
+	if (c == '0 0 0' || (cam_first && e.hv_ent == player_localentnum))
+		return;
+	Hero_Part("progs/qdc_ring.mdl", o - '0 0 21', [0, time * 40, 0], 1.9 + 0.1 * sin(time * 4), c, 0.42);
+}
+
 float Hero_Predraw()
 {
 	entity e = self;
@@ -476,6 +490,22 @@ float Hero_Predraw()
 	tint *= bound(0.4, 150 / max(1, max(li_x, li_y, li_z)), 1.1);
 	if (e.hv_class == 3)
 		tint = [tint_x * 1.2, tint_y, tint_z * 0.85];      // their own light is blue
+	float ba = 1;
+	if (state != HS_DEAD)
+	{
+		// What is helping them shows on them, a little.
+		float bb = 0.5 + 0.5 * sin(time * 5);
+		float calm = (tint_x < 3);       // not in the white of a blow
+		if (calm && (e.hv_buffs & BUFF_OATH)) tint = tint * 0.8 + '0.42 0.4 0.32' * (0.7 + bb * 0.5);
+		if (calm && (e.hv_buffs & BUFF_CRY)) tint = tint + '0.3 0.14 0' * bb;
+		if (calm && (e.hv_buffs & BUFF_BLOOD)) tint = [tint_x * 1.25 + 0.25 * bb, tint_y * 0.7, tint_z * 0.7];
+		if (e.hv_buffs & BUFF_SHROUD)
+		{
+			ba = (e.hv_ent == player_localentnum) ? 0.34 + 0.06 * bb : 0.22;
+			tint = tint * 0.7;
+		}
+		Hero_Aura(e, o);
+	}
 	string top = Hero_Model(e.hv_class, ""), low = Hero_Model(e.hv_class, "_l");
 	vector uo = o + [0, 0, bob * sc];
 	float i, r, a;
@@ -503,21 +533,21 @@ float Hero_Predraw()
 		uo += [0, sin(e.hv_phase * M_PI * 2) * 0.8 * e.hv_runk, fabs(cos(e.hv_phase * M_PI * 2)) * 0.9 * e.hv_runk];
 	}
 	else
-		Hero_Half(low, la, lb, lf, o, e.hv_legyaw, sc, tint, 1);
-	Hero_Half(hv_view ? Hero_Model(e.hv_class, "_a") : top, Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, uo, yaw, sc, tint, 1);
+		Hero_Half(low, la, lb, lf, o, e.hv_legyaw, sc, tint, ba);
+	Hero_Half(hv_view ? Hero_Model(e.hv_class, "_a") : top, Hero_Local(e.hv_class, hp_a), Hero_Local(e.hv_class, hp_b), hp_lf, uo, yaw, sc, tint, ba);
 
 	if (e.hv_grafts)
 	{
 		Hero_Hand(1, hp_a, hp_b, hp_lf, yaw, sc);
-		Graft_Hero(hv_body, e.hv_grafts, ranger_ok, sc, 1, hv_view, Hero_ViewPoint(uo + hw_org));
+		Graft_Hero(hv_body, e.hv_grafts, ranger_ok, sc, ba, hv_view, Hero_ViewPoint(uo + hw_org));
 	}
 	if (e.hv_hand == 4 && e.hv_k < 1.4)            // the launcher off their back
 		Hero_Weapon(e.hv_found, 0, 0, hp_a, hp_b, hp_lf, uo, yaw, sc, 1);
 	else
 	{
-		Hero_Weapon(e.hv_main, e.hv_mainlook, 0, hp_a, hp_b, hp_lf, uo, yaw, sc, 1);
+		Hero_Weapon(e.hv_main, e.hv_mainlook, 0, hp_a, hp_b, hp_lf, uo, yaw, sc, ba);
 		if (e.hv_off)
-			Hero_Weapon(e.hv_off, e.hv_offlook, 1, hp_a, hp_b, hp_lf, uo, yaw, sc, 1);
+			Hero_Weapon(e.hv_off, e.hv_offlook, 1, hp_a, hp_b, hp_lf, uo, yaw, sc, ba);
 		if (swinging && !spinning && e.hv_hand <= 3 && e.hv_class != 4 && e.hv_class != 3)
 		{
 			if (e.hv_hand != 2 || !dual)
@@ -598,6 +628,7 @@ void Hero_Update(float isnew)
 	self.hv_grafts = readshort();
 	self.hv_health = readbyte();
 	self.hv_level = readbyte();
+	self.hv_buffs = readbyte();
 	self.hv_at_x = readshort();
 	self.hv_at_y = readshort();
 	if (isnew)

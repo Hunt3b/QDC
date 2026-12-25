@@ -465,6 +465,21 @@ def ability(n):
         for x, y, r in ((12, 24, 2), (37, 20, 2.4), (33, 30, 1.7)):
             a.oval(x - r, y - r, x + r, y + r, "green", 1, bright=0.5)
         a.poly([(20, 4), (28, 4), (28, 13), (37, 13), (37, 21), (28, 21), (28, 35), (20, 35), (20, 21), (11, 21), (11, 13), (20, 13)], "bone", 3, bright=0.25)
+    elif n == 14:   # Iron Oath
+        a.poly([(24, 3), (42, 8), (40, 27), (24, 45), (8, 27), (6, 8)], "rust", 3, bright=0.05)
+        a.poly([(24, 8), (37, 12), (35, 25), (24, 39), (13, 25), (11, 12)], "steel", 4, bright=-0.05)
+        a.rect(21, 13, 27, 33, "gold", 2, bright=0.1)
+        a.rect(15, 18, 33, 23, "gold", 2, bright=0.1)
+    elif n == 15:   # Blood Price
+        a.poly([(24, 2), (33, 17), (35, 24), (31, 31), (24, 34), (17, 31), (13, 24), (15, 17)], "blood", 6, bright=0.2)
+        a.glint(20, 22)
+        a.poly([(5, 33), (43, 33), (38, 44), (10, 44)], "gold", 3)
+        a.oval(9, 30, 39, 37, "blood", 1, bright=-0.2)
+    elif n == 16:   # Grave Shroud
+        a.poly([(24, 3), (35, 9), (39, 24), (43, 45), (32, 41), (24, 46), (16, 41), (5, 45), (9, 24), (13, 9)], "stone", 6, bright=-0.12)
+        a.oval(15, 11, 33, 31, "dark", 2, bright=-0.35)
+        a.oval(18, 18, 22, 22, "green", 1, bright=0.5)
+        a.oval(26, 18, 30, 22, "green", 1, bright=0.5)
     else:           # Rain of Bolts
         for x, y in ((10, 12), (24, 9), (38, 12), (17, 28), (31, 28)):
             arrow(a, x, y, 0.8, 82)
@@ -940,7 +955,7 @@ def main():
     pics.update({f"item{19 + i}": rune(i, m) for i, m in enumerate(("blood", "blue", "green", "gold", "violet", "steel"))})
     pics.update({f"num{c}": numeral(c, "bone") for c in STROKES})
     pics.update({f"numr{c}": numeral(c, "blood") for c in STROKES})
-    pics.update({f"ab{i + 1}": ability(i + 1) for i in range(13)})
+    pics.update({f"ab{i + 1}": ability(i + 1) for i in range(16)})
     pics.update({f"hurt{i}": hurt(i) for i in range(1, 5)})
     pics["eyes"] = eyes()
     pics.update({f"ps_{k}": bonus(k) for k in ("dmg", "arm", "hp", "crit", "leech", "spd")})

@@ -1,6 +1,6 @@
 // skilltree.qc
-// The skill screen (K), the three ability slots beside the health orb, and
-// the experience bar. The trees themselves are in shared/skills.qc.
+// The skill screen (K), the ability slots beside the health orb, and what is
+// helping you just now. The trees themselves are in shared/skills.qc.
 
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);   // hud.qc
 float sk_hover;                // skill under the cursor, -1 = none
@@ -23,9 +23,9 @@ float Sk_CanBuy(float i)
 string Sk_Icon(float c, float i)
 {
 	if (i == 9 || i == 11)
-		return Gfx("ab13");
+		return Gfx((c == 3) ? "ab13" : ((c == 4) ? "ab16" : ((c == 2) ? "ab15" : "ab14")));
 	if (i == 10)
-		return Gfx("ps_hp");
+		return Gfx((c == 2) ? "ps_leech" : ((c == 4) ? "ps_dmg" : "ps_hp"));
 	if (i < 3)
 		return Gfx(strcat("ab", ftos((c - 1) * 3 + i + 1)));
 	if (i >= 6)
@@ -63,7 +63,7 @@ void Sk_Draw(float w, float h, float u)
 		sk_open = FALSE;
 	if (!sk_open)
 		return;
-	sk_size = [((c == 3) ? 308 : 236) * u, 300 * u, 0];
+	sk_size = [308 * u, 300 * u, 0];
 	sk_pos = [(w - sk_size_x) / 2, max(4 * u, (h - 44 * u - sk_size_y) * 0.4), 0];
 	drawfill(sk_pos + [4 * u, 5 * u, 0], sk_size, '0 0 0', 0.45, 0);
 	drawpic(sk_pos, Gfx("panel"), sk_size, '1 1 1', 0.98, 0);
@@ -174,16 +174,51 @@ void Sk_Slot(vector p, float n, float ss, float u)
 	Inv_Text(p + [4 * u, 3 * u, 0], Sk_Key(n), 5 * u, r ? '0.87 0.7 0.45' : '0.5 0.45 0.4');
 }
 
-// The three abilities on the status bar, and the Voidcaller's fourth on top of it
+// Three of the abilities on the status bar, and the fourth on top of it
 void Sk_Hud(vector p, float ss, float step, float u)
 {
 	float i;
 	for (i = 0; i < 3; i++)
 		Sk_Slot(p + [i * step, 0, 0], i, ss, u);
-	if (Skill_Exists(getstatf(STAT_QDC_CLASS), Skill_OnKey(3)))
+	if (getstatf(STAT_QDC_CLASS))
 	{
 		p += [2 * step, -(ss + 7 * u), 0];
 		drawpic(p - [3 * u, 3 * u, 0], Gfx("slot"), [ss + 6 * u, ss + 6 * u, 0], '1 1 1', 1, 0);
 		Sk_Slot(p, 3, ss, u);
 	}
+}
+
+// What is helping you just now: its picture, its name, and how long it lasts.
+// A new one goes on the right. Returns the x after it.
+float Buff_Slot(vector p, string pic, string name, float ends, float full, vector col, float u)
+{
+	float left = ends - time, sz = 20 * u;
+	if (left <= 0 || left > 60)
+		return p_x;
+	float blink = (left < 2 && full > 2) ? 0.55 + 0.45 * sin(time * 14) : 1;
+	drawfill(p - [1.2 * u, 1.2 * u, 0], [sz + 2.4 * u, sz + 2.4 * u, 0], col * 0.8, 0.9 * blink, 0);
+	drawpic(p, Gfx(pic), [sz, sz, 0], '1 1 1', 1, 0);
+	if (full > 0)
+	{
+		float gone = bound(0, 1 - left / full, 1);
+		drawfill(p, [sz, sz * gone, 0], '0 0 0', 0.55, 0);
+		string t = (left < 1) ? sprintf("%.1f", left) : ftos(ceil(left));
+		Inv_Text(p + [(sz - stringwidth(t, FALSE, [8 * u, 8 * u, 0])) / 2, 6.5 * u, 0], t, 8 * u, '1 0.95 0.85');
+	}
+	Inv_Text(p + [0, -8.5 * u, 0], name, 6 * u, col);
+	return p_x + max(sz, stringwidth(name, FALSE, [6 * u, 6 * u, 0])) + 7 * u;
+}
+
+void Buffs_Hud(vector p, float u)
+{
+	float k = getstatf(STAT_QDC_HASTEKIND);
+	p_x = Buff_Slot(p, "ab3", "WAR CRY", getstatf(STAT_QDC_CRY), 8, '1 0.65 0.3', u);
+	p_x = Buff_Slot(p, "ab14", "IRON OATH", getstatf(STAT_QDC_OATH), 9, '0.95 0.88 0.65', u);
+	if (k == HASTE_BLOOD)
+		p_x = Buff_Slot(p, "ab15", "BLOOD PRICE", getstatf(STAT_QDC_HASTE), 10, '1 0.35 0.28', u);
+	else if (k == HASTE_PACK)
+		p_x = Buff_Slot(p, "ps_spd", "PACK HUNTER", getstatf(STAT_QDC_HASTE), 6, '0.55 0.95 0.45', u);
+	else
+		p_x = Buff_Slot(p, "ab13", "CIRCLE", getstatf(STAT_QDC_HASTE), 0, '0.4 1 0.7', u);
+	Buff_Slot(p, "ab16", "SHROUD", getstatf(STAT_QDC_SHROUD), 6, '0.7 0.75 0.85', u);
 }

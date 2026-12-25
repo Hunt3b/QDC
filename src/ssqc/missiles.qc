@@ -212,6 +212,7 @@ void Missile_Iron(entity m)
 	m.noise = "weapons/tink1.wav";
 	m.drawflags = 6;
 	m.abslight = 0.7;            // never lost in the dark
+	m.scale = 0.8;
 }
 
 // Fire something in a straight line. Returns it so the caller can add extras.
@@ -352,7 +353,7 @@ void Storm_Cast(entity p, vector dir, float damage, float jumps, float heavy)
 		return;
 	}
 	float left = jumps;
-	float dealt = 0;
+	float dealt = 0, link = 1;       // each jump carries less
 	while (t)
 	{
 		vector at = (t.absmin + t.absmax) * 0.5;
@@ -386,13 +387,14 @@ void Storm_Cast(entity p, vector dir, float damage, float jumps, float heavy)
 				e = e.chain;
 			}
 		}
-		Hit_Elements(p.st_fire, p.st_cold, p.st_pois, heavy);
+		Hit_Elements(p.st_fire * link, p.st_cold * link, p.st_pois * link, heavy);
 		T_Damage(hit, p, damage, push, heavy ? 260 : 70, heavy ? 0.06 : 0, heavy);
 		Hit_Clear();
 		dealt += damage;
-		if (heavy && p.st_explode)
+		if (heavy && p.st_explode && link == 1)
 			Explode(at, p, p.st_explode, 120, world);
 		damage = damage * 0.75;
+		link = link * 0.75;
 		left -= 1;
 		src = hit;
 		from = next_from;

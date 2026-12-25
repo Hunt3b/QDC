@@ -82,6 +82,7 @@
 #define SHOP_NAILS   32
 #define SHOP_MYSTERY 33
 #define SHOP_SOCKET  34
+#define SHOP_PRISE   35
 
 // Round 17: grafts, the nemesis, stamina
 #define STAT_QDC_GRAFTS     81  // the parts you wear, packed (shared/grafts.qc)
@@ -111,3 +112,20 @@
 #define Place_Random(n) ((n) >= 1 && (n) <= 7)       // built out of rooms, new every time
 #define Place_Cave(n) ((n) >= 5 && (n) <= 7)
 #define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR)
+
+// Round 22: what is helping a hero just now. Each is the time it ends.
+#define STAT_QDC_CRY        87  // War Cry
+#define STAT_QDC_OATH       88  // Iron Oath
+#define STAT_QDC_HASTE      89  // attacking faster, and
+#define STAT_QDC_HASTEKIND  90  // why: HASTE_*
+#define STAT_QDC_SHROUD     91  // Grave Shroud
+#define HASTE_BLOOD 1        // Blood Price
+#define HASTE_PACK 2         // Pack Hunter
+#define HASTE_CIRCLE 3       // standing in a Circle of Mending
+// The same as bits, for drawing the other heroes
+#define BUFF_CRY 1
+#define BUFF_OATH 2
+#define BUFF_BLOOD 4
+#define BUFF_PACK 8
+#define BUFF_CIRCLE 16
+#define BUFF_SHROUD 32

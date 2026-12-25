@@ -68,6 +68,7 @@ void Player_Respawn()
 	Growth_Stats(self);
 	Hero_View(self);
 	self.spin_until = self.blade_until = self.dash_until = self.cry_until = 0;
+	self.oath_until = self.haste_until = self.shroud_until = self.ambush = 0;
 	Player_RecalcStats(self);
 	self.health = self.max_health;
 	self.qdc_potions = max(1, self.qdc_potions);
@@ -110,67 +111,126 @@ void ClientKill()
 	Player_Die(self, 0, FALSE);
 }
 
-// Testing: plays three whole runs on paper. Rolls the loot a level gives, wears
-// whatever is better, and prints how long monsters take to kill.
+// Testing: plays three whole runs on paper. Rolls the loot each place gives, wears
+// whatever is better, sets the gems, and prints how long monsters take to
+// kill. A line a place, easy to average over many tries (impulse 31 to 34).
+float Balance_Worth(entity p)
+{
+	Player_RecalcStats(p);
+	return Player_Dps(p) * pow(p.max_health * (1 + p.st_armor * 0.03) * (1 + p.st_leech * 0.02), 0.6);
+}
+
+// Which gem would do the most in this item?
+void Balance_Gem(entity p, entity it, float q)
+{
+	float g, best = 0, pick = 0, was = Item_GemCount(it);
+	for (g = 0; g < 6; g++)
+	{
+		if (was == 0) it.it_g1 = g * 10 + 10 + q;
+		else if (was == 1) it.it_g2 = g * 10 + 10 + q;
+		else it.it_g3 = g * 10 + 10 + q;
+		float w = Balance_Worth(p);
+		if (w > best)
+		{
+			best = w;
+			pick = g * 10 + 10 + q;
+		}
+	}
+	if (was == 0) it.it_g1 = pick;
+	else if (was == 1) it.it_g2 = pick;
+	else it.it_g3 = pick;
+}
+
 void Balance_Report(entity p)
 {
-	float r, l, i, k, olr = run_num, oll = level_num, olp = item_power;
-	float score, best;
-	entity it, old, old2;
-	bprint(strcat(Class_Name(p.qdc_class), sprintf(" run 0 level 0: dps %g hp %g swing %g dmg %g off %g\n", Player_Dps(p), p.max_health, p.st_swingtime, p.st_dmg, p.st_offdmg)));
-	for (r = 0; r < 3; r++)
-		for (l = 1; l <= 4; l++)
+	float r, l, i, k, olr = run_num, oll = level_num, olp = item_power, opl = place_num, olv = p.xp_level;
+	float score, best, finds, plain, ngems;
+	entity it, old, old2, e;
+	string pack = Pack_Save(p), what;
+	for (i = 0; i < 14; i++)
+	{
+		// The first run takes in the woods and a cave on the way.
+		r = (i < 6) ? 0 : ((i < 10) ? 1 : 2);
+		l = (i < 6) ? stof(substring("120034", i, 1)) : (i - 6) % 4 + 1;
+		place_num = l ? l : ((i == 2) ? PLACE_WOODS : PLACE_BARROW);
+		what = l ? strcat("e", ftos(l)) : ((i == 2) ? "wd" : "cv");
+		run_num = r;
+		level_num = l;
+		float t = Threat();
+		item_power = Threat_Loot(t);
+		finds = plain = 0;
+		for (k = 0; k < 45; k++)
 		{
-			run_num = r;
-			level_num = l;
-			float t = Threat();
-			item_power = Threat_Loot(t);
-			for (i = 0; i < 45; i++)
+			score = random();
+			it = (score < 0.015 && Rare_May()) ? Leg_Random() : Item_Create(Item_RandomBase(), (score < 0.03 + t * 0.02) ? RARITY_ACCURSED : ((score < 0.5) ? RARITY_ENCHANTED : RARITY_COMMON));
+			float forc = Item_ForClass(it.it_base);
+			if (it.it_kind == SLOT_FOUND || it.it_kind == SLOT_GEM || (forc && forc != p.qdc_class))
 			{
-				k = random();
-				it = (k < 0.02 && r) ? Leg_Random() : Item_Create(Item_RandomBase(), (k < 0.04 + t * 0.02) ? RARITY_ACCURSED : ((k < 0.6) ? RARITY_ENCHANTED : RARITY_COMMON));
-				float forc = Item_ForClass(it.it_base);
-				if (it.it_kind >= SLOT_FOUND && it.it_kind != SLOT_OFF || (forc && forc != p.qdc_class))
-				{
-					remove(it);
-					continue;
-				}
-				Player_RecalcStats(p);
-				best = Player_Dps(p) * pow(p.max_health * (1 + p.st_armor * 0.03) * (1 + p.st_leech * 0.02), 0.6);
-				float slot = Inv_SlotFor(p, it);
-				old = Inv_Equipped(p, slot);
-				old2 = (slot == SLOT_WEAPON && !Item_OneHanded(it.it_base)) ? Inv_Equipped(p, SLOT_OFF) : world;
-				if (old) old.it_equip = 0;
-				if (old2) old2.it_equip = 0;
-				it.classname = "invitem";
-				it.owner = p;
-				it.it_equip = slot;
-				Player_RecalcStats(p);
-				score = Player_Dps(p) * pow(p.max_health * (1 + p.st_armor * 0.03) * (1 + p.st_leech * 0.02), 0.6);
-				if (score > best)
-				{
-					if (old) remove(old);
-					if (old2) remove(old2);
-				}
-				else
-				{
-					it.owner = world;
-					remove(it);
-					if (old) old.it_equip = slot;
-					if (old2) old2.it_equip = SLOT_OFF;
-				}
+				remove(it);
+				continue;
 			}
-			p.xp_level += (r == 0) ? (1 + (l % 2)) : 1;      // about what the pace in Level_Need gives
-			for (i = 8; i >= 0; i--)
-				while (Skill_Points(p) && p.sk[i] < SKILL_MAX && p.xp_level >= Skill_Level(i) && random() < 0.5)
-					p.sk[i] += 1;
-			Player_RecalcStats(p);
-			float d = Player_Dps(p), hm = Threat_Health(t) * autocvar_qdc_enemy_health;
-			bprint(strcat(Class_Name(p.qdc_class), sprintf(" run %g level %g: hero level %g", r + 1, l, p.xp_level), sprintf(" dps %g hp %g armour %g", rint(d), p.max_health, p.st_armor), sprintf(" leech %g crit %g", rint(p.st_leech), rint(p.st_crit * 100)), sprintf(" | grunt %.2f s, knight %.2f s,", 30 * hm / d, 75 * hm / d), sprintf(" ogre %.2f s; hits to die %.1f  [dmg %g off %g", 200 * hm / d, p.max_health / (20 * Threat_Damage(t) * (20 + 3 * t) / (20 + 3 * t + p.st_armor)), p.st_dmg, p.st_offdmg), sprintf(" swing %.2f el %g %g %g]\n", p.st_swingtime, p.st_fire, p.st_cold, p.st_pois)));
+			best = Balance_Worth(p);
+			float slot = Inv_SlotFor(p, it);
+			old = Inv_Equipped(p, slot);
+			old2 = (slot == SLOT_WEAPON && !Item_OneHanded(it.it_base)) ? Inv_Equipped(p, SLOT_OFF) : world;
+			if (old) old.it_equip = 0;
+			if (old2) old2.it_equip = 0;
+			it.classname = "invitem";
+			it.owner = p;
+			it.it_equip = slot;
+			score = Balance_Worth(p);
+			if (score > best * 1.02)
+			{
+				finds++;
+				if (it.it_kind == SLOT_WEAPON && it.it_rarity == RARITY_COMMON) plain++;
+				if (old) remove(old);
+				if (old2) remove(old2);
+			}
+			else
+			{
+				it.owner = world;
+				remove(it);
+				if (old) old.it_equip = slot;
+				if (old2) old2.it_equip = SLOT_OFF;
+			}
 		}
+		float bare = Balance_Worth(p), bd = Player_Dps(p);
+		ngems = 3;
+		for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+			while (e.owner == p && e.it_equip && ngems > 0 && Item_GemCount(e) < e.it_sock)
+			{
+				k = random() + run_num * 0.1;
+				Balance_Gem(p, e, (k > 1.05) ? 3 : ((k > 0.7) ? 2 : 1));
+				ngems--;
+			}
+		p.xp_level += (r == 0) ? (i % 2 + 0.5) : 1;
+		for (k = 8; k >= 0; k--)
+			while (Skill_Points(p) >= 1 && p.sk[k] < SKILL_MAX && p.xp_level >= Skill_Level(k) && random() < 0.5)
+				p.sk[k] += 1;
+		best = Balance_Worth(p);
+		float d = Player_Dps(p), hm = Threat_Health(t) * autocvar_qdc_enemy_health;
+		float el = p.st_fire + p.st_cold + p.st_pois, ex = p.st_explode;
+		p.st_fire = p.st_cold = p.st_pois = 0;
+		float noel = Player_Dps(p);
+		p.st_explode = 0;
+		float noex = Player_Dps(p);
+		bprint(sprintf("BAL %g %g ", p.qdc_class, r + 1), what, sprintf(" %g %g %g ", d, rint(100 * (1 - noel / d)), rint(100 * (noel - noex) / d)), sprintf("%g %g %g ", p.max_health, p.st_armor, p.st_leech), sprintf("%.2f %.2f %.1f ", 30 * hm / d, 200 * hm / d, p.max_health / (20 * Threat_Damage(t) * (20 + 3 * t) / (20 + 3 * t + p.st_armor))), sprintf("%g %g ", finds, plain), sprintf("%g %g %g ", el, ex, p.st_split + p.st_chain), sprintf("%g %g\n", (p.st_pow != 0), rint(100 * (1 - bd / d))));
+	}
 	run_num = olr;
 	level_num = oll;
+	place_num = opl;
 	item_power = olp;
+	for (e = find(world, classname, "invitem"); e; e = old)
+	{
+		old = find(e, classname, "invitem");
+		if (e.owner == p)
+			remove(e);
+	}
+	p.xp_level = olv;
+	for (k = 0; k < SKILLS; k++)
+		p.sk[k] = 0;
+	Pack_Load(p, pack);
+	Player_RecalcStats(p);
 }
 
 // Impulse commands: small testing helpers, typed in the console (impulse 21 etc.)

@@ -18,8 +18,11 @@ void Leg_Kill(entity p, entity victim);
 // twentieth of your health.
 void Leech(entity p, float dealt)
 {
-	if (p.st_leech > 0 && p.health > 0)
-		p.health = min(p.max_health, p.health + min(dealt * p.st_leech / 100, p.max_health * 0.05));
+	float k = p.st_leech;
+	if (p.haste_kind == HASTE_BLOOD && time < p.haste_until)
+		k += Sk(p, 10);          // Red Thirst
+	if (k > 0 && p.health > 0)
+		p.health = min(p.max_health, p.health + min(dealt * k / 100, p.max_health * 0.05));
 }
 
 // Lifeline: some of what a Voidcaller does to monsters goes to whoever needs
@@ -137,6 +140,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 
 	if (time < targ.ward_until)
 		damage = damage * (1 - targ.ward / 100);
+	if (time < targ.oath_until)
+		damage = damage * (1 - targ.oath / 100);
 
 	// Armour blocks a share of every hit: 5 blocks 20%, 10 blocks 33%, 20 blocks 50%.
 	if (targ.st_armor > 0)
@@ -162,7 +167,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		return;
 	}
 
-	if (attacker.classname == "player" && attacker.sk[10] && targ.classname == "enemy")
+	if (attacker.classname == "player" && attacker.qdc_class == CLASS_VOIDCALLER && attacker.sk[10] && targ.classname == "enemy")
 		Lifeline(attacker, min(damage, targ.health));
 	targ.health = targ.health - damage;
 	if (attacker.classname == "player" && targ.classname == "enemy")
@@ -246,12 +251,13 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		Fx_Apply(attacker, targ, 14 * item_power, 0, 0, FALSE);
 	if (targ.classname == "player" && targ.gr_pack)
 		Graft_Struck(targ, attacker);
-	// Barbed gear
-	if (targ.classname == "player" && targ.st_thorn && attacker.classname == "enemy" && attacker.health > 0 && attacker.takedamage && time > targ.thorn_time
+	// Barbed gear, and An Eye for an Eye
+	float back = targ.st_thorn + ((time < targ.oath_until) ? targ.oath_back : 0);
+	if (targ.classname == "player" && back && attacker.classname == "enemy" && attacker.health > 0 && attacker.takedamage && time > targ.thorn_time
 		&& vlen(BoxNearest(attacker, targ.origin) - targ.origin) < 80)
 	{
 		targ.thorn_time = time + 0.3;
-		T_Damage(attacker, targ, targ.st_thorn, FlatDir(targ.origin, attacker.origin), 0, 0, FALSE);
+		T_Damage(attacker, targ, back, FlatDir(targ.origin, attacker.origin), 0, 0, FALSE);
 	}
 	Hit_Elements(carried_x, carried_y, carried_z, hv);
 }

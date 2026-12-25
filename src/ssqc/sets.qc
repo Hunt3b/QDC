@@ -82,16 +82,16 @@ string Set_Text(float s, float n)
 	case 12: return strcat("+5 armour, +", ftos(rint(20 * k)), " health");
 	case 13: return strcat("Whatever strikes you takes ", ftos(rint(30 * k)), " damage");
 	case 14: return "Three barrow-lights circle you and burn what they touch";
-	case 22: return strcat("+", ftos(rint(8 * k)), " cold damage, slows and freezes");
+	case 22: return strcat("+", ftos(rint(5 * k)), " cold damage, slows and freezes");
 	case 23: return "+4% life steal, +40% stamina";
 	case 24: return "Every five seconds a black tide goes out from you";
-	case 32: return strcat("+", ftos(rint(8 * k)), " fire damage, burns");
-	case 33: return "+12% attack speed, +6% move speed";
+	case 32: return strcat("+", ftos(rint(5 * k)), " fire damage, burns");
+	case 33: return "+8% attack speed, +6% move speed";
 	case 34: return "You smoulder: whatever comes close catches fire";
 	case 52: return strcat("+8% move speed, +", ftos(rint(26 * k)), " health");
-	case 53: return "+14% damage, +5 armour";
+	case 53: return "+9% damage, +5 armour";
 	case 54: return "A beam of light turns about you, and burns what it finds";
-	case 42: return "+12% damage, +6% critical chance";
+	case 42: return "+8% damage, +4% critical chance";
 	case 43: return strcat("+", ftos(rint(5 * k)), " health for every kill");
 	}
 	return "Every twelfth kill tolls the bell, and all who hear it stand still";
@@ -113,26 +113,26 @@ entity Set_Create(float l)
 	it.it_sock = Item_CanSocket(it) ? 1 : 0;
 	switch (l)
 	{
-	case 110: it.af_hp = 24; it.af_crit = 4; break;
+	case 110: it.af_hp = 24; it.af_crit = 3; break;
 	case 111: it.af_hp = 30; it.af_thorn = 10; break;
-	case 112: it.af_dmg = 11; it.af_armor = 1; break;
-	case 113: it.af_dmg = 8; it.af_hp = 18; break;
+	case 112: it.af_dmg = 7; it.af_armor = 1; break;
+	case 113: it.af_dmg = 5; it.af_hp = 18; break;
 	case 120: it.af_hp = 20; it.af_stam = 25; break;
 	case 121: it.af_hp = 28; it.af_leech = 2; break;
 	case 122: it.af_move = 7; it.af_stam = 20; break;
-	case 123: it.af_cold = 6; it.af_dmg = 8; break;
-	case 130: it.af_hp = 18; it.af_dmg = 7; break;
-	case 131: it.af_spd = 9; it.af_dmg = 6; break;
+	case 123: it.af_cold = 4; it.af_dmg = 5; break;
+	case 130: it.af_hp = 18; it.af_dmg = 5; break;
+	case 131: it.af_spd = 7; it.af_dmg = 4; break;
 	case 132: it.af_move = 8; it.af_armor = 1; break;
-	case 133: it.af_fire = 6; it.af_crit = 4; break;
+	case 133: it.af_fire = 4; it.af_crit = 3; break;
 	case 140: it.af_hp = 34; it.af_armor = 1; break;
-	case 141: it.af_dmg = 10; it.af_crit = 4; break;
-	case 142: it.af_feast = 3; it.af_dmg = 8; break;
-	case 143: it.af_hp = 26; it.af_dmg = 9; break;
-	case 150: it.af_hp = 26; it.af_crit = 5; break;
-	case 151: it.af_hp = 34; it.af_cold = 4; break;
+	case 141: it.af_dmg = 6; it.af_crit = 3; break;
+	case 142: it.af_feast = 3; it.af_dmg = 5; break;
+	case 143: it.af_hp = 26; it.af_dmg = 6; break;
+	case 150: it.af_hp = 26; it.af_crit = 4; break;
+	case 151: it.af_hp = 34; it.af_cold = 3; break;
 	case 152: it.af_move = 9; it.af_stam = 25; break;
-	case 153: it.af_dmg = 12; it.af_fire = 5; break;
+	case 153: it.af_dmg = 8; it.af_fire = 4; break;
 	}
 	it.af_fire = rint(it.af_fire * item_power);
 	it.af_cold = rint(it.af_cold * item_power);
@@ -191,9 +191,9 @@ void Set_Stats(entity p)
 			switch (s)
 			{
 			case SET_BARROW: sarm += 5; shp += rint(20 * k); break;
-			case SET_DROWNED: scold += rint(8 * k); break;
-			case SET_BURNER: sfire += rint(8 * k); break;
-			case SET_SHEPHERD: sdmg += 12; scrit += 6; break;
+			case SET_DROWNED: scold += rint(5 * k); break;
+			case SET_BURNER: sfire += rint(5 * k); break;
+			case SET_SHEPHERD: sdmg += 8; scrit += 4; break;
 			case SET_KEEPER: smove += 8; shp += rint(26 * k); break;
 			}
 		if (n >= 3)
@@ -201,9 +201,9 @@ void Set_Stats(entity p)
 			{
 			case SET_BARROW: sthorn += rint(30 * k); break;
 			case SET_DROWNED: sleech += 4; sstam += 40; break;
-			case SET_BURNER: sspd += 12; smove += 6; break;
+			case SET_BURNER: sspd += 8; smove += 6; break;
 			case SET_SHEPHERD: sfeast += rint(5 * k); break;
-			case SET_KEEPER: sdmg += 14; sarm += 5; break;
+			case SET_KEEPER: sdmg += 9; sarm += 5; break;
 			}
 		if (n >= 4)
 			p.st_set = p.st_set | pow(2, s);
@@ -294,7 +294,7 @@ void Set_BellToll(entity p)
 		{
 			if (e != boss)
 				e.stun_until = max(e.stun_until, time + (e.qdc_elite ? 1.2 : 2.6));
-			T_Damage(e, p, 20 + p.st_dmg * 1.5, FlatDir(p.origin, e.origin), 120, 0, FALSE);
+			T_Damage(e, p, 15 + p.st_dmg * 1.1, FlatDir(p.origin, e.origin), 120, 0, FALSE);
 		}
 		e = nx;
 	}
@@ -377,7 +377,7 @@ void Set_Frame()
 					e.set_touched = time + 0.7;
 					particle(e.origin, '0 0 3', 250, 30);
 					Fx_Apply(e, self, max(6, 6 * item_power), 0, 0, FALSE);
-					T_Damage(e, self, 8 + self.st_dmg * 0.55, FlatDir(self.origin, e.origin), 90, 0, FALSE);
+					T_Damage(e, self, 6 + self.st_dmg * 0.38, FlatDir(self.origin, e.origin), 90, 0, FALSE);
 				}
 				e = nx;
 			}
@@ -397,7 +397,7 @@ void Set_Frame()
 			{
 				nx = e.chain;
 				if (e.classname == "enemy" && e.health > 0 && e.takedamage)
-					T_Damage(e, self, 12 + self.st_dmg * 0.9, FlatDir(self.origin, e.origin), 200, 0, FALSE);
+					T_Damage(e, self, 10 + self.st_dmg * 0.65, FlatDir(self.origin, e.origin), 200, 0, FALSE);
 				e = nx;
 			}
 		}
@@ -407,12 +407,12 @@ void Set_Frame()
 		self.set_burn = time + 0.5;
 		particle(self.origin + [crandom() * 14, crandom() * 14, -10], '0 0 4', 234, 8);
 		if (vlen(self.velocity) > 60 && (self.flags & FL_ONGROUND))
-			Patch_Leave(self, self.origin, 12 * item_power, 0, 2.4);
+			Patch_Leave(self, self.origin, 8 * item_power, 0, 2.4);
 		e = findradius(self.origin, 150);
 		while (e)
 		{
 			if (e.classname == "enemy" && e.health > 0 && e.takedamage)
-				Fx_Apply(e, self, 9 * item_power + self.st_fire * 0.4, 0, 0, FALSE);
+				Fx_Apply(e, self, 6 * item_power + self.st_fire * 0.4, 0, 0, FALSE);
 			e = e.chain;
 		}
 	}

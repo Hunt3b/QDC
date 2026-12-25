@@ -236,7 +236,7 @@ void Spiral_Think()
 		entity m = Missile_Fire(self.owner, o + d * 12, d * (self.pw_side ? 420 : 215), "progs/qdc_slug.mdl", self.mi_damage);
 		Missile_Iron(m);
 		m.effects = 0;
-		m.scale = 0.9;
+		m.scale = 0.75;
 		m.nextthink = time + 2.6;
 	}
 	if (random() < 0.4)

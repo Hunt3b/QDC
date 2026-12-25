@@ -48,7 +48,31 @@ string Item_Save(entity e)
 	s = strcat(s, Bar(e.af_fire, e.af_cold, e.af_pois), Bar(e.it_curse, e.it_sock, e.it_leg), Bar(e.it_g1, e.it_g2, e.it_g3));
 	s = strcat(s, Bar(e.af_pow, e.af_graft, e.af_stam), Bar(e.af_thorn, e.af_feast, e.it_flesh));
 	s = strcat(s, Bar(e.it_fgrade, e.it_ipow, e.it_rmul));
-	return strcat(s, e.netname);
+	return strcat(s, "22|", e.netname);        // which round's rules it was made by
+}
+
+// Things found before round 22 had far more fire, frost and percentages on
+// them than anything does now. They keep their names and what they do, but are
+// brought in line with what lies about today.
+void Item_Tame(entity e)
+{
+	if (e.it_kind == SLOT_GEM)
+		return;
+	float weapon = (e.it_kind == SLOT_WEAPON || e.it_kind == SLOT_FOUND);
+	float k = weapon ? 1 : 0.6;
+	if (weapon && e.it_ipow)
+		e.it_dmg = rint(e.it_dmg * Iron(e.it_ipow) / e.it_ipow);
+	e.it_ipow = e.it_rmul = 0;         // its ranges no longer mean anything
+	e.af_fire = ceil(e.af_fire * 0.6 * k);
+	e.af_cold = ceil(e.af_cold * 0.6 * k);
+	e.af_pois = ceil(e.af_pois * 0.6 * k);
+	e.af_dmg = ceil(e.af_dmg * 0.75 * k);
+	e.af_spd = ceil(e.af_spd * 0.8 * k);
+	e.af_crit = ceil(e.af_crit * 0.75 * k);
+	e.af_leech = ceil(e.af_leech * 0.65 * k);
+	e.af_explode = ceil(e.af_explode * 0.5 * k);
+	e.af_chain = ceil(e.af_chain * 0.6 * k);
+	e.af_split = ceil(e.af_split * 0.5 * k);
 }
 
 entity Item_Load(entity p, string s)
@@ -101,11 +125,14 @@ entity Item_Load(entity p, string s)
 		e.it_ipow = stof(argv(34));
 		e.it_rmul = stof(argv(35));
 	}
+	float old = (n < 38);
 	e.netname = argv(n - 1);           // older ones have fewer numbers
 	e.it_kind = Item_BaseKind(e.it_base);
 	vector sz = Item_BaseSize(e.it_base);
 	e.it_w = sz_x;
 	e.it_h = sz_y;
+	if (old)
+		Item_Tame(e);
 	Item_Describe(e);
 	return e;
 }

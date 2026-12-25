@@ -33,11 +33,11 @@ float Threat_Health(float t) { return 1.4 + 0.62 * t + 0.045 * t * t; }
 float Threat_Damage(float t) { return 0.9 * (1 + 0.25 * t); }
 
 // How special the things you find may be, from 0 (the first level of the first
-// run) to 1. The way down is lined with plain good gear the first time. What
-// bends the rules comes the second time around, or from the country outside,
-// which is harder and off the road.
+// run) to 1 (late in the third). The way down is lined with plain good gear the
+// first time. What bends the rules comes the second time around, or now and
+// then from the country outside, which is harder and off the road.
 float Off_Road() { return Place_Wild(place_num) || Place_Cave(place_num); }
-float Riches() { return bound(0, (Threat() + Off_Road() * 1.5) / 5, 1); }
+float Riches() { return bound(0, (Threat() + Off_Road() * 0.6) / 8, 1); }
 float Rare_May() { return run_num > 0 || Off_Road(); }      // legendaries at all
 float Threat_Loot(float t) { return 1 + 0.10 * t + 0.045 * max(0, t - 3); }      // a little faster once the campaign is beaten
 

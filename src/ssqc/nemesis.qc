@@ -638,7 +638,7 @@ void Nem_GiveWeapon(float i, vector org)
 	w.it_equip = 0;
 	w.it_ipow = w.it_rmul = 0;       // sharper than any roll
 	w.it_dmg = ceil(w.it_dmg * (1.15 + 0.08 * min(6, better)));
-	w.af_dmg += 5 + 3 * min(6, better);
+	w.af_dmg += 4 + 2 * min(6, better);
 	w.af_leech += 1;
 	if (w.it_rarity < RARITY_ACCURSED)
 		w.it_rarity += 1;
@@ -646,9 +646,9 @@ void Nem_GiveWeapon(float i, vector org)
 	if (!w.af_fire && !w.af_cold && !w.af_pois)
 	{
 		// What it had in its blood stays on the blade.
-		if (nem_mods & NM_FIRE) w.af_fire = rint(7 * item_power);
-		else if (nem_mods & NM_COLD) w.af_cold = rint(7 * item_power);
-		else if (nem_mods & NM_POIS) w.af_pois = rint(7 * item_power);
+		if (nem_mods & NM_FIRE) w.af_fire = rint(4 * item_power);
+		else if (nem_mods & NM_COLD) w.af_cold = rint(4 * item_power);
+		else if (nem_mods & NM_POIS) w.af_pois = rint(4 * item_power);
 	}
 	if (substring(w.netname, 0, 9) != "Avenged: ")
 		w.netname = strcat("Avenged: ", w.netname);

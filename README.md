@@ -1,14 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 21)
+# QDC: Quake Dungeon Crawler (prototype, round 22)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 21:**
+**New in round 22:**
 
-- **Items compare themselves.** Hover over anything and every line shows, in grey brackets, the range that number could have come out at, and next to it in green or red how it differs from what you are wearing. Under that is a list of what you would lose by changing. The worn item stands beside it. It works in the pack, on the ground and in the shops.
-- **The Tithewood is a forest**, not a set of paths. The banks are gone from between them, and what stands in your way is trees, fallen trunks and boulders.
-- **The caves have a congregation.** They go down there to pray, and they have to eat: altars, blocks, hooks, kitchens and long tables, and the Carver, who cuts pieces off you and heals by eating them.
-- **Iron, not lasers.** The Stalker shoots barbed crossbow bolts, and the gunmen lumps of hot iron that trail soot and sparks.
-- **One look.** The things from the sky and the people of both towns are sculpted again from nothing: raw flesh, old bone, wet shell and rust on the one side, hard winters and dirty cloth on the other. Blood that isn't red is darker, and pools, sprays, explosions and level-up sparks are made of pixels.
+- **Good weapons take longer to find.** Fire, frost, poison and the special effects are smaller and rarer at first, and grow with every level and every run. Plain iron grows faster instead, so a new weapon is still worth picking up. Skills that strike many times no longer carry the whole of your fire and frost with every strike.
+- **Weapons are for hurting, armour is for staying alive.** Helmets, coats and boots no longer roll damage, speed, elements or explosions. Gloves can still have some speed, and rings and relics a little of everything.
+- **Runes matter.** The less is written on an item, the more sockets it has: a plain weapon has one to three. Two runes that are just alike can be joined into a better one, up to **Perfect**, which is never found. The rune traders can take runes out again unharmed, so they move on with you to the next weapon.
+- **Every class has a fourth ability, on T**, that doesn't attack anything: Iron Oath, Blood Price, Circle of Mending and Grave Shroud. What is helping you, and for how long, shows above the status bar.
+- **Smaller bolts** for the Stalker and the gunmen.
+- Things in a saved game from before this round are brought in line with the new numbers when you continue. Their names, powers and sockets stay.
+
+**From round 21:** items that compare themselves, the Tithewood as a real forest, a congregation in the caves, crossbow bolts and hot iron instead of lasers, and the horrors and townsfolk sculpted again.
 
 **From round 20:** the full-screen map on **M** that remembers where you've been, item names that never overlap, settings and saves that survive a new version, signs for which key you need, shorter ways back, a gentler start, and something else that is out there.
 
@@ -111,8 +114,7 @@ C:\QDC\
 | Alt (hold) | Show the names of everything on the floor |
 | Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
-| E, R, F (or 2, 3, 4) | Your three abilities, once learned |
-| T (or 5) | The Voidcaller's fourth ability, once learned |
+| E, R, F, T (or 2, 3, 4, 5) | Your four abilities, once learned |
 | K | Skills: spend a point each time you level up |
 | 1 or Q | Use a medkit |
 | M | Show or hide the big map, over everything |
@@ -198,16 +200,19 @@ Killing things earns experience. Each level gives a little health and damage and
 one skill point; expect about six in your first run through
 the four dungeons. Press **K** to spend it. Skills open at certain levels, and each can be raised five times.
 
-| Class | E | R | F |
-|---|---|---|---|
-| Warden | Whirlwind | Ground Slam | War Cry |
-| Hexblade | Blood Dash | Hell Blades | Blood Nova |
-| Voidcaller | Frost Nova | Blink | Storm Call |
-| Stalker | Volley | Shadow Roll | Rain of Bolts |
+| Class | E | R | F | T |
+|---|---|---|---|---|
+| Warden | Whirlwind | Ground Slam | War Cry | Iron Oath |
+| Hexblade | Blood Dash | Hell Blades | Blood Nova | Blood Price |
+| Voidcaller | Frost Nova | Blink | Storm Call | Circle of Mending |
+| Stalker | Volley | Shadow Roll | Rain of Bolts | Grave Shroud |
 
-The Voidcaller has a fourth ability on T, **Circle of Mending**: pale light on the floor that heals
-everyone standing in it. Two skills under it heal the worst hurt hero with every hit, and stand the
-fallen up again inside the circle.
+The ones on T help instead of hurting, and the skills under them add to that:
+
+- **Iron Oath**: you and your friends take less damage for 9 seconds, and the monsters turn on you. Later it heals, and strikes back.
+- **Blood Price**: pay a tenth of your health to attack and move faster for 10 seconds. Later it adds life steal, and kills make it last.
+- **Circle of Mending**: pale light on the floor that heals everyone in it and quickens their attacks. Later your hits heal the worst hurt hero, and the fallen get up inside the circle.
+- **Grave Shroud**: fade from sight for a few seconds, and monsters lose you. Attacking ends it. Later that attack hits much harder, and friends nearby get faster when it ends.
 
 The other skills in each tree make you stronger all the time or change what
 an ability does.
@@ -247,7 +252,7 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
 - **Common** (white), **Enchanted** (blue, one or two bonuses) and **Accursed**
   (purple, three or four strong bonuses and one curse).
 - Weapons can roll special bonuses: *of Detonation* makes every third attack
-  explode, *of Storms* makes lightning jump further, *Forked* fires more bolts.
+  explode, *of Storms* makes lightning jump further, *Forked* fires more bolts, half as strong.
 - Some weapons do something terrible with **every heavy attack**: a ring of fire,
   meteors, spikes, a saw blade, a vortex, walking lightning or a cluster bomb.
 - **Launchers can have a twist**, shown in their name:
@@ -270,7 +275,9 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
 - More bonuses: *of the Surgeon* (stronger grafts), *of Long Breath* (stamina), *Barbed*
   (hurts whatever strikes you) and *of Feasting* (health for every kill).
 - **Runes** go into sockets on weapons, helmets and armour. Click the rune, then
-  the item. A rune can't be taken out again. Runes come in three qualities:
+  the item. Click it and then another just like it to join them into a better one.
+  The rune traders can take them out again. Runes come in four qualities, and
+  the best can only be made:
 
   | Rune | In a weapon | In armour |
   |---|---|---|
@@ -336,7 +343,7 @@ Beat the boss and the gate takes you back to the town, where the stalls are
 now open. Walk up to one to trade:
 
 - **Grim, the Smith**: weapons and armour, and he can cut another socket into the weapon you're holding.
-- **Ysolde, the Rune Trader**: runes, iron bands and relics.
+- **Ysolde, the Rune Trader**: runes, iron bands and relics. She can also take runes out of what you wear.
 - **Old Wen, the Alchemist**: medkits, ammunition, launchers with an element, and mystery parcels.
 
 Right click your own things to sell them while a shop is open. Then walk into the

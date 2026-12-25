@@ -172,44 +172,44 @@ entity Leg_Create(float l)
 	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
 	it.af_fire = it.af_cold = it.af_pois = 0;
 	it.af_graft = it.af_stam = it.af_thorn = it.af_feast = 0;
-	it.it_dmg = rint(st_x * ((it.it_kind == SLOT_WEAPON) ? 1.25 : 1) * item_power);
+	it.it_dmg = rint(st_x * ((it.it_kind == SLOT_WEAPON) ? 1.15 : 1) * ((it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) ? Iron(item_power) : item_power));
 	if (Item_CanSocket(it))
 		it.it_sock = 2;
 	switch (l)
 	{
-	case 1: it.af_dmg = 24; it.af_hp = 20; break;
-	case 2: it.af_dmg = 18; it.af_cold = 9; it.af_armor = 3; break;
-	case 3: it.af_spd = 13; it.af_leech = 5; it.af_crit = 5; break;
-	case 4: it.af_dmg = 18; it.af_fire = 10; break;
-	case 5: it.af_pois = 12; it.af_chain = 3; break;
-	case 6: it.af_spd = 16; it.af_chain = 3; it.af_crit = 5; break;
-	case 7: it.af_split = 4; it.af_dmg = 6; break;
-	case 8: it.af_split = 2; it.af_cold = 6; it.af_crit = 6; break;
-	case 9: it.it_dmg += 2; it.af_hp = 28; it.af_crit = 4; break;
+	case 1: it.af_dmg = 18; it.af_hp = 20; break;
+	case 2: it.af_dmg = 14; it.af_cold = 6; it.af_armor = 3; break;
+	case 3: it.af_spd = 10; it.af_leech = 4; it.af_crit = 4; break;
+	case 4: it.af_dmg = 14; it.af_fire = 6; break;
+	case 5: it.af_pois = 8; it.af_chain = 2; break;
+	case 6: it.af_spd = 13; it.af_chain = 2; it.af_crit = 4; break;
+	case 7: it.af_split = 2; it.af_dmg = 4; break;
+	case 8: it.af_split = 1; it.af_cold = 4; it.af_crit = 4; break;
+	case 9: it.it_dmg += 2; it.af_hp = 28; it.af_crit = 3; break;
 	case 10: it.it_dmg += 4; it.af_hp = 48; break;
-	case 11: it.it_dmg += 2; it.af_dmg = 15; it.af_leech = 2; break;
-	case 12: it.it_dmg += 1; it.af_move = 11; it.af_fire = 4; break;
-	case 13: it.af_crit = 9; it.af_dmg = 9; break;
+	case 11: it.it_dmg += 2; it.af_dmg = 11; it.af_leech = 1; break;
+	case 12: it.it_dmg += 1; it.af_move = 11; it.af_fire = 3; break;
+	case 13: it.af_crit = 7; it.af_dmg = 7; break;
 	case 14: it.af_hp = 40; it.af_armor = 3; break;
-	case 15: it.af_fire = 13; break;
-	case 16: it.af_pois = 16; break;
-	case 17: it.af_dmg = 15; it.af_fire = 6; it.af_chain = 2; break;
-	case 18: it.af_dmg = 21; it.af_leech = 3; break;
-	case 19: it.af_spd = 10; it.af_dmg = 15; it.af_crit = 4; break;
-	case 20: it.af_hp = 24; it.af_dmg = 12; break;
-	case 21: it.af_spd = 10; it.af_split = 2; break;
-	case 22: it.af_dmg = 12; it.af_cold = 5; it.af_chain = 2; break;
-	case 24: it.af_fire = 6; break;
-	case 25: it.af_dmg = 12; it.af_fire = 12; break;
-	case 26: it.it_dmg += 1; it.af_graft = 2; it.af_crit = 5; it.af_hp = 15; break;
+	case 15: it.af_fire = 8; break;
+	case 16: it.af_pois = 10; break;
+	case 17: it.af_dmg = 11; it.af_fire = 4; it.af_chain = 1; break;
+	case 18: it.af_dmg = 16; it.af_leech = 2; break;
+	case 19: it.af_spd = 8; it.af_dmg = 11; it.af_crit = 3; break;
+	case 20: it.af_hp = 24; it.af_dmg = 9; break;
+	case 21: it.af_spd = 8; it.af_split = 1; break;
+	case 22: it.af_dmg = 9; it.af_cold = 3; it.af_chain = 1; break;
+	case 24: it.af_fire = 4; break;
+	case 25: it.af_dmg = 9; it.af_fire = 8; break;
+	case 26: it.it_dmg += 1; it.af_graft = 2; it.af_crit = 4; it.af_hp = 15; break;
 	case 27: it.it_dmg += 3; it.af_graft = 1; it.af_hp = 20; break;
-	case 28: it.it_dmg += 1; it.af_graft = 1; it.af_crit = 7; break;
-	case 29: it.af_dmg = 16; it.af_feast = 7; it.af_leech = 3; break;
-	case 30: it.af_dmg = 14; it.af_spd = 9; it.af_feast = 3; break;
+	case 28: it.it_dmg += 1; it.af_graft = 1; it.af_crit = 5; break;
+	case 29: it.af_dmg = 12; it.af_feast = 7; it.af_leech = 2; break;
+	case 30: it.af_dmg = 10; it.af_spd = 7; it.af_feast = 3; break;
 	case 31: it.it_dmg += 1; it.af_stam = 60; it.af_move = 8; break;
 	case 32: it.af_thorn = 22; it.af_armor = 3; it.af_hp = 18; break;
-	case 33: it.af_cold = 9; break;
-	case 34: it.af_split = 2; it.af_pois = 10; it.af_dmg = 10; break;
+	case 33: it.af_cold = 6; break;
+	case 34: it.af_split = 1; it.af_pois = 6; it.af_dmg = 8; break;
 	}
 	// The flat ones grow with the loot, like everyone else's.
 	it.af_fire = rint(it.af_fire * item_power);
@@ -264,6 +264,9 @@ void Leg_Kill(entity p, entity victim)
 		p.frenzy = (time < p.frenzy_until) ? min(8, p.frenzy + 1) : 1;
 		p.frenzy_until = time + 6;
 	}
+	// Never Enough
+	if (p.haste_kind == HASTE_BLOOD && time < p.haste_until && p.sk[11])
+		p.haste_until = min(time + 15, p.haste_until + Sk(p, 11));
 	if (p.st_feast && p.health > 0)
 		p.health = min(p.max_health, p.health + p.st_feast);
 	if (Has_Part(p, PT_HOUND))
@@ -272,7 +275,7 @@ void Leg_Kill(entity p, entity victim)
 		p.winded = FALSE;
 	}
 	if (p.st_leg & LP_CORPSE)
-		Boom_Later(victim.origin, p, 20 + p.st_dmg * 0.7, 120, 0.15, FALSE);
+		Boom_Later(victim.origin, p, 15 + p.st_dmg * 0.5, 120, 0.15, FALSE);
 }
 
 entity Leg_Nearest(vector org, float range)
@@ -319,7 +322,7 @@ void Leg_Heavy(entity p, vector dir)
 		for (i = -1; i <= 1; i++)
 		{
 			float a = (yaw + i * 40) * M_PI / 180;
-			entity m = Missile_Fire(p, p.origin + '0 0 16', [cos(a) * 330, sin(a) * 330, 0], "progs/lavaball.mdl", p.st_dmg * 0.8);
+			entity m = Missile_Fire(p, p.origin + '0 0 16', [cos(a) * 330, sin(a) * 330, 0], "progs/lavaball.mdl", p.st_dmg * 0.6);
 			m.scale = 0.45;
 			m.effects = EF_DIMLIGHT;
 			m.mi_fire = 10;
@@ -349,12 +352,12 @@ void Leg_Frame()
 		{
 			te_lightning1(t, t.origin + '0 0 190', t.origin);
 			sound(t, CHAN_BODY, "weapons/lstart.wav", 0.7, ATTN_NORM);
-			T_Damage(t, self, 15 + self.st_dmg * 0.8, FlatDir(self.origin, t.origin), 60, 0, FALSE);
+			T_Damage(t, self, 12 + self.st_dmg * 0.6, FlatDir(self.origin, t.origin), 60, 0, FALSE);
 		}
 	}
 	if ((self.st_leg & LP_TRAIL) && time > self.trail_time && vlen(self.velocity) > 60 && (self.flags & FL_ONGROUND))
 	{
 		self.trail_time = time + 0.3;
-		Patch_Leave(self, self.origin, 12 * item_power, 0, 2.6);
+		Patch_Leave(self, self.origin, 8 * item_power, 0, 2.6);
 	}
 }

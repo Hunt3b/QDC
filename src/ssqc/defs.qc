@@ -436,3 +436,14 @@ string nem_did;              // what it did to whoever just died, for the messag
 .entity worn_view;                    // tells the clients what a monster wears
 
 void Glory(vector org, float amount);         // gore.qc
+
+// ---------------------------------------------------------------------------
+// Round 22: skills that help instead of hurt (skills.qc)
+// ---------------------------------------------------------------------------
+.float oath_until, oath;     // Iron Oath: % less damage
+.float oath_heal, oath_back; // and what else it does: % of health a second, damage to whoever strikes
+.float haste_until, haste_kind;
+.float haste_atk, haste_move;    // % faster
+.float shroud_until;         // Grave Shroud: monsters can't see this hero
+.float ambush;               // the blow that ends it: damage times this
+.float mi_share;             // storms: how much of the hero's elements each strike carries

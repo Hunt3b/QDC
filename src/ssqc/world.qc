@@ -111,6 +111,9 @@ void worldspawn()
 	precache_sound("items/protect.wav");
 	precache_sound("misc/h2ohit1.wav");
 	precache_sound("misc/r_tele1.wav");
+	precache_sound("misc/r_tele2.wav");
+	precache_sound("player/pain4.wav");
+	precache_sound("doors/drclos4.wav");
 	precache_model("progs/backpack.mdl");
 	precache_model("progs/armor.mdl");
 	precache_model("progs/lavaball.mdl");
@@ -159,6 +162,11 @@ void worldspawn()
 	clientstat(STAT_QDC_CD2, EV_FLOAT, qdc_cd2);
 	clientstat(STAT_QDC_CD3, EV_FLOAT, qdc_cd3);
 	clientstat(STAT_QDC_CD4, EV_FLOAT, qdc_cd4);
+	clientstat(STAT_QDC_CRY, EV_FLOAT, cry_until);
+	clientstat(STAT_QDC_OATH, EV_FLOAT, oath_until);
+	clientstat(STAT_QDC_HASTE, EV_FLOAT, haste_until);
+	clientstat(STAT_QDC_HASTEKIND, EV_FLOAT, haste_kind);
+	clientstat(STAT_QDC_SHROUD, EV_FLOAT, shroud_until);
 	clientstat(STAT_QDC_GRAFTS, EV_FLOAT, qdc_graftstat);
 	clientstat(STAT_QDC_GRADES, EV_FLOAT, qdc_gradestat);
 	clientstat(STAT_QDC_STAMINA, EV_FLOAT, qdc_stamstat);

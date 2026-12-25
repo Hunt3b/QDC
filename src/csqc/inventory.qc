@@ -29,6 +29,7 @@ string inv_stats;
 float inv_sock[INV_MAX], inv_g1[INV_MAX], inv_g2[INV_MAX], inv_g3[INV_MAX], inv_value[INV_MAX];
 float inv_held;         // entity number of the gem in hand, waiting for a socket
 float inv_heldbase;
+string inv_heldname;
 string tgt_name, tgt_title;    // monster under the cursor (hud.qc)
 
 float inv_hover;        // index of the item under the cursor, -1 = none
@@ -264,6 +265,8 @@ void Inv_Draw(float w, float h, float u)
 		// With a gem in hand, show where it can go.
 		if (inv_held && inv_sock[i] && !(inv_sock[i] == 1 ? inv_g1[i] : (inv_sock[i] == 2 ? inv_g2[i] : inv_g3[i])))
 			drawfill(ip, is, Gem_Color(inv_heldbase), 0.14 + 0.1 * sin(time * 6), 0);
+		else if (inv_held && inv_ent[i] != inv_held && inv_name[i] == inv_heldname)      // or what it can be joined with
+			drawfill(ip, is, Gem_Color(inv_heldbase), 0.3 + 0.15 * sin(time * 6), 0);
 	}
 
 	// Stats
@@ -280,7 +283,7 @@ void Inv_Draw(float w, float h, float u)
 	if (inv_held)
 	{
 		drawpic(cursor_pos - [c * 0.5, c * 0.5, 0], Gfx(strcat("item", ftos(inv_heldbase))), [c, c, 0], '1 1 1', 1, 0);
-		string hs = "Now click an item with a socket";
+		string hs = "Now click an item with a socket, or a rune just like it";
 		Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(hs, FALSE, [6 * u, 6 * u, 0])) / 2, inv_panel_size_y - 21 * u, 0], hs, 6 * u, '0.92 0.8 0.58');
 	}
 }
@@ -298,7 +301,7 @@ void Shop_Tip(float w, float h, float u)
 		float i = inv_hover;
 		string foot = inv_equip[i] ? "Click: take off" : "Click: equip";
 		if (inv_base[i] >= 19)
-			foot = "Click: pick up to socket";
+			foot = "Click: pick up";
 		if (shop_open)
 			foot = strcat(foot, "   Right click: sell for ", ftos(inv_value[i]));
 		else
@@ -330,6 +333,7 @@ float Inv_Click(float button)
 		{
 			inv_held = inv_ent[inv_hover];
 			inv_heldbase = inv_base[inv_hover];
+			inv_heldname = strzone(inv_name[inv_hover]);
 		}
 		else if (button != 1 && shop_open)
 			localcmd(strcat("cmd qdc_sell ", ftos(inv_ent[inv_hover]), "\n"));

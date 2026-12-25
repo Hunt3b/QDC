@@ -45,8 +45,11 @@ vector Player_AimDir()
 	return FlatDir('0 0 0', v_forward);
 }
 
+void Shroud_End(entity p);          // skills.qc
 void Player_StartSwing()
 {
+	self.ambush = 0;
+	Shroud_End(self);
 	if (time - self.last_swing > COMBO_WINDOW)
 		self.combo = 0;
 
@@ -64,6 +67,8 @@ void Player_StartSwing()
 	float dur = self.st_swingtime;
 	if (time < self.frenzy_until)
 		dur = dur / (1 + self.frenzy * 0.07);
+	if (time < self.haste_until)
+		dur = dur / (1 + self.haste_atk / 100);
 	if (time < self.fx_cold_until)
 		dur = dur * 1.25;
 	self.leg_echo = FALSE;
@@ -99,6 +104,8 @@ float Player_RollDamage(float heavy, float heavymult)
 	if (self.st_offdmg)
 		base = heavy ? base + self.st_offdmg * 0.4 : ((self.combo == 2) ? self.st_offdmg : base);
 	float dmg = heavy ? base * heavymult * (0.85 + random() * 0.3) : base * (0.8 + random() * 0.4);
+	if (self.ambush)
+		dmg = dmg * self.ambush;
 	last_crit = (random() < self.st_crit);
 	return last_crit ? dmg * 1.75 : dmg;
 }
@@ -129,20 +136,22 @@ void Player_FireBolts()
 	{
 		float ang = (yaw + (i - (n - 1) / 2) * 9) * (M_PI / 180);
 		vector d = [cos(ang), sin(ang), dir_z];
-		float dmg = Player_RollDamage(heavy, 2.2);
+		// The one down the middle is the real one. The others are half as strong.
+		float whole = (i == floor((n - 1) / 2)) ? 1 : 0.5;
+		float dmg = Player_RollDamage(heavy, 2.2) * whole;
 		entity m = Missile_Fire(self, org, normalize(d) * 680, "progs/qdc_bolt.mdl", dmg);
 		Missile_Iron(m);            // the model is by tools/make_bolt.py
 		m.effects = heavy ? EF_DIMLIGHT : 0;
-		m.scale = heavy ? 1.7 : 1;
+		m.scale = heavy ? 1.15 : 0.78;
 		m.mi_knock = heavy ? 300 : 90;
 		m.mi_heavy = heavy || last_crit;
 		m.mi_pierce = (heavy ? 3 : 0) + ((self.st_leg & LP_PIERCE) ? 3 : 0);
-		m.mi_fire = self.st_fire;
-		m.mi_cold = self.st_cold;
-		m.mi_pois = self.st_pois;
+		m.mi_fire = self.st_fire * whole;
+		m.mi_cold = self.st_cold * whole;
+		m.mi_pois = self.st_pois * whole;
 		m.mi_leech = self.st_leech;
 		m.nextthink = time + (self.st_reach + 160) / 680;
-		if (heavy && self.st_explode)
+		if (heavy && self.st_explode && whole == 1)
 		{
 			m.mi_splash = self.st_explode;
 			m.mi_radius = 130;
@@ -210,6 +219,8 @@ void Player_FireFound()
 		centerprint(self, nails ? "Out of nails" : "Out of rockets");
 		return;
 	}
+	Shroud_End(self);
+	self.ambush = 0;
 	vector at = self.cursor_trace_endpos;
 	entity t = self.qdc_hover ? edict_num(self.qdc_hover) : world;
 	if (t)

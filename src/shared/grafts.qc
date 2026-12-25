@@ -202,14 +202,14 @@ float Flesh_Num(float k, float g)
 	switch (k)
 	{
 	case PT_STITCHED: return 5 + 2 * g;
-	case PT_HUNTER: return 12 + 5 * g;
+	case PT_HUNTER: return 8 + 4 * g;
 	case PT_HEART: return 1 + g;
-	case PT_FURNACE: return 7 + 5 * g;
+	case PT_FURNACE: return 4 + 3 * g;
 	case PT_HOUND: return 6 + 3 * g;
 	case PT_WINGS: return 5 + 2 * g;
 	case PT_TENTACLE: return 4 + 3 * g;
-	case PT_WIDOW: return 8 + 5 * g;
-	case PT_CELL: return 30 + 22 * g;
+	case PT_WIDOW: return 5 + 3 * g;
+	case PT_CELL: return 18 + 14 * g;
 	case PT_SHELL: return 3 + 2 * g;
 	}
 	return 3 + 3 * g;        // the ones with a terrible heavy attack add a little damage

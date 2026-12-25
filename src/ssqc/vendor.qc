@@ -54,6 +54,43 @@ void Shop_AddKind(float kind, string n, string d, float price)
 	Shop_Add(it, price);
 }
 
+void Shop_AddPrise()
+{
+	Shop_AddKind(SHOP_PRISE, "Prise Out Runes", "Takes the runes out of the weapon you\nare holding, unharmed. If it has none,\nout of your helmet, then your armour.", 90);
+}
+
+// Gems come out as good as they went in. FALSE if there was nothing to do.
+float Shop_Prise(entity p)
+{
+	float i, g;
+	entity w = world;
+	for (i = 0; i < 4 && (!w || !Item_GemCount(w)); i++)
+		w = Inv_Equipped(p, (i == 0) ? SLOT_WEAPON : ((i == 1) ? SLOT_OFF : ((i == 2) ? SLOT_HEAD : SLOT_CHEST)));
+	if (!w || !Item_GemCount(w))
+	{
+		centerprint(p, "Nothing you wear has runes in it");
+		return FALSE;
+	}
+	for (i = 0; i < 3; i++)
+	{
+		g = w.it_g1;
+		if (!g)
+			break;
+		entity it = Gem_Create(18 + floor(g / 10), g % 10);
+		if (!Inv_Give(p, it, FALSE))
+		{
+			remove(it);
+			centerprint(p, "Your pack is full");
+			break;
+		}
+		w.it_g1 = w.it_g2;
+		w.it_g2 = w.it_g3;
+		w.it_g3 = 0;
+	}
+	Item_Describe(w);
+	return i > 0;
+}
+
 void Vendor_Stock()
 {
 	float i, old = item_power, r;
@@ -68,7 +105,7 @@ void Vendor_Stock()
 			r = random();
 			do
 			{
-				it = Item_Create(Item_RandomBase(), (r < 0.12 + 0.4 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+				it = Item_Create(Item_RandomBase(), (r < 0.04 + 0.45 * Riches()) ? RARITY_ACCURSED : ((i % 4 == 0) ? RARITY_COMMON : RARITY_ENCHANTED));
 				// First four shelves are weapons, the rest armour.
 				if ((i < 4) == (it.it_kind == SLOT_WEAPON) && it.it_kind != SLOT_RING && it.it_kind != SLOT_AMULET)
 					break;
@@ -81,20 +118,21 @@ void Vendor_Stock()
 			it = Leg_Random();
 			Shop_Add(it, Item_Value(it));
 		}
-		Shop_AddKind(SHOP_SOCKET, "Cut a Socket", "Adds one socket to the weapon\nyou are holding (3 at most)", 450);
+		Shop_AddKind(SHOP_SOCKET, "Cut a Socket", "Adds one socket to the weapon\nyou are holding (3 at most)", 380);
 	}
 	else if (self.qdc_kind == 2)
 	{
 		for (i = 0; i < 6; i++)
 		{
-			it = Gem_Create(ITEM_RUBY + i, (random() < 0.4) ? 3 : 2);
+			it = Gem_Create(ITEM_RUBY + i, (random() < 0.5 * Riches()) ? 3 : ((random() < 0.4 + Riches()) ? 2 : 1));
 			Shop_Add(it, Item_Value(it));
 		}
-		for (i = 0; i < 4; i++)
+		for (i = 0; i < 3; i++)
 		{
-			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 2) ? RARITY_ENCHANTED : RARITY_ACCURSED);
+			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 3 - 2 * Riches()) ? RARITY_ENCHANTED : RARITY_ACCURSED);
 			Shop_Add(it, Item_Value(it));
 		}
+		Shop_AddPrise();
 	}
 	else if (self.qdc_kind == 4)
 	{
@@ -110,7 +148,7 @@ void Vendor_Stock()
 		Shop_Add(it, Item_Value(it));
 		for (i = 0; i < 5; i++)
 		{
-			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 3) ? RARITY_ENCHANTED : RARITY_ACCURSED);
+			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 4 - 2 * Riches()) ? RARITY_ENCHANTED : RARITY_ACCURSED);
 			Shop_Add(it, Item_Value(it));
 		}
 		for (i = 0; i < 2; i++)
@@ -118,6 +156,7 @@ void Vendor_Stock()
 			it = Gem_Random(0.2);
 			Shop_Add(it, Item_Value(it));
 		}
+		Shop_AddPrise();
 	}
 	else if (self.qdc_kind == 6)
 	{
@@ -231,10 +270,15 @@ void Shop_Buy(entity p, float n)
 		w.it_sock += 1;
 		Item_Describe(w);
 	}
+	else if (k == SHOP_PRISE)
+	{
+		if (!Shop_Prise(p))
+			return;
+	}
 	else if (k == SHOP_MYSTERY)
 	{
 		float r = random();
-		entity it = (r < 0.07) ? Leg_May() : ((r < 0.25) ? Gem_Random(0.4) : Item_Create(Item_RandomBase(), (r < 0.35 + 0.25 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED));
+		entity it = (r < 0.07) ? Leg_May() : ((r < 0.25) ? Gem_Random(0.4) : Item_Create(Item_RandomBase(), (r < 0.3 + 0.3 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED));
 		if (!Inv_Give(p, it, FALSE))
 		{
 			remove(it);

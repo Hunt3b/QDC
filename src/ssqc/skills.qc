@@ -13,6 +13,7 @@
 .float dash_mark;
 float dash_count;
 .float hv_swing, hv_hand, hv_time;
+.float oath_next;
 
 // ---------------------------------------------------------------------------
 // What the players' screens need to know to draw a hero: class, what is in
@@ -32,6 +33,18 @@ float Hero_Look(entity it)
 
 .vector hv_at;
 .float hv_hp;            // health out of 100, for the others in the team
+.float hv_buffs;         // BUFF_*
+
+float Hero_Buffs(entity p)
+{
+	float b = 0;
+	if (time < p.cry_until) b += BUFF_CRY;
+	if (time < p.oath_until) b += BUFF_OATH;
+	if (time < p.haste_until) b += (p.haste_kind == HASTE_BLOOD) ? BUFF_BLOOD : ((p.haste_kind == HASTE_PACK) ? BUFF_PACK : BUFF_CIRCLE);
+	if (time < p.shroud_until) b += BUFF_SHROUD;
+	return b;
+}
+
 float Hero_Send(entity to, float flags)
 {
 	entity p = self.owner;
@@ -53,6 +66,7 @@ float Hero_Send(entity to, float flags)
 	WriteShort(MSG_ENTITY, p.gr_pack);
 	WriteByte(MSG_ENTITY, self.hv_hp);
 	WriteByte(MSG_ENTITY, p.xp_level);
+	WriteByte(MSG_ENTITY, self.hv_buffs);
 	WriteShort(MSG_ENTITY, self.hv_at_x);          // for the map, when they are too far off to be sent themselves
 	WriteShort(MSG_ENTITY, self.hv_at_y);
 	return TRUE;
@@ -70,9 +84,11 @@ void Hero_ViewThink()
 	entity a = Inv_Equipped(self.owner, SLOT_WEAPON), b = Inv_Equipped(self.owner, SLOT_OFF), f = Inv_Equipped(self.owner, SLOT_FOUND);
 	float key = self.owner.qdc_class + (a ? a.it_base * 8 + Hero_Look(a) * 160 : 0) + (b ? b.it_base * 2560 + Hero_Look(b) * 51200 : 0) + (f ? f.it_base * 819200 : 0);
 	float hp = (self.owner.health <= 0) ? 0 : bound(1, ceil(self.owner.health / max(1, self.owner.max_health) * 100), 100);
-	if (hp != self.hv_hp || vlen(self.origin - self.hv_at) > 40 || key != self.count)
+	float bf = Hero_Buffs(self.owner);
+	if (hp != self.hv_hp || bf != self.hv_buffs || vlen(self.origin - self.hv_at) > 40 || key != self.count)
 	{
 		self.hv_hp = hp;
+		self.hv_buffs = bf;
 		self.hv_at = self.origin;
 		self.count = key;
 		self.SendFlags = 1;
@@ -264,7 +280,7 @@ void SkyStorm_Think()
 		te_lightning1(self, o + '0 0 230', o - '0 0 10');
 		particle(o, '0 0 3', 225, 30);
 		sound(self, CHAN_AUTO, "shambler/sboom.wav", 0.7, ATTN_NORM);
-		Hit_Elements(p.st_fire, p.st_cold, p.st_pois, FALSE);
+		Hit_Elements(p.st_fire * self.mi_share, p.st_cold * self.mi_share, p.st_pois * self.mi_share, FALSE);
 		Skill_Blast(p, o, 62, self.mi_damage, 60, 0);
 		if (random() < 0.3)
 			Skill_Ring(self.origin, r, 225, 10);
@@ -282,14 +298,14 @@ void SkyStorm_Think()
 		b.effects = 0;
 		b.drawflags = 6;
 		b.abslight = 0.7;
-		b.scale = 1.3;
+		b.scale = 0.85;
 		b.angles = '-80 90 0';
 		b.velocity = '0 60 -900';
 		setorigin(b, self.origin + [cos(a) * d, sin(a) * d - 14, 220]);
 		b.think = SUB_Remove;
 		b.nextthink = time + 0.25;
 	}
-	Hit_Elements(p.st_fire, p.st_cold, p.st_pois + self.mi_pois, FALSE);
+	Hit_Elements(p.st_fire * self.mi_share, p.st_cold * self.mi_share, p.st_pois * self.mi_share + self.mi_pois, FALSE);
 	Skill_Blast(p, self.origin, r, self.mi_damage * 0.55, 20, 0);
 	if (random() < 0.5)
 		sound(self, CHAN_AUTO, "weapons/tink1.wav", 0.6, ATTN_NORM);
@@ -303,11 +319,91 @@ entity Skill_Sky(entity p, vector o, float kind, float r, float dmg, float secs)
 	e.count = kind;
 	e.mi_radius = r;
 	e.mi_damage = dmg;
+	// Many small strikes: each carries its share of fire and frost, no more.
+	e.mi_share = min(1, dmg / max(1, p.st_dmg)) * ((kind == 2) ? 0.55 : 1);
 	e.attack_finished = time + secs;
 	e.think = SkyStorm_Think;
 	e.nextthink = time + 0.15;
 	setorigin(e, o);
 	return e;
+}
+
+// Attacking and moving faster for a while. A hero has one reason for it at a
+// time; a better one takes the place of a worse.
+void Haste_Give(entity p, float kind, float atk, float move, float secs)
+{
+	if (time < p.haste_until && p.haste_kind != kind && p.haste_atk > atk)
+		return;
+	p.haste_kind = kind;
+	p.haste_atk = atk;
+	p.haste_move = move;
+	p.haste_until = time + secs;
+}
+
+// Iron Oath
+void Oath_Cast(entity p)
+{
+	entity e;
+	sound(p, CHAN_VOICE, "knight/ksight.wav", 1, ATTN_NORM);
+	sound(p, CHAN_AUTO, "doors/drclos4.wav", 1, ATTN_NORM);
+	Skill_Ring(p.origin, 330, 15, 30);
+	for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+		if (e.health > 0 && vlen(e.origin - p.origin) < 500)
+		{
+			e.oath_until = time + 9;
+			e.oath = Sk(p, 9);
+			e.oath_heal = Sk(p, 10);
+			e.oath_back = p.st_dmg * Sk(p, 11) / 100;
+			particle(e.origin, '0 0 5', 15, 50);
+		}
+	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
+		if (e.health > 0 && e != boss && !e.lure_hid && vlen(e.origin - p.origin) < 420)
+		{
+			Mon_Alert(e, p, FALSE);
+			e.enemy = e.goalentity = p;
+		}
+}
+
+// Blood Price
+void Price_Pay(entity p)
+{
+	p.health = max(1, p.health - p.max_health * 0.1);
+	Haste_Give(p, HASTE_BLOOD, Sk(p, 9), 15, 10);
+	sound(p, CHAN_VOICE, "player/pain4.wav", 1, ATTN_NORM);
+	sound(p, CHAN_AUTO, "demon/sight2.wav", 0.7, ATTN_NORM);
+	Skill_Ring(p.origin, 90, 73, 12);
+	Blood_Spray(p.origin, p.swing_dir * -1, 24);
+}
+
+// Grave Shroud
+void Shroud_Cast(entity p)
+{
+	entity e;
+	float i;
+	p.shroud_until = time + Sk(p, 9);
+	sound(p, CHAN_AUTO, "misc/r_tele2.wav", 0.6, ATTN_NORM);
+	sound(p, CHAN_AUTO, "wizard/wsight.wav", 0.5, ATTN_NORM);
+	for (i = 0; i < 24; i++)
+		particle(p.origin + [crandom() * 22, crandom() * 22, crandom() * 24], [crandom(), crandom(), 0.6], 4, 8);
+	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
+		if (e.enemy == p && e != boss)
+			e.m_next = max(e.m_next, time + 0.6);
+}
+
+// It is over: time ran out, or the hero struck.
+void Shroud_End(entity p)
+{
+	entity e;
+	if (!p.shroud_until)
+		return;
+	if (time < p.shroud_until)
+		p.ambush = 1 + Sk(p, 10) / 100;
+	p.shroud_until = 0;
+	particle(p.origin, '0 0 2', 4, 40);
+	if (p.sk[11] && p.health > 0)
+		for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+			if (e.health > 0 && vlen(e.origin - p.origin) < 500)
+				Haste_Give(e, HASTE_PACK, Sk(p, 11), Sk(p, 11), 6);
 }
 
 // Circle of Mending: heroes standing in it heal.
@@ -353,6 +449,8 @@ void Mending_Think()
 			q.health = min(q.max_health, q.health + q.max_health * self.mi_damage / 400);
 			pointparticles(particleeffectnum("qdc.heal"), q.origin, '0 0 40', 5);
 		}
+		if (time >= q.haste_until || q.haste_kind == HASTE_CIRCLE)
+			Haste_Give(q, HASTE_CIRCLE, 12, 0, 0.4);
 		q.fx_burn_until = min(q.fx_burn_until, time);
 		q.fx_pois_until = min(q.fx_pois_until, time);
 		if (self.mi_heavy)
@@ -464,8 +562,9 @@ void Skill_Frame(entity p)
 		{
 			p.spin_next = time + 0.25;
 			sound(p, CHAN_WEAPON, "weapons/ax1.wav", 1, ATTN_NORM);
-			Hit_Elements(p.st_fire, p.st_cold, p.st_pois, FALSE);
-			dmg = (p.st_dmg + p.st_offdmg * 0.4) * Sk(p, 0) / 100;
+			dmg = Sk(p, 0) / 100;
+			Hit_Elements(p.st_fire * dmg, p.st_cold * dmg, p.st_pois * dmg, FALSE);
+			dmg = (p.st_dmg + p.st_offdmg * 0.4) * dmg;
 			float n = Skill_Blast(p, p.origin, p.st_reach + 24, dmg, 90, 0);
 			if (n)
 			{
@@ -482,7 +581,7 @@ void Skill_Frame(entity p)
 		dmg = p.st_dmg * Sk(p, 1) / 100;
 		// Each sword sweeps about a third of its circle in that time.
 		float i, blades = 4 + p.sk[7];
-		Hit_Elements(p.st_fire + 4 * item_power, 0, 0, FALSE);
+		Hit_Elements(p.st_fire * Sk(p, 1) / 100 + 3 * item_power, 0, 0, FALSE);
 		entity e = findradius(p.origin, 170), nx;
 		vector carried = [hit_fire, hit_cold, hit_pois];
 		while (e)
@@ -500,6 +599,14 @@ void Skill_Frame(entity p)
 		Hit_Clear();
 		i = 0;
 	}
+	if (time < p.oath_until && time > p.oath_next)
+	{
+		p.oath_next = time + 0.5;
+		if (p.oath_heal && p.health > 0)
+			p.health = min(p.max_health, p.health + p.max_health * p.oath_heal / 200);
+	}
+	if (p.shroud_until && time > p.shroud_until)
+		Shroud_End(p);
 	if (p.cry_until && time > p.cry_until)
 	{
 		p.cry_until = 0;
@@ -533,6 +640,9 @@ void Skill_Cast(entity p, float n)
 	else p.qdc_cd4 = ready;
 	entity oself = self;
 	self = p;
+	p.ambush = 0;
+	if (p.qdc_class != CLASS_STALKER || (n != 3 && n != 1))
+		Shroud_End(p);           // rolling away doesn't give you away
 	if (p.qdc_class * 10 + n != 10 && p.qdc_class * 10 + n != 20 && p.qdc_class * 10 + n != 41)
 		Hero_Swing(p, 5, 0.5);
 	Skill_Do(p, n);
@@ -548,9 +658,17 @@ void Skill_Do(entity p, float n)
 	entity e, m;
 	if (n == 3)
 	{
-		Mending_Cast(p);
+		switch (p.qdc_class)
+		{
+		case CLASS_WARDEN: Oath_Cast(p); break;
+		case CLASS_HEXBLADE: Price_Pay(p); break;
+		case CLASS_VOIDCALLER: Mending_Cast(p); break;
+		case CLASS_STALKER: Shroud_Cast(p); break;
+		}
 		return;
 	}
+	if (p.ambush)
+		dmg = dmg * p.ambush;
 	Hit_Elements(p.st_fire, p.st_cold, p.st_pois, TRUE);
 	switch (p.qdc_class * 10 + n)
 	{
@@ -680,13 +798,14 @@ void Skill_Do(entity p, float n)
 			m = Missile_Fire(p, p.origin + '0 0 10' + d * 14, d * 640, "progs/qdc_bolt.mdl", dmg);
 			Missile_Iron(m);
 			m.effects = (i % 4) ? 0 : EF_DIMLIGHT;
-			m.scale = 1.4;
+			m.scale = 0.92;
 			m.mi_knock = 160;
 			m.mi_heavy = TRUE;
 			m.mi_pierce = 1 + p.sk[6];
-			m.mi_fire = p.st_fire;
-			m.mi_cold = p.st_cold;
-			m.mi_pois = p.st_pois;
+			k = Sk(p, 0) / 100;
+			m.mi_fire = p.st_fire * k;
+			m.mi_cold = p.st_cold * k;
+			m.mi_pois = p.st_pois * k;
 			m.mi_leech = p.st_leech;
 			m.nextthink = time + 0.8;
 		}

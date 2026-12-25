@@ -445,6 +445,7 @@ void Hud_Bar(float w, float h, float u)
 	if (combo == 2)
 		Inv_Text(o + [48 * u, -16.5 * u, 0], "HEAVY READY", 6 * u, '1 0.45 0.2');
 	Stamina_Draw(o, u);
+	Buffs_Hud(o + [118 * u, -30 * u, 0], u);
 	Grafts_Hud(o, 421 * u, u);
 }
 
