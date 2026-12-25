@@ -147,7 +147,7 @@ t = normalize(t);
 	cut.w = rel.x;
 	vec3 to_e = e_eyepos - w.xyz;
 	to_eye = vec3(dot(to_e, s), dot(to_e, t), dot(to_e, n));
-	cut_floor = ((v_normal.z > 0.7 && cut.y < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
+	cut_floor = (m_model[3].z < -2155.0) ? 2.0 : ((v_normal.z > 0.7 && cut.y < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
 }
 #endif
 
@@ -196,8 +196,11 @@ void main ()
 	{
 		float seen = smoothstep(-48.0, 26.0, cut.x);
 		seen *= seen;
+		float off = length(vec2(cut.w, (cut.y - 24.0 + cut.x * 1.19) * 0.7));
 		if (cut_floor > 0.5)
-			seen = (cut.x > 40.0) ? 1.0 : mix(0.36, 1.0, smoothstep(32.0, 66.0, length(vec2(cut.w, (cut.y - 24.0 + cut.x * 1.19) * 0.7))));
+			seen = (cut.x > 40.0) ? 1.0 : mix(0.36, 1.0, smoothstep(32.0, 66.0, off));
+		if (cut_floor > 1.5)
+			seen = mix(mix(0.2, 1.0, smoothstep(52.0, 118.0, off)), 1.0, smoothstep(-4.0, 20.0, cut.x));
 		if (seen < 1.0 && seen <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))))
 			discard;
 	}

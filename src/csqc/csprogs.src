@@ -17,6 +17,7 @@
 	../shared/grafts.qc
 	camera.qc
 	shadows.qc
+	effects.qc
 	heroanims.qc
 	rangerfit.qc
 	heroes.qc

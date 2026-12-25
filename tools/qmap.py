@@ -550,6 +550,7 @@ class Level:
     def dress_walls(self):
         """Skirting, buttresses and torches on the walls the camera can see."""
         t, H, W = self.t, self.ceil, self.detail
+        wall = W                       # walls inside a room are a model of their own (rooms.py)
         for y in range(1, self.h):
             run = 0
             for x in range(self.w):
@@ -560,6 +561,7 @@ class Level:
                 run += 1
                 if self.at(x, y - 1) == HAZARD:
                     continue
+                W = self.detail = self.stand if (x, y) in self.inner else wall
                 z = self.height(x, y - 1)
                 x1, y1, _ = self.pos(x - 0.5, y - 0.5)
                 if t.get("rough"):
@@ -582,10 +584,12 @@ class Level:
                         self.ents.append(("qdc_torch", (x1 + 32, y1 - 8, z + 72), {}))
                     self.ents.append(("light", (x1 + 32, y1 - 28, z + 96),
                                       dict(light=t.get("torch", 260), _color=t["torch_color"], style=self.rng.choice((0, 0, 10)) if t.get("lamp") else 1)))
+        self.detail = wall
 
     def dress_sides(self):
         """The other walls: skirting, ribs, and a rail along the top."""
         t, H, W = self.t, self.ceil, self.detail
+        wall = W
         for dx, dy in ((-1, 0), (1, 0), (0, -1)):              # which way the wall is from the floor
             for y in range(self.h):
                 for x in range(self.w):
@@ -593,6 +597,7 @@ class Level:
                         continue
                     if (x + dx, y + dy) in self.no_torch or (x, y) in self.no_torch or self.at(x, y) == HAZARD:
                         continue
+                    W = self.detail = self.stand if (x + dx, y + dy) in self.inner else wall
                     z = self.height(x, y)
                     x1, y1, _ = self.pos(x - 0.5, y - 0.5)
 
@@ -609,6 +614,7 @@ class Level:
                     if (x if dy else y) % 4 == 2:
                         strip(9, 22, 42, z, H, t["pillar"])
                         strip(11, 20, 44, z, z + 11, t["trim"])     # a foot, which stays when the rest fades
+        self.detail = wall
 
     def light(self):
         t = self.t

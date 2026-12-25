@@ -172,38 +172,79 @@ def click(rng, f, dur, gain):
     return gain * (x + band(rng.normal(0, 1, len(t)), 800, 6000) * np.exp(-t * 90) * 1.2)
 
 
-def creak(rng, dur, f0, f1):
-    """A dry hinge: it sticks and slips, faster and faster."""
-    n = int(dur * SR)
-    t = np.arange(n) / SR
-    k = t / dur
-    rate = f0 + (f1 - f0) * k + 9 * np.sin(2 * np.pi * 2.3 * t) + 5 * band(rng.normal(0, 1, n), 1, 12)
-    slips = np.diff(np.floor(np.cumsum(rate) / SR), prepend=0) > 0
-    x = np.zeros(n)
-    for a in np.where(slips)[0]:
-        put(x, a / SR, click(rng, 310 + 240 * a / n + rng.uniform(-25, 25), .06, rng.uniform(.5, 1)))
-    return band(x, 180, 3800) * np.minimum(1, t * 25) * np.minimum(1, (dur - t) * 12)
+def modes(rng, x, partials):
+    """What a hollow wooden thing makes of a noise: a few fixed, short-lived notes of its own."""
+    n = len(x) + int(.35 * SR)
+    t = np.arange(int(.35 * SR)) / SR
+    ir = np.zeros(len(t))
+    for f, g, d in partials:
+        ir += g * np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * np.exp(-d * t)
+    ir[0] += .5
+    return np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(ir, n), n)
+
+
+LID = ((168, .25, 38), (263, .4, 44), (417, .7, 52), (655, .9, 60), (940, 1, 75), (1390, 1, 95), (1930, .85, 120), (2780, .6, 160))
+
+
+def creak(rng, pulls):
+    """A rusted hinge pulled round by hand. It holds, gives, and holds again: a groan is
+    those little slips coming faster than you can count. Nothing in it has a pitch of its
+    own; the wood it is screwed to does the singing.
+    pulls: (when, how long, slips a second at the start, the middle and the end, how loud)"""
+    dur = max(at + d for at, d, *_ in pulls) + .1
+    x = np.zeros(int(dur * SR))
+    for at, d, r0, r1, r2, loud in pulls:
+        t, p, wander = 0.0, 0.0, 0.0
+        while t < d:
+            k = t / d
+            rate = r0 + (r1 - r0) * min(1, k * 2) + (r2 - r1) * max(0, k * 2 - 1)
+            wander = wander * .93 + rng.normal(0, .035)
+            gap = 1 / (rate * (1 + wander)) * rng.uniform(.93, 1.07)
+            if rng.random() < .035:
+                gap *= rng.uniform(1.8, 4)                      # it catches
+            hit = loud * min(1, k * 9) * min(1, (1 - k) * 5) * rng.uniform(.55, 1)
+            m = int(rng.uniform(.0012, .003) * SR)
+            put(x, at + t, hit * rng.normal(0, 1, m) * np.linspace(1, 0, m) ** 2 + hit * np.hanning(m) * 1.4)
+            t += gap
+    scrape = band(rng.normal(0, 1, len(x)), 900, 5200)          # rust, under all of it
+    env = np.convolve(np.abs(x), np.hanning(int(.03 * SR)), "same")
+    return x + scrape * env / (env.max() + 1e-9) * .10
+
+
+def knock(rng, dur, lo, hi, fall, gain):
+    """Wood on wood, or iron on wood: no note, only weight."""
+    t = np.arange(int(dur * SR)) / SR
+    x = band(rng.normal(0, 1, len(t)), lo, hi) * np.exp(-fall * t)
+    return gain * x / np.abs(x).max()
 
 
 def chest():
-    """The latch, the hinges, and the lid falling back."""
-    rng = np.random.default_rng(61)
-    x = np.zeros(int(1.5 * SR))
-    put(x, .01, click(rng, 1150, .12, .7))
-    put(x, .07, click(rng, 620, .2, .9))
-    c = creak(rng, .62, 26, 58)
-    put(x, .14, c / np.abs(c).max() * .8)
-    put(x, .78, thud(72, .4, 1.0))
-    put(x, .78, click(rng, 240, .25, .6))
-    save("chest", room(rng, x, .5, .25))
+    """The hasp lifted, a long groan out of the hinges, and the lid falling back."""
+    rng = np.random.default_rng(618)
+    x = np.zeros(int(1.7 * SR))
+    for at, g in ((.0, .35), (.045, .22), (.11, .5)):                       # iron, dull and loose
+        put(x, at, knock(rng, .09, 500, 2600, 70, g))
+    c = modes(rng, creak(rng, ((.0, .17, 34, 60, 44, .5), (.21, .52, 40, 132, 84, 1), (.76, .26, 74, 52, 21, .75))), LID)
+    put(x, .17, band(c, 110, 4200) / np.abs(c).max() * .85)
+    lid = modes(rng, knock(rng, .16, 40, 420, 30, 1.0), LID[:4])
+    put(x, 1.16, lid / np.abs(lid).max() * .55)
+    put(x, 1.16, thud(52, .35, .5))
+    put(x, 1.18, knock(rng, .12, 300, 1500, 55, .22))
+    put(x, 1.29, knock(rng, .08, 200, 900, 60, .12))                       # and it settles
+    save("chest", room(rng, x, .7, .3, 120, 2600))
 
 
 def coins():
+    """A handful of old coins let fall in a wooden box: a dull chinking, no bells."""
     rng = np.random.default_rng(62)
-    x = np.zeros(int(.9 * SR))
-    for i in range(11):
-        put(x, .02 + i * .045 + rng.uniform(0, .03), click(rng, rng.uniform(2100, 3900), .3, rng.uniform(.25, .8)))
-    save("coins", room(rng, x, .4, .2, 600, 6000))
+    x = np.zeros(int(.8 * SR))
+    for i in range(16):
+        at = .02 + .5 * (i / 16) ** 1.3 + rng.uniform(0, .03)
+        t = np.arange(int(.09 * SR)) / SR
+        ring = sum(rng.uniform(.3, 1) * np.sin(2 * np.pi * f * rng.uniform(.96, 1.04) * t + rng.uniform(0, 6)) for f in (2350, 3620, 4870, 6130))
+        put(x, at, (ring * .22 * np.exp(-60 * t) + band(rng.normal(0, 1, len(t)), 1800, 7000) * np.exp(-95 * t)) * rng.uniform(.25, .8))
+        put(x, at, knock(rng, .06, 180, 700, 80, rng.uniform(.1, .3)))
+    save("coins", room(rng, x, .4, .25, 300, 4000))
 
 
 def tread():

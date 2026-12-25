@@ -140,7 +140,7 @@ void Chest_Lift()
 	}
 	if (self.frame < CHEST_LIDFRAMES)
 	{
-		Think_In(0.05);
+		Think_In(0.13);          // as slowly as it groans
 		return;
 	}
 	self.effects = 0;
@@ -186,7 +186,7 @@ void Chest_Hit(entity attacker, float overkill, float heavy)
 	self.flash_until = 0;
 	sound(self, CHAN_VOICE, "qdc/chest.ogg", 1, ATTN_NORM);
 	self.think = Chest_Lift;
-	Think_In(0.05);
+	Think_In(0.16);
 }
 
 void Light_Update(entity e);

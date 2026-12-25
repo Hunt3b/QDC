@@ -101,6 +101,7 @@ float rk_nw[ROCK_MAX];
 float rk_ne[ROCK_MAX];
 float rk_cut[ROCK_MAX];    // which corner is missing
 float rk_in[ROCK_MAX];     // pillars are a little smaller than their tile
+float rk_st[ROCK_MAX];     // walls inside a room stay up: see Grid_Stands
 
 // Has anybody been to this cell? (src/ssqc/sight.qc)
 vector seen_bits, seen_old;
@@ -184,8 +185,9 @@ void Rock_Gather(float px, float py)
 				run = FALSE;
 				continue;
 			}
+			float stands = pillar ? 0 : (Grid_Stands(x, y) && Cell_Seen(floor(y / CELL) * cw + floor(x / CELL)));
 			// carry on with the last strip if nothing changes along it
-			if (run && !pillar && !cut && sw == se && nw == ne && rk_sw[rk_n - 1] == sw && rk_se[rk_n - 1] == sw && rk_nw[rk_n - 1] == nw && rk_ne[rk_n - 1] == nw)
+			if (run && !pillar && !cut && stands == rk_st[rk_n - 1] && sw == se && nw == ne && rk_sw[rk_n - 1] == sw && rk_se[rk_n - 1] == sw && rk_nw[rk_n - 1] == nw && rk_ne[rk_n - 1] == nw)
 			{
 				rk_x2[rk_n - 1] = x + 1;
 				continue;
@@ -201,6 +203,7 @@ void Rock_Gather(float px, float py)
 			rk_ne[rk_n] = pillar ? 2 : ne;
 			rk_in[rk_n] = pillar ? 2 : 0;
 			rk_cut[rk_n] = cut;
+			rk_st[rk_n] = stands;
 			rk_n++;
 			run = (pillar || cut) ? FALSE : TRUE;
 		}
@@ -232,12 +235,12 @@ void Rock_Layer(string sh, float z, vector tint)
 			R_EndPolygon();
 			continue;
 		}
-		float cut = rk_cut[i];
+		float cut = rk_cut[i], a1 = (rk_st[i] && z >= CEIL_Z) ? 0.25 : 1;
 		R_BeginPolygon(sh, 0);
-		if (cut != 3) R_PolygonVertex(a + [0, h, 0], [x1, y + 1, 0], tint * rk_nw[i], 1);
-		if (cut != 1) R_PolygonVertex(a + [w, h, 0], [x2, y + 1, 0], tint * rk_ne[i], 1);
-		if (cut != 2) R_PolygonVertex(a + [w, 0, 0], [x2, y, 0], tint * rk_se[i], 1);
-		if (cut != 4) R_PolygonVertex(a, [x1, y, 0], tint * rk_sw[i], 1);
+		if (cut != 3) R_PolygonVertex(a + [0, h, 0], [x1, y + 1, 0], tint * rk_nw[i], a1);
+		if (cut != 1) R_PolygonVertex(a + [w, h, 0], [x2, y + 1, 0], tint * rk_ne[i], a1);
+		if (cut != 2) R_PolygonVertex(a + [w, 0, 0], [x2, y, 0], tint * rk_se[i], a1);
+		if (cut != 4) R_PolygonVertex(a, [x1, y, 0], tint * rk_sw[i], a1);
 		R_EndPolygon();
 	}
 }

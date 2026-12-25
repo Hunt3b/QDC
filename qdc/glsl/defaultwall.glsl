@@ -58,7 +58,7 @@ varying float cut_north;     // how far north of the hero
 varying float cut_height;    // height above the hero's floor
 varying float cut_limit;     // anything lower than this always stays
 varying float cut_east;      // how far to the side of the hero
-varying float cut_floor;     // 1 for floors and platforms
+varying float cut_floor;     // 1 for floors, platforms and pillars, 2 for walls inside a room
 
 // Rooms nobody has been to aren't there (src/ssqc/sight.qc): a bit for each cell
 uniform vec3 cvar_qdc_seen_old;      // seen a while ago
@@ -87,7 +87,7 @@ void main()
 	cut_limit = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0 && m_model[3].z > -400.0) ? 72.0 : 12.0;
 	cut_east = rel.x;
 	// (the tops of rails and ledges high up on a wall go with the wall)
-	cut_floor = ((v_normal.z > 0.7 && cut_height < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
+	cut_floor = (m_model[3].z < -2155.0) ? 2.0 : ((v_normal.z > 0.7 && cut_height < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
 	vec4 at_w = m_model * vec4(v_position.xyz - vec3(v_normal.xy, 0.0) * 6.0, 1.0);
 	lit_from = vec2(dot(vec3(-0.55, 0.35, 0.75), v_svector), dot(vec3(-0.55, 0.35, 0.75), v_tvector));
 	where = vec3(at_w.xy, (m_model[3].z < -400.0) ? 1.0 : 0.0);
@@ -166,6 +166,9 @@ void main()
 			// How far this is, on the screen, from the middle of the hero
 			vec2 off = vec2(cut_east, (cut_height - 24.0 + cut_north * 1.19) * 0.7);
 			seen = (cut_north > 40.0 || cvar_qdc_cut_ahead <= 0.0) ? 1.0 : mix(0.36, 1.0, smoothstep(32.0, 66.0, length(off)));
+			// A wall hides more than a pillar does: open it further, but not what is behind the hero
+			if (cut_floor > 1.5 && cvar_qdc_cut_ahead > 0.0)
+				seen = mix(mix(0.2, 1.0, smoothstep(52.0, 118.0, length(off))), 1.0, smoothstep(-4.0, 20.0, cut_north));
 		}
 		if (seen < 1.0)
 		{

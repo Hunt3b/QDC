@@ -136,3 +136,18 @@ qdc_mist
 	}
 }
 
+
+// The whole picture, on its way to the screen (csqc/effects.qc)
+qdc_scene
+{
+	program qdc_scene
+	affine
+	{
+		map $sourcecolour
+		nodepthtest
+	}
+	{
+		map $sourcedepth
+		nodepthtest
+	}
+}

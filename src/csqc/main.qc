@@ -45,6 +45,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	Map_Memory();
 	Camera_Init();
 	Shadow_Init();
+	Effects_Init();
 	precache_model("progs/lavaball.mdl");
 	precache_model("progs/backpack.mdl");
 	precache_model("progs/armor.mdl");
@@ -133,6 +134,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	Fog_Draw();
 	Air_Draw();
 	Mad_Update();
+	Effects_Frame();
 	renderscene();
 
 	// Where is the mouse? (Input events also update this.)

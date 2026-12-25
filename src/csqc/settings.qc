@@ -2,7 +2,7 @@
 // The settings screen (O). While it's open you can also drag the minimap
 // anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 25
+#define SET_COUNT 27
 #define SET_FILE "qdc_settings.txt"
 
 float set_drag;          // what the mouse is holding: 0 nothing, 1..n a slider, 100 the minimap
@@ -30,16 +30,18 @@ string Set_Name(float i)
 	case 13: return "Look speed";
 	case 14: return "Always sprint";
 	case 15: return "Status bar size";
-	case 16: return "Life as a number too";
-	case 17: return "Always show item names";
+	case 16: return "Life as a number";
+	case 17: return "Show item names";
 	case 18: return "Madness effects";
 	case 19: return "Shadows";
 	case 20: return "Relief in stone";
 	case 21: return "Glow";
 	case 22: return "Dust and embers";
 	case 23: return "Fog";
-	case 24: return "Big map opacity (M)";
+	case 24: return "Big map opacity";
 	case 25: return "Big map area";
+	case 26: return "Extra effects";
+	case 27: return "Smooth edges";
 	}
 	return "";
 }
@@ -72,6 +74,8 @@ string Set_Cvar(float i)
 	case 23: return "qdc_fog";
 	case 24: return "qdc_big_alpha";
 	case 25: return "qdc_big_zoom";
+	case 26: return "qdc_fx";
+	case 27: return "qdc_smooth";
 	}
 	return (i == SET_COUNT + 1) ? "qdc_map_x" : ((i == SET_COUNT + 2) ? "qdc_map_y" : "qdc_me");     // the last three have no slider
 }
@@ -91,7 +95,7 @@ vector Set_Range(float i)
 	case 11: return '0.6 2 0';
 	case 13: return '0.2 3 0';
 	case 15: return '0.4 1.2 0';
-	case 19: return '0 2 2';
+	case 19: case 26: case 27: return '0 2 2';
 	case 20: return '0 1.5 0';
 	case 21: case 23: return '0 1 0';
 	case 24: return '0.1 1 0';
@@ -169,6 +173,8 @@ void Set_Reset()
 	cvar_set("qdc_fog", "1");
 	cvar_set("qdc_big_alpha", "0.45");
 	cvar_set("qdc_big_zoom", "56");
+	cvar_set("qdc_fx", "2");
+	cvar_set("qdc_smooth", "1");
 }
 
 vector Set_BarPos(float i) { return set_pos + [set_size_x * 0.46, (i + 0.75) * set_row, 0]; }

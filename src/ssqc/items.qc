@@ -1805,12 +1805,12 @@ void SV_ParseClientCommand(string cmd)
 		}
 		if (wanted == "tile")
 		{
-			// or in front of the nth square of a kind:  qdc_goto tile n 3
+			// or in front of the nth square of a kind:  qdc_goto tile n 3   (S: a wall inside a room)
 			float tx, ty, kind = str2chr(argv(2), 0);
 			nth = stof(argv(3));
 			for (ty = 0; ty < gd_h; ty++)
 				for (tx = 0; tx < gd_w; tx++)
-					if (Grid_At(tx, ty) == kind && --nth == 0)
+					if ((kind == 'S' ? Grid_Stands(tx, ty) : Grid_At(tx, ty) == kind) && --nth == 0)
 						setorigin(self, [gd_ox + (tx + 0.5) * QDC_TILE + stof(argv(4)), gd_oy + (ty + 0.5) * QDC_TILE + stof(argv(5)), Grid_Height(kind) + 30]);
 			Goto_Plan();
 			return;

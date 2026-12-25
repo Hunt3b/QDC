@@ -13,6 +13,7 @@
 #define GRID_MAX 12288          // tiles in a level
 #define KIT_MAX 72              // rooms in a kit
 #define KIT_TILES 18432         // KIT_MAX * 16 * 16
+#define KIT_ROWS 1152           // KIT_MAX * 16
 
 // How two neighbouring cells connect
 #define LINK_NONE 0
@@ -26,6 +27,7 @@ string kit_name[KIT_MAX];
 float kit_mask[KIT_MAX];        // corridors and odd rooms: the sides they reach (1 east, 2 north, 4 west, 8 south)
 float kit_px[KIT_MAX], kit_py[KIT_MAX];        // the special spot, -1 = none
 float kit_tall[KIT_MAX];        // has more than one floor
+float kit_in[KIT_ROWS];         // walls that stand inside the room (tools/rooms.py): a bit for each tile of a row
 #ifdef CSQC
 float *kit_tile;                // the client keeps the big ones out of csprogs.dat: see Map_Memory
 #else
@@ -68,6 +70,7 @@ float Kit_Load(string map)
 			kit_tall[kit_n] = FALSE;
 			for (y = 0; y < CELL; y++)
 			{
+				kit_in[kit_n * CELL + y] = 0;
 				s = fgets(f);
 				for (x = 0; x < CELL; x++)
 				{
@@ -83,6 +86,12 @@ float Kit_Load(string map)
 			tokenize(s);
 			kit_px[kit_n - 1] = stof(argv(1));
 			kit_py[kit_n - 1] = stof(argv(2));
+		}
+		else if (c == "I ")
+		{
+			tokenize(s);
+			for (y = 0; y < CELL; y++)
+				kit_in[(kit_n - 1) * CELL + y] = stof(argv(y + 1));
 		}
 		else
 			Kit_Line(s, kit_n - 1);
@@ -120,6 +129,17 @@ vector Grid_Pos(float x, float y)
 float Grid_AtPoint(vector o)
 {
 	return Grid_At(floor((o_x - gd_ox) / QDC_TILE), floor((o_y - gd_oy) / QDC_TILE));
+}
+
+// Is this tile a wall that stands inside its room, and not part of what's around it?
+float Grid_Stands(float x, float y)
+{
+	if (x < 0 || y < 0 || x >= gd_w || y >= gd_h || kit_n <= 0)
+		return FALSE;
+	float r = cell_room[floor(y / CELL) * cw + floor(x / CELL)];
+	if (r < 0)
+		return FALSE;
+	return floor(kit_in[r * CELL + y % CELL] / pow(2, x % CELL)) % 2;
 }
 
 // One tile of a side: i counts along it, 0-15.

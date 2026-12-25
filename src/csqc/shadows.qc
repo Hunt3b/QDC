@@ -12,7 +12,7 @@
 
 var float autocvar_qdc_shadows = 2;        // 0 = none, 1 = from above, 2 = from lamps too
 var float autocvar_qdc_bloom = 0.3;        // light that spills over the edges of bright things
-var float autocvar_qdc_shadow_lamps = 3;   // lamps that throw shadows at the same time
+var float autocvar_qdc_shadow_lamps = 5;   // lamps that throw shadows at the same time
 
 var float autocvar_qdc_auto = 1;           // 1 = turn things down if the game runs slowly
 
@@ -53,10 +53,22 @@ void Slow_Watch()
 		return;
 	float fps = slow_n / (now - slow_t);
 	slow_t = 0;
-	if (fps >= 28)
+	// The dearest things go first, and sooner: they are for fast graphics cards
+	float dear = (cvar("qdc_smooth") > 1 || cvar("qdc_fx") > 1);
+	if (fps >= (dear ? 42 : 28))
 		return;
 	string what;
-	if (cvar("qdc_bloom") > 0)
+	if (cvar("qdc_smooth") > 1)
+	{
+		cvar_set("qdc_smooth", "1");
+		what = "smooth edges are simple";
+	}
+	else if (cvar("qdc_fx") > 0)
+	{
+		what = (cvar("qdc_fx") > 1) ? "extra effects are simple" : "extra effects are off";
+		cvar_set("qdc_fx", (cvar("qdc_fx") > 1) ? "1" : "0");
+	}
+	else if (cvar("qdc_bloom") > 0)
 	{
 		cvar_set("qdc_bloom", "0");
 		what = "glow is off";

@@ -1,14 +1,15 @@
-# QDC: Quake Dungeon Crawler (prototype, round 23)
+# QDC: Quake Dungeon Crawler (prototype, round 24)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 23:**
+**New in round 24:**
 
-- **Pillars are solid.** You see the whole pillar, top and all. Only one that stands right in front of your hero turns see-through. The walls of a room still fade down to the floor on your side.
-- **No more false corners.** Where a slanting wall came close to a pillar or a high floor, the way between them looked open but was too narrow to walk. All of those are wide enough now.
-- **Traps keep quiet until they have you.** Spike floors are only a few dark holes, plates have the colour of the floor, and blades, tentacles, faces and lightning wait for you to come close. New ones: roofs that come down, boulders, gas, slots that shoot bolts, and old bones that aren't alone. Some chests are rigged in new ways too.
-- **Chests sound like chests**, with a latch, a creak and coins.
-- **Mines and spiked balls are smaller, and can be shot.** Bolts, lightning, nails and rockets set them off early, and the blast then hurts monsters.
+- **Walls inside a room are solid, like the pillars.** Blocks that stand on their own, dividers, and spurs that reach out from the sides stay up. A round opening follows your hero when one of them would hide them. Only the walls around a room still fade.
+- **Wet floors and blood reflect.** Puddles and spilled blood mirror the pillars, torches, monsters and heroes behind them, and here and there something drips into them. How wet it is depends on the place.
+- **More for a strong graphics card.** Shade gathers in corners and under things, hot air swims over fire and lava, every place has its own colours, five lamps throw shadows instead of three, and jagged edges are smoothed. **Extra effects** and **Smooth edges** in the settings (**O**) turn this down. "Full" smooth edges draws the picture larger than your screen and is off by default because it costs the most. If the game runs slowly it turns these down first, by itself.
+- **Chests groan.** Rusty hinges on old wood, and the lid lifts as slowly as it sounds. The coins are duller too.
+
+**From round 23:** solid pillars, no more gaps that are too narrow, traps that keep quiet until they have you, and mines that can be shot.
 
 **From round 22:** slower growing elements and effects, armour that protects instead of hurting, runes that can be joined and taken out again, a fourth ability for every class on **T**, and smaller bolts.
 
@@ -420,10 +421,12 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_dark` | 1 | How dark the edges of the screen are (0 = off; also on the settings screen) |
 | `qdc_glow` | 8 | How many lamps, candles and crystals near you give off light. Try 3 if the game runs slowly |
 | `qdc_shadows` | 2 | 0 = none, 1 = only from above, 2 = from lamps and your own light too (settings screen) |
-| `qdc_shadow_lamps` | 3 | How many lights throw shadows at the same time, up to 6 |
+| `qdc_shadow_lamps` | 5 | How many lights throw shadows at the same time, up to 6 |
 | `qdc_relief` / `qdc_bloom` / `qdc_air` | 1 / 0.3 / 1 | Relief in stone, glow, dust and embers (settings screen) |
+| `qdc_fx` | 2 | Extra effects: 0 = none, 1 = all but the reflections, 2 = all (settings screen) |
+| `qdc_smooth` | 1 | Smooth edges: 0 = none, 1 = simple, 2 = draw the picture half as large again and shrink it (settings screen) |
 | `qdc_fog` | 1 | Fog, 0 to 1 (settings screen) |
-| `qdc_auto` | 1 | 0 = never turn shadows, relief and glow down when the game runs slowly |
+| `qdc_auto` | 1 | 0 = never turn effects, shadows, relief and glow down when the game runs slowly |
 | `qdc_team` | 1 | 0 = no health bars for the other heroes |
 | `qdc_luck` | 1 | How much the loot leans toward things better than yours (0 = plain chance) |
 | `qdc_save` | 1 | 0 = never save the game (set by whoever hosts) |
@@ -502,10 +505,10 @@ The game is written in QuakeC, Quake's own scripting language.
   - `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `glow.qc` (light from
-  lamps and candles), `shadows.qc`, `air.qc` (dust), `fog.qc`, `trees.qc`, `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor).
+  lamps and candles), `shadows.qc`, `effects.qc` (reflections, shade, colours), `air.qc` (dust), `fog.qc`, `trees.qc`, `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor).
 - `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
   skill trees and their numbers.
-- `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you.
+- `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you. `qdc\glsl\qdc_scene.glsl` goes over the finished picture.
 
 To rebuild after an edit:
 
@@ -547,7 +550,7 @@ To rebuild after an edit:
 ## Notes and known limits
 
 - Walls fade out as you come level with them, so you see the room you are in.
-  Their feet stay, to show where they are.
+  Their feet stay, to show where they are. Walls that stand inside a room stay up.
 - A saved game remembers the level you were on, but not how far through it you were.
 - `impulse 21` to `24` jump to a level without your gear.
 

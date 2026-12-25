@@ -446,10 +446,12 @@ entity Gen_Piece(string name, vector org)
 #define ROOM_Z 2048        // rooms.py builds rooms this far above their origin
 
 #define UPPER_Z 2140       // ... and raised floors this far
+#define INNER_Z 2170       // ... and walls inside a room this far
 
 entity Gen_Room(string name, vector org)
 {
-	entity e = Gen_Piece(name, org - [0, 0, (substring(name, 0, 2) == "up") ? UPPER_Z : ROOM_Z]);
+	string k = substring(name, 0, 2);
+	entity e = Gen_Piece(name, org - [0, 0, (k == "up") ? UPPER_Z : ((k == "in") ? INNER_Z : ROOM_Z)]);
 	e.classname = "room";
 	e.solid = SOLID_BSP;
 	e.movetype = MOVETYPE_PUSH;
@@ -484,6 +486,15 @@ void Light_Update(entity e)
 	e.abslight = min(0.4, v * 0.42);
 }
 
+// What hangs on a wall fades with it. The walls inside a room don't, and
+// glsl/qdc_wallskin.glsl can only tell by this. way: where the wall is, from here.
+void On_Wall(entity e, vector way)
+{
+	vector p = e.origin + way * 30;
+	if (Grid_Stands(floor((p_x - gd_ox) / QDC_TILE), floor((p_y - gd_oy) / QDC_TILE)))
+		e.glowmod = '0.5 0.5 0.5';
+}
+
 void Gen_Torch(vector o)
 {
 	if (light_n < GEN_LIGHTS)
@@ -495,6 +506,7 @@ void Gen_Torch(vector o)
 		return;                  // the base has lamps
 	entity e = spawn();
 	setorigin(e, o);
+	On_Wall(e, '0 1 0');
 	Gen_As(e, qdc_torch);
 }
 
@@ -570,6 +582,8 @@ void Gen_Models()
 		Gen_Room(strcat("room", ftos(r)), o);
 		if (Gen_Has(strcat("up", ftos(r))))
 			Gen_Room(strcat("up", ftos(r)), o);
+		if (Gen_Has(strcat("in", ftos(r))))
+			Gen_Room(strcat("in", ftos(r)), o);
 		Gen_Lifts(c);
 		for (i = 0; i < tor_n; i++)
 			if (tor_room[i] == r && Grid_AtPoint(o + tor_org[i]) != '#')
@@ -1479,6 +1493,7 @@ void Put_Bleeding(float c)
 			e.netname = strcat("qdc_bleed", ftos(1 + RndInt(3)));
 			e.scale = 1.07;
 			Decor_Is(e.netname, DECOR_WALL, 0, 0, FALSE);
+			On_Wall(e, [dx, dy, 0]);
 			Gen_As(e, qdc_decor);
 			n++;
 		}
@@ -1544,6 +1559,8 @@ void Put_Decor(float c)
 		setorigin(e, o);
 		e.angles = [0, yaw, 0];
 		e.netname = dk_model;
+		if (dk_mount == DECOR_WALL)
+			On_Wall(e, [-cos(yaw * M_PI / 180), -sin(yaw * M_PI / 180), 0]);
 		Gen_As(e, qdc_decor);
 		i++;
 	}

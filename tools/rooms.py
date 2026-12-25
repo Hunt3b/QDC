@@ -32,6 +32,7 @@ from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, RAISED, SOLID, TILE, 
 CELL = 16
 Z_SHIFT = 2048          # room models carry their origin this far down: the wall shader knows them by it
 UP_SHIFT = 2140         # ... and raised floors this far
+IN_SHIFT = 2170         # ... and the walls that stand inside a room this far
 
 LAYOUTS = {
 "hall": """
@@ -701,6 +702,8 @@ class Piece(Level):
         self.include = include
         self.sided = False
         self.upper = []                        # floors above the ground, and pillars
+        self.stand = []                        # walls inside the room
+        self.inner = set()                     # ... and which tiles those are
         self.g = [list(r) for r in rows]
         self.special = None
         self.free = name.startswith("-")       # walls only where there is floor (passages.py)
@@ -770,6 +773,7 @@ class Piece(Level):
                     dx, dy = c
                     tex = t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"]
                     pts, long = self.corner(x, y, -dx, -dy)
+                    W = self.stand if (x, y) in self.inner else self.world
                     W.append(prism(pts, -112, H, tex, hide=("t", "b")))
                     if self.at(x + dx, y) == HAZARD:
                         continue
@@ -782,6 +786,7 @@ class Piece(Level):
                     if dy < 0 and not t.get("rough"):
                         W.append(prism(foot, H - 22, H - 8, t["trim"], hide=(3,)))
                 c = self.bank(x, y)
+                W = self.world
                 if c:
                     pts, long = self.corner(x, y, *c)
                     W.append(prism(pts, -112, 0, t["side"], top=t["floor"], hide=("b", 0, 2)))
@@ -844,7 +849,7 @@ class Piece(Level):
             # (the middle of thick walls is filled in too: a hollow could be seen from above)
             return ("wall", t["wall2"] if not deep and self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"],
                     (shut(x - 1, y), shut(x, y - 1), shut(x + 1, y), shut(x, y + 1)) if free
-                    else tuple(e or j for e, j in zip(self.edge(x, y), self.jamb(x, y))))
+                    else tuple(e or j for e, j in zip(self.edge(x, y), self.jamb(x, y))), (x, y) in self.inner)
         for k, x1, y1, x2, y2 in self.merge(wall_key):
             if k[0] == "pillar":
                 # Eight-sided, one to a tile. They go with the raised floors: solid
@@ -862,7 +867,7 @@ class Piece(Level):
                 # Nothing is drawn on the outsides of walls: solid rock. The
                 # tops are the client's business (src/csqc/ceiling.qc).
                 w, s, e, n = k[2]
-                W.append(skip_faces(box(x1, y1, BASE, x2, y2, H, k[1]), "b", "t", *(["n"] if n else []),
+                (self.stand if k[3] else W).append(skip_faces(box(x1, y1, BASE, x2, y2, H, k[1]), "b", "t", *(["n"] if n else []),
                                     *(["w"] if w else []), *(["s"] if s else []), *(["e"] if e else [])))
         for y in range(self.h):             # keep dress_walls to our own tiles
             for x in range(self.w):
@@ -1066,6 +1071,34 @@ def widen(rows):
     return ["".join(r) for r in g]
 
 
+def standing(rows, free):
+    """The wall tiles that stand in the room rather than around it: blocks on their own,
+    dividers, and spurs that reach out from the sides. They are what is left when the
+    rock around the room has been swept with a broad brush, seven tiles square.
+    In corridors (free) only blocks that you can walk around, unless they are huge."""
+    w, h, B = len(rows[0]), len(rows), 7
+    rock = lambda x, y: not (0 < x < w - 1 and 0 < y < h - 1) or rows[y][x] == SOLID
+    if free:
+        thick = {(x, y) for x in range(-1, w + 1) for y in range(-1, h + 1) if rock(x, y)}
+    else:
+        thick = {(x, y) for x in range(-1, w + 1) for y in range(-1, h + 1) if not (0 < x < w - 1 and 0 < y < h - 1)}
+        for x in range(-B, w + 1):
+            for y in range(-B, h + 1):
+                sq = [(x + i, y + j) for i in range(B) for j in range(B)]
+                if all(rock(i, j) for i, j in sq):
+                    thick.update(sq)
+    # what hangs together with the outside
+    around, todo = {(-1, -1)}, [(-1, -1)]
+    while todo:
+        x, y = todo.pop()
+        for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if q in thick and q not in around:
+                around.add(q)
+                todo.append(q)
+    out = {(x, y) for y in range(1, h - 1) for x in range(1, w - 1) if rows[y][x] == SOLID and (x, y) not in around}
+    return set() if free and len(out) > 30 else out
+
+
 class Kit:
     """All the pieces of one theme, laid out in rows in a big empty box."""
 
@@ -1126,12 +1159,15 @@ class Kit:
             p.sided = True
             ring = {(i, j) for i in range(w) for j in range(h) if any(p.edge(i, j)) and p.at(i, j) != SOLID}
             p.no_torch |= ring              # and nothing is stuck to the walls out there either
+        p.inner = standing(["".join(r) for r in p.g], p.free)
         p.build()
         p.light()
         ox, oy = self.place(w // CELL)
         self.model(f"room{self.count}", p.world + p.detail, (ox, oy, 0), room=True)
         if p.upper:
             self.model(f"up{self.count}", p.upper, (ox, oy, 0), shift=UP_SHIFT)
+        if p.stand:
+            self.model(f"in{self.count}", p.stand, (ox, oy, 0), shift=IN_SHIFT)
         for c, o, keys in p.ents:
             if c == "light":
                 self.light((o[0] + ox, o[1] + oy, o[2]), **keys)
@@ -1155,6 +1191,9 @@ class Kit:
                     self.data.append("".join("." if c == "h" else (under(rows[y], cx + i) if c == "P" else c) for i, c in enumerate(rows[y][cx:cx + CELL])))
                 if p.special and not (cx or cy):
                     self.data.append(f"P {p.special[0]} {p.special[1]}")
+                here = [sum(1 << x for x in range(CELL) if (cx + x, cy + y) in p.inner) for y in range(CELL)]
+                if any(here):                    # the walls inside the room, a bit for each tile
+                    self.data.append("I " + " ".join(map(str, here)))
                 for o in p.torches():
                     if cx * TILE <= o[0] < (cx + CELL) * TILE and cy * TILE <= o[1] < (cy + CELL) * TILE:
                         self.data.append(f"T {o[0] - cx * TILE:g} {o[1] - cy * TILE:g} {o[2]:g}")

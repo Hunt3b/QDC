@@ -28,9 +28,10 @@ void main()
 	float d = dot(normalize(n), e_light_dir);
 	light = e_light_ambient + ((d < 0.0) ? d * 0.3 : d) * e_light_mul;
 	tc = v_texcoord;
-	// The whole thing fades as one, by where it is fixed.
+	// The whole thing fades as one, by where it is fixed. On a wall inside a room it
+	// doesn't: e_glowmod is 0.5 there (On_Wall in ssqc/generate.qc).
 	float ahead = (m_model * vec4(0.0, 0.0, 0.0, 1.0)).y - (m_model * vec4(e_eyepos, 1.0)).y;
-	cut_north = (cvar_qdc_cut_ahead > 0.0) ? ahead - cvar_qdc_cut_ahead : 9999.0;
+	cut_north = (cvar_qdc_cut_ahead > 0.0 && e_glowmod.x > 0.75) ? ahead - cvar_qdc_cut_ahead : 9999.0;
 }
 #endif
 
