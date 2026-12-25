@@ -2,7 +2,7 @@
 // Fixed-angle overhead camera, like Diablo 2: it never rotates and stays
 // centred on your character.
 //
-// Walls between the camera and you fade out: QDC's wall shader does it
+// A wall between the camera and you opens round you: QDC's wall shader does it
 // (qdc/glsl/defaultwall.glsl). Floors, crates and monsters never fade. Quake
 // only draws the inside faces of a room, so ceilings seen from above are
 // invisible anyway.

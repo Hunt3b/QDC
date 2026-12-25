@@ -2,11 +2,12 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 26:**
+**New in round 27:**
 
-- **Steady reflections.** The mirrors in wet floors and blood used to catch things that weren't there, along every edge and all over a fading wall, and other ones in every frame. That was the flicker. They are softer now too, and the dripping rings and the hot air over lava are back.
-- **Walls are solid, all of them.** They only open in a window around your hero, and only while a wall hides your hero.
-- **Chests open when you click them, and no other way.** Your hero walks over and lifts the lid without swinging at it. Blades, bolts and explosions do nothing to a chest.
+- **No more shimmer round your hero.** Whatever was half see-through used to be a grid of tiny dots, and it crawled as you walked. That grid is gone everywhere. A wall that hides your hero now breaks open like stone, with a clean edge, and trees fade smoothly.
+- The ripples in puddles and the hot air over lava are out again. Everything else in **Extra effects** stays.
+
+**From round 26:** steadier reflections, walls that are solid from end to end, and chests that open when you click them and no other way.
 
 **From round 25:** bolts that sound like arrows, and **Smooth edges** in the settings (**O**), which draws the picture larger and shrinks it.
 

@@ -9,7 +9,7 @@
 !!samps =FULLBRIGHT fullbright
 
 // For things that hang on walls (torch flames, faces, sheets of blood). They
-// fade out together with the wall behind them: see defaultwall.glsl.
+// are cut away together with the wall behind them: see defaultwall.glsl.
 // scripts/qdc_wall.shader says which models use this.
 
 #include "sys/defs.h"
@@ -20,45 +20,71 @@ uniform float cvar_qdc_cut_drop;
 
 varying vec2 tc;
 varying vec3 light;
-varying float cut_seen;      // how much of it to draw
+varying vec3 cut_at;         // east and north of the hero, and height over their floor
+
+varying vec2 cut_eye;        // where the camera is
 
 #ifdef VERTEX_SHADER
 #include "sys/skeletal.h"
-// Walls are solid. Only when one of them hides the hero (Cut_Update in csqc/ceiling.qc
-// says so, 0 to 1) does a window open in it, round where they are; it is measured by
-// the floor that this bit of wall hides. Every wall and all that hangs on it goes by this.
-uniform float cvar_qdc_cut_open;
-float window(float east, float north, float high)
-{
-	if (cvar_qdc_cut_open <= 0.0)
-		return 1.0;
-	float off = length(vec2(east * 0.55, north + high * 0.84 - 24.0));
-	float seen = mix(1.0, smoothstep(84.0, 132.0, off), cvar_qdc_cut_open);
-	return mix(seen, 1.0, smoothstep(-4.0, 20.0, north));
-}
 void main()
 {
 	vec3 n, s, t, w;
 	gl_Position = skeletaltransform_wnst(w, n, s, t);
+	cut_eye = (m_model * vec4(e_eyepos, 1.0)).xy;
 	float d = dot(normalize(n), e_light_dir);
 	light = e_light_ambient + ((d < 0.0) ? d * 0.3 : d) * e_light_mul;
 	tc = v_texcoord;
-	// The whole thing fades as one, by where it is fixed.
-	vec3 rel = (m_model * vec4(0.0, 0.0, 0.0, 1.0)).xyz - (m_model * vec4(e_eyepos, 1.0)).xyz;
-	cut_seen = (cvar_qdc_cut_ahead > 0.0) ? window(rel.x, rel.y - cvar_qdc_cut_ahead, rel.z + cvar_qdc_cut_drop) : 1.0;
+	vec3 rel = (m_model * vec4(w, 1.0)).xyz - (m_model * vec4(e_eyepos, 1.0)).xyz;
+	cut_at = vec3(rel.x, rel.y - cvar_qdc_cut_ahead, rel.z + cvar_qdc_cut_drop);
 }
 #endif
 
 #ifdef FRAGMENT_SHADER
+// Walls are solid. Only when one of them hides the hero (Cut_Update in csqc/ceiling.qc
+// says so, 0 to 1) does a window open in it, round where they are; it is measured by
+// the floor that this bit of wall hides. Every wall and all that hangs on it goes by this.
+// What comes back is how far inside the wall this spot is; below 0 it is cut away. The cut
+// is a clean one, with a dark rim: anything half there would have to be a pattern of
+// dots, and that shimmers with every step.
+uniform float cvar_qdc_cut_open;
+float chip(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float broken(vec2 p)
+{
+	vec2 i = floor(p), f = fract(p);
+	return mix(mix(chip(i), chip(i + vec2(1.0, 0.0)), f.x), mix(chip(i + vec2(0.0, 1.0)), chip(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float window(float east, float north, float high)
+{
+	if (cvar_qdc_cut_open <= 0.0)
+		return 99.0;
+	// (less of it towards the camera: there is only rock there)
+	vec2 off = vec2(east * 0.55, north + high * 0.84 - 24.0);
+	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
+	float d = length(off) - 112.0 * cvar_qdc_cut_open;
+	if (d < 20.0)
+	{
+		// Broken stone, not a circle. The breaks belong to the place, so they stay put.
+		vec2 at = vec2(east, north + high * 0.84 + cvar_qdc_cut_ahead) + cut_eye;
+		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
+	}
+	return max(d, (north - 8.0) * 3.0);
+}
+// Pillars and raised floors only open where they cover the hero
+float peephole(float east, float north, float high)
+{
+	return (north > 40.0) ? 99.0 : length(vec2(east, (high - 24.0 + north * 1.19) * 0.7)) - 46.0;
+}
+float rim(float d) { return mix(0.3, 1.0, smoothstep(0.0, 14.0, d)); }
 void main()
 {
-	float seen = cut_seen, shade = 1.0;
-	if (seen < 1.0)
+	float shade = 1.0;
+	if (cvar_qdc_cut_ahead > 0.0 && cut_at.z > 12.0)
 	{
-		vec2 px = floor(gl_FragCoord.xy);
-		if (seen <= fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))))
+		// it is cut with the wall behind it
+		float in_wall = window(cut_at.x, cut_at.y, cut_at.z);
+		if (in_wall < 0.0)
 			discard;
-		shade = 0.35 + 0.65 * seen;
+		shade = rim(in_wall);
 	}
 	vec4 col = texture2D(s_diffuse, tc);
 	if (col.a < 0.5)

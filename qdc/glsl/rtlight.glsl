@@ -95,12 +95,15 @@ varying vec3 where;                  // the wall or floor itself, and 1 for part
 #endif
 
 
+varying vec2 cut_eye;        // where the camera is
+
 #ifdef VERTEX_SHADER
 #include "sys/skeletal.h"
 void main ()
 {
 	vec3 n, s, t, w;
 	gl_Position = skeletaltransform_wnst(w,n,s,t);
+	cut_eye = (m_model * vec4(e_eyepos, 1.0)).xy;
 n = normalize(n);
 s = normalize(s);
 t = normalize(t);
@@ -181,15 +184,38 @@ vec2 relief(vec2 at, vec3 here)
 // Walls are solid. Only when one of them hides the hero (Cut_Update in csqc/ceiling.qc
 // says so, 0 to 1) does a window open in it, round where they are; it is measured by
 // the floor that this bit of wall hides. Every wall and all that hangs on it goes by this.
+// What comes back is how far inside the wall this spot is; below 0 it is cut away. The cut
+// is a clean one, with a dark rim: anything half there would have to be a pattern of
+// dots, and that shimmers with every step.
 uniform float cvar_qdc_cut_open;
+float chip(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float broken(vec2 p)
+{
+	vec2 i = floor(p), f = fract(p);
+	return mix(mix(chip(i), chip(i + vec2(1.0, 0.0)), f.x), mix(chip(i + vec2(0.0, 1.0)), chip(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 float window(float east, float north, float high)
 {
 	if (cvar_qdc_cut_open <= 0.0)
-		return 1.0;
-	float off = length(vec2(east * 0.55, north + high * 0.84 - 24.0));
-	float seen = mix(1.0, smoothstep(84.0, 132.0, off), cvar_qdc_cut_open);
-	return mix(seen, 1.0, smoothstep(-4.0, 20.0, north));
+		return 99.0;
+	// (less of it towards the camera: there is only rock there)
+	vec2 off = vec2(east * 0.55, north + high * 0.84 - 24.0);
+	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
+	float d = length(off) - 112.0 * cvar_qdc_cut_open;
+	if (d < 20.0)
+	{
+		// Broken stone, not a circle. The breaks belong to the place, so they stay put.
+		vec2 at = vec2(east, north + high * 0.84 + cvar_qdc_cut_ahead) + cut_eye;
+		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
+	}
+	return max(d, (north - 8.0) * 3.0);
 }
+// Pillars and raised floors only open where they cover the hero
+float peephole(float east, float north, float high)
+{
+	return (north > 40.0) ? 99.0 : length(vec2(east, (high - 24.0 + north * 1.19) * 0.7)) - 46.0;
+}
+float rim(float d) { return mix(0.3, 1.0, smoothstep(0.0, 14.0, d)); }
 float seen_bit(vec3 m, float c)
 {
 	float w = (c < 16.0) ? m.x : ((c < 32.0) ? m.y : m.z);
@@ -208,21 +234,20 @@ void main ()
 	float room = seen_room();
 	if (room <= 0.0)
 		discard;
+	float rimmed = 1.0;
 	if (cut.y > cut.z && cvar_qdc_cut_ahead > 0.0)
 	{
-		float seen;
-		if (cut_floor > 0.5 && cut_floor < 1.5)
-			seen = (cut.x > 40.0) ? 1.0 : mix(0.36, 1.0, smoothstep(32.0, 66.0, length(vec2(cut.w, (cut.y - 24.0 + cut.x * 1.19) * 0.7))));
-		else
-			seen = window(cut.w, cut.x, cut.y);
-		if (seen < 1.0 && seen <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))))
+		float in_wall = (cut_floor > 0.5 && cut_floor < 1.5) ? peephole(cut.w, cut.x, cut.y) : window(cut.w, cut.x, cut.y);
+		if (in_wall < 0.0)
 			discard;
+		rimmed = rim(in_wall);
 	}
 #ifdef ORTHO
 	float colorscale = 1.0;
 #else
 	float colorscale = max(1.0 - (dot(lightvector, lightvector)/(l_lightradius*l_lightradius)), 0.0);
 #endif
+	colorscale *= rimmed;
 	if (colorscale <= 0.0)       // out of its reach: don't work out the rest
 		discard;
 #ifdef PCF
