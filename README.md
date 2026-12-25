@@ -4,6 +4,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 **New in round 27:**
 
+- **The constant flicker is gone.** The little portrait in the life bar is drawn 14 times a second, and each time it made the reflections and shading in the whole picture jump for one frame. Now they stay put, and puddles and reflections lie where they belong.
 - **No more shimmer round your hero.** Whatever was half see-through used to be a grid of tiny dots, and it crawled as you walked. That grid is gone everywhere. A wall that hides your hero now breaks open like stone, with a clean edge, and trees fade smoothly.
 - The ripples in puddles and the hot air over lava are out again. Everything else in **Extra effects** stays.
 

@@ -77,6 +77,23 @@ void Camera_SendCut(float ahead, float drop)
 	cvar_set("qdc_cut_drop", ftos(drop));
 }
 
+// How wide and how high the view is, for each step forward. Worked out here and not left
+// to the engine (VF_AFOV): until it draws, it goes by the shape of the last picture it
+// drew, and that is the small square portrait in the health bar. The effects would then
+// be fitted to the wrong view. The same sum as the engine's: a 4:3 view, made wider.
+vector cam_lens;
+void Camera_Lens(float fov)
+{
+	cam_lens_y = tan(fov * M_PI / 360) * 0.75;
+	cam_lens_x = cam_lens_y * screen_size_x / max(1, screen_size_y);
+	if (screen_size_x * 3 < screen_size_y * 4)
+	{
+		cam_lens_y = tan(fov * M_PI / 360);
+		cam_lens_x = cam_lens_y * screen_size_x / max(1, screen_size_y);
+	}
+	setproperty(VF_FOV, [atan(cam_lens_x) * 360 / M_PI, atan(cam_lens_y) * 360 / M_PI, 0]);
+}
+
 void Camera_First(vector eye)
 {
 	vector ang = (vector)getproperty(VF_CL_VIEWANGLES);
@@ -91,7 +108,7 @@ void Camera_First(vector eye)
 	cam_floor = cam_focus_z - 40;
 	setproperty(VF_ORIGIN, eye);
 	setproperty(VF_ANGLES, ang);
-	setproperty(VF_AFOV, autocvar_qdc_fp_fov);
+	Camera_Lens(autocvar_qdc_fp_fov);
 	setproperty(VF_MINDIST, 3);
 	Camera_SendCut(0, 0);
 	setproperty(VF_DRAWCROSSHAIR, FALSE);
@@ -172,7 +189,7 @@ void Camera_Update(float w, float h)
 
 	setproperty(VF_ORIGIN, cam_origin);
 	setproperty(VF_ANGLES, ang);
-	setproperty(VF_AFOV, autocvar_qdc_cam_fov);
+	Camera_Lens(autocvar_qdc_cam_fov);
 	setproperty(VF_MINDIST, 100);
 	cam_floor = cam_focus_z - 40;
 	float sp = sin(autocvar_qdc_cam_pitch * M_PI / 180), cp = cos(autocvar_qdc_cam_pitch * M_PI / 180);

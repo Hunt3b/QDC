@@ -64,13 +64,9 @@ void Effects_Frame()
 	if (!fx_was)
 		return;
 	vector eye = getproperty(VF_ORIGIN), ang = getproperty(VF_ANGLES);
-	// How wide and high the view is: where the corner of the screen points
-	vector to = unproject([screen_size_x, 0, 0.9]) - eye;
-	makevectors(ang);
-	float far = v_forward * to;
 	cvar_set("qdc_fx_eye", sprintf("%.3f %.3f %.3f", eye_x, eye_y, eye_z));
 	cvar_set("qdc_fx_look", sprintf("%.4f %.4f %g", ang_x, ang_y, cam_first ? 3 : 100));
-	cvar_set("qdc_fx_lens", sprintf("%.5f %.5f %.2f", fabs(v_right * to) / far, fabs(v_up * to) / far, cam_focus_z - 24));
+	cvar_set("qdc_fx_lens", sprintf("%.5f %.5f %.2f", cam_lens_x, cam_lens_y, cam_focus_z - 24));
 	Effects_Place(getstatf(STAT_QDC_LEVEL));
 	cvar_set("qdc_fx_wet", sprintf("%g %g %g", fx_wet_x, fx_wet_y, fx_wet_z));
 	cvar_set("qdc_fx_dark", sprintf("%g %g %g", fx_dark_x, fx_dark_y, fx_dark_z));
