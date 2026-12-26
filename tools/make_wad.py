@@ -67,6 +67,9 @@ TEXTURES = {
     "vil_slab": ("drawn", "slab"),
     "vil_banner": ("drawn", "banner"),
     "vil_star": ("drawn", "star"),
+    "vil_slag": ("drawn", "slag"),
+    "vil_scar": ("drawn", "scar"),
+    "vil_crop": ("drawn", "fieldrock"),
     "vil_window": ("drawn", "window"),
     # level 1: the base
     "cav_wall": "lq_terra/med_rock10a.png",
@@ -826,6 +829,33 @@ def drawn(what):
         rgb[near] = shade(f, (34, 9, 22), (82, 22, 38))[near]
         rgb[d < 0.009 * open_] = (235, 95, 25)
         return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
+    if what == "slag":              # ground that ran like glass, and hasn't set underneath
+        n = 256
+        edge, slab, far = cells(n, 26, 31)
+        f, h = fog(n, 32, 6, 2), fog(n, 33, 3, 1)
+        w = np.clip((h - 0.36) * 3, 0, 1)
+        rgb = shade(f * 0.7 + rng.random((n, n)) * 0.1 + 0.2 * ((slab * 37) % 5) / 5, (7, 6, 9), (20, 17, 24), (38, 32, 42), (62, 52, 64))
+        d = edge - 1.6 * (f - 0.5)
+        rgb = rgb * (1 - 0.6 * np.clip(1 - d / 7, 0, 1) * w)[..., None] + np.array((120, 26, 8)) * (0.6 * np.clip(1 - d / 7, 0, 1) * w)[..., None]
+        rgb[d < 2.0 * w] = (190, 62, 16)
+        rgb[d < 1.0 * w] = (245, 130, 36)
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
+    if what == "scar":              # earth thrown up out of a hole: cinders and clods
+        n = 256
+        f, g, h = fog(n, 36, 6, 3), fog(n, 37, 5, 4), fog(n, 38, 4, 2)
+        v = f * 0.5 + 0.5 * g
+        v += 0.9 * (v - (np.roll(v, 3, 0) + np.roll(v, 2, 1)) / 2)        # lumpy, lit from one side
+        rgb = shade((v - 0.18) * 1.25 + rng.random((n, n)) * 0.14, (6, 5, 6), (24, 18, 17), (46, 35, 31), (74, 58, 48))
+        rgb *= (0.62 + 0.76 * h)[..., None]
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
+    if what == "fieldrock":         # what the plough turns up, with moss on it
+        n = 128
+        f, g, h = fog(n, 41, 6, 2), fog(n, 42, 4, 2), fog(n, 43, 4, 1)
+        rgb = shade(f * 0.8 + rng.random((n, n)) * 0.15, (30, 30, 28), (62, 60, 54), (98, 94, 84), (132, 126, 112))
+        rgb[np.abs(g - 0.5) < 0.018] *= 0.45
+        moss = np.clip((h * 0.7 + f * 0.3 - 0.52) * 7, 0, 1)[..., None]
+        rgb = rgb * (1 - 0.75 * moss) + shade(f, (18, 26, 10), (48, 62, 24), (82, 94, 38)) * 0.75 * moss
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), False
     if what == "star":              # what falls from the sky
         n = 64
         f, g = fog(n, 21, 5, 2), fog(n, 23, 4, 2)

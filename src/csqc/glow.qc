@@ -3,7 +3,7 @@
 // says where the scenery is; which pieces shine, and how, is decided here.
 // Only the nearest few are lit, because a level has dozens of them.
 
-#define GLOW_KINDS 22
+#define GLOW_KINDS 25
 var float autocvar_qdc_glow = 8;      // lit at the same time (fewer is faster)
 #define GLOW_SEEN 160        // pieces known in this level
 
@@ -53,6 +53,8 @@ void Glow_Setup()
 	Glow_Is(18, "feast", 230, 52, 1, '1 0.6 0.26');
 	Glow_Is(19, "totem", 180, 30, 1, '1 0.42 0.18');
 	Glow_Is(20, "kneeler", 130, 34, 1, '1 0.6 0.28');
+	for (float i = 1; i <= 3; i++)          // what fell from the sky
+		Glow_Is(21 + i, strcat("meteor", ftos(i)), 330, 58, 0, '1 0.36 0.2');
 	Glow_Is(21, "sconce", 290, 20, 1, '1 0.56 0.22');
 }
 
@@ -122,6 +124,8 @@ void Glow_Draw()
 			s += glow_flicker[k] * (0.045 * sin(time * 5.1 + gl_phase) + 0.03 * sin(time * 8.7 + gl_phase * 2));
 		else if (k == 8)
 			s = 0.75 + 0.5 * pow(max(0, sin(time * 6.3)), 3);       // the heart
+		else if (k > 21)
+			s = 0.8 + 0.3 * sin(time * 1.9 + gl_phase);             // breathing
 		// Fade in from far away, so that none of them pops
 		s *= bound(0, (900 - glow_near[best]) / 200, 1);
 		if (!Shadow_Lamp(glow_org[best], glow_reach[k] * glow_size[best] * (0.8 + 0.2 * s), glow_color[k] * s * ((k == 21) ? 1.1 : 1.5)))

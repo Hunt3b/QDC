@@ -1,14 +1,15 @@
-# QDC: Quake Dungeon Crawler (prototype, round 30)
+# QDC: Quake Dungeon Crawler (prototype, round 31)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 30:**
+**New in round 31:**
 
-- **Belts.** A new kind of gear with its own place in the inventory. A belt has room for more medkits, and can roll bonuses like anything else. The armourer always has one, and there are legendary ones to find.
-- **A character screen** on **C**: your hero, large, with everything you are wearing. Drag to turn them round, use the wheel to come closer, and see them at rest, running or fighting. Beside it are your damage, defences, gear, powers and how you have done so far.
-- **There is more out there.** New places, new people to ask and a story that runs underneath all of it, from the first town on. Nothing here says where. The people in both towns have more to say than they did, so ask again.
-- **Rifts always let you out on open floor.** Now and then one could set you down inside a wall.
-- Going on with a saved game, in the town, has moved from C to **B**.
+- **Everything on the floor can be picked up.** A medkit or ammunition you had no room for used to lie there and say nothing. Now the game tells you, and a hurt hero uses the medkit on the spot. Things that fell inside a pillar, behind something solid or over an edge now land where you can walk to them, and if something still stands between you and what you clicked, it comes to your hand.
+- **Resistances** to fire, cold, poison and lightning, on armour, belts, relics and rings, on some item sets and from runes in armour. They are on the character screen (**C**) and in every tooltip, and stop at 75%.
+- **The country round Hallowmere** has trees, rocks, stumps, thorns and wrecked wagons in it. The farms are as they were.
+- **What fell from the sky** now looks like it: deep craters with a thrown-up rim, a furrow where it came in, ground that is still molten, and trees knocked flat all round.
+
+**From round 30:** belts, a character screen on **C** with your hero to turn round, more places and people to find, and saved games on **B** in the town.
 
 **From round 29:** dry surfaces that look dry, torches on the walls, announcements you can read, faces beside what people say, and people in both towns who answer questions (**X**).
 
@@ -290,6 +291,11 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
   cheats death once every two minutes. The boss always drops one.
 - **Fire** burns over time, **frost** slows and then freezes solid, and
   **poison** eats away slowly and weakens. Monsters can do the same to you.
+- **Resistances** take a share off damage of one kind, up to 75%. *Of the Salamander*
+  is fire (which is also every explosion and lava), *of the Hearth* cold (you are slowed for less
+  time, too), *of the Leech Doctor* poison (gas and slime as well) and *of the Lightning Rod*
+  lightning (Shamblers, electric fences). *Of the Four Winds*, on relics and rings, is a little of
+  all four.
 - More bonuses: *of the Surgeon* (stronger grafts), *of Long Breath* (stamina), *Barbed*
   (hurts whatever strikes you) and *of Feasting* (health for every kill).
 - **Runes** go into sockets on weapons, helmets and armour. Click the rune, then
@@ -299,10 +305,10 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
 
   | Rune | In a weapon | In armour |
   |---|---|---|
-  | Fire | Fire damage | Health |
-  | Frost | Cold damage | Armour |
-  | Venom | Poison damage | Move speed |
-  | Storm | Attack speed | Critical chance |
+  | Fire | Fire damage | Health, fire resistance |
+  | Frost | Cold damage | Armour, cold resistance |
+  | Venom | Poison damage | Move speed, poison resistance |
+  | Storm | Attack speed | Critical chance, lightning resistance |
   | Blood | Life steal | Damage |
   | Iron | Damage | Attack speed |
 

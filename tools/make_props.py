@@ -17,7 +17,7 @@ import numpy as np
 import make_models as mm
 from bodies import BONE, OLD_BONE, RAW, cloth, flayed, lay, long_bone, skeleton, skull, skull_paint
 from make_models import CELL, W, body, curl, tentacle
-from mdl import Model, hexc, rot
+from mdl import Model, hexc, noise, rot
 
 MODELS = {}
 
@@ -1744,8 +1744,199 @@ def qdc_bed(m):
     m.loop = .1
 
 
+# ---------------------------------------------------------------------------
+# The country round Hallowmere: what grows there, and what fell on it
+# ---------------------------------------------------------------------------
+CINDER = ["#07060a", "#16131a", "#2a2530", "#453d4a"]
+
+
+def molten(seed, wide=.05, hot=("#ffd36a", "#ff7a18")):
+    """Cracks in a crust, with something still liquid in them. For Model.mat(fine_paint=)."""
+    def paint(rgb, g):
+        n = len(rgb)
+        rng = np.random.default_rng(seed)
+        v = np.abs(noise(rng, n, (5, 10, 20)))
+        where = np.clip(noise(rng, n, (2, 3, 5)) * 1.1 + .8, 0, 1)       # wide in places, closed in others
+        w = wide * (.35 + 1.5 * where)
+        scorch = np.clip(1 - (v - w) / .16, 0, 1)[..., None]
+        rgb[:] = rgb * (1 - scorch * .55) + np.array((70, 14, 6)) * scorch * .55
+        rgb[v < w] = hexc(hot[1]); rgb[v < w * .5] = hexc(hot[0])
+        g |= v < w
+    return paint
+
+
+def crag(m, c, r, bone, mat, cuts=30, seed=1, lat=17, lon=28, rough=.012, keep=None):
+    """A rock with broken faces: a ball that has had pieces knocked off it.
+    keep(v): how far out it may go in direction v (1: as far as it likes)."""
+    r = (r, r, r) if not hasattr(r, "__len__") else r
+    rng = np.random.default_rng(seed)
+    n = rng.normal(0, 1, (cuts, 3)); n /= np.linalg.norm(n, axis=1)[:, None]
+    d = rng.uniform(.68, .98, cuts)
+    rows = []
+    for j in range(lat + 1):
+        a, ring = math.pi * j / lat, []
+        for i in range(lon):
+            b = math.pi + math.tau * i / lon
+            v = np.array((math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a)))
+            dot = n @ v
+            k = min(1.12, (d[dot > .2] / dot[dot > .2]).min(initial=1.12))
+            if 0 < j < lat:
+                k *= 1 + rng.normal(0, rough)
+            if keep:
+                k *= keep(v)
+            ring.append(np.array(c) + v * k * r)
+        rows.append(ring[:1] + ring[:0:-1])
+    m._grid(rows, bone, mat, cap=(False, False))
+
+
+def splinter(m, x, y, z, turn, lean, long, r, mat):
+    """A spike of the stuff, driven out of the ground."""
+    a, b = math.radians(turn), math.radians(lean)
+    d = np.array((math.cos(a) * math.sin(b), math.sin(a) * math.sin(b), math.cos(b)))
+    p = np.array((x, y, z), float)
+    m.tube([(*(p - d * 8), r), (*(p + d * long * .45), r * .9), (*(p + d * long * .8), r * .5), (*(p + d * long), .3)], "root", mat, 4, flat=.6, smooth=False)
+
+
+@model
+def qdc_meteor1(m):
+    """It came down whole, and it hasn't gone out."""
+    m.mat("crust", "stone", CINDER, 401, fine_paint=molten(407, .075))
+    m.mat("slag", "stone", CINDER, 403)
+    m.mat("hot", "stone", CINDER, 404, fine_paint=molten(405, .16))
+    crag(m, (0, 0, 20), (44, 38, 40), "root", "crust", 34, 7)
+    crag(m, (30, 26, 4), (18, 15, 16), "root", "hot", 18, 8, 9, 14)
+    crag(m, (-34, -22, 2), (15, 17, 13), "root", "crust", 18, 9, 9, 14)
+    crag(m, (-8, 42, 0), (13, 11, 10), "root", "slag", 18, 10, 9, 14)
+    for t, l, k in ((20, 50, 34), (75, 60, 24), (130, 48, 38), (170, 62, 26), (215, 52, 32), (260, 58, 28), (320, 46, 40)):
+        a = math.radians(t)
+        splinter(m, math.cos(a) * 36, math.sin(a) * 34, 0, t, l, k, 5.4, "slag")
+
+
+@model
+def qdc_meteor2(m):
+    """It split when it landed. It was hollow."""
+    m.mat("crust", "stone", CINDER, 411, fine_paint=molten(412, .03))
+    m.mat("in", "flesh", ["#3a0a04", "#8c2408", "#e0601a", "#ffb04a"], 413, fine_paint=molten(414, .2))
+    m.mat("rib", "bone", ["#1a1012", "#3c2426", "#6a4440", "#96685c"], 415)
+    for s in (-1, 1):
+        # half a shell each: the flat side is where it broke
+        def half(v, s=s):
+            u = v[1] * s
+            return 1.0 if u > -.05 else max(.12, .10 / max(-u, .1))
+        at = (s * 5, s * 25, 16)
+        crag(m, at, (40, 34, 36), "root", "crust", 30, 20 + s, 17, 28, keep=half)
+        m.ball((at[0], at[1] - s * 3.5, 17), (30, 3.4, 26), "root", "in", 9, 16, lumps=.05, seed=22 + s)
+        for i in range(5):                          # what it was grown on
+            x = -20 + i * 10
+            h = 30 * math.sqrt(1 - (x / 33) ** 2)
+            m.tube([(at[0] + x, at[1] - s * 4, 17 - h * .7, 1.8), (at[0] + x * 1.05, at[1] - s * (11 - i % 2 * 3), 17, 1.5), (at[0] + x, at[1] - s * 4, 17 + h, 1.0)], "root", "rib", 5)
+    m.ball((0, 0, 0), (26, 13, 4), "root", "in", 6, 14, lumps=.08, seed=25)
+    for t, l, k in ((10, 60, 26), (95, 52, 24), (178, 58, 30), (268, 50, 26)):
+        a = math.radians(t)
+        splinter(m, math.cos(a) * 40, math.sin(a) * 52, 0, t, l, k, 5, "crust")
+
+
+@model
+def qdc_meteor3(m):
+    """More of a spear than a stone. Nobody agrees which end was the front."""
+    m.mat("crust", "stone", CINDER, 421, fine_paint=molten(422, .07))
+    m.mat("slag", "stone", CINDER, 423)
+    m.mat("hot", "stone", CINDER, 424, fine_paint=molten(425, .2))
+    crag(m, (0, 0, 2), (40, 36, 17), "root", "slag", 26, 31, 11, 22)
+    m.tube([(6, 0, -6, 24), (0, 0, 22, 21), (-9, 2, 54, 15), (-17, 3, 80, 8), (-25, 4, 104, .5)], "root", "crust", 6, flat=.8, smooth=False)
+    m.tube([(-10, 14, -4, 13), (-20, 19, 24, 10), (-32, 25, 54, .4)], "root", "hot", 5, smooth=False)
+    m.tube([(14, -16, -4, 14), (15, -22, 26, 10), (13, -30, 64, .4)], "root", "crust", 5, smooth=False)
+    m.tube([(24, 13, -4, 10), (32, 17, 18, 7), (42, 22, 38, .4)], "root", "crust", 5, smooth=False)
+    m.tube([(-26, -14, -4, 9), (-36, -19, 14, 6), (-49, -25, 28, .4)], "root", "slag", 5, smooth=False)
+
+
+@model
+def qdc_ember(m):
+    """A piece that broke off on the way down."""
+    m.mat("hot", "stone", CINDER, 431, fine_paint=molten(432, .06))
+    crag(m, (0, 0, 5), (13, 11, 10), "root", "hot", 16, 41, 9, 14)
+    crag(m, (15, 8, 1), (5, 4, 4), "root", "hot", 12, 42, 6, 9)
+
+
+BARK = ["#0d0a08", "#2a211a", "#4a3c2e", "#6e5c48"]
+
+
+@model
+def qdc_stump(m):
+    """Somebody wanted the wood more than the shade."""
+    m.mat("bark", "bark", BARK, 441)
+
+    def rings(rgb, g):
+        y, x = np.mgrid[0:len(rgb), 0:len(rgb)] / len(rgb) - .5
+        k = np.sin(np.hypot(x, y * 1.1) * 74 + 3 * noise(np.random.default_rng(442), len(rgb), (3, 5)))
+        rgb[:] = np.array((96, 74, 48)) * (.82 + .2 * k)[..., None] * np.clip(1.25 - np.hypot(x, y), .5, 1.1)[..., None]
+    m.mat("cut", "plain", ["#4a3826", "#7a6244"], 443, fine_paint=rings)
+    m.tube([(0, 0, -2, 17), (0, 0, 6, 12.6), (0, 0, 18, 11), (1, 0, 23, 11.4)], "root", "bark", 9)
+    m.add([(1 + 11 * math.cos(a), 11 * math.sin(a), 23.2 + 1.2 * math.sin(a * 3)) for a in np.arange(14) * math.tau / 14] + [(1, 0, 23.8)],
+          [((i + 1) % 14, i, 14) for i in range(14)], [(.5 + .46 * math.cos(a), .5 + .46 * math.sin(a)) for a in np.arange(14) * math.tau / 14] + [(.5, .5)], "root", "cut")
+    for i, (a, l) in enumerate(((10, 26), (75, 20), (140, 28), (205, 22), (265, 27), (325, 19))):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        m.tube([(c * 9, s * 9, 7, 5), (c * l * .7, s * l * .7, 2.6, 3.4), (c * l, s * l - 2, -1, 1.2)], "root", "bark", 6)
+
+
+@model
+def qdc_thorn(m):
+    """Low, dry, and all of it points outwards."""
+    m.mat("twig", "bark", ["#0f0b0a", "#2c221d", "#4c3c33", "#6c584a"], 451)
+    m.mat("haw", "plain", ["#4a0808", "#8a1410"], 452)
+    rng = np.random.default_rng(45)
+    for i in range(15):
+        a = i * math.tau / 15 + rng.uniform(-.2, .2)
+        l, h = rng.uniform(16, 27), rng.uniform(13, 27)
+        c, s = math.cos(a), math.sin(a)
+        p = [(c * 2, s * 2, -1, 1.7), (c * l * .4, s * l * .4, h * .75, 1.3), (c * l * .8, s * l * .8, h, .9), (c * l * 1.15, s * l * 1.15, h * .55, .25)]
+        m.tube(p, "root", "twig", 5)
+        for k in range(4):
+            t = .3 + k * .2
+            q = np.array((c * l * t * 1.1, s * l * t * 1.1, h * (.55 + .4 * math.sin(t * 2.6))))
+            d = np.array((c * .4, s * .4, .5)) + rng.normal(0, .6, 3)
+            m.tube([(*q, .7), (*(q + d * 5), .45), (*(q + d * 9 + (0, 0, -1)), .1)], "root", "twig", 4)
+            if rng.random() < .3:
+                m.ball(tuple(q + d * 6), 1.0, "root", "haw", 3, 5)
+
+
+@model
+def qdc_wagon(m):
+    """It got this far."""
+    stuff(m, "plank", "iron", "hide")
+    m.mat("spoke", "bark", BARK, 461)
+
+    def wheel(x, y, z, turn, r=17):
+        R = rot(*turn)
+        at = lambda a, k, o=0.0: tuple(np.array((x, y, z)) + R @ np.array((math.cos(a) * k, o, math.sin(a) * k)))
+        m.tube([(*at(a, r), 1.9) for a in np.linspace(0, math.tau, 19)], "root", "spoke", 5)
+        m.tube([(*at(a, r + 1.7), .8) for a in np.linspace(0, math.tau, 19)], "root", "iron", 4)
+        m.tube([(*at(0, 0, -4), 3.2), (*at(0, 0, 4), 3.2)], "root", "spoke", 7)
+        for i in range(8):
+            if i != 5:
+                m.tube([(*at(i * math.tau / 8, 2), 1.1), (*at(i * math.tau / 8, r - 1), .9)], "root", "spoke", 4)
+    R = (9, 7, 0)                                   # down on one corner
+    for i in range(5):
+        if i != 3:
+            m.box((-40, -19 + i * 8, 17), (38 - (i % 2) * 5, -12 + i * 8, 19), "root", "plank", turn=R)
+    for y in (-20, 20):
+        m.box((-40, y - 1, 19), (34, y + 1, 29), "root", "plank", turn=(R[0], R[1], 0))
+        m.box((-36, y - 1, 31), (18, y + 1, 38), "root", "plank", turn=(R[0], R[1] + 2, 0))
+    for x in (-34, -4, 28):
+        for y in (-21.4, 21.4):
+            m.box((x - 1.6, y - 1, 14), (x + 1.6, y + 1, 40), "root", "spoke", turn=R)
+    m.tube([(-24, -25, 16, 1.8), (-24, 25, 20, 1.8)], "root", "spoke", 5)
+    m.tube([(22, -25, 11, 1.8), (22, 22, 15, 1.8)], "root", "spoke", 5)
+    m.tube([(36, -3, 10, 2), (62, -6, 5, 1.7), (92, -4, 2, 1.4)], "root", "spoke", 5)
+    wheel(-24, -26, 18, (0, 0, 0)); wheel(-24, 27, 19, (4, 0, 0)); wheel(22, 25, 17, (-14, 0, 6))
+    wheel(44, -40, 3, (86, 0, 20))                  # the one that came off
+    m.ball((-12, 4, 24), (15, 11, 6), "root", "hide", 6, 10, lumps=.12, seed=46)
+
+
 # How much rounder than drawn. 1 for things with straight edges.
 FINE = dict()
+# Skins finer than 128 pixels a side
+SKINS = dict(qdc_meteor1=256, qdc_meteor2=256, qdc_meteor3=256)
 
 
 def main():
@@ -1756,7 +1947,7 @@ def main():
     shots = []
     for name in args or MODELS:
         m = Model(name)
-        m.res, m.fine = 128, FINE.get(name, 1.5)
+        m.res, m.fine = SKINS.get(name, 128), FINE.get(name, 1.5)
         MODELS[name](m)
         v, t, f, size = m.write(os.path.join(mm.OUT, name + ".mdl"))
         print(f"{name}: {v} points, {t} triangles, {f} frames, {size // 1024} KB")

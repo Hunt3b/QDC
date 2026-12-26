@@ -54,7 +54,8 @@ string Item_Save(entity e)
 	s = strcat(s, Bar(e.af_fire, e.af_cold, e.af_pois), Bar(e.it_curse, e.it_sock, e.it_leg), Bar(e.it_g1, e.it_g2, e.it_g3));
 	s = strcat(s, Bar(e.af_pow, e.af_graft, e.af_stam), Bar(e.af_thorn, e.af_feast, e.it_flesh));
 	s = strcat(s, Bar(e.it_fgrade, e.it_ipow, e.it_rmul));
-	return strcat(s, "22|", e.netname);        // which round's rules it was made by
+	s = strcat(s, Bar(e.af_rfire, e.af_rcold, e.af_rpois), Bar(e.af_rstorm, e.af_rall, 0));
+	return strcat(s, "31|", e.netname);        // which round's rules it was made by
 }
 
 // Things found before round 22 had far more fire, frost and percentages on
@@ -130,6 +131,14 @@ entity Item_Load(entity p, string s)
 	{
 		e.it_ipow = stof(argv(34));
 		e.it_rmul = stof(argv(35));
+	}
+	if (n >= 44)
+	{
+		e.af_rfire = stof(argv(36));
+		e.af_rcold = stof(argv(37));
+		e.af_rpois = stof(argv(38));
+		e.af_rstorm = stof(argv(39));
+		e.af_rall = stof(argv(40));
 	}
 	float old = (n < 38);
 	e.netname = argv(n - 1);           // older ones have fewer numbers
@@ -474,6 +483,7 @@ void Player_CheckHazard()
 			sound(self, CHAN_BODY, "player/slimbrn2.wav", 1, ATTN_NORM);
 		particle(self.origin, '0 0 4', (c == CONTENT_LAVA) ? 234 : 56, 80);
 		self.velocity = '0 0 0';
+		hit_kind = (c == CONTENT_LAVA) ? RES_FIRE : ((c == CONTENT_SLIME) ? RES_POIS : 0);
 		T_Damage(self, world, 22, '0 0 0', 0, 0, FALSE);
 		if (self.health > 0 && self.safe_org != '0 0 0')
 		{

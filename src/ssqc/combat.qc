@@ -50,10 +50,25 @@ void Lifeline(entity p, float dealt)
 
 .float ward_until, ward;       // Last Light: % less damage
 
+// How much of this gets through to somebody: 1 = all of it.
+float Res_Through(entity p, float kind)
+{
+	switch (kind)
+	{
+	case RES_FIRE: return 1 - p.st_rfire / 100;
+	case RES_COLD: return 1 - p.st_rcold / 100;
+	case RES_POIS: return 1 - p.st_rpois / 100;
+	case RES_STORM: return 1 - p.st_rstorm / 100;
+	}
+	return 1;
+}
+
 // Deal damage. dir is the flat direction of the blow (attacker -> target).
 // knockback is speed in units per second. stop is hit stop duration.
 void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
 {
+	float kind = hit_kind;
+	hit_kind = 0;
 	if (!targ.takedamage || time < targ.protect_until)
 		return;
 	if (targ.hz_core)
@@ -100,6 +115,13 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	if (attacker == targ || (attacker.classname == "player" && targ.classname == "player"))
 		fire = cold = pois = 0;
 	damage += fire + cold;
+	// Blasts are fire, unless they are something else
+	if (targ.classname == "player" && attacker != targ)
+	{
+		if (!kind)
+			kind = fire ? RES_FIRE : (cold ? RES_COLD : (pois ? RES_POIS : (dmg_explosive ? RES_FIRE : 0)));
+		damage = damage * Res_Through(targ, kind);
+	}
 	if (attacker.classname == "enemy")
 	{
 		if (time < attacker.fx_pois_until)

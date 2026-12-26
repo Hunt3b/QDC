@@ -8,16 +8,45 @@ goes to any more, with an old track running all the way round it. Monsters live
 outside; the wards on the walls keep them there.
 """
 import math
+import random
 
-from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, SOLID, TILE, WATER, Level, box, roof
+from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, SOLID, TILE, WATER, Level, box, plane, prism, roof, shard
 
 # Tiles are counted from the corner of the inner country, which is 100 across;
 # the outer ring lies OUT tiles beyond it on every side.
 OUT = 22
 LO, HI = -OUT, 100 + OUT
 # extra ground, by letter (a-d are sunken floors: see RAISED in qmap.py)
-GROUND = {"x": "vil_blight", "f": "vil_soil", "y": "vil_dirt", "k": "vil_block"}
+GROUND = {"x": "vil_blight", "q": "vil_grass", "f": "vil_soil", "y": "vil_dirt", "k": "vil_block"}
 TOWN = (30, 32, 40, 38)                         # x, y, w, h of the wall
+
+
+def slope(a, b, c, tex, scale=.75):
+    """A three-sided piece of ground whose corners are at different heights. Anticlockwise."""
+    f = lambda p, q, r: f"{plane((p, q, r))} {tex} 0 0 0 {scale:g} {scale:g}"
+    x, y = a[:2]
+    out = [f((x, y, -6), (x + 1, y, -6), (x, y + 1, -6)), f(a, c, b)]
+    for p, q in ((a, b), (b, c), (c, a)):
+        out.append(f((q[0], q[1], -6), (p[0], p[1], -6), (q[0], q[1], -5)))
+    return out
+
+
+def hull(points):
+    """The outline round a handful of points, anticlockwise."""
+    p = sorted({(q[0], q[1]) for q in points})
+
+    def half(p):
+        out = []
+        for q in p:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (q[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(q)
+        return out[:-1]
+    return half(p) + half(p[::-1])
+
+
+# Where the two that hit the crops lie
+IN_THE_CORN = ((20, 12, 3.4), (37, 12, 2))
 
 
 class Shifted(list):
@@ -41,6 +70,8 @@ class Town(Level):
     def __init__(self, theme):
         super().__init__("qdc_village", 0, "Hallowmere", HI - LO, HI - LO, dict(theme, tiles=GROUND), 3)
         self.g = Ground(self.g)
+        self.sky = random.Random(31)      # its own dice, so that nothing else moves
+        self.blast = []
         self.ox += OUT * TILE
         self.oy += OUT * TILE
 
@@ -59,7 +90,7 @@ class Town(Level):
         self.at = super().at
 
     def free(self, x, y, w=1, h=1):
-        return all(self.at(i, j) in (FLOOR, ALT, "y", "x") and (i, j) not in self.used_tiles for j in range(y, y + h) for i in range(x, x + w))
+        return all(self.at(i, j) in (FLOOR, ALT, "y", "x", "q") and (i, j) not in self.used_tiles for j in range(y, y + h) for i in range(x, x + w))
 
     def use(self, x, y, w=1, h=1):
         self.used_tiles |= {(i, j) for j in range(y, y + h) for i in range(x, x + w)}
@@ -274,20 +305,134 @@ class Town(Level):
         self.detail.append(box(px - 12, py - 26, 0, px + 12, py + 14, 3 if r.random() < 0.7 else 1, "vil_dirt"))
         self.use(int(round(x)), int(round(y)))
 
+    def blot(self, x, y, r, tex, z=.6, rough=.3, n=13, scale=1.0):
+        """A stain on the ground with a ragged edge, which tiles can't have. r in tiles."""
+        c, (px, py, _) = self.sky, self.pos(x, y)
+        ring = []
+        for i in range(n):
+            a, d = (i + c.uniform(-.3, .3)) * math.tau / n, r * c.uniform(1 - rough, 1 + rough)
+            while d > .3 and self.at(int(round(x + math.cos(a) * d)), int(round(y + math.sin(a) * d))) in (SOLID, WATER, HOUSE):
+                d -= .3
+            ring.append((round(px + math.cos(a) * d * TILE), round(py + math.sin(a) * d * TILE)))
+        for i in range(n):
+            p = [(round(px), round(py)), ring[i], ring[(i + 1) % n]]
+            if (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]) > 40:
+                self.detail.append(prism(p, -4, z, tex, scale=scale))
+
     def fallen(self, x, y, r):
-        """Something from the sky, and what it did to the ground."""
-        self.disc("x", x, y, r, only=(FLOOR, ALT, "y", "f"), rough=0.8)
+        """Something from the sky, and what it did to the ground. (x, y): where it
+        lies, r: how far the rim is from it, in tiles. They all came from the same
+        quarter of the sky, so all the furrows point the same way."""
+        self.disc("q", x, y, r, only=(FLOOR, ALT), rough=0.8)
         px, py, _ = self.pos(x, y)
-        s = 14 + r * 5
-        for i in range(5):
-            a = i * 1.257
-            q = s * (0.5 if i else 1)
-            ox, oy = (math.cos(a) * s * 1.15, math.sin(a) * s * 1.15) if i else (0, 0)
-            self.world.append(box(px + ox - q, py + oy - q * .8, 0, px + ox + q, py + oy + q * .8, q * (1.6 if not i else 1.0), "vil_star", scale=0.7))
-        self.light_at(x, y - 0.6 - r * 0.1, 70, 300 + r * 30, "1 0.45 0.2", 1)
-        for i in range(-1, 2):
-            self.use(int(x) + i, int(y), 1, 1)
-            self.use(int(x), int(y) + i, 1, 1)
+        c, D = self.sky, self.detail
+        came = math.radians(212 + c.uniform(-14, 14))
+        n, foot, crest, bowl = 16, r * 66, r * 47, r * 31
+        ring = {k: [] for k in ("foot", "crest", "bowl")}
+        for i in range(n):
+            a = i * math.tau / n + c.uniform(-.07, .07)
+            off = abs((a - came + math.pi) % math.tau - math.pi)
+            gap = min(1, max(.12, (off - .3) * 1.6))             # no rim where it came in
+            for k, d, z in (("foot", foot * c.uniform(.9, 1.14), 0), ("crest", crest * c.uniform(.93, 1.08), (17 + r * 4.6) * c.uniform(.62, 1.15) * gap), ("bowl", bowl * c.uniform(.94, 1.05), 1)):
+                ring[k].append((round(px + math.cos(a) * d), round(py + math.sin(a) * d), round(z)))
+        for i in range(n):
+            j = (i + 1) % n
+            for outer, inner, tex in (("foot", "crest", "vil_scar"), ("crest", "bowl", "vil_scar")):
+                p, q, s, u = ring[outer][i], ring[outer][j], ring[inner][j], ring[inner][i]
+                D.append(slope(p, q, s, tex))
+                D.append(slope(p, s, u, tex))
+        D.append(prism(hull(ring["bowl"]), -4, 1, "vil_scar", scale=.75))
+        self.blot(x, y, bowl / TILE * 1.12, "vil_slag", 4, .24, 15, .75)
+        for i in range(round(13 + r * 3)):              # flung out along the ground
+            a, w, d = c.uniform(0, math.tau), c.uniform(.05, .13), foot * c.uniform(1.15, 1.75)
+            p = [(round(px + math.cos(a + o) * k), round(py + math.sin(a + o) * k)) for o, k in ((-w, foot * .8), (c.uniform(-.05, .05), d), (w, foot * .8))]
+            if self.at(int(round(x + math.cos(a) * d / TILE)), int(round(y + math.sin(a) * d / TILE))) not in (SOLID, WATER, HOUSE):
+                D.append(prism(p, -4, .5, "vil_scar", scale=.75))
+        # What was thrown out of it
+        for i in range(round(4 + r * 2)):
+            a = came + math.pi + c.uniform(-2.2, 2.2)
+            d, k = crest * c.uniform(.95, 1.25), c.uniform(9, 17) * (.6 + r * .2)
+            q, s = px + math.cos(a) * d, py + math.sin(a) * d
+            base = [(q + k * math.cos(a + w) * .8, s + k * math.sin(a + w) * .8, -4) for w in (0, 2.1, 4.2)]
+            D.append(shard(*[tuple(round(v) for v in w) for w in base], (round(q + math.cos(a) * k * 1.5), round(s + math.sin(a) * k * 1.5), min(42, round(k * c.uniform(1.9, 3.1)))), "vil_star" if i % 3 else "vil_scar", .6))
+        big = round(r / 2.5, 2)
+        self.ents.append(("qdc_meteor", (px, py, 0), dict(netname=str(c.choice((1, 1, 2, 2, 3)) if r > 2.1 else 1), height=big, angle=c.randrange(360))))
+        k = 32 * big
+        self.world.append(prism([(round(px + k * math.cos(w * math.tau / 8 + .39)), round(py + k * math.sin(w * math.tau / 8 + .39))) for w in range(8)], 0, 90, "clip"))
+        self.light_at(x, y - 0.5 - r * 0.12, 44, 290 + r * 40, "1 0.38 0.1", 12)
+        self.light_at(x, y, 170, 200 + r * 46, "0.62 0.2 0.6", 12)
+        m = math.ceil(r * .74)
+        for i in range(-m, m + 1):
+            for j in range(-m, m + 1):
+                if math.hypot(i, j) <= r * .74:
+                    self.use(int(round(x)) + i, int(round(y)) + j)
+        self.furrow(x, y, r, came)
+        self.blast.append((x, y, r))
+
+    def furrow(self, x, y, r, came):
+        """Where it touched the ground first."""
+        if r < 2.4:
+            return
+        c, D = self.sky, self.detail
+        dx, dy = math.cos(came), math.sin(came)
+        d, last = r * .86, r * 1.7 + 3.4
+        while d < last:
+            d += .55
+            i, j = x + dx * d, y + dy * d
+            t = (int(round(i)), int(round(j)))
+            if self.at(*t) not in (FLOOR, ALT, "x", "y", "q") or t in self.used_tiles:
+                break
+            fade = 1 - (d - r * .86) / (last - r * .86 + .6)
+            px, py, _ = self.pos(i, j)
+            if c.random() < .8:
+                self.blot(i, j, .45 + .42 * fade, "vil_scar", .5, .32, 9, .75)
+            for s in (-1, 1):                       # turned up on both sides
+                w = (26 + 22 * fade) * c.uniform(.9, 1.15)
+                q, v, k = px - dy * w * s, py + dx * w * s, c.uniform(15, 24)
+                h = (5 + 13 * fade) * c.uniform(.6, 1.2)
+                base = [(q + dx * k * 1.3, v + dy * k * 1.3), (q - dy * k * s * .8, v + dx * k * s * .8), (q - dx * k * 1.3, v - dy * k * 1.3), (q + dy * k * s * .45, v - dx * k * s * .45)]
+                base = [(round(o), round(e)) for o, e in base]
+                D.append(shard(*[(*o, -4) for o in (base[0], base[1], base[2])], (round(q - dy * 3 * s), round(v + dx * 3 * s), round(h)), "vil_scar", .75))
+                D.append(shard(*[(*o, -4) for o in (base[0], base[3], base[2])], (round(q - dy * 3 * s), round(v + dx * 3 * s), round(h)), "vil_scar", .75))
+            if c.random() < .75 * fade + .15:       # and still soft in the middle
+                k = (8 + 14 * fade) * c.uniform(.7, 1.1)
+                a0 = c.uniform(0, 1)
+                D.append(prism(hull([(round(px + k * (1.5 * dx * math.cos(a0 + w) - dy * math.sin(a0 + w)) * c.uniform(.8, 1.2)), round(py + k * (1.5 * dy * math.cos(a0 + w) + dx * math.sin(a0 + w)) * c.uniform(.8, 1.2))) for w in (0, 1.05, 2.1, 3.14, 4.2, 5.24)]), -4, 1.2, "vil_slag", scale=.75))
+            if c.random() < .3:
+                self.ents.append(("qdc_scenery", (px + c.uniform(-34, 34), py + c.uniform(-34, 34), 0), dict(netname="ember", height=round(c.uniform(.4, .8), 2), angle=c.randrange(360))))
+
+    # --- what grows and what lies about --------------------------------------
+    def stand(self, what, x, y, size, half):
+        """Something tall enough to walk around."""
+        px, py, _ = self.pos(x, y)
+        self.world.append(box(px - half, py - half, 0, px + half, py + half, 90, "clip"))
+        self.ents.append(("qdc_scenery", (px, py, 0), dict(netname=what, height=round(size, 2), angle=self.sky.randrange(360))))
+        self.use(int(round(x)), int(round(y)))
+
+    def grow(self, what, x, y, size):
+        px, py, _ = self.pos(x, y)
+        self.ents.append(("qdc_scenery", (px, py, 0), dict(netname=what, height=round(size, 2), angle=self.sky.randrange(360))))
+
+    def rock(self, x, y, size):
+        """Weathered into cakes, one on top of the other."""
+        c, (px, py, _) = self.sky, self.pos(x, y)
+        turn, z, lay = c.uniform(0, 1), -4, c.choice((1, 2, 2, 3))
+        ring = [(round(px + size * w * math.cos(turn + a * math.tau / 7)), round(py + size * w * .8 * math.sin(turn + a * math.tau / 7))) for a, w in ((a, c.uniform(.78, 1.14)) for a in range(7))]
+        for k in range(lay):
+            ring = hull(ring)
+            h = round(size * c.uniform(.42, .66) + 4 * (not k))
+            h = min(h, 38 - z)                         # no taller: the camera would have to cut them open
+            if h < 6:
+                break
+            self.detail.append(prism(ring, z, z + h, "vil_crop", scale=.6))
+            z += h
+            sx, sy = c.uniform(-4, 4), c.uniform(-4, 4)
+            ring = [(round(px + (i - px) * .76 + sx + c.uniform(-2, 2)), round(py + (j - py) * .76 + sy + c.uniform(-2, 2))) for i, j in ring]
+        for _ in range(c.choice((1, 2, 3))):           # and what came off it
+            a, k = c.uniform(0, math.tau), size * c.uniform(.22, .42)
+            q, s = px + math.cos(a) * size * 1.35, py + math.sin(a) * size * 1.2
+            self.detail.append(shard(*[(round(q + k * math.cos(a + w)), round(s + k * math.sin(a + w)), -4) for w in (0, 2.1, 4.2)], (round(q + c.uniform(-4, 4)), round(s + c.uniform(-4, 4)), round(k * c.uniform(.8, 1.3))), "vil_crop", .5))
+        self.use(int(round(x)), int(round(y)))
 
     def stones(self, cx, cy, r, n, tex="vil_block", tall=80):
         for i in range(n):
@@ -460,7 +605,8 @@ def town(theme, stall):
             x = fx
             while x < fx + fw:
                 n = r.randint(2, 5)
-                if r.random() < 0.62 and all(m.at(i, y) == "f" for i in range(x, min(x + n, fx + fw))):
+                burnt = any(math.hypot(max(x - cx, cx - x - n + 1, 0), y - cy) < k + .4 for cx, cy, k in IN_THE_CORN)
+                if r.random() < 0.62 and not burnt and all(m.at(i, y) == "f" for i in range(x, min(x + n, fx + fw))):
                     a, b, _ = m.pos(x - 0.5, y)
                     m.detail.append(box(a + 4, b - 12, 0, a + min(n, fx + fw - x) * TILE - 4, b + 2, 24, "vil_wheat", top="vil_thatch", scale=0.375, ofs=(0, 0)))
                     m.detail.append(box(a + 4, b + 18, 0, a + min(n, fx + fw - x) * TILE - 4, b + 32, 24, "vil_wheat", top="vil_thatch", scale=0.375, ofs=(20, 0)))
@@ -471,8 +617,8 @@ def town(theme, stall):
                      box(px - 11, py - 6, 26, px + 11, py + 6, 47, "vil_banner", scale=0.4), box(px - 7, py - 6, 48, px + 7, py + 6, 62, "vil_thatch", scale=0.3)]
     m.ruin(24, 28, 5, 3)
     m.house(38, 27, 5, 3, 1, lit=False)
-    m.fallen(20, 12, 3.4)
-    m.fallen(37, 12, 2)
+    for hit in IN_THE_CORN:
+        m.fallen(*hit)
 
     # --- south-east: where they came through ------------------------------------
     m.disc("x", 81, 17, 9, only=(FLOOR, ALT, "y"), rough=2.4)
@@ -582,7 +728,15 @@ def town(theme, stall):
     for _ in range(46):                      # the blight is worse further out
         x, y = r.randrange(LO + 4, HI - 4), r.randrange(LO + 4, HI - 4)
         if not (4 <= x < 96 and 4 <= y < 96):
-            m.disc("x", x, y, r.uniform(1.4, 2.8), only=(FLOOR,), rough=.6)
+            k = r.uniform(1.4, 2.8)
+            m.disc("q", x, y, k, only=(FLOOR,), rough=.6)
+            if m.at(x, y) == "q":
+                m.blot(x, y, k * .92, "vil_blight", .6, .36, 23)
+                for _ in range(3):
+                    a, d = r.uniform(0, math.tau), k * r.uniform(1.15, 1.6)
+                    q, s = x + math.cos(a) * d, y + math.sin(a) * d
+                    if m.at(int(round(q)), int(round(s))) in (FLOOR, "q"):
+                        m.blot(q, s, r.uniform(.2, .5), "vil_blight", .5, .35, 9)
 
     # Trees: thick to the east, thin elsewhere, none in the crops or the town
     for y in range(LO + 4, HI - 4):
@@ -594,6 +748,7 @@ def town(theme, stall):
             p = 0.13 if cliff else (0.12 if x > 72 and 26 < y < 74 else 0.03)
             if r.random() < p:
                 m.tree(x + r.uniform(-.25, .25), y + r.uniform(-.25, .25))
+    country(m)
     for x, y in ((37, 41), (58, 58), (43, 59), (62, 48), (36, 48)):
         m.tree(x, y, 3)
     px, py, _ = m.pos(tx - 0.5, ty - 0.5)
@@ -604,6 +759,96 @@ def town(theme, stall):
             m.lamp(x, y, light=340)
     m.settle()
     return m
+
+
+def country(m):
+    """Trees, rocks and the rest, here and there, where there was only grass."""
+    c, (tx, ty, tw, th) = m.sky, TOWN
+    n = {}
+
+    def count(k):
+        n[k] = n.get(k, 0) + 1
+
+    def clear(x, y, k=1):
+        i, j = int(round(x)), int(round(y))
+        return all(m.at(i + a, j + b) in (FLOOR, ALT, "x", "q") and (i + a, j + b) not in m.used_tiles for a in range(-k, k + 1) for b in range(-k, k + 1))
+
+    # Everything round a crater lies the way it was knocked
+    for x, y, r in m.blast:
+        for i in range(9):
+            a, d = i * math.tau / 9 + c.uniform(-.25, .25), r + c.uniform(1.3, 3.2)
+            q, s = x + math.cos(a) * d, y + math.sin(a) * d
+            if not clear(q, s, 0) or not clear(q + math.cos(a) * .9, s + math.sin(a) * .9, 0):
+                continue
+            k = c.random()
+            if k < .5:
+                m.scenery("deadfall", q, s, c.uniform(.6, .9), round(math.degrees(a)) % 360, 13)
+                count("knocked down")
+            elif k < .75:
+                m.stand("tree3", q, s, c.uniform(.6, .85), 9)
+                count("burnt")
+            else:
+                m.grow("ember", q, s, c.uniform(.5, 1))
+
+    # Things people left on the road
+    for x, y, a in ((44.6, 14, 80), (55.4, 90, 250), (22, 50.4, 190), (84.6, 55.6, 15), (72, -8, 160), (106, 20, 100), (30, 109, 20), (-8, 88, 280), (-15, 40, 70), (88, 104, 215)):
+        for q, s in ((x, y), (x + 1.5, y), (x - 1.5, y), (x, y + 1.6), (x, y - 1.6), (x + 3, y), (x - 3, y)):
+            if clear(q, s):
+                m.scenery("wagon", q, s, 1.05, a, 26)
+                m.use(int(round(q)) - 1, int(round(s)) - 1, 3, 3)
+                count("wagon")
+                break
+
+    # The rest, no two of them close together. Bare in the south, where the farms are.
+    put, far = {}, 0
+    for _ in range(60000):
+        x, y = c.uniform(LO + 3, HI - 4), c.uniform(LO + 3, HI - 4)
+        if tx - 3 <= x < tx + tw + 3 and ty - 3 <= y < ty + th + 3:
+            continue
+        farms = 6 < x < 72 and 3 < y < 30
+        gap = 7.5 if farms else (3.6 if x > 72 and 26 < y < 74 else 4.7)
+        gap *= .75 + .6 * (math.sin(x * .21 + 1.3) * math.sin(y * .17 + .4) + 1) / 2       # thicker in some places than others
+        i, j = int(x // 8), int(y // 8)
+        if any(math.hypot(x - p, y - q) < gap for a in (-1, 0, 1) for b in (-1, 0, 1) for p, q in put.get((i + a, j + b), ())) or not clear(x, y):
+            continue
+        put.setdefault((i, j), []).append((x, y))
+        marsh, wood = x < 28 and 34 < y < 82, x > 72 and 26 < y < 74
+        k = c.random()
+        if k < (.12 if farms else .34):
+            m.rock(x, y, c.uniform(17, 27) if farms or c.random() < .6 else c.uniform(28, 44))
+            count("rock")
+        elif k < .62:
+            kinds = ("tree1", "tree2", "tree3") if farms else (("tree3", "tree3", "tree2") if marsh else (("pine1", "pine2", "tree1", "tree2") if wood else ("pine1", "pine3", "tree1", "tree2", "tree2")))
+            m.stand(c.choice(kinds), x, y, c.uniform(.75, 1.2), 10)
+            count("tree")
+        elif k < .74:
+            m.stand("stump", x, y, c.uniform(.9, 1.35), 12)
+            count("stump")
+        elif k < .8 and not farms:
+            m.scenery("deadfall", x, y, c.uniform(.65, .95), c.choice((20, 70, 110, 160, 200)), 13)
+            count("deadfall")
+        else:
+            m.grow("thorn", x, y, c.uniform(.9, 1.5))
+            count("thorn")
+        for _ in range(c.choice((0, 1, 1, 2, 3))):         # and what grows in its shelter
+            q, s = x + c.uniform(-1.1, 1.1), y + c.uniform(-1.1, 1.1)
+            if m.at(int(round(q)), int(round(s))) in (FLOOR, ALT, "q"):
+                m.grow("bracken" if c.random() < .7 else "thorn", q, s, c.uniform(.6, 1.2))
+    for _ in range(420):                                       # small things, so that no stretch is quite bare
+        x, y = c.uniform(LO + 3, HI - 4), c.uniform(LO + 3, HI - 4)
+        if (tx - 2 <= x < tx + tw + 2 and ty - 2 <= y < ty + th + 2) or not clear(x, y, 0):
+            continue
+        if c.random() < .55:
+            m.grow("bracken", x, y, c.uniform(.6, 1.3))
+            count("fern")
+            continue
+        px, py, _ = m.pos(x, y)
+        for _ in range(c.choice((1, 2, 3))):
+            q, s, k = px + c.uniform(-30, 30), py + c.uniform(-30, 30), c.uniform(5, 12)
+            w = c.uniform(0, 2)
+            m.detail.append(shard(*[(round(q + k * math.cos(w + o)), round(s + k * math.sin(w + o)), -4) for o in (0, 2.1, 4.2)], (round(q), round(s), round(k * c.uniform(.6, 1))), "vil_crop", .5))
+        count("stones")
+    print("  the country:", ", ".join(f"{v} {k}" for k, v in sorted(n.items())))
 
 
 # ---------------------------------------------------------------------------

@@ -37,11 +37,17 @@ void Hit_Elements(float fire, float cold, float pois, float heavy)
 	hit_heavy = heavy;
 }
 void Hit_Clear() { Hit_Elements(0, 0, 0, 0); }
+float Res_Through(entity p, float kind);       // combat.qc
 
 void Fx_Apply(entity t, entity by, float fire, float cold, float pois, float heavy)
 {
 	if (t.health <= 0 || t.qdc_solidprop || time < t.protect_until)
 		return;
+	if (t.classname == "player")
+	{
+		fire = fire * Res_Through(t, RES_FIRE);
+		pois = pois * Res_Through(t, RES_POIS);
+	}
 	if (fire)
 	{
 		t.fx_burn = (time < t.fx_burn_until) ? max(t.fx_burn, fire) : fire;
@@ -50,7 +56,7 @@ void Fx_Apply(entity t, entity by, float fire, float cold, float pois, float hea
 	}
 	if (cold)
 	{
-		t.fx_cold_until = time + 2.5;
+		t.fx_cold_until = max(t.fx_cold_until, time + 2.5 * ((t.classname == "player") ? Res_Through(t, RES_COLD) : 1));
 		// Only ordinary monsters freeze solid.
 		if (t.classname == "enemy" && !t.qdc_elite && t != boss && time > t.fx_frozen_until + 2 && random() < (heavy ? 0.65 : 0.1))
 		{

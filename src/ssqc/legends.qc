@@ -183,6 +183,7 @@ entity Leg_Create(float l)
 	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
 	it.af_fire = it.af_cold = it.af_pois = 0;
 	it.af_graft = it.af_stam = it.af_thorn = it.af_feast = 0;
+	it.af_rfire = it.af_rcold = it.af_rpois = it.af_rstorm = it.af_rall = 0;
 	it.it_dmg = rint(st_x * ((it.it_kind == SLOT_WEAPON) ? 1.15 : 1) * ((it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) ? Iron(item_power) : item_power));
 	if (Item_CanSocket(it))
 		it.it_sock = 2;

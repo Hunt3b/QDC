@@ -52,6 +52,22 @@ void qdc_scenery()
 	makestatic(self);
 }
 
+// Map entity: one of the things that fell. Not static: the client has to know
+// where it is, for the smoke and the light that breathes (fire.qc, glow.qc).
+//   netname   which of the three     height   how big
+void qdc_meteor()
+{
+	string s = strcat("progs/qdc_meteor", self.netname, ".mdl");
+	precache_model(s);
+	precache_sound("ambience/hum1.wav");
+	setmodel(self, s);
+	self.classname = "meteor";
+	self.scale = self.height;
+	self.pvsflags = PVSF_IGNOREPVS;
+	setorigin(self, self.origin);
+	ambientsound(self.origin + '0 0 30', "ambience/hum1.wav", 0.6, ATTN_STATIC);
+}
+
 // ---------------------------------------------------------------------------
 // The wards. Anything that follows you in through a gate is struck down, so
 // the town is always safe. It drops nothing: do your own killing.

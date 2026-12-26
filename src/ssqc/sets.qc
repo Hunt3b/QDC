@@ -86,22 +86,22 @@ string Set_Text(float s, float n)
 	float k = item_power;
 	switch (s * 10 + n)
 	{
-	case 12: return strcat("+5 armour, +", ftos(rint(20 * k)), " health");
+	case 12: return strcat("+5 armour, +", ftos(rint(20 * k)), " health, 20% poison resistance");
 	case 13: return strcat("Whatever strikes you takes ", ftos(rint(30 * k)), " damage");
 	case 14: return "Three barrow-lights circle you and burn what they touch";
-	case 22: return strcat("+", ftos(rint(5 * k)), " cold damage, slows and freezes");
+	case 22: return strcat("+", ftos(rint(5 * k)), " cold damage, slows and freezes, 30% cold resistance");
 	case 23: return "+4% life steal, +40% stamina";
 	case 24: return "Every five seconds a black tide goes out from you";
-	case 32: return strcat("+", ftos(rint(5 * k)), " fire damage, burns");
+	case 32: return strcat("+", ftos(rint(5 * k)), " fire damage, burns, 30% fire resistance");
 	case 33: return "+8% attack speed, +6% move speed";
 	case 34: return "You smoulder: whatever comes close catches fire";
-	case 52: return strcat("+8% move speed, +", ftos(rint(26 * k)), " health");
+	case 52: return strcat("+8% move speed, +", ftos(rint(26 * k)), " health, 10% to all resistances");
 	case 53: return "+9% damage, +5 armour";
 	case 54: return "A beam of light turns about you, and burns what it finds";
 	case 62: return "+6% critical chance, +6% move speed";
 	case 63: return "+10% damage, +30% stamina";
 	case 64: return "Something hooded flies above you, and comes down on whatever is near";
-	case 42: return "+8% damage, +4% critical chance";
+	case 42: return "+8% damage, +4% critical chance, 20% lightning resistance";
 	case 43: return strcat("+", ftos(rint(5 * k)), " health for every kill");
 	}
 	return "Every twelfth kill tolls the bell, and all who hear it stand still";
@@ -117,6 +117,7 @@ entity Set_Create(float l)
 	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
 	it.af_fire = it.af_cold = it.af_pois = it.af_pow = 0;
 	it.af_graft = it.af_stam = it.af_thorn = it.af_feast = 0;
+	it.af_rfire = it.af_rcold = it.af_rpois = it.af_rstorm = it.af_rall = 0;
 	it.it_dmg = rint(st_x * item_power) + ((it.it_base <= ITEM_GREAVES || it.it_base == ITEM_BELT) ? 2 : 0);
 	it.it_curse = 0;
 	it.it_g1 = it.it_g2 = it.it_g3 = 0;
@@ -204,11 +205,11 @@ void Set_Stats(entity p)
 		if (n >= 2)
 			switch (s)
 			{
-			case SET_BARROW: sarm += 5; shp += rint(20 * k); break;
-			case SET_DROWNED: scold += rint(5 * k); break;
-			case SET_BURNER: sfire += rint(5 * k); break;
-			case SET_SHEPHERD: sdmg += 8; scrit += 4; break;
-			case SET_KEEPER: smove += 8; shp += rint(26 * k); break;
+			case SET_BARROW: sarm += 5; shp += rint(20 * k); srpois += 20; break;
+			case SET_DROWNED: scold += rint(5 * k); srcold += 30; break;
+			case SET_BURNER: sfire += rint(5 * k); srfire += 30; break;
+			case SET_SHEPHERD: sdmg += 8; scrit += 4; srstorm += 20; break;
+			case SET_KEEPER: smove += 8; shp += rint(26 * k); srfire += 10; srcold += 10; srpois += 10; srstorm += 10; break;
 			case SET_HARNESS: scrit += 6; smove += 6; break;
 			}
 		if (n >= 3)

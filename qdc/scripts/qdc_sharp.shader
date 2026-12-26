@@ -1512,6 +1512,22 @@ vil_castle
 	}
 }
 
+vil_crop
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/vil_crop.tga
+		normalmap sharp/vil_crop_norm.tga
+	else
+		diffusemap sharp/old/vil_crop.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
 vil_dirt
 {
 	surfaceparm noshadows
@@ -1672,6 +1688,22 @@ vil_roof2
 	}
 }
 
+vil_scar
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/vil_scar.tga
+		normalmap sharp/vil_scar_norm.tga
+	else
+		diffusemap sharp/old/vil_scar.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
 vil_slab
 {
 	surfaceparm noshadows
@@ -1682,6 +1714,23 @@ vil_slab
 		diffusemap sharp/old/vil_slab.tga
 		normalmap sharp/none.tga
 	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+vil_slag
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/vil_slag.tga
+		normalmap sharp/vil_slag_norm.tga
+	else
+		diffusemap sharp/old/vil_slag.tga
+		normalmap sharp/none.tga
+	endif
+	fullbrightmap sharp/old/vil_slag_glow.tga
 	program defaultwall
 	{
 		map $diffuse

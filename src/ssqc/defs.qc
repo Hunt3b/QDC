@@ -283,6 +283,15 @@ float dmg_explosive;
 // Set these just before T_Damage (Hit_Elements in effects.qc) and clear them
 // after: whatever is hit catches the effect.
 float hit_fire, hit_cold, hit_pois;
+// What the whole of the next blow is made of, for whoever resists that (combat.qc)
+#define RES_FIRE 1
+#define RES_COLD 2
+#define RES_POIS 3
+#define RES_STORM 4
+#define RES_MAX 75           // percent, however much you wear
+float hit_kind;
+.float mi_kind;              // the same, on something that hurts later
+.float st_rfire, st_rcold, st_rpois, st_rstorm;
 float hit_heavy;             // a heavy blow: cold freezes solid
 float dmg_dot;               // this damage is a burn or poison ticking, not a blow
 
@@ -350,6 +359,8 @@ float party_size;            // players when the level started
 
 .entity pick_target;         // loot this player clicked on
 .float pick_until;
+.float pick_still;            // when they last moved on their way to it
+.float full_time;             // last told that there is no room
 .entity shop;                // vendor this player is trading with
 
 
@@ -389,6 +400,7 @@ float party_size;            // players when the level started
 .float mi_mod;               // a grenade or rocket with a twist (PW_*)
 .float af_pow;               // on items: a power (PW_*)
 .float af_graft;             // on items: every graft counts as this many grades better
+.float af_rfire, af_rcold, af_rpois, af_rstorm, af_rall;   // resistances, %
 .float af_stam, af_thorn, af_feast;   // stamina %, damage to attackers, health for a kill
 .float it_flesh, it_fgrade;  // a weapon with somebody's part sewn into it (PT_*), and its grade
 .float st_stam, st_thorn, st_feast, st_flesh, st_fleshpow, thorn_time;

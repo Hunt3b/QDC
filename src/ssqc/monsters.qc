@@ -841,7 +841,10 @@ void Mon_AttackFrame(float f)
 				vector rel = p.origin - from;
 				float along = bound(0, rel * dir, vlen(end - from));
 				if (p.takedamage && vlen(from + dir * along - p.origin) < 40)
+				{
+					hit_kind = RES_STORM;
 					T_Damage(p, self, Mon_Dmg(8), FlatDir(from, p.origin), 40, 0, FALSE);
+				}
 			}
 		}
 	}

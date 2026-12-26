@@ -67,6 +67,11 @@ entity Set_Create(float l);
 #define AFX_STAM  15
 #define AFX_THORN 16
 #define AFX_FEAST 17
+#define AFX_RFIRE 18       // these five: anything you wear, never a weapon
+#define AFX_RCOLD 19
+#define AFX_RPOIS 20
+#define AFX_RSTORM 21
+#define AFX_RALL  22       // relics and rings only
 
 void Team_Print(string s);
 string Leg_Name(float l);
@@ -251,6 +256,11 @@ string Affix_Suffix(float a)
 	if (a == AFX_GRAFT) return "of the Surgeon";
 	if (a == AFX_STAM) return "of Long Breath";
 	if (a == AFX_FEAST) return "of Feasting";
+	if (a == AFX_RFIRE) return "of the Salamander";
+	if (a == AFX_RCOLD) return "of the Hearth";
+	if (a == AFX_RPOIS) return "of the Leech Doctor";
+	if (a == AFX_RSTORM) return "of the Lightning Rod";
+	if (a == AFX_RALL) return "of the Four Winds";
 	return "";
 }
 
@@ -259,7 +269,9 @@ string Affix_Suffix(float a)
 float Affix_Fits(float kind, float a)
 {
 	if (kind == SLOT_WEAPON || kind == SLOT_FOUND)
-		return 1;
+		return a < AFX_RFIRE;
+	if (a == AFX_RALL)
+		return kind == SLOT_RING || kind == SLOT_AMULET;
 	switch (a)
 	{
 	case AFX_EXPLODE: case AFX_CHAIN: case AFX_SPLIT:
@@ -309,6 +321,11 @@ void Item_AddAffix(entity it, float a, float mult)
 	if (a == AFX_STAM)  it.af_stam  += rint((10 + r * 14) * pc);
 	if (a == AFX_THORN) it.af_thorn += rint((6 + r * 8) * mult);
 	if (a == AFX_FEAST) it.af_feast += max(1, rint((1 + r * 2) * mult));
+	if (a == AFX_RFIRE) it.af_rfire += max(1, rint((8 + r * 10) * pc));
+	if (a == AFX_RCOLD) it.af_rcold += max(1, rint((8 + r * 10) * pc));
+	if (a == AFX_RPOIS) it.af_rpois += max(1, rint((8 + r * 10) * pc));
+	if (a == AFX_RSTORM) it.af_rstorm += max(1, rint((8 + r * 10) * pc));
+	if (a == AFX_RALL)  it.af_rall  += max(1, rint((3 + r * 4) * pc));
 }
 
 string Signed(float v)
@@ -350,6 +367,17 @@ float Gem_Value(float g, float q, float weapon)
 	return (q <= 1) ? v_x : ((q == 2) ? v_y : v_z);
 }
 
+// In armour, four of the six also keep out what they are made of.
+float Gem_Resist(float g, float q)
+{
+	return (g <= ITEM_TOPAZ) ? ((q >= 4) ? 18 : ((q >= 3) ? 12 : ((q == 2) ? 8 : 4))) : 0;
+}
+string Gem_ResistText(float g, float q)
+{
+	string w = (g == ITEM_RUBY) ? "fire" : ((g == ITEM_SAPPHIRE) ? "cold" : ((g == ITEM_EMERALD) ? "poison" : "lightning"));
+	return Gem_Resist(g, q) ? sprintf(", %g%% %s resistance", Gem_Resist(g, q), w) : "";
+}
+
 string Gem_Text(float g, float q, float weapon)
 {
 	string v = strcat("+", ftos(Gem_Value(g, q, weapon)));
@@ -362,10 +390,11 @@ string Gem_Text(float g, float q, float weapon)
 		if (g == ITEM_AMETHYST) return strcat(v, "% life steal");
 		return strcat(v, "% damage");
 	}
-	if (g == ITEM_RUBY) return strcat(v, " health");
-	if (g == ITEM_SAPPHIRE) return strcat(v, " armour");
-	if (g == ITEM_EMERALD) return strcat(v, "% move speed");
-	if (g == ITEM_TOPAZ) return strcat(v, "% critical chance");
+	string r = Gem_ResistText(g, q);
+	if (g == ITEM_RUBY) return strcat(v, " health", r);
+	if (g == ITEM_SAPPHIRE) return strcat(v, " armour", r);
+	if (g == ITEM_EMERALD) return strcat(v, "% move speed", r);
+	if (g == ITEM_TOPAZ) return strcat(v, "% critical chance", r);
 	if (g == ITEM_AMETHYST) return strcat(v, "% damage");
 	return strcat(v, "% attack speed");
 }
@@ -420,6 +449,7 @@ float Item_Value(entity it)
 	else v = 60;
 	if (it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) v = v * 1.25;
 	if (it.af_pow) v += 260;
+	v += (it.af_rfire + it.af_rcold + it.af_rpois + it.af_rstorm + it.af_rall * 4) * 5;
 	v += (it.af_fire + it.af_cold + it.af_pois) * 8 + it.it_sock * 60 + it.af_graft * 200 + (it.it_flesh ? 150 : 0);
 	return rint(v / 5) * 5;
 }
@@ -490,6 +520,11 @@ void Item_Describe(entity it)
 	if (it.af_stam)  d = strcat(d, Signed(it.af_stam), "% stamina", Rng(it, AFX_STAM, 10, 24, FALSE), "\n");
 	if (it.af_thorn) d = strcat(d, "+Whatever strikes you up close takes ", ftos(it.af_thorn), " damage", Rng(it, AFX_THORN, 6, 14, TRUE), "\n");
 	if (it.af_feast) d = strcat(d, Signed(it.af_feast), " health for every kill", Rng(it, AFX_FEAST, 1, 3, TRUE), "\n");
+	if (it.af_rfire) d = strcat(d, Signed(it.af_rfire), "% fire resistance", Rng(it, AFX_RFIRE, 8, 18, FALSE), "\n");
+	if (it.af_rcold) d = strcat(d, Signed(it.af_rcold), "% cold resistance", Rng(it, AFX_RCOLD, 8, 18, FALSE), "\n");
+	if (it.af_rpois) d = strcat(d, Signed(it.af_rpois), "% poison resistance", Rng(it, AFX_RPOIS, 8, 18, FALSE), "\n");
+	if (it.af_rstorm) d = strcat(d, Signed(it.af_rstorm), "% lightning resistance", Rng(it, AFX_RSTORM, 8, 18, FALSE), "\n");
+	if (it.af_rall)  d = strcat(d, Signed(it.af_rall), "% to all four resistances", Rng(it, AFX_RALL, 3, 7, FALSE), "\n");
 	if (it.af_graft) d = strcat(d, "+Your grafts are ", ftos(it.af_graft), (it.af_graft > 1) ? " grades better\n" : " grade better\n");
 	if (it.it_flesh) d = strcat(d, strcat("*", Part_Name(it.it_flesh), " ", Grade_Name(it.it_fgrade), ": "), Flesh_Text(it.it_flesh, it.it_fgrade), "\n");
 	if (it.af_explode) d = strcat(d, "+Every 3rd attack explodes for ", ftos(it.af_explode), Rng(it, AFX_EXPLODE, 14, 28, TRUE), "\n");
@@ -696,7 +731,9 @@ entity Item_Create(float base, float rarity)
 	for (i = 0; i < n; i++)
 	{
 		a = 1 + floor(random() * (AFX_COUNT + 3.5));
-		if (a > AFX_COUNT)
+		if (random() < 0.24 && it.it_kind != SLOT_WEAPON)
+			a = AFX_RFIRE + floor(random() * 4.5);
+		else if (a > AFX_COUNT)
 			a = (a == AFX_COUNT + 1) ? AFX_STAM : ((a == AFX_COUNT + 2) ? AFX_THORN : ((a == AFX_COUNT + 3) ? AFX_FEAST : AFX_GRAFT));
 		float bit = pow(2, a);
 		if ((used & bit) || !Affix_Fits(it.it_kind, a) || (rich < 0.2 && (a == AFX_EXPLODE || a == AFX_CHAIN || a == AFX_SPLIT)))
@@ -776,6 +813,7 @@ float Inv_Place(entity p, entity it)
 // Running totals while adding up a player's gear.
 float sdmg, sspd, shp, sarm, sleech, smove, scrit, sexp, schain, ssplit, sfire, scold, spois;
 float sstam, sthorn, sfeast, sgraft;
+float srfire, srcold, srpois, srstorm;
 
 void Gem_Add(float code, float weapon)
 {
@@ -793,6 +831,11 @@ void Gem_Add(float code, float weapon)
 		if (g == ITEM_DIAMOND) sdmg += v;
 		return;
 	}
+	float r = Gem_Resist(g, code % 10);
+	if (g == ITEM_RUBY) srfire += r;
+	if (g == ITEM_SAPPHIRE) srcold += r;
+	if (g == ITEM_EMERALD) srpois += r;
+	if (g == ITEM_TOPAZ) srstorm += r;
 	if (g == ITEM_RUBY) shp += v;
 	if (g == ITEM_SAPPHIRE) sarm += v;
 	if (g == ITEM_EMERALD) smove += v;
@@ -848,6 +891,7 @@ void Player_RecalcStats(entity p)
 	sdmg = sspd = shp = sarm = sleech = smove = scrit = 0;
 	sexp = schain = ssplit = sfire = scold = spois = 0;
 	sstam = sthorn = sfeast = sgraft = 0;
+	srfire = srcold = srpois = srstorm = 0;
 	p.st_leg = 0;
 	p.st_pow = p.st_pow2 = p.st_flesh = p.st_fleshpow = 0;
 	entity e;
@@ -871,6 +915,10 @@ void Player_RecalcStats(entity p)
 		sthorn += e.af_thorn;
 		sfeast += e.af_feast;
 		sgraft += e.af_graft;
+		srfire += e.af_rfire + e.af_rall;
+		srcold += e.af_rcold + e.af_rall;
+		srpois += e.af_rpois + e.af_rall;
+		srstorm += e.af_rstorm + e.af_rall;
 		if (e.it_flesh)
 			Flesh_Add(p, e);
 		if (e.it_kind != SLOT_FOUND)    // a found weapon's element is only its own
@@ -892,6 +940,10 @@ void Player_RecalcStats(entity p)
 	Set_Stats(p);
 	p.st_stam = Soft(sstam, 150);
 	p.st_thorn = sthorn;
+	p.st_rfire = min(RES_MAX, srfire);
+	p.st_rcold = min(RES_MAX, srcold);
+	p.st_rpois = min(RES_MAX, srpois);
+	p.st_rstorm = min(RES_MAX, srstorm);
 	p.st_feast = sfeast;
 	if (p.gr_plus != min(5, sgraft))
 	{
@@ -1018,6 +1070,7 @@ string Inv_Compare(entity p, entity it)
 
 	float hp = p.health, dps = Player_Dps(p), mh = p.max_health, ar = p.st_armor;
 	float le = p.st_leech, cr = p.st_crit, mv = p.st_move, gp = p.gr_plus;
+	float rf = p.st_rfire, rc = p.st_rcold, rp = p.st_rpois, rs = p.st_rstorm;
 	string cls = it.classname;
 	entity own = it.owner;
 	it.classname = "invitem";
@@ -1030,6 +1083,8 @@ string Inv_Compare(entity p, entity it)
 	s = strcat(s, Cmp_Line("health", p.max_health - mh, ""), Cmp_Line("armour", p.st_armor - ar, ""));
 	s = strcat(s, Cmp_Line("life steal", p.st_leech - le, "%"), Cmp_Line("critical chance", (p.st_crit - cr) * 100, "%"));
 	s = strcat(s, Cmp_Line("move speed", (p.st_move / mv - 1) * 100, "%"), Cmp_Line("grades on every graft", p.gr_plus - gp, ""));
+	s = strcat(s, Cmp_Line("fire resistance", p.st_rfire - rf, "%"), Cmp_Line("cold resistance", p.st_rcold - rc, "%"));
+	s = strcat(s, Cmp_Line("poison resistance", p.st_rpois - rp, "%"), Cmp_Line("lightning resistance", p.st_rstorm - rs, "%"));
 	it.classname = cls;
 	it.owner = own;
 	it.it_equip = 0;
@@ -1075,7 +1130,8 @@ void Inv_Send(entity p)
 	s = strcat(s, "Armour ", ftos(p.st_armor));
 	s = strcat(s, " (", ftos(rint(100 - 2000 / (20 + p.st_armor))), "%)");
 	s = strcat(s, "   Health ", ftos(p.max_health), "   Speed ", ftos(rint(p.st_move)), "\n");
-	s = strcat(s, "Life steal ", ftos(rint(p.st_leech)), "%   Crit ", ftos(rint(p.st_crit * 100)), "%");
+	s = strcat(s, "Life steal ", ftos(rint(p.st_leech)), "%   Crit ", ftos(rint(p.st_crit * 100)), "%\n");
+	s = strcat(s, sprintf("Resist: fire %g  cold %g  poison %g  lightning %g", p.st_rfire, p.st_rcold, p.st_rpois, p.st_rstorm));
 
 	Evt_Begin(EVT_INV_BEGIN);
 	WriteByte(MSG_MULTICAST, count);
@@ -1174,6 +1230,17 @@ float Loot_Send(entity to, float sendflags)
 
 // A player takes something off the floor.
 entity Mon_Create(float t, vector org, float elite, float arrive);
+float Medkit_Heal(entity p);
+
+// Nothing should lie there and just ignore you.
+void Loot_Full(entity p, string s)
+{
+	if (time < p.full_time)
+		return;
+	p.full_time = time + 4;
+	centerprint(p, s);
+}
+
 void Loot_Take(entity p, entity l)
 {
 	if (l.loot_kind == LOOT_GOLD)
@@ -1190,7 +1257,11 @@ void Loot_Take(entity p, entity l)
 	if (l.loot_kind == LOOT_ROCKETS || l.loot_kind == LOOT_NAILS)
 	{
 		if ((l.loot_kind == LOOT_ROCKETS) ? p.qdc_rockets >= 30 : p.qdc_nails >= 250)
-			return;                 // no room: leave it for somebody else, or for later
+		{
+			// No room: leave it for somebody else, or for later
+			Loot_Full(p, (l.loot_kind == LOOT_ROCKETS) ? "You can't carry more rockets" : "You can't carry more nails");
+			return;
+		}
 		if (l.loot_kind == LOOT_ROCKETS) p.qdc_rockets = min(30, p.qdc_rockets + l.loot_amount);
 		else p.qdc_nails = min(250, p.qdc_nails + l.loot_amount);
 		sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
@@ -1199,11 +1270,23 @@ void Loot_Take(entity p, entity l)
 	}
 	if (l.loot_kind == LOOT_POTION)
 	{
-		if (p.qdc_potions >= Pot_Max(p))
+		// Take what fits. With no room left, a hurt hero uses it on the spot.
+		float n = min(max(1, l.loot_amount), Pot_Max(p) - p.qdc_potions);
+		if (n > 0)
+		{
+			p.qdc_potions += n;
+			sound(p, CHAN_ITEM, "items/itembk2.wav", 1, ATTN_NORM);
+		}
+		else if (p.health < p.max_health * 0.75 && Medkit_Heal(p))
+			n = 1;
+		else
+		{
+			Loot_Full(p, "You can't carry more medkits");
 			return;
-		p.qdc_potions += 1;
-		sound(p, CHAN_ITEM, "items/itembk2.wav", 1, ATTN_NORM);
-		remove(l);
+		}
+		l.loot_amount -= n;
+		if (l.loot_amount < 1)
+			remove(l);
 		return;
 	}
 
@@ -1262,7 +1345,68 @@ void Player_CheckPick()
 	{
 		self.pick_target = world;
 		Loot_Take(self, l);
+		return;
 	}
+	// On the way but going nowhere: something stands between them. If it is
+	// near and in plain sight, it comes to the hand instead.
+	if (vlen(self.velocity) > 25 || !self.pick_still)
+		self.pick_still = time;
+	if (time - self.pick_still > 0.5 && FlatDist(self.origin, l.origin) < 170 && fabs(self.origin_z - l.origin_z) < 150)
+	{
+		traceline(self.origin + '0 0 20', l.origin + '0 0 20', MOVE_NOMONSTERS, self);
+		if (trace_fraction == 1)
+		{
+			self.pick_target = world;
+			Loot_Take(self, l);
+		}
+	}
+}
+
+// Could a hero walk up to something lying here? Sets loot_floor to the floor.
+vector loot_floor;
+float Loot_Good(vector at, vector from, entity l)
+{
+	traceline(at + '0 0 24', at - '0 0 90', MOVE_NOMONSTERS, l);
+	if (trace_startsolid || trace_fraction == 1 || trace_plane_normal_z < 0.6)
+		return FALSE;
+	loot_floor = trace_endpos;
+	float c = pointcontents(loot_floor + '0 0 4');
+	if (c != CONTENT_EMPTY && c != CONTENT_WATER)
+		return FALSE;
+	// Room for a hero right there. Whoever stands on it will move.
+	tracebox(loot_floor + '0 0 30', VEC_HULL_MIN, VEC_HULL_MAX, loot_floor + '0 0 30', MOVE_NORMAL, l);
+	if ((trace_startsolid || trace_allsolid) && trace_ent.classname != "player" && (trace_ent.classname != "enemy" || trace_ent.qdc_solidprop))
+		return FALSE;
+	// And nothing between it and where it came from
+	traceline(from + '0 0 24', loot_floor + '0 0 24', MOVE_NOMONSTERS, l);
+	return trace_startsolid || trace_fraction == 1;
+}
+
+// The nearest place to `org` where a hero can get at it.
+entity loot_by;              // who opened the chest: they can always reach their own feet
+vector Loot_Settle(entity l, vector org)
+{
+	float i, r, a;
+	vector from = loot_by ? loot_by.origin - '0 0 24' : org;
+	if (Loot_Good(org, from, l))
+		return org;
+	for (r = 24; r <= 168; r += 24)
+		for (i = 0; i < 8; i++)
+		{
+			a = (i + (r % 48) / 48) * M_PI / 4;
+			if (Loot_Good(org + [cos(a) * r, sin(a) * r, 8], from, l))
+				return loot_floor + '0 0 2';
+		}
+	entity p = loot_by, q;
+	float d = 700;
+	if (!p)
+		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
+			if (q.health > 0 && vlen(q.origin - org) < d)
+			{
+				p = q;
+				d = vlen(q.origin - org);
+			}
+	return p ? p.origin - '0 0 20' : org;
 }
 
 // Put an entity on the floor as loot.
@@ -1273,7 +1417,7 @@ void Loot_Place(entity l, vector org)
 	l.it_equip = 0;
 	setmodel(l, Item_Model(l.loot_kind, l.it_base));
 	setsize(l, '-14 -14 0', '14 14 24');
-	setorigin(l, org);
+	setorigin(l, Loot_Settle(l, org));
 	l.solid = SOLID_TRIGGER;
 	l.movetype = MOVETYPE_NONE;
 	l.touch = Loot_Touch;
@@ -1319,7 +1463,7 @@ void Loot_Drop(entity it, vector org)
 // How strong a hero is, all in one number
 float Inv_Power(entity p)
 {
-	return Player_Dps(p) * pow(p.max_health * (1 + p.st_armor * 0.03) * (1 + p.st_leech * 0.02), 0.6);
+	return Player_Dps(p) * pow(p.max_health * (1 + p.st_armor * 0.03) * (1 + p.st_leech * 0.02) * (1 + (p.st_rfire + p.st_rcold + p.st_rpois + p.st_rstorm) * 0.0015), 0.6);
 }
 
 // How much stronger wearing this would make them: 1.1 is a tenth. 0 if they can't.
@@ -1593,6 +1737,20 @@ void Inv_Drop(entity p, entity it)
 	Inv_Changed(p);
 }
 
+// What a medkit does. FALSE if there is nothing to mend, or it is too soon.
+float Medkit_Heal(entity p)
+{
+	if (p.health <= 0 || p.health >= p.max_health || time < p.potion_time)
+		return FALSE;
+	p.potion_time = time + 1;
+	p.health = min(p.max_health, p.health + max(60, p.max_health * 0.4) * (Has_Part(p, PT_SPINES) ? 0.5 : 1));
+	p.stamina = p.stam_max;
+	p.winded = FALSE;
+	sound(p, CHAN_ITEM, "items/health1.wav", 1, ATTN_NORM);
+	particle(p.origin, '0 0 3', 73, 40);
+	return TRUE;
+}
+
 void Player_DrinkPotion(entity p)
 {
 	if (p.health <= 0 || p.qdc_potions <= 0 || time < p.potion_time)
@@ -1602,13 +1760,8 @@ void Player_DrinkPotion(entity p)
 		sprint(p, "You're already at full health\n");
 		return;
 	}
-	p.qdc_potions -= 1;
-	p.potion_time = time + 1;
-	p.health = min(p.max_health, p.health + max(60, p.max_health * 0.4) * (Has_Part(p, PT_SPINES) ? 0.5 : 1));
-	p.stamina = p.stam_max;
-	p.winded = FALSE;
-	sound(p, CHAN_ITEM, "items/health1.wav", 1, ATTN_NORM);
-	particle(p.origin, '0 0 3', 73, 40);
+	if (Medkit_Heal(p))
+		p.qdc_potions -= 1;
 }
 
 float Class_Starter(float c)
@@ -1724,6 +1877,7 @@ void SV_ParseClientCommand(string cmd)
 		entity l = edict_num(stof(argv(1)));
 		self.pick_target = (l && (l.classname == "loot" || (l.classname == "chest" && l.clickable)) && self.health > 0) ? l : world;
 		self.pick_until = time + 12;
+		self.pick_still = 0;
 		return;
 	}
 	if (c == "qdc_socket")

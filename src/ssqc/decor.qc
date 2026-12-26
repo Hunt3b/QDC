@@ -13,6 +13,7 @@
 .float ch_rarity;        // at least this good
 .float ch_item;          // one more piece: this base item
 .float ch_gems;
+.entity ch_by;           // who opened it
 .float ch_rigged;        // somebody left something in it: a grenade, bolts or gas
 
 string Chest_Say(string s, string more)
@@ -59,7 +60,11 @@ void Chest_Give()
 			centerprint(p, s);
 	}
 	if (left)
+	{
+		loot_by = self.ch_by;
 		Loot_Spawn(LOOT_POTION, org + fwd * 46, left);
+		loot_by = world;
+	}
 
 	// The rest fans out in front. A bigger team finds more in the good ones.
 	if (self.ch_gear)
@@ -89,7 +94,9 @@ void Chest_Give()
 		else
 			it = Item_Create(self.ch_item, min(self.ch_rarity, RARITY_ACCURSED));
 		it.loot_kind = LOOT_ITEM;
+		loot_by = self.ch_by;
 		Loot_Place(it, o);
+		loot_by = world;
 		if (it.it_rarity >= RARITY_ACCURSED)
 			particle(o, '0 0 4', (it.it_rarity == RARITY_LEGENDARY) ? 111 : 145, 80);
 		Set_Announce(it);
@@ -177,6 +184,7 @@ void Chest_Lift()
 void Chest_Open(entity c)
 {
 	c.clickable = FALSE;
+	c.ch_by = self;
 	sound(c, CHAN_VOICE, "qdc/chest.ogg", 1, ATTN_NORM);
 	c.think = Chest_Lift;
 	c.nextthink = time + 0.16;

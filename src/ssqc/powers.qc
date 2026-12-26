@@ -166,6 +166,7 @@ void Power_HurtOne(entity e, vector from, float dmg, float knock, float up)
 {
 	entity by = Power_By();
 	Hit_Elements(self.mi_fire, self.mi_cold, self.mi_pois, self.pw_side);
+	hit_kind = self.mi_kind;
 	T_Damage(e, by, dmg, FlatDir(from, e.origin), knock, 0.03, FALSE);
 	Hit_Clear();
 	if (up && e.health > 0 && !e.qdc_solidprop && e != boss)
@@ -863,6 +864,7 @@ void Power_Cast(entity by, float p, vector at, float dmg)
 			{
 				m = Power_Thing(by, org, dmg * 0.8, Web_Think, 0.02);
 				m.enemy = e;
+				m.mi_kind = RES_STORM;
 				m.pw_b = time + 0.7;
 				m.pw_until = time + 3.6;
 				n++;
@@ -872,6 +874,7 @@ void Power_Cast(entity by, float p, vector at, float dmg)
 			{
 				// Alone, it strings a triangle around you instead.
 				m = Power_Thing(by, at + [cos(i * 2.09) * 130, sin(i * 2.09) * 130, 8], dmg * 0.8, Web_Think, 0.02);
+				m.mi_kind = RES_STORM;
 				m.pw_to = at + [cos(i * 2.09 + 2.09) * 130, sin(i * 2.09 + 2.09) * 130, 8];
 				m.pw_a = 1;
 				m.pw_b = time + 0.9;
@@ -938,6 +941,7 @@ void Power_Cast(entity by, float p, vector at, float dmg)
 
 	case PW_THUNDER:
 		m = Power_Thing(by, org + dir * 40, dmg * 1.5, Walk_Think, 0.05);
+		m.mi_kind = RES_STORM;
 		m.pw_to = dir * 58;
 		m.pw_b = 8;
 		break;

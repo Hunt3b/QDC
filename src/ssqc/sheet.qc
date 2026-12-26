@@ -34,6 +34,8 @@ void Sheet_Send(entity p)
 		s = strcat(s, Sheet_Line("Grafts cost", n * GRAFT_COST, "%"));
 	s = strcat(s, "Medkits|", ftos(p.qdc_potions), strcat(" of ", ftos(Pot_Max(p)), "\n"));
 
+	s = strcat(s, "#RESISTANCES\n", sprintf("Fire|%g%%\n", p.st_rfire), sprintf("Cold|%g%%\n", p.st_rcold), sprintf("Poison|%g%%\n", p.st_rpois), sprintf("Lightning|%g%%\n", p.st_rstorm));
+
 	s = strcat(s, "#SO FAR\n", sprintf("Portal run|%g\n", run_num + 1), sprintf("Killed|%g\n", p.qdc_kills), sprintf("Gold|%g\n", p.qdc_gold));
 
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))

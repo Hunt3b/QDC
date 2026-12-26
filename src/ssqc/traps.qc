@@ -327,6 +327,7 @@ void Trap_Hurt(entity e, float dmg, vector dir, float knock, float again, float 
 		return;
 	e.trap_hurt_time = time + again;
 	Hit_Elements(fire, 0, 0, FALSE);
+	hit_kind = self.mi_kind;
 	T_Damage(e, self, dmg, dir, knock, 0.05, knock > 200);
 	Hit_Clear();
 }
@@ -800,6 +801,7 @@ void Fence_Think()
 			continue;
 		if (vlen(off) < 1)
 			off = [d_y, -d_x, 0];
+		self.mi_kind = RES_STORM;
 		Trap_Hurt(e, autocvar_qdc_fence_damage, normalize(off), 260, 0.5, 0);
 	}
 }
