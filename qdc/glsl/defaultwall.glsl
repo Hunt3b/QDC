@@ -208,7 +208,7 @@ float shadowed()
 vec2 sunk(vec2 at, vec3 eye)
 {
 	vec3 v = normalize(eye);
-	vec2 far = v.xy / max(v.z, 0.35) * 3.4 * 4.0 / vec2(textureSize(s_normalmap, 0));   // 3.4 units deep, 4 grains a unit
+	vec2 far = v.xy / max(v.z, 0.35) * 1.8 * 4.0 / vec2(textureSize(s_normalmap, 0));   // 1.8 units deep, 4 grains a unit
 	vec2 dx = dFdx(at), dy = dFdy(at);
 	float deep = 0.0, was = 0.0, h = 1.0 - textureGrad(s_normalmap, at, dx, dy).a, h_was = h;
 	for (int i = 0; i < 14; i++)
@@ -265,7 +265,7 @@ void main()
 	#ifdef BUMP
 		vec4 stone = texture2D(s_normalmap, at);
 		vec3 n = lean(stone), l = normalize(sky_at * vec3(1.0, 1.0, 1.0) + vec3(0.0, 0.0, 0.8)), v = normalize(eye_at);
-		light *= clamp(1.0 + 1.25 * (dot(n, l) - l.z), 0.5, 1.75);
+		light *= clamp(1.0 + 1.05 * (dot(n, l) - l.z), 0.5, 1.6);
 		float edge = pow(1.0 - max(dot(n, v), 0.0), 4.0);
 		glint = light * mix(vec3(0.35), col.rgb * 2.2, 0.6) * stone.b * (0.5 * pow(max(dot(n, normalize(l + v)), 0.0), 40.0) + 0.05 * edge);
 	#else
