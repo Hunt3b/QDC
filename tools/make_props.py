@@ -353,6 +353,29 @@ def qdc_sac(m):
 
 
 @model
+def qdc_sconce(m):
+    """An iron bracket for a torch. The back is at x = 0; the flame, which is Quake's own,
+    goes at (8, 0, 0): src/csqc/fire.qc. The second frame is the same, and says that the
+    map has its light already."""
+    stuff(m, "iron", "plank")
+    m.box((-1, -3.2, -20), (1.2, 3.2, 1), "root", "iron", taper=.9)
+    for z in (-17.5, -1.5):
+        m.ball((1.4, 0, z), (.9, 1.0, 1.0), "root", "iron", 4, 6)
+    m.tube([(.6, 0, -17, 1.2), (4.5, 0, -17.5, 1.1), (7.6, 0, -14.5, 1.1), (8, 0, -10, 1.2)], "root", "iron", 6)
+    m.tube([(.6, 0, -4, .9), (4.4, 0, -4, .9)], "root", "iron", 5)
+    m.tube([(8, 0, -16, 1.5), (8, 0, -3, 2.0)], "root", "plank", 7)
+    for z, r in ((-9, 2.9), (-3.6, 4.4)):                                       # two rings, and claws that hold it
+        for a in range(8):
+            p, q = math.radians(a * 45), math.radians(a * 45 + 45)
+            m.tube([(8 + r * math.cos(p), r * math.sin(p), z, .75), (8 + r * math.cos(q), r * math.sin(q), z, .75)], "root", "iron", 4)
+    for a in range(4):
+        p = math.radians(a * 90 + 45)
+        c, s = math.cos(p), math.sin(p)
+        m.tube([(8 + 1.4 * c, 1.4 * s, -11, .7), (8 + 3.2 * c, 3.2 * s, -8, .7), (8 + 4.6 * c, 4.6 * s, -3, .7), (8 + 5.6 * c, 5.6 * s, 2.4, .35)], "root", "iron", 4)
+    m.frames = [("still1", {}), ("still2", {})]
+
+
+@model
 def qdc_wallface(m):
     """The wall is several people. They are pushing. Hangs on a wall: the back is at x = 0."""
     m.mat("skin", "flesh", ["#1c0606", "#561816", "#93402e", "#cc8a68"], 34)

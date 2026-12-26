@@ -7,7 +7,7 @@
 var float autocvar_qdc_team = 1;       // 0 hides the list and the bars
 
 #define FEED_MAX 6
-#define FEED_TIME 6
+#define FEED_TIME 10
 string feed_text[FEED_MAX];
 float feed_at[FEED_MAX], feed_chat[FEED_MAX];
 
@@ -47,7 +47,7 @@ void Feed_Draw(float h, float u)
 			continue;
 		fs = feed_chat[i] ? 8 * u : 6.5 * u;
 		drawstring([12 * u, y, 0] + [u * 0.6, u * 0.6, 0], feed_text[i], [fs, fs, 0], '0 0 0', min(1, left), 0);
-		drawstring([12 * u, y, 0], feed_text[i], [fs, fs, 0], feed_chat[i] ? '0.95 0.88 0.7' : '0.72 0.66 0.56', min(1, left), 0);
+		drawstring([12 * u, y, 0], feed_text[i], [fs, fs, 0], feed_chat[i] ? '0.95 0.88 0.7' : '1 0.3 0.22', min(1, left), 0);
 		y -= 11 * u;
 	}
 }

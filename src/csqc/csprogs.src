@@ -33,12 +33,16 @@
 	ceiling.qc
 	glow.qc
 	air.qc
+	fire.qc
 	fog.qc
 	trees.qc
 	settings.qc
+	lore.qc
+	talk.qc
 	input.qc
 	skilltree.qc
 	team.qc
+	notices.qc
 	madness.qc
 	hud.qc
 	main.qc

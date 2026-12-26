@@ -495,6 +495,7 @@ void On_Wall(entity e, vector way)
 		e.glowmod = '0.5 0.5 0.5';
 }
 
+void Sconce_Put(vector org, vector way, float lit);       // sconces.qc
 void Gen_Torch(vector o)
 {
 	if (light_n < GEN_LIGHTS)
@@ -504,10 +505,7 @@ void Gen_Torch(vector o)
 	}
 	if (level_num == 1)
 		return;                  // the base has lamps
-	entity e = spawn();
-	setorigin(e, o);
-	On_Wall(e, '0 1 0');
-	Gen_As(e, qdc_torch);
+	Sconce_Put(o + '0 8 0', '0 -1 0', TRUE);
 }
 
 float tor_n;

@@ -362,15 +362,14 @@ void main ()
 		#ifdef BUMP
 			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(bumps, nl), 0.0));
 			float wet = max(dot(normalize(normalize(to_eye) + nl), bumps), 0.0);
-			diff += cvar_qdc_relief * (bases.rgb * ((0.5 + stone.b) * pow(wet, 24.0)) + (0.3 * vec3(0.12) + 0.7 * bases.rgb) * stone.b * pow(wet, 36.0));
+			// Only what is really smooth shines, like metal: stone, wood, plaster and soil are dry
+			diff += cvar_qdc_relief * (0.036 + 1.7 * bases.rgb) * max(stone.b - 0.17, 0.0) * pow(wet, 30.0);
 		#else
 			//we still do bumpmapping even without bumps to ensure colours are always sane. light.exe does it too.
 			vec3 up = vec3(0.0, 0.0, 1.0);
 			if (cvar_qdc_relief > 0.0)
 				up = normalize(vec3(relief(tcbase, bases.rgb) * 3.2 * cvar_qdc_relief, 1.0));
 			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(up, nl), 0.0));
-			// A wet glint, where the stone is smooth and bright
-			diff += bases.rgb * (0.9 * cvar_qdc_relief * pow(max(dot(normalize(normalize(to_eye) + nl), up), 0.0), 24.0));
 		#endif
 	#endif
 	#ifdef SPECULAR

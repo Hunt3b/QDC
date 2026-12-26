@@ -1,12 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 28)
+# QDC: Quake Dungeon Crawler (prototype, round 29)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 28:**
+**New in round 29:**
 
-- **Sharper textures.** Every wall and floor in every place has been redrawn four times finer, from the picture it already had: same drawing, same colours, crisper edges, bolts and grain, a little real depth in the joints and a little more wear.
-- **You can switch back at any time.** "Sharper textures" in the settings (**O**) goes between the new ones and exactly the old ones while you play, and it is remembered.
-- The download is bigger, because the finer pictures take room.
+- **Dry things look dry.** Stone, wood, plaster and soil no longer shine. Only metal glints, and only puddles, wet blood and other wet floors mirror anything. The village and the woods have no puddles at all.
+- **Torches on the walls.** Iron brackets with flames, sparks and smoke hang in the levels, the caves and on the houses in both towns, and light what is around them. "Dust and embers" in the settings (**O**) turns the sparks and smoke off.
+- **Announcements you can read.** They are red, stand at the bottom of the screen above your belt, stay up for six seconds or more, and up to three can be up at once.
+- **Faces.** Everybody who talks in the towns has a portrait beside their words, and so do the vendors in their shops.
+- **Ask them something.** Seven people can be asked about the towns, the country around them and what came down on it: Elder Maren, the Brother of the Lamp and the Watchman in Hallowmere, and Reeve Orla Marrow, Widow Annis, Old Charcoal Joss and the Tallyman in Marrowby. Walk up to one and press **X**, or click on them. Some answers lead to more questions.
+
+**From round 28:** walls and floors drawn four times finer, with "Sharper textures" in the settings (**O**) to go back to the old ones at any time.
 
 **From round 27:** the constant flicker is gone, and walls and trees no longer open up through a grid of dots.
 
@@ -121,6 +125,7 @@ C:\QDC\
 | V | First person on or off |
 | Left click on a loot label | Walk over and pick it up. Gold, ammo and medkits are picked up just by walking over them |
 | Alt (hold) | Show the names of everything on the floor |
+| X | Ask somebody in town something, when they offer it. Or click on them |
 | Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
 | E, R, F, T (or 2, 3, 4, 5) | Your four abilities, once learned |
@@ -229,7 +234,8 @@ an ability does.
 ## Hallowmere and the country around it
 
 Stop beside somebody and they talk. Elder Maren, by the portal, tells the story
-from the start.
+from the start. When it says "X or click: ask them something", press **X** or click on
+them, then click a question or press its number. **Esc**, **X** or walking away ends it.
 
 You are safe inside the walls: the wards on the gates strike down anything that
 follows you in. Outside, every direction is different: farms to the south, marsh
@@ -510,10 +516,13 @@ The game is written in QuakeC, Quake's own scripting language.
   - `powers.qc`: the strange attacks, launcher twists and riders.
   - `save.qc`: the saved game. `grafts.qc`: what the parts do. `nemesis.qc`: the one that remembers.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
+  - `sconces.qc`: finds walls for the torches.
   - `village.qc`, `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `glow.qc` (light from
-  lamps and candles), `shadows.qc`, `effects.qc` (reflections, shade, colours), `air.qc` (dust), `fog.qc`, `trees.qc`, `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor).
+  lamps and candles), `shadows.qc`, `effects.qc` (reflections, shade, colours), `air.qc` (dust), `fog.qc`, `trees.qc`, `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor),
+  `fire.qc` (the torches), `notices.qc` (the red announcements), `speech.qc` (what people say, and their faces),
+  `talk.qc` (the window for asking questions). `lore.qc` holds every question and answer: change the words there.
 - `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
   skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you. `qdc\glsl\qdc_scene.glsl` goes over the finished picture.
@@ -536,6 +545,7 @@ To rebuild after an edit:
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
+- `tools\make_portraits.py` sculpts and paints the faces of the townsfolk and vendors.
 - `tools\sharpen_textures.py` makes the finer walls and floors in `qdc\sharp` out of the maps' own textures (also needs scipy). Run it again after changing a texture.
 - `tools\make_models.py` builds the weapons and the bare trees out of tubes and balls, and has what the others share.
 - `tools\make_horrors.py` builds what came out of the sky and the parts of bosses, `tools\make_folk.py` the people

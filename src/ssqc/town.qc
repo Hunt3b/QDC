@@ -368,6 +368,54 @@ string Folk_Taint(float parts, float n)
 	return "My grandfather came back from a war with one of those. We buried them separately.";
 }
 
+// Which picture (tools/make_portraits.py): in Marrowby each has a face of their own
+float Folk_Face(float k)
+{
+	if (k == FOLK_REEVE) return 5;
+	if (k == FOLK_SEXTON) return 6;
+	if (k == FOLK_BURNER) return 7;
+	return k;
+}
+
+// Some of them can be asked things (src/csqc/lore.qc)
+float Folk_Asks(float k)
+{
+	if (place_num == PLACE_MARROW)
+		return (k == FOLK_REEVE || k == FOLK_WIDOW || k == FOLK_BURNER || k == FOLK_MONK);
+	return (k == FOLK_ELDER || k == FOLK_MONK || k == FOLK_GUARD);
+}
+
+// Tell everyone who is near that they may. TRUE while somebody is asking.
+float Folk_Listen()
+{
+	entity p;
+	float busy = FALSE, me = num_for_edict(self) * 32 + self.qdc_kind + ((place_num == PLACE_MARROW) ? 10 : 0);
+	float near = (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) ? 190 : 110;      // as near as they start talking (Folk_Think)
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		float far = FlatDist(p.origin, self.origin);
+		if (p.qdc_talk != me)
+		{
+			if (far > near || p.health <= 0 || (p.qdc_talk && time < p.talk_seen + 0.5))
+				continue;                // with somebody else
+			p.qdc_talk = me;
+			p.qdc_asking = FALSE;
+		}
+		else if (far > near + 30 || p.health <= 0)
+		{
+			p.qdc_talk = p.qdc_asking = 0;
+			continue;
+		}
+		p.talk_seen = time;
+		if (p.qdc_asking)
+		{
+			busy = TRUE;
+			self.ideal_yaw = vectoyaw(p.origin - self.origin);
+		}
+	}
+	return busy;
+}
+
 void Say_At(entity who, string name, string line, float secs)
 {
 	entity p;
@@ -382,6 +430,7 @@ void Say_At(entity who, string name, string line, float secs)
 		WriteByte(MSG_MULTICAST, secs * 10);
 		WriteString(MSG_MULTICAST, name);
 		WriteString(MSG_MULTICAST, line);
+		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat((place_num == PLACE_MARROW) ? "m" : "h", ftos(Folk_Face(who.qdc_kind))) : "");
 		Evt_End(p);
 	}
 }
@@ -390,6 +439,16 @@ void Folk_Think()
 {
 	self.nextthink = time + 0.1;
 	self.m_f += 1;
+	if (Folk_Asks(self.qdc_kind) && Folk_Listen())
+	{
+		// Being asked something: they say nothing of their own accord
+		self.frame = 16 + self.m_f % 8;
+		self.yaw_speed = 14;
+		changeyaw();
+		self.fk_until = 0;
+		self.fk_next = time + 6;
+		return;
+	}
 	entity p = Player_Near(self.origin, (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) ? 190 : 110);
 	if (time < self.fk_until)
 	{

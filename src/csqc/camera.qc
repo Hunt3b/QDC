@@ -28,6 +28,7 @@ vector cam_origin;
 float cam_focus_z;           // smoothed height the camera looks at
 vector player_org;         // feet-ish position of our player
 float cam_pull;              // 0 to 1: stepped back for a boss
+float cam_begun;             // when the camera had found the hero
 float cam_floor;             // height of the floor the hero stands on
 float cut_sent;              // last settings given to the wall shader
 
@@ -57,6 +58,7 @@ float lock_ent;             // enemy we're attacking (entity number), 0 = none
 float pending_swing;        // a single click on an enemy still owes one swing
 vector dest;                // where we're walking to
 float has_dest;
+float talk_open;            // so is the window for asking questions (talk.qc)
 float set_open;             // the settings screen is showing (settings.qc)
 float inv_open, sk_open;     // the inventory and skill screens
 float shop_open;             // which vendor is trading (1-3), 0 = none
@@ -157,7 +159,7 @@ void Camera_Update(float w, float h)
 	// Overhead until a class is chosen (its cards need the pointer) and while
 	// dead, so you see what became of you.
 	cam_first = (autocvar_qdc_fp && getstatf(STAT_QDC_CLASS) && getstatf(STAT_HEALTH) > 0);
-	cam_look = (cam_first && !set_open && !inv_open && !sk_open && !shop_open);
+	cam_look = (cam_first && !set_open && !inv_open && !sk_open && !shop_open && !talk_open);
 	if (cam_first)
 	{
 		Camera_First(eye);
@@ -169,7 +171,9 @@ void Camera_Update(float w, float h)
 
 	// The camera follows height lazily, so a jump reads as the hero leaving
 	// the floor instead of the whole floor dropping away
-	if (fabs(player_org_z - cam_focus_z) > 160)
+	if (!cam_begun && player_org != '0 0 0')
+		cam_begun = time + 1;
+	if (fabs(player_org_z - cam_focus_z) > 160 || time < cam_begun)      // (at once when they arrive)
 		cam_focus_z = player_org_z;
 	else
 		cam_focus_z += (player_org_z - cam_focus_z) * min(1, frametime * 2.5);

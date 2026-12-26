@@ -39,7 +39,7 @@ uniform float cvar_qdc_fx;
 uniform vec3 cvar_qdc_fx_eye;       // the camera
 uniform vec3 cvar_qdc_fx_look;      // its pitch and yaw, and the nearest it can see
 uniform vec3 cvar_qdc_fx_lens;      // how wide and how high it sees, and the floor the hero is on
-uniform vec3 cvar_qdc_fx_wet;       // puddles, wet blood
+uniform vec3 cvar_qdc_fx_wet;       // where puddles begin (0 = none), wet blood
 uniform vec3 cvar_qdc_fx_dark;      // a tint for the dark parts
 uniform vec3 cvar_qdc_fx_light;     // and for the light ones
 
@@ -169,7 +169,7 @@ void main()
 			float low = min(min(abs(w.z - cvar_qdc_fx_lens.z), abs(w.z)), abs(w.z + 64.0));
 			float flat_here = 1.0 - smoothstep(2.0, 5.0, low);
 			float pool = noise(w.xy / 118.0) * 0.62 + noise(w.xy / 43.0 + 7.3) * 0.28 + noise(w.xy / 15.0) * 0.10;
-			float wet = smoothstep(0.60 - 0.26 * cvar_qdc_fx_wet.x, 0.68 - 0.26 * cvar_qdc_fx_wet.x, pool) * step(0.01, cvar_qdc_fx_wet.x) * flat_here;
+			float wet = smoothstep(cvar_qdc_fx_wet.x - 0.03, cvar_qdc_fx_wet.x + 0.03, pool) * step(0.01, cvar_qdc_fx_wet.x) * flat_here;
 			// Blood: a patch of floor much redder than anything else, whatever light falls on
 			// it. A patch, not a pixel: there are single dark red grains all over the stones,
 			// and mirrors that small would glitter with every step. How bright it is must

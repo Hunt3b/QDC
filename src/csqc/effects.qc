@@ -24,25 +24,26 @@ void Effects_Init()
 	fx_was = smooth_was = -1;
 }
 
-// How wet it is (puddles, blood), and how the colours lean
+// How wet it is, and how the colours lean. The first number says where the puddles
+// are: 0 = none, 0.77 = on 3 of every 100 steps, 0.7 = 10, 0.63 = 20. The second is blood.
 void Effects_Place(float lv)
 {
 	fx_wet = '0 1 0';
 	fx_dark = fx_light = '1 1 1';
 	switch (lv)
 	{
-	case 1: fx_wet = '0.3 1 0'; fx_dark = '0.92 0.98 1.12'; fx_light = '1.05 1 0.94'; return;
-	case 2: fx_wet = '0.62 1 0'; fx_dark = '0.88 0.99 1.14'; fx_light = '1.06 1.01 0.92'; return;
-	case 3: fx_wet = '0.3 0.8 0'; fx_dark = '1.06 0.92 0.98'; fx_light = '1.06 0.98 0.92'; return;
-	case 4: fx_wet = '0.72 1 0'; fx_dark = '0.96 1.03 0.94'; fx_light = '1.04 1.02 0.9'; return;
-	case PLACE_BARROW: fx_wet = '0.2 1 0'; fx_dark = '0.95 0.98 1.06'; fx_light = '1.06 1 0.92'; return;
-	case PLACE_CHAPEL: fx_wet = '0.85 1 0'; fx_dark = '0.86 1.03 1.08'; fx_light = '1 1.03 1'; return;
-	case PLACE_PITS: fx_wet = '0.12 1 0'; fx_dark = '1.04 0.95 0.95'; fx_light = '1.07 0.99 0.9'; return;
-	case PLACE_WOODS: fx_wet = '0.2 1 0'; fx_dark = '0.9 1.03 1.05'; fx_light = '1.02 1.02 0.95'; return;
-	case PLACE_FAR: fx_wet = '0.6 1 0'; fx_dark = '0.86 1.03 1.08'; fx_light = '1 1.03 1.01'; return;
-	case PLACE_MARROW: fx_wet = '0.4 1 0'; fx_dark = '0.93 0.98 1.1'; fx_light = '1.03 1.01 0.96'; return;
+	case 1: fx_wet = '0.77 1 0'; fx_dark = '0.92 0.98 1.12'; fx_light = '1.05 1 0.94'; return;
+	case 2: fx_wet = '0.7 1 0'; fx_dark = '0.88 0.99 1.14'; fx_light = '1.06 1.01 0.92'; return;
+	case 3: fx_wet = '0 0.7 0'; fx_dark = '1.06 0.92 0.98'; fx_light = '1.06 0.98 0.92'; return;
+	case 4: fx_wet = '0.7 1 0'; fx_dark = '0.96 1.03 0.94'; fx_light = '1.04 1.02 0.9'; return;
+	case PLACE_BARROW: fx_wet = '0.79 1 0'; fx_dark = '0.95 0.98 1.06'; fx_light = '1.06 1 0.92'; return;
+	case PLACE_CHAPEL: fx_wet = '0.63 1 0'; fx_dark = '0.86 1.03 1.08'; fx_light = '1 1.03 1'; return;
+	case PLACE_PITS: fx_wet = '0 1 0'; fx_dark = '1.04 0.95 0.95'; fx_light = '1.07 0.99 0.9'; return;
+	case PLACE_WOODS: fx_wet = '0 1 0'; fx_dark = '0.9 1.03 1.05'; fx_light = '1.02 1.02 0.95'; return;
+	case PLACE_FAR: fx_wet = '0.66 1 0'; fx_dark = '0.86 1.03 1.08'; fx_light = '1 1.03 1.01'; return;
+	case PLACE_MARROW: fx_wet = '0.76 1 0'; fx_dark = '0.93 0.98 1.1'; fx_light = '1.03 1.01 0.96'; return;
 	}
-	fx_wet = '0.12 1 0';                       // the village
+	// the village, which is dry
 	fx_dark = '0.92 0.96 1.12';
 	fx_light = '1.07 1.01 0.9';
 }

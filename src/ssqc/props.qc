@@ -478,14 +478,14 @@ void qdc_torch()
 {
 	setmodel(self, "progs/flame.mdl");
 	self.effects = EF_FULLBRIGHT;
-	makestatic(self);
 }
 void qdc_bigflame()
 {
 	setmodel(self, "progs/flame2.mdl");
 	self.frame = 1;
 	self.effects = EF_FULLBRIGHT;
-	makestatic(self);
+	self.pvsflags = PVSF_IGNOREPVS;       // (not makestatic: src/csqc/fire.qc has to know where it is)
+	setorigin(self, self.origin);
 }
 
 // ---------------------------------------------------------------------------

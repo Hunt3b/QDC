@@ -263,13 +263,13 @@ void main()
 	#endif
 	if (cvar_qdc_madness > 0.0)          // and the light breathes
 		light *= 1.0 + cvar_qdc_madness * 0.22 * sin(e_time * 1.1 + tc.x * 0.8 + tc.y * 0.6);
-	vec3 glint = vec3(0.0);
+	vec3 glint = vec3(0.0);        // off metal and the like: most things are dry
 	#ifdef BUMP
 		vec4 stone = texture2D(s_normalmap, at);
 		vec3 n = lean(stone), l = normalize(sky_at * vec3(1.0, 1.0, 1.0) + vec3(0.0, 0.0, 0.8)), v = normalize(eye_at);
 		light *= clamp(1.0 + 1.05 * cvar_qdc_relief * (dot(n, l) - l.z), 0.5, 1.6);
 		float edge = pow(1.0 - max(dot(n, v), 0.0), 4.0);
-		glint = cvar_qdc_relief * light * mix(vec3(0.35), col.rgb * 2.2, 0.6) * stone.b * (0.5 * pow(max(dot(n, normalize(l + v)), 0.0), 40.0) + 0.05 * edge);
+		glint = cvar_qdc_relief * light * mix(vec3(0.35), col.rgb * 2.2, 0.6) * max(stone.b - 0.17, 0.0) * 1.3 * (0.5 * pow(max(dot(n, normalize(l + v)), 0.0), 40.0) + 0.05 * edge);
 	#else
 	if (cvar_qdc_relief > 0.0)
 		light *= clamp(1.0 + cvar_qdc_relief * 2.4 * dot(relief(at, col.rgb), lit_from), 0.55, 1.7);

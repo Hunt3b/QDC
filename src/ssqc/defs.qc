@@ -267,6 +267,7 @@ float dmg_explosive;
 .float qdc_solidprop;        // a thing, not a creature: no blood or knockback
 .float m_heavybody;          // knockback multiplier for big monsters (0 = normal)
 .float count;
+.float qdc_talk, qdc_asking, talk_seen;      // whom you could ask something, and whether you are (town.qc)
 
 
 // ---------------------------------------------------------------------------

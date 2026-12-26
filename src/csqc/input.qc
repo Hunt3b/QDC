@@ -20,6 +20,7 @@
 //                              with four of them, let the beast out
 //   H (hold)                   the same, but sew it into the weapon in your hand
 //   K                          the skill tree
+//   X                          ask the person next to you something (or click on them)
 //   1-4 (before picking a class)  choose a class
 //   V                          first person on or off
 //
@@ -73,7 +74,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			// Clicks on the inventory screen, class cards or loot labels come first.
 			if (Set_Click(b))
 				return TRUE;
-			if (Sk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
+			if (Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
 			if (b == 1 && Class_CardClick())
 				return TRUE;
@@ -124,6 +125,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			alt_down = TRUE;
 			return TRUE;
 		}
+		if (Talk_Key(scanx))
+			return TRUE;
 		if (scanx == 'g' || scanx == 'h')
 		{
 			if (!carve_held)

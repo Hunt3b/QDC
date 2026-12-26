@@ -518,7 +518,7 @@ void Hud_Draw(float w, float h)
 	}
 
 	Mad_Draw(w, h, u);
-	Place_Draw(w, h, u);
+	Place_Check();
 	if (!inv_open && !set_open)
 		Say_Draw(w, h, u);
 
@@ -566,7 +566,7 @@ void Hud_Draw(float w, float h)
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
 		string help = cam_first ? "W A S D: move    Mouse: look|Left click: attack / pick up|Right click: found weapon|" : "Left click: move / attack / pick up|Right click: found weapon|Ctrl+click: attack in place|";
-		help = strcat(help, "Hold Shift: sprint    Hold G: cut a part off a named body|V: first person / overhead|Space: jump    Alt: show item names|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    Q: medkit|O: settings    M: big map    N: small map|F1: hide this");
+		help = strcat(help, "Hold Shift: sprint    Hold G: cut a part off a named body|V: first person / overhead|Space: jump    Alt: show item names|X: ask somebody something|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    Q: medkit|O: settings    M: big map    N: small map|F1: hide this");
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.72 0.66 0.56');
@@ -575,11 +575,14 @@ void Hud_Draw(float w, float h)
 	Hud_Portrait();
 	Class_Cards_Draw(w, h, u);
 	Sk_Draw(w, h, u);
+	Talk_Draw(w, h, u);
 	Shop_Draw(w, h, u);
 	Inv_Draw(w, h, u);
 	Body_Draw(u);
 	Shop_Tip(w, h, u);
 	Body_Tip(w, h, u);
+	// Above the bar, or above whatever else is down there
+	Notices_Draw(w, talk_open ? talk_top - 4 * u : (getstatf(STAT_QDC_CLASS) ? h - 74 * u : h - (saved_game ? 176 : 118) * u), u);
 	Set_Draw(w, h, u);
 
 	if (health <= 0)

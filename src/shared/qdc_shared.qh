@@ -93,6 +93,7 @@
 #define STAT_QDC_BEAST      85  // you are the beast until this time
 #define STAT_QDC_BEASTCD    86  // it can be let out again at this time
 
+#define STAT_QDC_TALK       95  // who is near enough to be asked something: entity * 32 + FOLK_*, 10 more in Marrowby (0 = nobody)
 #define STAT_QDC_DREAD      93  // the Tithewood: how thick the fog is, 0 to 1
 #define CSENT_CARCASS 6     // something named, dead, with a part worth taking
 #define CSENT_WORN 7        // what a monster wears that isn't its own

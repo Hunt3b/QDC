@@ -3,7 +3,7 @@
 // says where the scenery is; which pieces shine, and how, is decided here.
 // Only the nearest few are lit, because a level has dozens of them.
 
-#define GLOW_KINDS 21
+#define GLOW_KINDS 22
 var float autocvar_qdc_glow = 8;      // lit at the same time (fewer is faster)
 #define GLOW_SEEN 160        // pieces known in this level
 
@@ -18,6 +18,7 @@ float glow_n, glow_at, glow_look;
 vector glow_org[GLOW_SEEN];
 float glow_kind[GLOW_SEEN];
 float glow_near[GLOW_SEEN];
+float glow_size[GLOW_SEEN];
 
 void Glow_Is(float i, string mdl, float reach, float up, float flicker, vector c)
 {
@@ -52,17 +53,21 @@ void Glow_Setup()
 	Glow_Is(18, "feast", 230, 52, 1, '1 0.6 0.26');
 	Glow_Is(19, "totem", 180, 30, 1, '1 0.42 0.18');
 	Glow_Is(20, "kneeler", 130, 34, 1, '1 0.6 0.28');
+	Glow_Is(21, "sconce", 290, 20, 1, '1 0.56 0.22');
 }
 
+void Fire_Is(float i, float m);       // fire.qc
+void Fire_Found();
 // Look through what the server has told us about, a little every frame.
 void Glow_Look()
 {
-	float last = getentity(0, GE_MAXENTS), i, k, stop = glow_look + 150;
+	float last = getentity(0, GE_MAXENTS), i, k, stop = glow_look + 400;
 	for (i = glow_look; i < stop; i++)
 	{
 		if (i >= last)
 		{
 			glow_n = glow_at;
+			Fire_Found();
 			glow_at = 0;
 			glow_look = 1;
 			return;
@@ -70,10 +75,18 @@ void Glow_Look()
 		if (!(float)getentity(i, GE_ACTIVE))
 			continue;
 		float m = getentity(i, GE_MODELINDEX);
+		Fire_Is(i, m);
 		for (k = 0; k < GLOW_KINDS; k++)
-			if (m == glow_model[k] && glow_at < GLOW_SEEN)
+			if (m == glow_model[k] && glow_at < GLOW_SEEN && !(k == 21 && (float)getentity(i, GE_FRAME)))      // (those were lit when the map was made)
 			{
 				glow_org[glow_at] = (vector)getentity(i, GE_ORIGIN) + [0, 0, glow_up[k]];
+				glow_size[glow_at] = 1;
+				if (k == 21)          // away from its wall, or that would get no light
+				{
+					glow_size[glow_at] = (float)getentity(i, GE_SCALE) / 1.6;
+					makevectors((vector)getentity(i, GE_ANGLES));
+					glow_org[glow_at] += v_forward * 34;
+				}
 				glow_kind[glow_at] = k;
 				glow_at++;
 			}
@@ -111,8 +124,8 @@ void Glow_Draw()
 			s = 0.75 + 0.5 * pow(max(0, sin(time * 6.3)), 3);       // the heart
 		// Fade in from far away, so that none of them pops
 		s *= bound(0, (900 - glow_near[best]) / 200, 1);
-		if (!Shadow_Lamp(glow_org[best], glow_reach[k] * (0.8 + 0.2 * s), glow_color[k] * s * 1.5))
-			dynamiclight_add(glow_org[best], glow_reach[k] * (0.8 + 0.2 * s), glow_color[k] * s * 1.5);
+		if (!Shadow_Lamp(glow_org[best], glow_reach[k] * glow_size[best] * (0.8 + 0.2 * s), glow_color[k] * s * ((k == 21) ? 1.1 : 1.5)))
+			dynamiclight_add(glow_org[best], glow_reach[k] * glow_size[best] * (0.8 + 0.2 * s), glow_color[k] * s * ((k == 21) ? 1.1 : 1.5));
 		glow_near[best] = 9999;
 	}
 }

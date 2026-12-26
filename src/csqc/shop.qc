@@ -14,6 +14,8 @@ vector shop_pos, shop_size;
 
 float Inv_CursorIn(vector p, vector s);
 void Inv_Text(vector p, string s, float sz, vector rgb);
+float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);
+void Face_Draw(vector p, string who, float size, float u, float a);
 void Item_Art(float b, vector pos, vector size, float cell, float alpha);
 string Gfx(string n);
 
@@ -69,21 +71,24 @@ void Shop_Draw(float w, float h, float u)
 		if (shop_used[i])
 			shop_rows = max(shop_rows, i + 1);
 	n = shop_rows;             // sold things leave a gap, so nothing moves under the mouse
-	shop_size = [250 * u, 50 * u + n * row, 0];
+	// Their face, as big as there is room for
+	float pic = bound(30 * u, h - 74 * u - n * row, 60 * u), side = pic + 8 * u, top = pic + 12 * u;
+	shop_size = [250 * u, top + 14 * u + n * row, 0];
 	shop_pos = [8 * u, max(6 * u, (h - 44 * u - shop_size_y) * 0.35), 0];
 	drawfill(shop_pos + [4 * u, 5 * u, 0], shop_size, '0 0 0', 0.45, 0);
 	drawpic(shop_pos, Gfx("panel"), shop_size, '1 1 1', 0.97, 0);
-	Inv_Text(shop_pos + [12 * u, 22 * u, 0], shop_greeting, 5.5 * u, '0.75 0.68 0.6');
+	Face_Draw(shop_pos + [11 * u, 9 * u, 0], strcat("v", ftos(shop_open)), pic, u, 1);
+	Hud_Wrap(shop_pos + [12 * u + side, 23 * u, 0], shop_greeting, 6.6 * u, shop_size_x - side - 24 * u, '0.75 0.68 0.6');
 	string gs = ftos(getstatf(STAT_QDC_GOLD));
 	float gw = stringwidth(gs, FALSE, [8 * u, 8 * u, 0]);
 	Inv_Text(shop_pos + [shop_size_x - gw - 12 * u, 11 * u, 0], gs, 8 * u, '0.88 0.68 0.36');
 	float ns = 9 * u;
-	while (ns > 5 * u && stringwidth(shop_name, FALSE, [ns, ns, 0]) > shop_size_x - gw - 48 * u)
+	while (ns > 5 * u && stringwidth(shop_name, FALSE, [ns, ns, 0]) > shop_size_x - gw - 48 * u - side)
 		ns -= 0.25 * u;
-	Inv_Text(shop_pos + [12 * u, 10 * u, 0], shop_name, ns, '0.87 0.76 0.57');
+	Inv_Text(shop_pos + [12 * u + side, 10 * u, 0], shop_name, ns, '0.87 0.76 0.57');
 	drawpic(shop_pos + [shop_size_x - gw - 28 * u, 7 * u, 0], Gfx("gold"), [14 * u, 14 * u, 0], '1 1 1', 1, 0);
 
-	float y = 36 * u;
+	float y = top;
 	for (i = 0; i < SHOP_MAX; i++)
 	{
 		if (!shop_used[i])

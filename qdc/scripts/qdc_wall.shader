@@ -39,3 +39,11 @@ progs/qdc_wallface.mdl_0.lmp
 		map $diffuse
 	}
 }
+
+progs/qdc_sconce.mdl_0.lmp
+{
+	program qdc_wallskin
+	{
+		map $diffuse
+	}
+}

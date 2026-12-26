@@ -29,7 +29,7 @@ void Precache_All()
 	for (i = 0; i < n; i++)
 		precache_sound(strcat("qdc/", argv(i), ".ogg"));
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker beam lurelight harpoon roast block hooks cauldron feast totem kneeler";
+	mdls = "sconce chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker beam lurelight harpoon roast block hooks cauldron feast totem kneeler";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -76,6 +76,7 @@ void worldspawn()
 	named_left = 1 + (random() < 0.5);
 	Nem_Level();
 	Precache_All();
+	Sconces_Soon();
 
 	// Models and sounds come from your own copy of Quake (id1/pak0.pak).
 	precache_model("progs/player.mdl");
@@ -151,6 +152,7 @@ void worldspawn()
 	clientstat(STAT_QDC_HOVEROPEN, EV_FLOAT, qdc_hoveropen);
 	clientstat(STAT_QDC_LOCKRAD, EV_FLOAT, qdc_lockrad);
 	clientstat(STAT_QDC_LEVEL, EV_FLOAT, qdc_levelstat);
+	clientstat(STAT_QDC_TALK, EV_FLOAT, qdc_talk);
 	clientstat(STAT_QDC_DREAD, EV_FLOAT, qdc_dreadstat);
 	clientstat(STAT_QDC_RANGED, EV_FLOAT, qdc_rangedstat);
 

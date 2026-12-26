@@ -41,6 +41,7 @@
 	campaign.qc
 	far.qc
 	generate.qc
+	sconces.qc
 	places.qc
 	sight.qc
 	village.qc

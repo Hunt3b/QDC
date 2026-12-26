@@ -626,7 +626,6 @@ void Skill_Cast(entity p, float n)
 		return;
 	if (!p.sk[i])
 	{
-		sprint(p, strcat(Skill_Name(p.qdc_class, i), " isn't learned yet: press K\n"));
 		centerprint(p, strcat(Skill_Name(p.qdc_class, i), "\n\nNot learned yet: press K"));
 		return;
 	}

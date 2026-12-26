@@ -1708,6 +1708,11 @@ void SV_ParseClientCommand(string cmd)
 			Inv_Socket(self, g, t);
 		return;
 	}
+	if (c == "qdc_talk")
+	{
+		self.qdc_asking = (stof(argv(1)) && self.qdc_talk);
+		return;
+	}
 	if (c == "qdc_buy" || c == "qdc_sell")
 	{
 		if (c == "qdc_buy")

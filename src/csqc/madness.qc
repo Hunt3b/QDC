@@ -183,9 +183,7 @@ void Mad_Draw(float w, float h, float u)
 
 // --- where am I --------------------------------------------------------------
 float place_now;
-float place_since;
-string place_text;
-void Place_Draw(float w, float h, float u)
+void Place_Check()
 {
 	if (!Place_Random(getstatf(STAT_QDC_LEVEL)) || mm_loaded != 1)
 	{
@@ -197,15 +195,7 @@ void Place_Draw(float w, float h, float u)
 	if (p != 'c' && p && p != place_now)
 	{
 		place_now = p;
-		place_since = time;
-		place_text = place_name[Place_Slot(p)];
+		if (place_name[Place_Slot(p)] != "")
+			Notice_Add(place_name[Place_Slot(p)], TRUE);
 	}
-	float age = time - place_since;
-	if (age < 0 || age > 4 || place_text == "" || inv_open || set_open || sk_open)
-		return;
-	float a = bound(0, age * 2, 1) * bound(0, (4 - age) / 1.2, 1), fs = 14 * u;
-	float len = stringwidth(place_text, FALSE, [fs, fs, 0]);
-	drawstring([(w - len) / 2 + u, h * 0.17 + u, 0], place_text, [fs, fs, 0], '0 0 0', a, 0);
-	drawstring([(w - len) / 2, h * 0.17, 0], place_text, [fs, fs, 0], '0.86 0.72 0.5', a, 0);
-	drawfill([w / 2 - len * 0.3, h * 0.17 + fs * 1.35, 0], [len * 0.6, max(1, u), 0], '0.55 0.2 0.12', a * 0.8, 0);
 }
