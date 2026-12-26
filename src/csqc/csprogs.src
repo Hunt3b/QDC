@@ -41,6 +41,7 @@
 	talk.qc
 	input.qc
 	skilltree.qc
+	sheet.qc
 	team.qc
 	notices.qc
 	madness.qc

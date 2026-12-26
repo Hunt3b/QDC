@@ -351,7 +351,7 @@ void ImpulseCommands()
 		ge.m_next = time + 99;
 		ge.m_speed = 0;
 	}
-	else if (self.impulse >= 171 && self.impulse <= 204)
+	else if (self.impulse >= 171 && self.impulse <= 170 + LEG_COUNT)
 	{
 		// Testing: wear one particular legendary (170 + its number in legends.qc).
 		entity li = Leg_Create(self.impulse - 170);

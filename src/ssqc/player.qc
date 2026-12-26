@@ -566,6 +566,8 @@ void PlayerPostThink()
 		self.qdc_invillage = In_Town(self.origin) ? 1 : 2;
 	}
 	Flash_Update(self);
+	if (self.sheet_open && time > self.sheet_next)
+		Sheet_Send(self);
 
 	if (self.deadflag)
 	{

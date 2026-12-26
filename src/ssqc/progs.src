@@ -36,6 +36,7 @@
 	traps.qc
 	decor.qc
 	grafts.qc
+	sheet.qc
 	nemesis.qc
 	player.qc
 	campaign.qc

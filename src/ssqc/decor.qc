@@ -38,7 +38,7 @@ void Chest_Give()
 			p.qdc_gold += self.ch_gold;
 			s = Chest_Say(s, strcat(ftos(self.ch_gold), " gold"));
 		}
-		got = min(self.ch_potions, 6 - p.qdc_potions);
+		got = min(self.ch_potions, Pot_Max(p) - p.qdc_potions);
 		if (got > 0)
 		{
 			p.qdc_potions += got;

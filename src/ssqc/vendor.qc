@@ -138,7 +138,7 @@ void Vendor_Stock()
 	{
 		for (i = 0; i < 8; i++)
 		{
-			it = Item_Create((i < 6) ? ITEM_HELM + (i & 3) : Item_RandomBase(), (random() < 0.1 + 0.25 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			it = Item_Create((i == 5) ? ITEM_BELT : (i < 5) ? ITEM_HELM + (i & 3) : Item_RandomBase(), (random() < 0.1 + 0.25 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
 			Shop_Add(it, Item_Value(it));
 		}
 	}
@@ -250,7 +250,7 @@ void Shop_Buy(entity p, float n)
 	float k = e.it_base;
 	if (k == SHOP_POTION)
 	{
-		if (p.qdc_potions >= 6) { centerprint(p, "You can't carry more medkits"); return; }
+		if (p.qdc_potions >= Pot_Max(p)) { centerprint(p, "You can't carry more medkits"); return; }
 		p.qdc_potions += 1;
 	}
 	else if (k == SHOP_ROCKETS)

@@ -37,6 +37,7 @@ vector inv_panel_pos;
 vector inv_panel_size;
 float inv_cell;
 
+string sheet_text;          // sheet.qc
 string saved_game;          // the campaign we could go back to: who|where|when
 
 // Server -> client messages
@@ -70,6 +71,8 @@ void CSQC_Parse_Event()
 		inv_cmp[i] = readstring();
 		inv_count = i + 1;
 	}
+	else if (type == EVT_SHEET)
+		sheet_text = strzone(readstring());
 	else if (type == EVT_SAY)
 		Say_Read();
 	else if (type == EVT_SENSE)
@@ -113,7 +116,7 @@ void CSQC_Parse_Event()
 // Where each equipment slot sits, in cells from the panel's top-left. The
 // panel picture has the slots painted in, so tools/make_art.py must agree.
 // Slots: 1 weapon, 2 head, 3 chest, 4 hands, 5 feet, 6 ring, 7 ring, 8 amulet,
-//        9 found weapon, 11 the other hand
+//        9 found weapon, 11 the other hand, 12 belt
 vector Slot_Pos(float s)
 {
 	if (s == 1) return '0.15 0.1 0';
@@ -125,6 +128,7 @@ vector Slot_Pos(float s)
 	if (s == 6) return '7.65 0.6 0';
 	if (s == 7) return '8.95 0.6 0';
 	if (s == 9) return '5.8 2.2 0';
+	if (s == 12) return '3.4 5.6 0';
 	return '6.25 0.6 0';   // amulet
 }
 vector Slot_Size(float s)
@@ -134,6 +138,7 @@ vector Slot_Size(float s)
 	if (s == 2 || s == 4 || s == 5) return '2 2 0';
 	if (s == 3) return '2 3 0';
 	if (s == 9) return '4 2 0';
+	if (s == 12) return '2 1 0';
 	return '1 1 0';
 }
 #define INV_TOP 1.35       // cells from the panel's top to the slots
@@ -167,9 +172,11 @@ float Inv_CursorIn(vector p, vector s)
 string Gfx(string n) { return strcat("gfx/qdc/", n, ".tga"); }
 
 // How big each item's picture is, in cells (matches Item_BaseSize on the server).
+float Is_Gem(float b) { return b >= 19 && b <= 24; }
 vector Item_ArtSize(float b)
 {
-	if (b >= 19) return '1 1 0';
+	if (Is_Gem(b)) return '1 1 0';
+	if (b == 25) return '2 1 0';
 	switch (b)
 	{
 	case 3: case 8: return '2 3 0';
@@ -197,6 +204,12 @@ void Inv_Text(vector p, string s, float sz, vector rgb)
 	drawstring(p, s, [sz, sz, 0], rgb, 1, 0);
 }
 
+void Inv_Count(vector p, string pic, float n, float ms, float fs, vector col)
+{
+	drawpic(p, Gfx(pic), [ms, ms, 0], '1 1 1', 1, 0);
+	Inv_Text(p + [ms * 1.1, ms * 0.24, 0], ftos(n), (n > 9999) ? fs * 0.8 : fs, col);
+}
+
 void Inv_Draw(float w, float h, float u)
 {
 	inv_hover = -1;
@@ -217,20 +230,12 @@ void Inv_Draw(float w, float h, float u)
 	float ts = 9 * u;
 	Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(t, FALSE, [ts, ts, 0])) / 2, c * 0.33, 0], t, ts, '0.87 0.76 0.57');
 
-	// What you're carrying in the middle of the slots
-	vector mp = o + [2.45 * c, 5.6 * c, 0];
-	float ms = c * 0.8;
-	float fs = 7 * u;
-	drawpic(mp, Gfx("gold"), [ms, ms, 0], '1 1 1', 1, 0);
-	Inv_Text(mp + [ms + u, ms * 0.3, 0], ftos(getstatf(STAT_QDC_GOLD)), (getstatf(STAT_QDC_GOLD) > 999) ? fs * 0.72 : fs, '0.88 0.68 0.36');
-	drawpic(mp + [2.05 * c, 0, 0], Gfx("potion"), [ms, ms, 0], '1 1 1', 1, 0);
-	Inv_Text(mp + [2.05 * c + ms + u, ms * 0.3, 0], ftos(getstatf(STAT_QDC_POTIONS)), fs, '1 0.5 0.45');
-	mp = o + [5.9 * c, 4.5 * c, 0];
-	drawpic(mp, Gfx("rocket"), [ms, ms, 0], '1 1 1', 1, 0);
-	Inv_Text(mp + [ms, ms * 0.3, 0], ftos(getstatf(STAT_QDC_ROCKETS)), fs * 0.9, '1 0.7 0.5');
-	mp = o + [5.9 * c, 5.5 * c, 0];
-	drawpic(mp, Gfx("nails"), [ms, ms, 0], '1 1 1', 1, 0);
-	Inv_Text(mp + [ms, ms * 0.3, 0], ftos(getstatf(STAT_QDC_NAILS)), fs * 0.9, '0.8 0.9 1');
+	// What you're carrying, beside the belt
+	float ms = c * 0.62, fs = 6.4 * u;
+	Inv_Count(o + [5.55 * c, 4.42 * c, 0], "gold", getstatf(STAT_QDC_GOLD), ms, fs, '0.88 0.68 0.36');
+	Inv_Count(o + [5.55 * c, 5.02 * c, 0], "potion", getstatf(STAT_QDC_POTIONS), ms, fs, '1 0.5 0.45');
+	Inv_Count(o + [5.55 * c, 5.62 * c, 0], "rocket", getstatf(STAT_QDC_ROCKETS), ms, fs, '1 0.7 0.5');
+	Inv_Count(o + [5.55 * c, 6.22 * c, 0], "nails", getstatf(STAT_QDC_NAILS), ms, fs, '0.8 0.9 1');
 
 	// Items
 	for (i = 0; i < inv_count; i++)
@@ -300,7 +305,7 @@ void Shop_Tip(float w, float h, float u)
 	{
 		float i = inv_hover;
 		string foot = inv_equip[i] ? "Click: take off" : "Click: equip";
-		if (inv_base[i] >= 19)
+		if (Is_Gem(inv_base[i]))
 			foot = "Click: pick up";
 		if (shop_open)
 			foot = strcat(foot, "   Right click: sell for ", ftos(inv_value[i]));
@@ -329,7 +334,7 @@ float Inv_Click(float button)
 	}
 	if (inv_hover >= 0)
 	{
-		if (button == 1 && inv_base[inv_hover] >= 19)
+		if (button == 1 && Is_Gem(inv_base[inv_hover]))
 		{
 			inv_held = inv_ent[inv_hover];
 			inv_heldbase = inv_base[inv_hover];

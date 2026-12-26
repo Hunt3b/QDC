@@ -146,6 +146,7 @@ float enemies_alive;
 .float qdc_movespeed;
 .float qdc_gold;
 .float qdc_potions;
+.float sheet_open, sheet_next;       // looking at the character screen, and when it was last told
 .float qdc_maxhp;
 .float qdc_classstat;
 .float qdc_invillage;
@@ -399,6 +400,7 @@ void Think_In(float delay)
 // ---------------------------------------------------------------------------
 // Round 6: levels, skills, two weapons, the town
 // ---------------------------------------------------------------------------
+#define SLOT_BELT 12
 #define SLOT_OFF 11          // the other hand: a second one-handed weapon
 
 .float xp_base;              // monsters: experience for killing one

@@ -107,7 +107,7 @@ entity Set_Create(float l)
 	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
 	it.af_fire = it.af_cold = it.af_pois = it.af_pow = 0;
 	it.af_graft = it.af_stam = it.af_thorn = it.af_feast = 0;
-	it.it_dmg = rint(st_x * item_power) + ((it.it_base <= ITEM_GREAVES) ? 2 : 0);
+	it.it_dmg = rint(st_x * item_power) + ((it.it_base <= ITEM_GREAVES || it.it_base == ITEM_BELT) ? 2 : 0);
 	it.it_curse = 0;
 	it.it_g1 = it.it_g2 = it.it_g3 = 0;
 	it.it_sock = Item_CanSocket(it) ? 1 : 0;

@@ -167,6 +167,7 @@ void Hero_Part(string mdl, vector o, vector ang, float sc, vector tint, float a)
 }
 
 entity hv_body;
+float hv_show;                 // on the character screen: no world, so no light but their own
 void Hero_Half(string mdl, float fa, float fb, float lf, vector o, float yaw, float sc, vector tint, float a)
 {
 	entity e = hv_body;
@@ -183,6 +184,11 @@ void Hero_Half(string mdl, float fa, float fb, float lf, vector o, float yaw, fl
 	e.alpha = a;
 	e.drawflags = 6;          // add some light of their own: heroes must never be lost in the dark
 	e.abslight = 0.12;
+	if (hv_show)
+	{
+		e.colormod = tint * 1.5;
+		e.abslight = 1;
+	}
 	Hero_ViewEnt(e, [cos(yaw * M_PI / 180), sin(yaw * M_PI / 180), 0], '0 0 1');
 	addentity(e);
 }

@@ -251,6 +251,23 @@ def greaves():
     return a
 
 
+def belt():
+    """Marine webbing: a broad strap, an iron buckle, three pouches."""
+    a = Art(C * 2, C)
+    a.poly([(0, 9), (48, 9), (48, 17), (0, 17)], "leather", 2, bright=-0.04)
+    a.line([(1, 10.5), (47, 10.5)], 1, "bone", 1, bright=-0.3)
+    a.line([(1, 15.5), (47, 15.5)], 1, "bone", 1, bright=-0.3)
+    for x in (3, 34, 41.5):
+        w = 9 if x == 3 else 6
+        a.poly([(x, 8), (x + w, 8), (x + w, 21), (x, 21)], "leather", 3, bright=0.08)
+        a.poly([(x - 0.5, 7), (x + w + 0.5, 7), (x + w, 13), (x, 13)], "leather", 2, bright=0.16)
+        a.dot(x + w / 2, 12, RAMPS["rust"][4])
+    a.rect(17, 6, 30, 20, "iron", 3, bright=0.12)
+    a.rect(20, 9, 27, 17, "dark", 1, outline=False)
+    a.rect(22.5, 8, 24.5, 18, "rust", 1, bright=0.15, outline=False)
+    return a
+
+
 ITEMS = [WEAPONS["cleaver"], WEAPONS["longsword"], WEAPONS["waraxe"], WEAPONS["mace"], WEAPONS["staff"], WEAPONS["caster"],
          helm, hauberk, gauntlets, greaves, ring, amulet,
          WEAPONS["hellblade"], WEAPONS["stormrod"], WEAPONS["repeater"], WEAPONS["grenades"], WEAPONS["nailgun"], WEAPONS["rockets"]]
@@ -595,7 +612,7 @@ def ghost(rgb, art, x, y, w, h):
 
 # Keep in step with Slot_Pos/Slot_Size in src/csqc/inventory.qc (in cells).
 SLOTS = {1: (0.15, 0.1, 2, 4), 11: (2.25, 0.1, 1, 4), 2: (3.4, 0.1, 2, 2), 3: (3.4, 2.4, 2, 3), 4: (0.25, 4.5, 2, 2), 5: (7.75, 4.5, 2, 2),
-         6: (7.65, 0.6, 1, 1), 7: (8.95, 0.6, 1, 1), 8: (6.25, 0.6, 1, 1), 9: (5.8, 2.2, 4, 2)}
+         6: (7.65, 0.6, 1, 1), 7: (8.95, 0.6, 1, 1), 8: (6.25, 0.6, 1, 1), 9: (5.8, 2.2, 4, 2), 12: (3.4, 5.6, 2, 1)}
 GRID_Y = 7.1
 
 
@@ -620,7 +637,7 @@ def inventory_panel():
         a.rgb[Y:Y + SH, X:X + SW] = metal_back(SW, SH, s + 20)
         well(a.rgb, X, Y, SW, SH, 0.42)
         g = {1: WEAPONS["longsword"], 2: helm, 3: hauberk, 4: gauntlets, 5: greaves, 6: ring, 7: ring, 8: amulet,
-             9: WEAPONS["grenades"], 11: WEAPONS["cleaver"]}[s]()
+             9: WEAPONS["grenades"], 11: WEAPONS["cleaver"], 12: belt}[s]()
         if g.w > SW:                                     # models are drawn at twice the size
             g.rgb, g.a, g.w, g.h = g.rgb[::2, ::2], g.a[::2, ::2], g.w // 2, g.h // 2
         ghost(a.rgb, g, X, Y, SW, SH)
@@ -953,6 +970,7 @@ def main():
                 card1=card("blue"), card2=card("blood"), card3=card("violet"), card4=card("green"),
                 sbar=status_bar(), lifeback=life_back(), lifeblood=life_blood(), lifejaw=life_jaw(), bar=bar_frame(), mapframe=map_frame(), socket=socket(), parcel=parcel())
     pics.update({f"item{19 + i}": rune(i, m) for i, m in enumerate(("blood", "blue", "green", "gold", "violet", "steel"))})
+    pics["item25"] = belt()
     pics.update({f"num{c}": numeral(c, "bone") for c in STROKES})
     pics.update({f"numr{c}": numeral(c, "blood") for c in STROKES})
     pics.update({f"ab{i + 1}": ability(i + 1) for i in range(16)})

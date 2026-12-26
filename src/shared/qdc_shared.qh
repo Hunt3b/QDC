@@ -99,6 +99,7 @@
 #define CSENT_WORN 7        // what a monster wears that isn't its own
 
 #define EVT_SENSE    8      // Stitched Eyes: where the monsters are
+#define EVT_SHEET    10     // the character screen: everything about you, in lines
 #define EVT_SAVED    9      // there is a campaign to go back to: who|where|when
 
 // Every map has a number (qdc_zone in the map). 1-4 are the way down through

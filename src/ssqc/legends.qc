@@ -3,7 +3,7 @@
 // its own that changes how you play. The boss always drops one; named
 // monsters often do.
 
-#define LEG_COUNT 34
+#define LEG_COUNT 38
 
 string Leg_Name(float l)
 {
@@ -45,6 +45,10 @@ string Leg_Name(float l)
 	case 32: return "Barrow Ring";
 	case 33: return "Winter's Teeth";
 	case 34: return "Saltwife";
+	case 35: return "The Hangman's Slack";
+	case 36: return "Girdle of Small Bones";
+	case 37: return "The Pallbearers' Strap";
+	case 38: return "Cartridge Saint";
 	}
 	return "Relic";
 }
@@ -85,6 +89,7 @@ float Leg_Base(float l)
 	case 32: return ITEM_RING;
 	case 33: return ITEM_NAILGUN;
 	case 34: return ITEM_BOLTCASTER;
+	case 35: case 36: case 37: case 38: return ITEM_BELT;
 	}
 	return ITEM_GRENADES;
 }
@@ -117,6 +122,9 @@ float Leg_Bits(float l)
 	case 31: return LP_FRENZY;
 	case 32: return LP_NOVA;
 	case 34: return LP_CORPSE;
+	case 35: return LP_REVIVE;
+	case 36: return LP_SKULLS;
+	case 37: return LP_THORNS;
 	}
 	return 0;
 }
@@ -137,6 +145,7 @@ float Leg_Pow(float l)
 	case 25: return PW_FAN;
 	case 29: return PW_SPIKES;
 	case 33: return PW_TRIPLE;
+	case 38: return PW_SPIRAL;
 	}
 	return 0;
 }
@@ -210,6 +219,10 @@ entity Leg_Create(float l)
 	case 32: it.af_thorn = 22; it.af_armor = 3; it.af_hp = 18; break;
 	case 33: it.af_cold = 6; break;
 	case 34: it.af_split = 1; it.af_pois = 6; it.af_dmg = 8; break;
+	case 35: it.it_dmg += 1; it.af_hp = 30; it.af_stam = 30; break;
+	case 36: it.it_dmg += 1; it.af_feast = 5; it.af_graft = 1; break;
+	case 37: it.it_dmg += 3; it.af_hp = 36; it.af_thorn = 16; break;
+	case 38: it.af_move = 6; it.af_stam = 35; it.af_hp = 16; break;
 	}
 	// The flat ones grow with the loot, like everyone else's.
 	it.af_fire = rint(it.af_fire * item_power);

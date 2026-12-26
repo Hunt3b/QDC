@@ -60,7 +60,7 @@ vector dest;                // where we're walking to
 float has_dest;
 float talk_open;            // so is the window for asking questions (talk.qc)
 float set_open;             // the settings screen is showing (settings.qc)
-float inv_open, sk_open;     // the inventory and skill screens
+float inv_open, sk_open, sheet_open;     // the inventory, skill and character screens
 float shop_open;             // which vendor is trading (1-3), 0 = none
 
 float cam_first;            // looking through the hero's eyes this frame
@@ -159,7 +159,7 @@ void Camera_Update(float w, float h)
 	// Overhead until a class is chosen (its cards need the pointer) and while
 	// dead, so you see what became of you.
 	cam_first = (autocvar_qdc_fp && getstatf(STAT_QDC_CLASS) && getstatf(STAT_HEALTH) > 0);
-	cam_look = (cam_first && !set_open && !inv_open && !sk_open && !shop_open && !talk_open);
+	cam_look = (cam_first && !set_open && !inv_open && !sk_open && !sheet_open && !shop_open && !talk_open);
 	if (cam_first)
 	{
 		Camera_First(eye);

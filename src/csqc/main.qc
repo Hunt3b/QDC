@@ -47,6 +47,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	Shadow_Init();
 	Effects_Init();
 	Faces_Load();
+	Sheet_Init();
 	precache_model("progs/lavaball.mdl");
 	precache_model("progs/backpack.mdl");
 	precache_model("progs/armor.mdl");
@@ -74,7 +75,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	n = tokenize(pics);
 	for (i = 0; i < n; i++)
 		precache_pic(Gfx(argv(i)));
-	for (i = 1; i <= 24; i++)
+	for (i = 1; i <= 25; i++)
 		precache_pic(Gfx(strcat("item", ftos(i))));
 	Set_Load();
 	if (cvar_string("qdc_me") == "")

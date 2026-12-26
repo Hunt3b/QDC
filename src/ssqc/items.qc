@@ -42,7 +42,11 @@ entity Set_Create(float l);
 #define ITEM_TOPAZ     22
 #define ITEM_AMETHYST  23
 #define ITEM_DIAMOND   24
-#define ITEM_COUNT     24
+#define ITEM_BELT      25
+#define ITEM_COUNT     25
+#define IS_GEM(b)      ((b) >= ITEM_RUBY && (b) <= ITEM_DIAMOND)
+
+#define POT_MAX 6          // medkits you can carry with nothing to hang them on
 
 // Affixes
 #define AFX_DMG   1
@@ -87,6 +91,8 @@ entity Leg_Random();
 entity Leg_May();
 void Item_BuildText(entity it, string prefix, string suffix);
 
+entity Inv_Equipped(entity p, float slot);
+void Sheet_Send(entity p);      // sheet.qc
 string Item_BaseName(float b)
 {
 	switch (b)
@@ -115,6 +121,7 @@ string Item_BaseName(float b)
 	case ITEM_TOPAZ: return "Storm Rune";
 	case ITEM_AMETHYST: return "Blood Rune";
 	case ITEM_DIAMOND: return "Iron Rune";
+	case ITEM_BELT: return "Webbing Belt";
 	}
 	return "Thing";
 }
@@ -141,7 +148,8 @@ float Item_OneHanded(float b) { return (b == ITEM_CLEAVER || b == ITEM_MACE || b
 
 float Item_BaseKind(float b)
 {
-	if (b >= ITEM_RUBY) return SLOT_GEM;
+	if (b == ITEM_BELT) return SLOT_BELT;
+	if (IS_GEM(b)) return SLOT_GEM;
 	if (b >= ITEM_GRENADES) return SLOT_FOUND;
 	if (b <= ITEM_BOLTCASTER || b >= ITEM_HELLBLADE) return SLOT_WEAPON;
 	if (b == ITEM_HELM) return SLOT_HEAD;
@@ -155,7 +163,7 @@ float Item_BaseKind(float b)
 // Grid size: [width, height]
 vector Item_BaseSize(float b)
 {
-	if (b >= ITEM_RUBY)
+	if (IS_GEM(b))
 		return '1 1 0';
 	switch (b)
 	{
@@ -174,6 +182,7 @@ vector Item_BaseSize(float b)
 	case ITEM_GREAVES: return '2 2 0';
 	case ITEM_RING: return '1 1 0';
 	case ITEM_AMULET: return '1 1 0';
+	case ITEM_BELT: return '2 1 0';
 	}
 	return '1 3 0';   // swords, cleaver, mace
 }
@@ -199,6 +208,7 @@ vector Item_BaseStats(float b)
 	case ITEM_HAUBERK: return '3 0 0';
 	case ITEM_GAUNTLETS: return '1 0 0';
 	case ITEM_GREAVES: return '1 0 0';
+	case ITEM_BELT: return '1 0 0';
 	}
 	return '0 0 0';
 }
@@ -208,7 +218,7 @@ string Item_Model(float kind, float base)
 {
 	if (kind == LOOT_GOLD || kind == LOOT_POTION)
 		return "progs/lavaball.mdl";
-	if (base >= ITEM_HELM && base <= ITEM_GREAVES)
+	if ((base >= ITEM_HELM && base <= ITEM_GREAVES) || base == ITEM_BELT)
 		return "progs/armor.mdl";
 	return "progs/backpack.mdl";
 }
@@ -260,6 +270,8 @@ float Affix_Fits(float kind, float a)
 		return (kind == SLOT_RING || kind == SLOT_AMULET) ? 0.7 : 0;
 	case AFX_SPD: case AFX_CRIT:
 		return (kind == SLOT_RING || kind == SLOT_AMULET || kind == SLOT_HANDS) ? 0.7 : 0;
+	case AFX_HP: case AFX_STAM: case AFX_FEAST:
+		return (kind == SLOT_BELT) ? 1.35 : 1;         // it holds you together
 	}
 	return 1;
 }
@@ -363,6 +375,14 @@ float Item_CanSocket(entity it)
 	return (it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_HEAD || it.it_kind == SLOT_CHEST);
 }
 
+// How many medkits hang on this belt
+float Belt_Room(entity it) { return (it.it_rarity >= RARITY_LEGENDARY) ? 4 : 2 + (it.it_rarity >= RARITY_ACCURSED); }
+float Pot_Max(entity p)
+{
+	entity b = Inv_Equipped(p, SLOT_BELT);
+	return b ? POT_MAX + Belt_Room(b) : POT_MAX;
+}
+
 float Item_GemCount(entity it) { return (it.it_g1 ? 1 : 0) + (it.it_g2 ? 1 : 0) + (it.it_g3 ? 1 : 0); }
 
 entity Gem_Create(float g, float q)
@@ -456,6 +476,7 @@ void Item_Describe(entity it)
 	else if (it.it_dmg)
 		d = strcat("Armour ", ftos(it.it_dmg), it.it_ipow ? Rng_Text(Base_Damage(it.it_base), Base_Damage(it.it_base) + 1) : "", "\n");
 
+	if (it.it_kind == SLOT_BELT) d = strcat(d, "+Room for ", ftos(Belt_Room(it)), " more medkits\n");
 	if (it.af_fire)  d = strcat(d, Signed(it.af_fire), " fire damage, burns", Rng(it, AFX_FIRE, 2, 4, TRUE), "\n");
 	if (it.af_cold)  d = strcat(d, Signed(it.af_cold), " cold damage, slows and freezes", Rng(it, AFX_COLD, 1.5, 3.5, TRUE), "\n");
 	if (it.af_pois)  d = strcat(d, Signed(it.af_pois), " poison damage, weakens", Rng(it, AFX_POIS, 2, 4, TRUE), "\n");
@@ -491,6 +512,7 @@ void Item_Describe(entity it)
 	else if (it.it_kind == SLOT_FOUND) d = strcat(d, "Found weapon: right click to fire");
 	else if (it.it_kind == SLOT_RING) d = strcat(d, "Iron Band");
 	else if (it.it_kind == SLOT_AMULET) d = strcat(d, "Relic");
+	else if (it.it_kind == SLOT_BELT) d = strcat(d, "Belt");
 	else d = strcat(d, "Armour");
 	if (Set_Of(it.it_leg))
 		d = strcat(d, "\n", Set_Lines(it));
@@ -515,7 +537,10 @@ float Item_RandomBase()
 {
 	float r = random();
 	if (r > 0.42)
-		return ITEM_HELM + floor(random() * 6);     // armour, ring, amulet
+	{
+		r = floor(random() * 7);
+		return (r == 6) ? ITEM_BELT : ITEM_HELM + r;     // armour, ring, amulet, belt
+	}
 	float cls = 1 + floor(random() * 4);
 	if (random() < 0.85)
 	{
@@ -1087,6 +1112,7 @@ void Inv_Changed(entity p)
 	Player_RecalcStats(p);
 	Set_Reword(p);
 	Inv_Send(p);
+	Sheet_Send(p);
 }
 
 // Put an item straight into a pack (or equip it if asked). FALSE if no room.
@@ -1173,7 +1199,7 @@ void Loot_Take(entity p, entity l)
 	}
 	if (l.loot_kind == LOOT_POTION)
 	{
-		if (p.qdc_potions >= 6)
+		if (p.qdc_potions >= Pot_Max(p))
 			return;
 		p.qdc_potions += 1;
 		sound(p, CHAN_ITEM, "items/itembk2.wav", 1, ATTN_NORM);
@@ -1706,6 +1732,12 @@ void SV_ParseClientCommand(string cmd)
 		entity t = edict_num(stof(argv(2)));
 		if (g.classname == "invitem" && g.owner == self && t.classname == "invitem" && t.owner == self)
 			Inv_Socket(self, g, t);
+		return;
+	}
+	if (c == "qdc_sheet")
+	{
+		self.sheet_open = stof(argv(1));
+		Sheet_Send(self);
 		return;
 	}
 	if (c == "qdc_talk")

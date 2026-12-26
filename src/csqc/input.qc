@@ -20,6 +20,7 @@
 //                              with four of them, let the beast out
 //   H (hold)                   the same, but sew it into the weapon in your hand
 //   K                          the skill tree
+//   C                          the character screen: you, and all your numbers
 //   X                          ask the person next to you something (or click on them)
 //   1-4 (before picking a class)  choose a class
 //   V                          first person on or off
@@ -52,7 +53,11 @@ float keys_slow;            // attacking on the move is a little slower than wal
 float Class_CardClick();       // hud.qc
 float Set_Click(float button);  // settings.qc
 float Sk_Click(float button);   // skilltree.qc
+float Sheet_Click(float button);   // sheet.qc
+float Sheet_Key(float k);
+void Sheet_Toggle();
 
+float sheet_grab;
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
 	switch (evtype)
@@ -74,7 +79,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			// Clicks on the inventory screen, class cards or loot labels come first.
 			if (Set_Click(b))
 				return TRUE;
-			if (Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
+			if (Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
 			if (b == 1 && Class_CardClick())
 				return TRUE;
@@ -125,7 +130,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			alt_down = TRUE;
 			return TRUE;
 		}
-		if (Talk_Key(scanx))
+		if (Sheet_Key(scanx) || Talk_Key(scanx))
 			return TRUE;
 		if (scanx == 'g' || scanx == 'h')
 		{
@@ -177,11 +182,16 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			localcmd(strcat("cmd qdc_class ", ftos(scanx - '0'), "\n"));
 			return TRUE;
 		}
-		if (scanx == 'c' && saved_game && !getstatf(STAT_QDC_LEVEL))
+		if ((scanx == 'b' || (scanx == 'c' && !getstatf(STAT_QDC_CLASS))) && saved_game && !getstatf(STAT_QDC_LEVEL))
 		{
 			cvar_set("qdc_newgame", "0");
 			localcmd("cmd qdc_continue\n");
 			saved_game = __NULL__;
+			return TRUE;
+		}
+		if (scanx == 'c' && getstatf(STAT_QDC_CLASS))
+		{
+			Sheet_Toggle();
 			return TRUE;
 		}
 		if (scanx == 'k' && getstatf(STAT_QDC_CLASS))
@@ -206,7 +216,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		if (scanx == K_MOUSE1)
 		{
 			mouse1_down = press_open = FALSE;
-			set_drag = 0;
+			set_drag = sheet_grab = 0;
 			return TRUE;
 		}
 		if (scanx == K_MOUSE2)

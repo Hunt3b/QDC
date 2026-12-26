@@ -67,11 +67,11 @@ vector card_pos(float i, float w, float h, float u)
 void Class_Cards_Draw(float w, float h, float u)
 {
 	card_hover = 0;
-	if (saved_game && !getstatf(STAT_QDC_LEVEL) && !inv_open && !set_open && !sk_open)
+	if (saved_game && !getstatf(STAT_QDC_LEVEL) && !inv_open && !set_open && !sk_open && !sheet_open)
 	{
 		if (getstatf(STAT_QDC_CLASS))
 		{
-			string back = "Press C to go back to your saved game instead";
+			string back = "Press B to go back to your saved game instead";
 			Inv_Text([(w - stringwidth(back, FALSE, [6 * u, 6 * u, 0])) / 2, h - 66 * u, 0], back, 6 * u, '0.72 0.66 0.56');
 			return;
 		}
@@ -407,7 +407,7 @@ void Hud_Bar(float w, float h, float u)
 	// Level, and experience along the bottom. With points to spend, the well glows.
 	float pts = getstatf(STAT_QDC_POINTS);
 	string t = pts ? "K:SKILLS" : "LEVEL";
-	if (pts && !sk_open)
+	if (pts && !sk_open && !sheet_open)
 		drawfill(o + [340 * u, 0, 0], [40 * u, 34 * u, 0], '0.75 0.3 0.08', 0.3 + 0.22 * sin(time * 4), 0);
 	Inv_Text(o + [360 * u - stringwidth(t, FALSE, [5.4 * u, 5.4 * u, 0]) / 2, 2.5 * u, 0], t, 5.4 * u, pts ? '1 0.75 0.4' : dim);
 	n = getstatf(STAT_QDC_LVL);
@@ -566,7 +566,7 @@ void Hud_Draw(float w, float h)
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
 		string help = cam_first ? "W A S D: move    Mouse: look|Left click: attack / pick up|Right click: found weapon|" : "Left click: move / attack / pick up|Right click: found weapon|Ctrl+click: attack in place|";
-		help = strcat(help, "Hold Shift: sprint    Hold G: cut a part off a named body|V: first person / overhead|Space: jump    Alt: show item names|X: ask somebody something|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    Q: medkit|O: settings    M: big map    N: small map|F1: hide this");
+		help = strcat(help, "Hold Shift: sprint    Hold G: cut a part off a named body|V: first person / overhead|Space: jump    Alt: show item names|X: ask somebody something|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    C: character    Q: medkit|O: settings    M: big map    N: small map|F1: hide this");
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.72 0.66 0.56');
@@ -584,6 +584,7 @@ void Hud_Draw(float w, float h)
 	// Above the bar, or above whatever else is down there
 	Notices_Draw(w, talk_open ? talk_top - 4 * u : (getstatf(STAT_QDC_CLASS) ? h - 74 * u : h - (saved_game ? 176 : 118) * u), u);
 	Set_Draw(w, h, u);
+	Sheet_Draw(w, h, u);
 
 	if (health <= 0)
 		Hud_Text([w / 2 - stringwidth("YOU DIED", FALSE, [20 * u, 20 * u, 0]) / 2, h / 2 - 96 * u, 0], "YOU DIED", 20 * u, '0.9 0.1 0.1', 1);

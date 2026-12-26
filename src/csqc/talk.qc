@@ -26,7 +26,7 @@ void Talk_Close()
 
 float Talk_Open()
 {
-	if (talk_open || !Talk_Near() || inv_open || set_open || sk_open || shop_open)
+	if (talk_open || !Talk_Near() || inv_open || set_open || sk_open || sheet_open || shop_open)
 		return FALSE;
 	talk_open = TRUE;
 	talk_who = Talk_Near();
@@ -104,7 +104,7 @@ void Talk_Draw(float w, float h, float u)
 {
 	float i, all;
 	talk_top = h;
-	if (talk_open && (Talk_Near() != talk_who || inv_open || set_open || sk_open || shop_open))
+	if (talk_open && (Talk_Near() != talk_who || inv_open || set_open || sk_open || sheet_open || shop_open))
 		Talk_Close();                // one of you walked off
 	if (!talk_open)
 		return;

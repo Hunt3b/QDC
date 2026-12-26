@@ -32,6 +32,7 @@ vector Loot_LabelColor(entity e)
 
 float Map_Hidden(vector o);    // minimap.qc: inside a secret room nobody has opened yet
 
+float Is_Gem(float b);
 // Loot spins slowly and pops up out of the body when it first drops.
 float Loot_Predraw()
 {
@@ -86,7 +87,7 @@ void Loot_Update(float isnew)
 			self.scale = 2.2;
 			self.angles_x = -60;
 		}
-		else if (self.it_base >= 19)
+		else if (Is_Gem(self.it_base))
 		{
 			// Gems: a small glowing stone
 			setmodel(self, "progs/lavaball.mdl");
@@ -106,7 +107,7 @@ void Loot_Update(float isnew)
 		}
 		else
 		{
-			if (self.it_base >= 7 && self.it_base <= 10)
+			if ((self.it_base >= 7 && self.it_base <= 10) || self.it_base == 25)
 				setmodel(self, "progs/armor.mdl");
 			else
 				setmodel(self, "progs/backpack.mdl");
