@@ -1,6 +1,7 @@
 !!ver 100 450
 !!permu FULLBRIGHT
 !!permu FOG
+!!permu BUMP
 !!permu LIGHTSTYLED
 !!permu FAKESHADOWS
 !!cvarf qdc_cut_ahead
@@ -14,6 +15,7 @@
 !!cvarf qdc_seen_high
 !!cvarf qdc_cut_open
 !!samps diffuse
+!!samps =BUMP normalmap
 !!samps =FULLBRIGHT fullbright
 !!samps lightmap
 !!samps =LIGHTSTYLED lightmap1 lightmap2 lightmap3
@@ -47,6 +49,9 @@ varying float shadow_face;   // how much this surface faces up: walls hardly tak
 uniform float cvar_qdc_cut_ahead;
 uniform float cvar_qdc_cut_drop;
 uniform float cvar_qdc_relief;      // 0 = flat
+#ifdef BUMP
+varying vec3 eye_at, sky_at;
+#endif
 varying vec2 lit_from;               // the light high above, along the texture and across
 uniform float cvar_qdc_madness;     // the last level: walls that won't keep still (madness.qc)
 
@@ -93,6 +98,10 @@ void main()
 	cut_floor = (m_model[3].z < -2155.0) ? 2.0 : ((v_normal.z > 0.7 && cut_height < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
 	vec4 at_w = m_model * vec4(v_position.xyz - vec3(v_normal.xy, 0.0) * 6.0, 1.0);
 	lit_from = vec2(dot(vec3(-0.55, 0.35, 0.75), v_svector), dot(vec3(-0.55, 0.35, 0.75), v_tvector));
+	#ifdef BUMP
+		eye_at = vec3(dot(-rel, v_svector), dot(-rel, v_tvector), dot(-rel, v_normal));
+		sky_at = vec3(lit_from, dot(vec3(-0.55, 0.35, 0.75), v_normal));
+	#endif
 	where = vec3(at_w.xy, (m_model[3].z < -400.0) ? 1.0 : 0.0);
 	#ifdef FAKESHADOWS
 		shadow_at = l_cubematrix * vec4(v_position.xyz, 1.0);
@@ -193,6 +202,28 @@ float shadowed()
 	return mix(1.0 - 0.68 * shadow_face * (1.0 - lit / 8.0), 1.0, gone);
 }
 #endif
+#ifdef BUMP
+// Stone with real depth (textures/*_norm.tga, made by tools/make_stone.py): r and g are
+// which way it leans, b how it shines and a how far it stands out
+vec2 sunk(vec2 at, vec3 eye)
+{
+	vec3 v = normalize(eye);
+	vec2 far = v.xy / max(v.z, 0.35) * 3.4 * 8.0 / vec2(textureSize(s_normalmap, 0));   // 3.4 units deep, 8 grains a unit
+	vec2 dx = dFdx(at), dy = dFdy(at);
+	float deep = 0.0, was = 0.0, h = 1.0 - textureGrad(s_normalmap, at, dx, dy).a, h_was = h;
+	for (int i = 0; i < 14; i++)
+	{
+		if (deep >= h)
+			break;
+		was = deep; h_was = h;
+		deep += 1.0 / 14.0;
+		h = 1.0 - textureGrad(s_normalmap, at - far * deep, dx, dy).a;
+	}
+	float k = clamp((h_was - was) / max((h_was - was) + (deep - h), 0.0001), 0.0, 1.0);
+	return at - far * mix(was, deep, k);
+}
+vec3 lean(vec4 n) { vec2 a = n.xy * 2.0 - 1.0; return normalize(vec3(a, sqrt(max(1.0 - dot(a, a), 0.05)))); }
+#endif
 void main()
 {
 	float shade = 1.0, room = seen_room();
@@ -215,6 +246,9 @@ void main()
 		at += m * 0.055 * vec2(sin(tc.y * 5.1 + e_time * 0.9) + 0.5 * sin(tc.y * 11.7 - e_time * 1.7),
 			sin(tc.x * 4.3 + e_time * 0.7) + 0.4 * sin((tc.x + tc.y) * 7.9 + e_time * 1.3));
 	}
+	#ifdef BUMP
+		at = sunk(at, eye_at);
+	#endif
 	vec4 col = texture2D(s_diffuse, at);
 	vec3 light;
 	#ifdef LIGHTSTYLED
@@ -227,12 +261,23 @@ void main()
 	#endif
 	if (cvar_qdc_madness > 0.0)          // and the light breathes
 		light *= 1.0 + cvar_qdc_madness * 0.22 * sin(e_time * 1.1 + tc.x * 0.8 + tc.y * 0.6);
+	vec3 glint = vec3(0.0);
+	#ifdef BUMP
+		vec4 stone = texture2D(s_normalmap, at);
+		vec3 n = lean(stone), l = normalize(sky_at * vec3(1.0, 1.0, 1.0) + vec3(0.0, 0.0, 0.8)), v = normalize(eye_at);
+		light *= clamp(0.25 + 0.75 * max(dot(n, l), 0.0) / max(l.z, 0.25), 0.35, 1.45);
+		float edge = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+		glint = light * mix(vec3(0.35), col.rgb * 2.2, 0.6) * stone.b * (0.5 * pow(max(dot(n, normalize(l + v)), 0.0), 40.0) + 0.05 * edge);
+	#else
 	if (cvar_qdc_relief > 0.0)
 		light *= clamp(1.0 + cvar_qdc_relief * 2.4 * dot(relief(at, col.rgb), lit_from), 0.55, 1.7);
-	#ifdef FAKESHADOWS
-		light *= shadowed();
 	#endif
-	col.rgb *= light * shade;
+	#ifdef FAKESHADOWS
+		float sun = shadowed();
+		light *= sun;
+		glint *= sun;
+	#endif
+	col.rgb = (col.rgb * light + glint) * shade;
 	#ifdef FULLBRIGHT
 		vec4 glow = texture2D(s_fullbright, at);
 		col.rgb += glow.rgb * glow.a * shade;
