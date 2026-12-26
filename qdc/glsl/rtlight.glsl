@@ -229,6 +229,30 @@ float seen_room()
 	float c = floor(g.y * cvar_qdc_seen_wide + g.x + 0.5);
 	return max(seen_bit(cvar_qdc_seen_old, c), seen_bit(cvar_qdc_seen_new, c) * cvar_qdc_seen_fade);
 }
+#ifdef BUMP
+// Stone with real depth (sharp/*_norm.tga, made by tools/sharpen_textures.py): r and g are
+// which way it leans, b how it shines and a how far it stands out
+vec2 sunk(vec2 at, vec3 eye)
+{
+	if (cvar_qdc_relief <= 0.0)
+		return at;
+	vec3 v = normalize(eye);
+	vec2 far = v.xy / max(v.z, 0.35) * 1.8 * min(cvar_qdc_relief, 1.5) * 4.0 / vec2(textureSize(s_normalmap, 0));   // 1.8 units deep, 4 grains a unit
+	vec2 dx = dFdx(at), dy = dFdy(at);
+	float deep = 0.0, was = 0.0, h = 1.0 - textureGrad(s_normalmap, at, dx, dy).a, h_was = h;
+	for (int i = 0; i < 14; i++)
+	{
+		if (deep >= h)
+			break;
+		was = deep; h_was = h;
+		deep += 1.0 / 14.0;
+		h = 1.0 - textureGrad(s_normalmap, at - far * deep, dx, dy).a;
+	}
+	float k = clamp((h_was - was) / max((h_was - was) + (deep - h), 0.0001), 0.0, 1.0);
+	return at - far * mix(was, deep, k);
+}
+vec3 lean(vec4 n) { vec2 a = n.xy * 2.0 - 1.0; return normalize(vec3(a, sqrt(max(1.0 - dot(a, a), 0.05)))); }
+#endif
 void main ()
 {
 	float room = seen_room();
@@ -269,6 +293,12 @@ void main ()
 #if defined(FLAT)
 	vec4 bases = vec4(FLAT, FLAT, FLAT, 1.0);
 #else
+	#ifdef BUMP
+	vec2 at = sunk(tcbase, to_eye);
+	vec4 stone = texture2D(s_normalmap, at);
+	vec3 bumps = normalize(mix(vec3(0.0, 0.0, 1.0), lean(stone), min(cvar_qdc_relief, 1.0)));
+	#define tcbase at
+	#endif
 	vec4 bases = texture2D(s_diffuse, tcbase);
 	#ifdef VERTEXCOLOURS
 		bases.rgb *= bases.a;
@@ -283,7 +313,9 @@ void main ()
 	bases.rgb += lc.rgb*e_lowercolour*lc.a;
 #endif
 #if defined(BUMP) || defined(SPECULAR) || defined(REFLECTCUBEMASK) || defined(PBR)
-	vec3 bumps = normalize(vec3(texture2D(s_normalmap, tcbase)) - 0.5);
+	#ifndef BUMP
+	vec3 bumps = vec3(0.0, 0.0, 1.0);
+	#endif
 #elif defined(REFLECTCUBEMASK)
 	vec3 bumps = vec3(0.0,0.0,1.0);
 #endif
@@ -329,6 +361,8 @@ void main ()
 		vec3 nl = normalize(lightvector);
 		#ifdef BUMP
 			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(bumps, nl), 0.0));
+			float wet = max(dot(normalize(normalize(to_eye) + nl), bumps), 0.0);
+			diff += cvar_qdc_relief * (bases.rgb * ((0.5 + stone.b) * pow(wet, 24.0)) + (0.3 * vec3(0.12) + 0.7 * bases.rgb) * stone.b * pow(wet, 36.0));
 		#else
 			//we still do bumpmapping even without bumps to ensure colours are always sane. light.exe does it too.
 			vec3 up = vec3(0.0, 0.0, 1.0);

@@ -2,7 +2,7 @@
 // The settings screen (O). While it's open you can also drag the minimap
 // anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 27
+#define SET_COUNT 28
 #define SET_FILE "qdc_settings.txt"
 
 float set_drag;          // what the mouse is holding: 0 nothing, 1..n a slider, 100 the minimap
@@ -42,6 +42,7 @@ string Set_Name(float i)
 	case 25: return "Big map area";
 	case 26: return "Extra effects";
 	case 27: return "Smooth edges";
+	case 28: return "Sharper textures";
 	}
 	return "";
 }
@@ -76,6 +77,7 @@ string Set_Cvar(float i)
 	case 25: return "qdc_big_zoom";
 	case 26: return "qdc_fx";
 	case 27: return "qdc_edges";
+	case 28: return "qdc_sharp";
 	}
 	return (i == SET_COUNT + 1) ? "qdc_map_x" : ((i == SET_COUNT + 2) ? "qdc_map_y" : "qdc_me");     // the last three have no slider
 }
@@ -127,8 +129,11 @@ void Set_Save()
 	fclose(f);
 }
 
+float sharp_was, sharp_until;     // see Sharp_Cover
+
 void Set_Load()
 {
+	sharp_was = cvar("qdc_sharp") + 1;
 	float f = fopen(SET_FILE, FILE_READ), i;
 	if (f < 0)
 		return;
@@ -175,13 +180,31 @@ void Set_Reset()
 	cvar_set("qdc_big_zoom", "56");
 	cvar_set("qdc_fx", "2");
 	cvar_set("qdc_edges", "0");
+	cvar_set("qdc_sharp", "1");
 }
 
 vector Set_BarPos(float i) { return set_pos + [set_size_x * 0.46, (i + 0.75) * set_row, 0]; }
 vector Set_BarSize() { return [set_size_x * 0.27, set_row * 0.5, 0]; }
 
+// "Sharper textures" was just switched: the engine needs a moment to read the others
+// and draws a chequered pattern until it has them, so keep that out of sight.
+void Sharp_Cover(float w, float h, float u)
+{
+	float on = cvar("qdc_sharp") + 1;
+	if (on != sharp_was)
+	{
+		sharp_until = cltime + ((on > 1) ? 1.6 : 0.8);
+		sharp_was = on;
+	}
+	if (cltime > sharp_until)
+		return;
+	drawfill('0 0 0', [w, h, 0], '0 0 0', 1, 0);
+	Inv_Text([w / 2 - 60 * u, h * 0.45, 0], "Loading textures", 8 * u, '0.87 0.76 0.57');
+}
+
 void Set_Draw(float w, float h, float u)
 {
+	Sharp_Cover(w, h, u);
 	if (!set_open)
 		return;
 	set_u = u;

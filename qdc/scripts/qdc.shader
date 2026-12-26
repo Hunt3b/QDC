@@ -15,7 +15,11 @@ qdc_ceil1
 {
 	program qdc_ceil
 	{
-		map gfx/qdc/ceil1.tga
+		if $qdc_sharp
+			map sharp/ceil1.tga
+		else
+			map gfx/qdc/ceil1.tga
+		endif
 	}
 }
 
@@ -23,7 +27,11 @@ qdc_ceil2
 {
 	program qdc_ceil
 	{
-		map gfx/qdc/ceil2.tga
+		if $qdc_sharp
+			map sharp/ceil2.tga
+		else
+			map gfx/qdc/ceil2.tga
+		endif
 	}
 }
 
@@ -31,7 +39,11 @@ qdc_ceil3
 {
 	program qdc_ceil
 	{
-		map gfx/qdc/ceil3.tga
+		if $qdc_sharp
+			map sharp/ceil3.tga
+		else
+			map gfx/qdc/ceil3.tga
+		endif
 	}
 }
 
@@ -39,7 +51,11 @@ qdc_ceil4
 {
 	program qdc_ceil
 	{
-		map gfx/qdc/ceil4.tga
+		if $qdc_sharp
+			map sharp/ceil4.tga
+		else
+			map gfx/qdc/ceil4.tga
+		endif
 	}
 }
 
@@ -47,7 +63,11 @@ qdc_rock1
 {
 	program qdc_rock
 	{
-		map gfx/qdc/ceil1.tga
+		if $qdc_sharp
+			map sharp/ceil1.tga
+		else
+			map gfx/qdc/ceil1.tga
+		endif
 	}
 }
 
@@ -55,7 +75,11 @@ qdc_rock2
 {
 	program qdc_rock
 	{
-		map gfx/qdc/ceil2.tga
+		if $qdc_sharp
+			map sharp/ceil2.tga
+		else
+			map gfx/qdc/ceil2.tga
+		endif
 	}
 }
 
@@ -63,7 +87,11 @@ qdc_rock3
 {
 	program qdc_rock
 	{
-		map gfx/qdc/ceil3.tga
+		if $qdc_sharp
+			map sharp/ceil3.tga
+		else
+			map gfx/qdc/ceil3.tga
+		endif
 	}
 }
 
@@ -71,7 +99,11 @@ qdc_rock4
 {
 	program qdc_rock
 	{
-		map gfx/qdc/ceil4.tga
+		if $qdc_sharp
+			map sharp/ceil4.tga
+		else
+			map gfx/qdc/ceil4.tga
+		endif
 	}
 }
 
@@ -79,7 +111,11 @@ qdc_ceil5
 {
 	program qdc_ceil
 	{
-		map gfx/qdc/ceil5.tga
+		if $qdc_sharp
+			map sharp/ceil5.tga
+		else
+			map gfx/qdc/ceil5.tga
+		endif
 	}
 }
 
@@ -87,7 +123,11 @@ qdc_rock5
 {
 	program qdc_rock
 	{
-		map gfx/qdc/ceil5.tga
+		if $qdc_sharp
+			map sharp/ceil5.tga
+		else
+			map gfx/qdc/ceil5.tga
+		endif
 	}
 }
 
@@ -95,7 +135,11 @@ qdc_ceil6
 {
 	program qdc_ceil
 	{
-		map gfx/qdc/ceil6.tga
+		if $qdc_sharp
+			map sharp/ceil6.tga
+		else
+			map gfx/qdc/ceil6.tga
+		endif
 	}
 }
 
@@ -103,7 +147,11 @@ qdc_rock6
 {
 	program qdc_rock
 	{
-		map gfx/qdc/ceil6.tga
+		if $qdc_sharp
+			map sharp/ceil6.tga
+		else
+			map gfx/qdc/ceil6.tga
+		endif
 	}
 }
 
@@ -111,7 +159,11 @@ qdc_ceil7
 {
 	program qdc_ceil
 	{
-		map gfx/qdc/ceil7.tga
+		if $qdc_sharp
+			map sharp/ceil7.tga
+		else
+			map gfx/qdc/ceil7.tga
+		endif
 	}
 }
 
@@ -119,7 +171,11 @@ qdc_rock7
 {
 	program qdc_rock
 	{
-		map gfx/qdc/ceil7.tga
+		if $qdc_sharp
+			map sharp/ceil7.tga
+		else
+			map gfx/qdc/ceil7.tga
+		endif
 	}
 }
 

@@ -1,12 +1,14 @@
-# QDC: Quake Dungeon Crawler (prototype, round 25)
+# QDC: Quake Dungeon Crawler (prototype, round 28)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 27:**
+**New in round 28:**
 
-- **The constant flicker is gone.** The little portrait in the life bar is drawn 14 times a second, and each time it made the reflections and shading in the whole picture jump for one frame. Now they stay put, and puddles and reflections lie where they belong.
-- **No more shimmer round your hero.** Whatever was half see-through used to be a grid of tiny dots, and it crawled as you walked. That grid is gone everywhere. A wall that hides your hero now breaks open like stone, with a clean edge, and trees fade smoothly.
-- The ripples in puddles and the hot air over lava are out again. Everything else in **Extra effects** stays.
+- **Sharper textures.** Every wall and floor in every place has been redrawn four times finer, from the picture it already had: same drawing, same colours, crisper edges, bolts and grain, a little real depth in the joints and a little more wear.
+- **You can switch back at any time.** "Sharper textures" in the settings (**O**) goes between the new ones and exactly the old ones while you play, and it is remembered.
+- The download is bigger, because the finer pictures take room.
+
+**From round 27:** the constant flicker is gone, and walls and trees no longer open up through a grid of dots.
 
 **From round 26:** steadier reflections, walls that are solid from end to end, and chests that open when you click them and no other way.
 
@@ -126,7 +128,7 @@ C:\QDC\
 | 1 or Q | Use a medkit |
 | M | Show or hide the big map, over everything |
 | N | Show or hide the small map in the corner |
-| O | Settings: both maps, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size, item names, madness effects, shadows, relief, glow, dust |
+| O | Settings: both maps, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size, item names, madness effects, shadows, relief, glow, dust, sharper textures |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
 | ~ | Open the console |
@@ -428,6 +430,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_shadows` | 2 | 0 = none, 1 = only from above, 2 = from lamps and your own light too (settings screen) |
 | `qdc_shadow_lamps` | 5 | How many lights throw shadows at the same time, up to 6 |
 | `qdc_relief` / `qdc_bloom` / `qdc_air` | 1 / 0.3 / 1 | Relief in stone, glow, dust and embers (settings screen) |
+| `qdc_sharp` | 1 | Sharper textures: 1 = the finer walls and floors, 0 = the ones from before round 28 (settings screen) |
 | `qdc_fx` | 2 | Extra effects: 0 = none, 1 = all but the reflections, 2 = all (settings screen) |
 | `qdc_edges` | 0 | Smooth edges: 0 = none, 1 = draw the picture one and a half times as large and shrink it, 2 = twice as large (settings screen) |
 | `qdc_fog` | 1 | Fog, 0 to 1 (settings screen) |
@@ -533,6 +536,7 @@ To rebuild after an edit:
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
+- `tools\sharpen_textures.py` makes the finer walls and floors in `qdc\sharp` out of the maps' own textures (also needs scipy). Run it again after changing a texture.
 - `tools\make_models.py` builds the weapons and the bare trees out of tubes and balls, and has what the others share.
 - `tools\make_horrors.py` builds what came out of the sky and the parts of bosses, `tools\make_folk.py` the people
   of the towns, `tools\make_cult.py` the congregation in the caves, `tools\make_bolt.py` what crossbows and guns throw.
