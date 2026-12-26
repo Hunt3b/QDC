@@ -235,7 +235,7 @@ float seen_room()
 vec2 sunk(vec2 at, vec3 eye)
 {
 	vec3 v = normalize(eye);
-	vec2 far = v.xy / max(v.z, 0.35) * 3.4 * 8.0 / vec2(textureSize(s_normalmap, 0));   // 3.4 units deep, 8 grains a unit
+	vec2 far = v.xy / max(v.z, 0.35) * 3.4 * 4.0 / vec2(textureSize(s_normalmap, 0));   // 3.4 units deep, 4 grains a unit
 	vec2 dx = dFdx(at), dy = dFdy(at);
 	float deep = 0.0, was = 0.0, h = 1.0 - textureGrad(s_normalmap, at, dx, dy).a, h_was = h;
 	for (int i = 0; i < 14; i++)
@@ -359,7 +359,8 @@ void main ()
 		vec3 nl = normalize(lightvector);
 		#ifdef BUMP
 			diff = bases.rgb * (l_lightcolourscale.x + l_lightcolourscale.y * max(dot(bumps, nl), 0.0));
-			diff += stone.b * (0.55 * pow(max(dot(normalize(normalize(to_eye) + nl), bumps), 0.0), 36.0));
+			float wet = max(dot(normalize(normalize(to_eye) + nl), bumps), 0.0);
+			diff += bases.rgb * ((0.55 + stone.b) * pow(wet, 24.0)) + (0.3 * vec3(0.12) + 0.7 * bases.rgb) * stone.b * pow(wet, 36.0);
 		#else
 			//we still do bumpmapping even without bumps to ensure colours are always sane. light.exe does it too.
 			vec3 up = vec3(0.0, 0.0, 1.0);
