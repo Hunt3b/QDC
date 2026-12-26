@@ -15,6 +15,8 @@ float item_power;              // multiplies item numbers
 
 var float autocvar_qdc_xp = 1; // multiplies the experience monsters give
 
+.entity shade;                // sets.qc
+
 float Threat()
 {
 	float t = max(0, level_num - 1);
@@ -24,6 +26,10 @@ float Threat()
 		t = 1.8;
 	else if (place_num == PLACE_FAR)
 		t = 3.6;
+	else if (place_num == PLACE_FELL)
+		t = 2.9;
+	else if (place_num >= PLACE_POST)
+		t = 3.2 + (place_num - PLACE_POST) * 0.4;
 	else if (Place_Cave(place_num))
 		t = 2.3 + (place_num - PLACE_BARROW) * 0.5;
 	return t + run_num * 4;

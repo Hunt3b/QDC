@@ -5,7 +5,7 @@
 // (Sheet_Send in ssqc/skills.qc) and sends them as lines:
 //     #heading     name|value     *a power, in words
 
-var float sheet_yaw = 20, sheet_tilt = 4, sheet_far = 1;       // how the hero is turned, and how near
+var float sheet_yaw = 320, sheet_tilt = 4, sheet_far = 1;       // how the hero is turned, and how near
 float sheet_gx, sheet_gy;           // the mouse has hold of them
 float sheet_pose, sheet_since;                  // 0 at rest, 1 running, 2 fighting
 float sheet_hover;                              // the button under the cursor, 1 to 4

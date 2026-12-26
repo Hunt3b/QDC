@@ -239,6 +239,11 @@ float deeds;                 // DEED_*: what the team has done above ground
 #define DEED_BELL 2          // killed the Bellwether
 #define DEED_LAMPS 28        // 4, 8 and 16: see far.qc
 #define DEED_KEEPER 32
+#define DEED_FELL 64          // these five: see fell.qc
+#define DEED_POST 128
+#define DEED_MEWS 256
+#define DEED_VAIL 512
+#define DEED_HAGGARD 1024
 float team_keys;             // 1 silver, 2 gold
 float team_lives;
 float secrets_found, secrets_total;

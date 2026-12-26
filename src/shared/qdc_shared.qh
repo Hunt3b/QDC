@@ -111,10 +111,14 @@
 #define PLACE_WOODS 8        // the Tithewood
 #define PLACE_MARROW 9       // Marrowby, on the far side of it
 #define PLACE_FAR 10         // somewhere else (src/ssqc/far.qc)
-#define PLACE_LAST 10
-#define Place_Random(n) ((n) >= 1 && (n) <= 7)       // built out of rooms, new every time
-#define Place_Cave(n) ((n) >= 5 && (n) <= 7)
-#define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR)
+#define PLACE_FELL 11        // north of the graves (src/ssqc/fell.qc)
+#define PLACE_POST 12
+#define PLACE_MEWS 13
+#define PLACE_LAST 13
+#define Place_Random(n) (((n) >= 1 && (n) <= 7) || (n) >= PLACE_POST)       // built out of rooms, new every time
+#define Place_Cave(n) (((n) >= 5 && (n) <= 7) || (n) >= PLACE_POST)
+#define Place_Above(n) (((n) >= PLACE_POST) ? PLACE_FELL : PLACE_WOODS)      // where a cave comes out
+#define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR || (n) == PLACE_FELL)
 
 // Round 22: what is helping a hero just now. Each is the time it ends.
 #define STAT_QDC_CRY        87  // War Cry

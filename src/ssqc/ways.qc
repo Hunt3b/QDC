@@ -4,6 +4,7 @@
 // The team travels together, like through a portal, but nobody is taken by
 // surprise: somebody has to stand there a moment.
 
+float Fell_Open();           // fell.qc
 .float qdc_to;               // PLACE_*
 
 // Map entity, several for each way in: where the team stands when it comes
@@ -35,6 +36,8 @@ void Way_Think()
 	if (self.qdc_to == PLACE_MARROW && place_num == PLACE_TOWN && !(deeds & DEED_MARROW))
 		return;              // the carter won't go where he hasn't been
 	if (self.qdc_to == PLACE_FAR && Lamps_Lit() < 3)
+		return;
+	if (self.qdc_to == PLACE_FELL && place_num == PLACE_TOWN && !Fell_Open())
 		return;
 	if (Mon_AudienceAt(self.origin, 900))
 		for (i = 0; i < 2; i++)

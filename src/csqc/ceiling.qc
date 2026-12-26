@@ -59,6 +59,8 @@ void Ceiling_Draw()
 	if (lv == 4) tint = '0.95 0.8 0.55';
 	if (lv == 6) tint = '0.8 1.05 1.05';
 	if (lv == 7) tint = '1.25 0.85 0.65';
+	if (lv == PLACE_POST) tint = '0.9 1 0.88';
+	if (lv == PLACE_MEWS) tint = '1.1 0.92 0.75';
 	float px = floor((player_org_x - gd_ox) / QDC_TILE), py = floor((player_org_y - gd_oy) / QDC_TILE);
 	float x, y, from;
 	for (y = max(0, py - CEIL_FAR); y < min(gd_h, py + CEIL_FAR); y++)
@@ -327,6 +329,8 @@ void Rock_Draw()
 	if (lv == 5) tint = '0.85 0.78 0.68';
 	if (lv == 6) tint = '0.62 0.85 0.85';
 	if (lv == 7) tint = '0.9 0.6 0.48';
+	if (lv == PLACE_POST) tint = '0.78 0.85 0.74';
+	if (lv == PLACE_MEWS) tint = '0.88 0.72 0.56';
 	Rock_Layer(sh, cam_floor + 28.6, tint * 0.7);
 	Rock_Layer(sh, CEIL_Z, tint);
 	if (cut_open > 0)

@@ -406,6 +406,35 @@ void qdc_keyitem()
 // nobody has to walk all the way back.
 // ---------------------------------------------------------------------------
 .float rift_until;
+
+// Where somebody stepping out of this one stands: in front of it if there is room,
+// or else wherever beside it there is, on the same floor.
+vector Rift_Landing(entity o, entity p)
+{
+	float i, d;
+	vector to, up = '0 0 28';
+	for (d = 74; d > 40; d -= 14)
+		for (i = 0; i < 12; i++)
+		{
+			makevectors([0, o.angles_y + ((i % 2) ? -30 : 30) * ceil(i / 2), 0]);
+			to = o.origin + v_forward * d + up;
+			makevectors(o.angles);
+			if (vlen(to - o.origin - v_forward * 14 - up) < 46)
+				continue;                    // it would only send you back
+			makevectors([0, o.angles_y + ((i % 2) ? -30 : 30) * ceil(i / 2), 0]);
+			tracebox(to, p.mins, p.maxs, to, MOVE_NORMAL, p);
+			if (trace_startsolid && trace_ent.classname != "enemy")
+				continue;
+			tracebox(o.origin + up + v_forward * 8, '-4 -4 -4', '4 4 4', to, MOVE_NOMONSTERS, p);
+			if (trace_fraction < 1)
+				continue;                    // the other side of a wall
+			traceline(to, to - '0 0 60', MOVE_NOMONSTERS, p);
+			if (trace_fraction < 1 && Contents_At(trace_endpos + '0 0 3') == CONTENT_EMPTY)
+				return to;
+		}
+	return p.origin;                             // nowhere at all: stay where you are
+}
+
 void Rift_Think()
 {
 	Think_In(0.1);
@@ -424,8 +453,8 @@ void Rift_Think()
 				break;
 		if (!o)
 			return;
-		makevectors(o.angles);
-		vector to = o.origin + v_forward * 74 + '0 0 28';
+		vector to = Rift_Landing(o, p);
+		makevectors([0, vectoyaw(to - o.origin), 0]);
 		for (m = findradius(to, 60); m; m = m.chain)
 			if (m.classname == "enemy" && m.health > 0)
 				m.velocity = v_forward * 200 + v_right * crandom() * 250 + '0 0 120';

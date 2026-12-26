@@ -24,12 +24,16 @@ void Precache_All()
 	precache_sound("qdc/bell.ogg");
 	precache_sound("qdc/bleat.ogg");
 	precache_sound("qdc/lamb.ogg");
+	precache_sound("qdc/jess.ogg");
+	precache_sound("qdc/whistle.ogg");
+	precache_model("progs/qdc_austringer.mdl");
+	precache_model("progs/qdc_shade.mdl");
 	string own = "chest coins tread boulder hiss rubble bow1 bow2 bow3 bowheavy crossbow";
 	n = tokenize(own);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat("qdc/", argv(i), ".ogg"));
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "sconce chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker beam lurelight harpoon roast block hooks cauldron feast totem kneeler";
+	mdls = "sconce chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker perch dish mewsbow beam lurelight harpoon roast block hooks cauldron feast totem kneeler";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -81,7 +85,7 @@ void worldspawn()
 	// Models and sounds come from your own copy of Quake (id1/pak0.pak).
 	precache_model("progs/player.mdl");
 	precache_model("progs/qdc_hero.mdl");
-	precache_model("progs/qdc_shade.mdl");
+	precache_model("progs/qdc_shadebird.mdl");
 	precache_model("progs/h_player.mdl");
 	precache_model("progs/knight.mdl");
 	precache_model("progs/h_knight.mdl");
@@ -206,6 +210,9 @@ void StartFrame()
 		Dread_Frame();
 	if (place_num == PLACE_FAR)
 		Far_Frame();
+	if (place_num == PLACE_FELL)
+		Fell_Frame();
+	Gent_Frame();
 	// Share the team's progress with every player's HUD.
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))

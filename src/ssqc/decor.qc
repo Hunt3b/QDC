@@ -379,6 +379,33 @@ void Decor_Pick(float lv, float r)
 		else Decor_Named("skulls");
 		return;
 	}
+	if (lv == PLACE_POST)
+	{
+		if (Decor_Try(15)) Decor_Named("dish");
+		else if (Decor_Try(14)) Decor_Named("servers");
+		else if (Decor_Try(13)) Decor_Named("console");
+		else if (Decor_Try(12)) Decor_Named("worklamp");
+		else if (Decor_Try(10)) Decor_Named("valve");
+		else if (Decor_Try(9)) Decor_Named("drums");
+		else if (Decor_Try(8)) Decor_Named("fallen");
+		else if (Decor_Try(8)) Decor_Named("bones");
+		else if (Decor_Try(6)) Decor_Named("perch");
+		else Decor_Named("pile");
+		return;
+	}
+	if (lv == PLACE_MEWS)
+	{
+		if (Decor_Try(24)) Decor_Named("perch");
+		else if (Decor_Try(15)) Decor_Named("mewsbow");
+		else if (Decor_Try(12)) Decor_Named("bones");
+		else if (Decor_Try(10)) Decor_Named("candles");
+		else if (Decor_Try(9)) Decor_Named("statue");
+		else if (Decor_Try(8)) Decor_Named("hooks");
+		else if (Decor_Try(8)) Decor_Named("gibbet");
+		else if (Decor_Try(7)) Decor_Named("hung");
+		else Decor_Named("skin");
+		return;
+	}
 	if (lv == 1)
 	{
 		// half of it carried down here, half of it here already

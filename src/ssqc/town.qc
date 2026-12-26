@@ -234,11 +234,15 @@ string Rumour(float k, float n, float after);
 string Elder_Wood(float n);
 string Marrow_Name(float k);
 string Marrow_Line(float k, float n, float after);
+string Fell_Name(float k);
+string Fell_Line(float k, float n);
 
 string Folk_Name(float k)
 {
 	if (place_num == PLACE_MARROW)
 		return Marrow_Name(k);
+	if (place_num == PLACE_FELL)
+		return Fell_Name(k);
 	if (k == FOLK_FARMER) return "Farmhand";
 	if (k == FOLK_MAID) return "Goodwife";
 	if (k == FOLK_MONK) return "Brother of the Lamp";
@@ -270,6 +274,8 @@ string Folk_Line(float k, float n, float runs)
 {
 	if (place_num == PLACE_MARROW)
 		return Marrow_Line(k, n, deeds & DEED_BELL);
+	if (place_num == PLACE_FELL)
+		return Fell_Line(k, n);
 	if (k == FOLK_ELDER)
 		return Elder_Line(n);
 	// Every other thing they say is about the wood
@@ -380,6 +386,8 @@ float Folk_Face(float k)
 // Some of them can be asked things (src/csqc/lore.qc)
 float Folk_Asks(float k)
 {
+	if (place_num == PLACE_FELL)
+		return TRUE;
 	if (place_num == PLACE_MARROW)
 		return (k == FOLK_REEVE || k == FOLK_WIDOW || k == FOLK_BURNER || k == FOLK_MONK);
 	return (k == FOLK_ELDER || k == FOLK_MONK || k == FOLK_GUARD);
@@ -389,7 +397,7 @@ float Folk_Asks(float k)
 float Folk_Listen()
 {
 	entity p;
-	float busy = FALSE, me = num_for_edict(self) * 32 + self.qdc_kind + ((place_num == PLACE_MARROW) ? 10 : 0);
+	float busy = FALSE, me = num_for_edict(self) * 32 + self.qdc_kind + ((place_num == PLACE_TOWN) ? 0 : 10);
 	float near = (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) ? 190 : 110;      // as near as they start talking (Folk_Think)
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
@@ -430,7 +438,7 @@ void Say_At(entity who, string name, string line, float secs)
 		WriteByte(MSG_MULTICAST, secs * 10);
 		WriteString(MSG_MULTICAST, name);
 		WriteString(MSG_MULTICAST, line);
-		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat((place_num == PLACE_MARROW) ? "m" : "h", ftos(Folk_Face(who.qdc_kind))) : "");
+		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat((place_num == PLACE_MARROW) ? "m" : ((place_num == PLACE_FELL) ? "f" : "h"), ftos(Folk_Face(who.qdc_kind))) : "");
 		Evt_End(p);
 	}
 }
@@ -533,7 +541,10 @@ void qdc_townsfolk()
 	if (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) m = "progs/qdc_elder.mdl";
 	if (self.qdc_kind == FOLK_WIDOW) m = "progs/qdc_maid.mdl";
 	if (self.qdc_kind == FOLK_SEXTON) m = "progs/qdc_monk.mdl";
+	if (self.qdc_kind == 10) m = "progs/qdc_kesh.mdl";
+	if (self.qdc_kind == 11) m = "progs/qdc_perrin.mdl";
 	self.classname = "townsfolk";
+	precache_model(m);
 	setmodel(self, m);
 	setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);
 	self.solid = SOLID_TRIGGER;            // you can push past them

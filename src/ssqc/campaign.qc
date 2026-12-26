@@ -3,16 +3,19 @@
 // (your class, gear and gold come with you), lives, checkpoints, exits and
 // the pits you can fall into.
 
+void Fell_Cleared();            // fell.qc
+
 string Level_Map(float n)
 {
 	if (n == 1) return "qdc_e1";
 	if (n == 2) return "qdc_e2";
 	if (n == 3) return "qdc_e3";
 	if (n == 4) return "qdc_e4";
-	if (Place_Cave(n)) return strcat("qdc_c", ftos(n - 4));
+	if (Place_Cave(n)) return strcat("qdc_c", ftos(n - ((n >= PLACE_POST) ? 8 : 4)));
 	if (n == PLACE_WOODS) return "qdc_woods";
 	if (n == PLACE_MARROW) return "qdc_marrow";
 	if (n == PLACE_FAR) return "qdc_far";
+	if (n == PLACE_FELL) return "qdc_fell";
 	return "qdc_village";
 }
 
@@ -28,6 +31,9 @@ string Level_Name(float n)
 	if (n == PLACE_WOODS) return "The Tithewood";
 	if (n == PLACE_MARROW) return "Marrowby";
 	if (n == PLACE_FAR) return "The Ebb";
+	if (n == PLACE_FELL) return "The Weathering";
+	if (n == PLACE_POST) return "Listening Post 4";
+	if (n == PLACE_MEWS) return "The Mews";
 	return "Hallowmere";
 }
 
@@ -246,7 +252,7 @@ string wood_gone;
 
 float Wood_Gone(entity e)
 {
-	if (place_num != PLACE_WOODS)
+	if (place_num != PLACE_WOODS && place_num != PLACE_FELL)
 		return FALSE;
 	if (!wood_n)
 		wood_gone = strzone(cvar_string("qdc_wood"));
@@ -285,9 +291,9 @@ void Level_Change()
 		n++;
 		r = max(r, p.qdc_runs);
 	}
-	if (place_num == PLACE_WOODS)
-		cvar_set("qdc_wood", Place_Cave(next_level) ? Wood_Remember() : "");
-	else if (!Place_Cave(place_num) || next_level != PLACE_WOODS)
+	if (place_num == PLACE_WOODS || place_num == PLACE_FELL)
+		cvar_set("qdc_wood", (Place_Cave(next_level) && Place_Above(next_level) == place_num) ? Wood_Remember() : "");
+	else if (!Place_Cave(place_num) || next_level != Place_Above(place_num))
 		if (!(level_restart && Place_Cave(place_num)))
 			cvar_set("qdc_wood", "");
 	cvar_set("qdc_from", ftos((level_restart ? came_from : place_num) + 1));
@@ -353,8 +359,9 @@ void Exit_Think()
 	float to = level_num + 1;
 	if (Place_Cave(level_num))
 	{
-		Team_Print(strcat(Level_Name(level_num), "\n\nSecrets ", ftos(secrets_found), strcat(" of ", ftos(secrets_total), "\n\nBack up into the trees")));
-		to = PLACE_WOODS;
+		Team_Print(strcat(Level_Name(level_num), "\n\nSecrets ", ftos(secrets_found), strcat(" of ", ftos(secrets_total), (level_num >= PLACE_POST) ? "\n\nBack out into the wind" : "\n\nBack up into the trees")));
+		to = Place_Above(level_num);
+		Fell_Cleared();
 	}
 	else if (to > 4)
 	{
@@ -363,7 +370,7 @@ void Exit_Think()
 		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 			q.qdc_runs = run_num + 1;
 		to = 0;
-		Deeds_Set(deeds & (DEED_MARROW | DEED_LAMPS));
+		Deeds_Set(deeds & (DEED_MARROW | DEED_LAMPS | DEED_FELL | DEED_POST | DEED_MEWS | DEED_HAGGARD));
 	}
 	else if (level_num)
 		{

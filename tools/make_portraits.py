@@ -381,7 +381,7 @@ def draw(f, n=SIZE, ss=2):
     return Image.fromarray(PAL[best].reshape(n, n, 3).astype(np.uint8))
 
 
-# The names are who_<place><kind>: h Hallowmere, m Marrowby (FOLK_* in defs.qc), v the vendors
+# The names are who_<place><kind>: h Hallowmere, m Marrowby (FOLK_* in defs.qc), v the vendors, f the high ground
 WHO = dict(
     h1=Face(hat="straw", hat_col=(134, 102, 56), trim=(70, 40, 26), stubble=.8, old=.6, dirt=.6, nose=1.15, skin=(158, 106, 74), jaw=1.08, seed=3),
     h2=Face(hat="coif", hat_col=(142, 128, 108), trim=(96, 74, 56), locks=.7, hair=(96, 46, 22), jaw=.90, brow=.55, nose=.84, old=.22, gaunt=0, lids=.35, eyes=1.1, frown=-.4, skin=(172, 122, 94), cloth=(56, 62, 74), iris=(64, 92, 70), seed=5, turn=.38),
@@ -396,6 +396,8 @@ WHO = dict(
     m6=Face(hat="black", hat_col=(30, 27, 27), trim=(52, 44, 34), gaunt=1, long=1.15, old=.85, pale=.5, lids=.7, skin=(142, 116, 94), cloth=(32, 30, 28), nose=1.15, dirt=.7, frown=-.5, stubble=.4, seed=23, turn=.35),
     m7=Face(bald=True, burnt=1, old=.7, lids=.35, skin=(134, 76, 54), cloth=(28, 24, 22), iris=(150, 160, 160), dirt=1, gaunt=.8, jaw=1.05, seed=25, turn=-.46, mouth=.3),
     m8=Face(hat="shawl", hat_col=(26, 26, 32), pale=.9, old=.8, gaunt=1, lids=.4, eyes=1.1, frown=-1, skin=(158, 134, 116), cloth=(28, 28, 36), iris=(96, 118, 128), jaw=.86, dirt=.1, locks=.4, hair=(130, 128, 126), seed=27, turn=.30),
+    f10=Face(hat="hood", hat_col=(52, 58, 38), crop=True, hair=(92, 88, 80), old=.6, pale=.35, gaunt=.95, scar=True, brow=.95, jaw=1.0, nose=1.05, hook=.3, lids=.2, eyes=1.05, frown=.6, dirt=.95, skin=(150, 112, 86), cloth=(58, 64, 40), trim=(70, 70, 60), iris=(96, 110, 92), seed=41, turn=-.38),
+    f11=Face(hat="cap", hat_col=(74, 66, 56), locks=.5, hair=(168, 142, 96), old=0, pale=.75, gaunt=.35, jaw=.80, brow=.4, nose=.68, lids=.1, eyes=1.28, frown=-.7, mouth=.1, skin=(176, 138, 112), cloth=(70, 62, 52), iris=(150, 160, 164), dirt=.6, seed=43, turn=.26),
     v1=Face(bald=True, tusks=True, jaw=1.30, brow=2.1, frown=1, eyes=.74, lids=.45, nose=1.3, old=.7, gaunt=0, dirt=.9, skin=(104, 84, 66), cloth=(56, 36, 22), iris=(150, 90, 30), stubble=.3, scar=True, seed=29, turn=-.36),
     v2=Face(hat="hood", hat_col=(62, 34, 74), extra_eyes=True, pale=.8, gaunt=1, long=1.14, jaw=.82, nose=.70, brow=.5, eyes=1.1, lids=.2, skin=(140, 112, 130), cloth=(42, 26, 54), glow=(214, 122, 235), old=.3, dirt=0, seed=31, turn=.32),
     v3=Face(goggles=True, crop=True, hair=(150, 144, 130), tache=True, old=.9, gaunt=.8, skin=(150, 116, 84), cloth=(46, 56, 34), hat_col=(64, 42, 26), trim=(150, 112, 50), glow=(120, 200, 80), nose=1.2, mouth=.3, seed=33, turn=-.32),

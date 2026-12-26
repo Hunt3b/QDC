@@ -1,0 +1,27 @@
+place|L|The Boot Room|hall colonnade|nnN|sides:block north:shelf
+place|P|The Portrait Gallery|colonnade nave cloister|kkkkkKN;ssssssS*;nnnnnN|sides:statue north:skin flank:candles
+place|D|The Weighing Room|keep throne altar|nnnnnnN*;zzzzzzNN|mid:block sides:hooks hang:hooks north:cauldron
+place|H|The Long Mews|nave hall|nnnnnnnN*;nnnnnNN|rows:mewsbow north:perch flank:candles
+place|K|The Kitchen, For Them|crypt cells|kkkkkkK*;zzzzzzzZ*|north:cauldron sides:hooks flank:block
+place|F|The Feather Room|nooks maze|ssssssS*;nnnnNN|sides:shelf quad:pile mid:perch
+place|B|The Boy's Room|nooks cells|nnnnN*;aaaaaaA|north:shelf mid:perch sides:candles
+place|R|His Cabinet|altar throne|nnnnnNN*;kkkkkH*|north:shelf sides:statue ring:candles
+place|Q|The Hooding Room|arena throne|nnnnnnNNN;kkkkkkHNN|quad:mewsbow flank:totem floor:sigil
+place|T|The Glove on the Table|altar throne||north:altar mid:perch sides:candles
+place|v|Where He Keeps the Eyes|cells hall||north:shelf mid:block sides:candles
+plan 5 4 2
+:D.=D.-H.=H. TE 
+:|     |     +  
+:c. v?%cN    QG 
+:|     |     2  
+:K2-F.=F.-c.-c. 
+:   |     |     
+:LS-P.=P. B11RV 
+plan 5 4 2
+:TE+QG v?%F.=F. 
+:   2     |     
+:P.-c.-cN-c.-K. 
+:|  |     |  |  
+:P. H.=H. D. K1 
+:   |     |     
+:B2-c.-LS-c.1RV 

@@ -35,6 +35,14 @@ void Fog_Place(float lv)
 		mist_dense = 0.26 + 0.4 * fog_dread;
 		mist_col = '0.24 0.46 0.46';
 		return;
+	case PLACE_FELL:
+		fog_dense = 0.36 + 0.8 * fog_dread;
+		fog_col = '0.21 0.2 0.2';
+		mist_dense = 0.24 + 0.5 * fog_dread;
+		mist_col = '0.46 0.43 0.41';
+		return;
+	case PLACE_POST: fog_dense = 0.25; fog_col = '0.06 0.09 0.06'; mist_dense = 0.12; mist_col = '0.24 0.3 0.24'; return;
+	case PLACE_MEWS: fog_dense = 0.25; fog_col = '0.1 0.075 0.05'; mist_dense = 0.16; mist_col = '0.34 0.28 0.2'; return;
 	case PLACE_MARROW: fog_dense = 0.42; fog_col = '0.2 0.25 0.31'; mist_dense = 0.26; mist_col = '0.4 0.47 0.54'; return;
 	}
 }

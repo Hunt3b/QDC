@@ -12,7 +12,8 @@
 #define SET_BURNER 3
 #define SET_SHEPHERD 4
 #define SET_KEEPER 5
-#define SETS 5
+#define SET_HARNESS 6
+#define SETS 6
 #define SET_PIECES 4
 
 .float st_set;               // sets this hero wears all of, 1 bit each
@@ -29,6 +30,7 @@ string Set_Name(float s)
 	case SET_DROWNED: return "The Drowned Vestments";
 	case SET_BURNER: return "The Charcoal Burner's Best";
 	case SET_KEEPER: return "The Last Watch";
+	case SET_HARNESS: return "The Gentleman's Harness";
 	}
 	return "The Shepherd's Keeping";
 }
@@ -56,6 +58,10 @@ string Set_Piece(float l)
 	case 151: return "Oilskin, Never Dry";
 	case 152: return "Boots Full of Sand";
 	case 153: return "A Piece of the Glass";
+	case 160: return "The Rufter Hood";
+	case 161: return "The Left Glove";
+	case 162: return "The Lure Bag";
+	case 163: return "The Varvel Ring";
 	}
 	return "The Bell With No Tongue";
 }
@@ -64,11 +70,12 @@ float Set_Base(float l)
 {
 	switch (l)
 	{
-	case 110: case 120: case 130: case 150: return ITEM_HELM;
+	case 110: case 120: case 130: case 150: case 160: return ITEM_HELM;
 	case 111: case 121: case 140: case 151: return ITEM_HAUBERK;
-	case 112: case 131: case 141: return ITEM_GAUNTLETS;
+	case 112: case 131: case 141: case 161: return ITEM_GAUNTLETS;
+	case 162: return ITEM_BELT;
 	case 122: case 132: case 152: return ITEM_GREAVES;
-	case 113: case 133: case 142: return ITEM_RING;
+	case 113: case 133: case 142: case 163: return ITEM_RING;
 	}
 	return ITEM_AMULET;
 }
@@ -91,6 +98,9 @@ string Set_Text(float s, float n)
 	case 52: return strcat("+8% move speed, +", ftos(rint(26 * k)), " health");
 	case 53: return "+9% damage, +5 armour";
 	case 54: return "A beam of light turns about you, and burns what it finds";
+	case 62: return "+6% critical chance, +6% move speed";
+	case 63: return "+10% damage, +30% stamina";
+	case 64: return "Something hooded flies above you, and comes down on whatever is near";
 	case 42: return "+8% damage, +4% critical chance";
 	case 43: return strcat("+", ftos(rint(5 * k)), " health for every kill");
 	}
@@ -133,6 +143,10 @@ entity Set_Create(float l)
 	case 151: it.af_hp = 34; it.af_cold = 3; break;
 	case 152: it.af_move = 9; it.af_stam = 25; break;
 	case 153: it.af_dmg = 8; it.af_fire = 4; break;
+	case 160: it.af_hp = 28; it.af_crit = 4; break;
+	case 161: it.af_dmg = 9; it.af_armor = 2; break;
+	case 162: it.af_hp = 30; it.af_feast = 4; it.af_stam = 20; break;
+	case 163: it.af_crit = 4; it.af_spd = 6; break;
 	}
 	it.af_fire = rint(it.af_fire * item_power);
 	it.af_cold = rint(it.af_cold * item_power);
@@ -195,6 +209,7 @@ void Set_Stats(entity p)
 			case SET_BURNER: sfire += rint(5 * k); break;
 			case SET_SHEPHERD: sdmg += 8; scrit += 4; break;
 			case SET_KEEPER: smove += 8; shp += rint(26 * k); break;
+			case SET_HARNESS: scrit += 6; smove += 6; break;
 			}
 		if (n >= 3)
 			switch (s)
@@ -204,6 +219,7 @@ void Set_Stats(entity p)
 			case SET_BURNER: sspd += 8; smove += 6; break;
 			case SET_SHEPHERD: sfeast += rint(5 * k); break;
 			case SET_KEEPER: sdmg += 9; sarm += 5; break;
+			case SET_HARNESS: sdmg += 10; sstam += 30; break;
 			}
 		if (n >= 4)
 			p.st_set = p.st_set | pow(2, s);
@@ -251,6 +267,8 @@ float Set_Here()
 {
 	if (place_num == PLACE_FAR)
 		return SET_KEEPER;
+	if (place_num >= PLACE_FELL)
+		return SET_HARNESS;
 	return Place_Cave(place_num) ? place_num - PLACE_BARROW + 1 : SET_SHEPHERD;
 }
 
@@ -275,6 +293,7 @@ void Set_Drop(vector org, float s)
 // ---------------------------------------------------------------------------
 .float set_touched, set_lights;
 .entity beam;                // what somebody is turning: far.qc
+void Shade_Make(entity p);    // fell.qc
 entity Beam_Make(entity who, float z, float arms, float far, float rate, float dmg, float side);
 
 void Set_BellToll(entity p)
@@ -354,6 +373,8 @@ void Set_Frame()
 		return;
 	if ((self.st_set & pow(2, SET_KEEPER)) && !self.beam)
 		Beam_Make(self, 6, 1, 310, 170, 10 * item_power, 1);
+	if ((self.st_set & pow(2, SET_HARNESS)) && !self.shade)
+		Shade_Make(self);
 	if (self.st_set & pow(2, SET_BARROW))
 	{
 		if (!self.set_lights)

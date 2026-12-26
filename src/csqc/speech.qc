@@ -31,9 +31,11 @@ void Faces_Load()
 		if (i <= 6)
 			precache_pic(Gfx(strcat("who_v", ftos(i))));
 	}
+	precache_pic(Gfx("who_f10"));
+	precache_pic(Gfx("who_f11"));
 }
 
-// who: h, m or v and a number (Hallowmere, Marrowby, the vendors)
+// who: h, m, v or f and a number (Hallowmere, Marrowby, the vendors, the high ground)
 void Face_Draw(vector p, string who, float size, float u, float a)
 {
 	drawpic(p, Gfx(strcat("who_", who)), [size, size, 0], '1.15 1.12 1.08', a, 0);

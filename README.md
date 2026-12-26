@@ -1,14 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 29)
+# QDC: Quake Dungeon Crawler (prototype, round 30)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 29:**
+**New in round 30:**
 
-- **Dry things look dry.** Stone, wood, plaster and soil no longer shine. Only metal glints, and only puddles, wet blood and other wet floors mirror anything. The village and the woods have no puddles at all.
-- **Torches on the walls.** Iron brackets with flames, sparks and smoke hang in the levels, the caves and on the houses in both towns, and light what is around them. "Dust and embers" in the settings (**O**) turns the sparks and smoke off.
-- **Announcements you can read.** They are red, stand at the bottom of the screen above your belt, stay up for six seconds or more, and up to three can be up at once.
-- **Faces.** Everybody who talks in the towns has a portrait beside their words, and so do the vendors in their shops.
-- **Ask them something.** Seven people can be asked about the towns, the country around them and what came down on it: Elder Maren, the Brother of the Lamp and the Watchman in Hallowmere, and Reeve Orla Marrow, Widow Annis, Old Charcoal Joss and the Tallyman in Marrowby. Walk up to one and press **X**, or click on them. Some answers lead to more questions.
+- **Belts.** A new kind of gear with its own place in the inventory. A belt has room for more medkits, and can roll bonuses like anything else. The armourer always has one, and there are legendary ones to find.
+- **A character screen** on **C**: your hero, large, with everything you are wearing. Drag to turn them round, use the wheel to come closer, and see them at rest, running or fighting. Beside it are your damage, defences, gear, powers and how you have done so far.
+- **There is more out there.** New places, new people to ask and a story that runs underneath all of it, from the first town on. Nothing here says where. The people in both towns have more to say than they did, so ask again.
+- **Rifts always let you out on open floor.** Now and then one could set you down inside a wall.
+- Going on with a saved game, in the town, has moved from C to **B**.
+
+**From round 29:** dry surfaces that look dry, torches on the walls, announcements you can read, faces beside what people say, and people in both towns who answer questions (**X**).
 
 **From round 28:** walls and floors drawn four times finer, with "Sharper textures" in the settings (**O**) to go back to the old ones at any time.
 
@@ -30,7 +32,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 **From round 19:** the Tithewood at the end of the south road, its three caves, item sets, Marrowby on the far side, rumours, and new music for all of it. See [Item sets](#item-sets).
 
-**From round 18:** walking while you fight, height counts up close, friends' health and a shared map, saved games (**C** in the town), parts sewn into weapons, better loot on later runs, and shadows. If the game runs slowly it turns shadows, relief and glow down by itself and says so.
+**From round 18:** walking while you fight, height counts up close, friends' health and a shared map, saved games (**B** in the town), parts sewn into weapons, better loot on later runs, and shadows. If the game runs slowly it turns shadows, relief and glow down by itself and says so.
 
 **From round 17:**
 
@@ -120,7 +122,8 @@ C:\QDC\
 | G (hold) | Cut a part off a named monster's body and wear it. With four parts, press it anywhere else to let the beast out |
 | W A S D + left click | Walk one way and attack toward the cursor |
 | H (hold) | Cut the part off and sew it into the weapon in your hand instead |
-| C | In the town, before you choose a class: go on with the saved game |
+| C | Your character: drag to turn them, wheel to come closer |
+| B | In the first town, before you set out: go on with the saved game |
 | Ctrl + left click | Attack where you stand, toward the cursor |
 | V | First person on or off |
 | Left click on a loot label | Walk over and pick it up. Gold, ammo and medkits are picked up just by walking over them |
@@ -303,6 +306,7 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
   | Blood | Life steal | Damage |
   | Iron | Damage | Attack speed |
 
+- **Belts** make room for more medkits, two to four of them, as well as their other bonuses.
 - Found weapons go in their own slot. Rockets feed the grenade and rocket
   launchers, nails feed the nailgun.
 - Dying costs a quarter of your gold and one of the team's three lives. Out of
@@ -370,7 +374,7 @@ The computer that hosts saves the game by itself: when a level begins, every 15 
 you leave. It keeps the run and level you are on, and every hero with what they
 wear, carry and have learned. The level itself is dealt again when you come back.
 
-- To go on, start the game as usual and press **C** in the town. A card there says what is waiting.
+- To go on, start the game as usual and press **B** in the town. A card there says what is waiting.
 - To begin again, choose a class instead. The old game moves to
   `qdc\data\qdc_save_old.txt` once the new one is first saved.
 - In co-op the host presses C. Friends get their own hero back when they join, even in the middle

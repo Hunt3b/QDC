@@ -41,6 +41,9 @@ void Effects_Place(float lv)
 	case PLACE_PITS: fx_wet = '0 1 0'; fx_dark = '1.04 0.95 0.95'; fx_light = '1.07 0.99 0.9'; return;
 	case PLACE_WOODS: fx_wet = '0 1 0'; fx_dark = '0.9 1.03 1.05'; fx_light = '1.02 1.02 0.95'; return;
 	case PLACE_FAR: fx_wet = '0.66 1 0'; fx_dark = '0.86 1.03 1.08'; fx_light = '1 1.03 1.01'; return;
+	case PLACE_FELL: fx_wet = '0 1 0'; fx_dark = '0.98 0.97 1.06'; fx_light = '1.06 1 0.92'; return;
+	case PLACE_POST: fx_wet = '0.78 1 0'; fx_dark = '0.93 1.02 1'; fx_light = '1.03 1.03 0.92'; return;
+	case PLACE_MEWS: fx_wet = '0 0.86 0'; fx_dark = '1.02 0.96 0.98'; fx_light = '1.08 1 0.88'; return;
 	case PLACE_MARROW: fx_wet = '0.76 1 0'; fx_dark = '0.93 0.98 1.1'; fx_light = '1.03 1.01 0.96'; return;
 	}
 	// the village, which is dry

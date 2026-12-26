@@ -16,7 +16,7 @@ void Music_Update()
 	if (!getstatf(STAT_QDC_MAXHP))
 		return;             // stats haven't arrived yet
 	float lv = getstatf(STAT_QDC_LEVEL), isboss = (getstatf(STAT_QDC_BOSSHP) > 0);
-	string want = isboss ? ((lv == 4) ? "qdc_boss4" : ((lv == PLACE_WOODS) ? "qdc_boss5" : ((lv == PLACE_FAR) ? "qdc_boss6" : "qdc_boss"))) : (Place_Cave(lv) ? "qdc_caves" : ((lv == PLACE_WOODS) ? "qdc_woods" : (lv == PLACE_FAR) ? "qdc_far" : ((lv == PLACE_MARROW) ? "qdc_marrow" : (lv ? strcat("qdc_e", ftos(lv)) : ((getstatf(STAT_QDC_INVILLAGE) == 2) ? "qdc_wilds" : "qdc_village")))));
+	string want = isboss ? ((lv == 4) ? "qdc_boss4" : ((lv == PLACE_WOODS) ? "qdc_boss5" : ((lv == PLACE_FAR) ? "qdc_boss6" : ((lv == PLACE_FELL) ? "qdc_boss7" : "qdc_boss")))) : ((lv >= PLACE_FELL) ? "qdc_fell" : (Place_Cave(lv) ? "qdc_caves" : ((lv == PLACE_WOODS) ? "qdc_woods" : (lv == PLACE_FAR) ? "qdc_far" : ((lv == PLACE_MARROW) ? "qdc_marrow" : (lv ? strcat("qdc_e", ftos(lv)) : ((getstatf(STAT_QDC_INVILLAGE) == 2) ? "qdc_wilds" : "qdc_village"))))));
 	if (want != music_want)
 	{
 		music_want = strzone(want);

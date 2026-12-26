@@ -179,6 +179,54 @@ qdc_rock7
 	}
 }
 
+qdc_ceil12
+{
+	program qdc_ceil
+	{
+		if $qdc_sharp
+			map sharp/ceil8.tga
+		else
+			map gfx/qdc/ceil8.tga
+		endif
+	}
+}
+
+qdc_rock12
+{
+	program qdc_rock
+	{
+		if $qdc_sharp
+			map sharp/ceil8.tga
+		else
+			map gfx/qdc/ceil8.tga
+		endif
+	}
+}
+
+qdc_ceil13
+{
+	program qdc_ceil
+	{
+		if $qdc_sharp
+			map sharp/ceil9.tga
+		else
+			map gfx/qdc/ceil9.tga
+		endif
+	}
+}
+
+qdc_rock13
+{
+	program qdc_rock
+	{
+		if $qdc_sharp
+			map sharp/ceil9.tga
+		else
+			map gfx/qdc/ceil9.tga
+		endif
+	}
+}
+
 // Sheets of ground mist (csqc/fog.qc)
 qdc_mist
 {

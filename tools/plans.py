@@ -218,6 +218,41 @@ F.=F. v? c.1RV
 |     %  |
 F2-c.-C.-LS
 """),
+# and what was built on the high ground
+"qdc_c4": (5, """
+A.=A.-c.-B1 TE
+|     |     +
+W. v?%cN    QG
+|     |     2
+K.-c.-R.-M2-c.
+   |  |
+   LS c.1RV
+""", """
+v?%M.=M2 QG+TE
+   |     2
+A.-c.-cN-c. RV
+|     |     1
+A.    R.=R.-c.
+|     |     |
+B1-c.-c.-LS K.
+"""),
+"qdc_c5": (5, """
+D.=D.-H.=H. TE
+|     |     +
+c. v?%cN    QG
+|     |     2
+K2-F.=F.-c.-c.
+   |     |
+LS-P.=P. B11RV
+""", """
+TE+QG v?%F.=F.
+   2     |
+P.-c.-cN-c.-K.
+|  |     |  |
+P. H.=H. D. K1
+   |     |
+B2-c.-LS-c.1RV
+"""),
 }
 
 # letter: name, rooms it may use, packs, what stands in it.
@@ -325,6 +360,31 @@ PLACES = {
 "Q": ("The Long Supper", "split terrace", "uuuuppPPU;aaaaaaWW", "rows:feast flank:totem north:cauldron"),
 "T": ("Still Alight", "ziggurat hall", "", "north:charred flank:totem sides:kneeler"),
 "v": ("Somebody's Hiding Place", "-rcave hall", "", "north:bones sides:drums"),
+},
+"qdc_c4": {
+"L": ("The Airlock", "hall barricades", "ggG", "stack:crate flank:worklamp"),
+"A": ("Accommodation", "cells nooks blocks", "mmmmM*;ggggggG;uuuuuuUM", "sides:pod north:console floor:sigil"),
+"W": ("The Wind Room", "gantry catwalk", "nnnnnN*;ddddddND", "north:valve sides:drums"),
+"K": ("Stores", "blocks barricades", "ggggEE;mmmmmM*;(NM)ggg", "stack:crate sides:drums flank:worklamp"),
+"R": ("Forty-One Coats", "colonnade hall", "uuuuuuuU*;mmmmmmM*", "sides:hung rows:block north:pile"),
+"B": ("Interview Room", "maze cells", "nnnnnN;eeeeE*", "mid:perch flank:worklamp north:hooks"),
+"M": ("The Listening Room", "terrace split", "mmmmmMM*;llllL*", "rows:console north:servers mid:dish"),
+"Q": ("The Last Watch Bill", "split trenches", "mmmmmMMNN;ggggggEENN", "sides:drums flank:worklamp north:servers"),
+"T": ("The Set, Still Warm", "terrace hall", "", "north:servers mid:dish flank:console"),
+"v": ("Someone Was Living Here", "-rcave hall", "", "north:pod sides:drums"),
+},
+"qdc_c5": {
+"L": ("The Boot Room", "hall colonnade", "nnN", "sides:block north:shelf"),
+"P": ("The Portrait Gallery", "colonnade nave cloister", "kkkkkKN;ssssssS*;nnnnnN", "sides:statue north:skin flank:candles"),
+"D": ("The Weighing Room", "keep throne altar", "nnnnnnN*;zzzzzzNN", "mid:block sides:hooks hang:hooks north:cauldron"),
+"H": ("The Long Mews", "nave hall", "nnnnnnnN*;nnnnnNN", "rows:mewsbow north:perch flank:candles"),
+"K": ("The Kitchen, For Them", "crypt cells", "kkkkkkK*;zzzzzzzZ*", "north:cauldron sides:hooks flank:block"),
+"F": ("The Feather Room", "nooks maze", "ssssssS*;nnnnNN", "sides:shelf quad:pile mid:perch"),
+"B": ("The Boy's Room", "nooks cells", "nnnnN*;aaaaaaA", "north:shelf mid:perch sides:candles"),
+"R": ("His Cabinet", "altar throne", "nnnnnNN*;kkkkkH*", "north:shelf sides:statue ring:candles"),
+"Q": ("The Hooding Room", "arena throne", "nnnnnnNNN;kkkkkkHNN", "quad:mewsbow flank:totem floor:sigil"),
+"T": ("The Glove on the Table", "altar throne", "", "north:altar mid:perch sides:candles"),
+"v": ("Where He Keeps the Eyes", "cells hall", "", "north:shelf mid:block sides:candles"),
 },
 }
 

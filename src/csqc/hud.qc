@@ -86,7 +86,7 @@ void Class_Cards_Draw(float w, float h, float u)
 		drawfill(sp, [u, ss_y, 0], '0.8 0.5 0.25', 1, 0);
 		drawfill(sp + [ss_x - u, 0, 0], [u, ss_y, 0], '0.8 0.5 0.25', 1, 0);
 		Inv_Text(sp + [9 * u, 6 * u, 0], "CONTINUE YOUR GAME", 9 * u, on ? '1 0.85 0.55' : '1 0.72 0.4');
-		Inv_Text(sp + [ss_x - 9 * u - stringwidth("click, or press C", FALSE, [5.4 * u, 5.4 * u, 0]), 30 * u, 0], "click, or press C", 5.4 * u, '0.62 0.53 0.4');
+		Inv_Text(sp + [ss_x - 9 * u - stringwidth("click, or press B", FALSE, [5.4 * u, 5.4 * u, 0]), 30 * u, 0], "click, or press B", 5.4 * u, '0.62 0.53 0.4');
 		Inv_Text(sp + [9 * u, 19 * u, 0], argv(0), 6.6 * u, '0.86 0.79 0.67');
 		Inv_Text(sp + [9 * u, 29.5 * u, 0], argv(1), 6.2 * u, '0.66 0.59 0.49');
 		Inv_Text(sp + [ss_x - 9 * u - stringwidth(argv(2), FALSE, [6 * u, 6 * u, 0]), 19 * u, 0], argv(2), 6 * u, '0.66 0.59 0.49');
@@ -144,6 +144,9 @@ string Level_Title(float n)
 	if (n == PLACE_WOODS) return "The Tithewood";
 	if (n == PLACE_MARROW) return "Marrowby";
 	if (n == PLACE_FAR) return "The Ebb";
+	if (n == PLACE_FELL) return "The Weathering";
+	if (n == PLACE_POST) return "Listening Post 4";
+	if (n == PLACE_MEWS) return "The Mews";
 	return "The Hollow Star";
 }
 

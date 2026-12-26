@@ -3,7 +3,7 @@
 // its own that changes how you play. The boss always drops one; named
 // monsters often do.
 
-#define LEG_COUNT 38
+#define LEG_COUNT 38         // and one more that isn't lying about anywhere
 
 string Leg_Name(float l)
 {
@@ -49,6 +49,7 @@ string Leg_Name(float l)
 	case 36: return "Girdle of Small Bones";
 	case 37: return "The Pallbearers' Strap";
 	case 38: return "Cartridge Saint";
+	case 39: return "The Creance";
 	}
 	return "Relic";
 }
@@ -89,7 +90,7 @@ float Leg_Base(float l)
 	case 32: return ITEM_RING;
 	case 33: return ITEM_NAILGUN;
 	case 34: return ITEM_BOLTCASTER;
-	case 35: case 36: case 37: case 38: return ITEM_BELT;
+	case 35: case 36: case 37: case 38: case 39: return ITEM_BELT;
 	}
 	return ITEM_GRENADES;
 }
@@ -125,6 +126,7 @@ float Leg_Bits(float l)
 	case 35: return LP_REVIVE;
 	case 36: return LP_SKULLS;
 	case 37: return LP_THORNS;
+	case 39: return LP_ECHO;
 	}
 	return 0;
 }
@@ -222,6 +224,7 @@ entity Leg_Create(float l)
 	case 35: it.it_dmg += 1; it.af_hp = 30; it.af_stam = 30; break;
 	case 36: it.it_dmg += 1; it.af_feast = 5; it.af_graft = 1; break;
 	case 37: it.it_dmg += 3; it.af_hp = 36; it.af_thorn = 16; break;
+	case 39: it.it_dmg += 2; it.af_hp = 40; it.af_move = 8; it.af_crit = 5; it.af_feast = 5; break;
 	case 38: it.af_move = 6; it.af_stam = 35; it.af_hp = 16; break;
 	}
 	// The flat ones grow with the loot, like everyone else's.

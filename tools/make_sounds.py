@@ -12,7 +12,7 @@ import sys
 
 import numpy as np
 
-from make_music import SR, band, said, whisper
+from make_music import SR, band, jingle, said, whisper, whistled
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "sound", "qdc")
 
@@ -327,7 +327,22 @@ def traps():
     chest(), coins(), tread(), boulder(), hiss(), rubble()
 
 
+def hawking():
+    """A whistle, and the bell on something's foot."""
+    rng = np.random.default_rng(71)
+    x = np.zeros(int(3.2 * SR))
+    put(x, .05, whistled(rng))
+    save("whistle", room(rng, x, 1.6, .5))
+    x = np.zeros(int(1.6 * SR))
+    put(x, 0, jingle(rng, 1.4))
+    save("jess", room(rng, x, .6, .25))
+
+
 def main():
+    if sys.argv[1:] == ["hawking"]:
+        os.makedirs(OUT, exist_ok=True)
+        hawking()
+        return
     if sys.argv[1:] == ["traps"]:
         os.makedirs(OUT, exist_ok=True)
         traps()
@@ -346,7 +361,7 @@ def main():
     bleat("bleat", 5, 2.2, 92, .5, 4)
     bleat("lamb", 8, .75, 236, .3, 2)
     horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
-    traps(), bows()
+    traps(), bows(), hawking()
     for i, (line, slower) in enumerate((("w_help", 1.5), ("m_letdie", 1.7), ("w_skin", 1.6), ("m_killme", 1.8))):
         rng = np.random.default_rng(900 + i)
         n = int(5.5 * SR)

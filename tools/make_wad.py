@@ -153,11 +153,30 @@ TEXTURES = {
     "mar_board": ("drawn", "mar_board"),
     "mar_plank": ("drawn", "mar_plank"),
     "mar_shingle": ("drawn", "mar_shingle"),
+    # high ground
+    "fel_heath": ("drawn", "fel_heath"),
+    "fel_grass": ("drawn", "fel_grass"),
+    "fel_peat": ("drawn", "fel_peat"),
+    "fel_bank": ("drawn", "fel_bank"),
+    "fel_rock": ("drawn", "fel_rock"),
+    "pst_wall": "lq_tech/aqsect14.png",
+    "pst_wall2": "lq_tech/t_blok09.png",
+    "pst_floor": "lq_tech/aqconc03.png",
+    "pst_floor2": "lq_tech/aqmetl30.png",
+    "pst_trim": "lq_tech/t_blok05.png",
+    "pst_crack": ("lq_tech/aqsect14.png", "cracks"),
+    "mew_wall": ("drawn", "mew_wall"),
+    "mew_wall2": "lq_medieval/med_ebrick17.png",
+    "mew_floor": ("drawn", "mew_floor"),
+    "mew_floor2": ("drawn", "mew_floor2"),
+    "mew_crack": ("drawn", "mew_crack"),
 }
 
 
 # colours mixed in, and how much of the old colour goes: LibreQuake's gravel is blue
-TINT = {"tec_floor": ((0.6, 0.54, 0.47), 0.6), "tec_floor2": ((0.8, 0.78, 0.74), 0.3), "cav_floor": ((1.42, 1.2, 0.98), 0.75), "cav_wall": ((1.12, 1.05, 0.98), 0.35), "cav_crack": ((1.12, 1.05, 0.98), 0.35)}
+TINT = {"tec_floor": ((0.6, 0.54, 0.47), 0.6), "tec_floor2": ((0.8, 0.78, 0.74), 0.3), "cav_floor": ((1.42, 1.2, 0.98), 0.75), "cav_wall": ((1.12, 1.05, 0.98), 0.35), "cav_crack": ((1.12, 1.05, 0.98), 0.35),
+        "pst_wall": ((1.5, 1.62, 1.42), 0.6), "pst_crack": ((1.5, 1.62, 1.42), 0.6), "pst_wall2": ((0.86, 0.94, 0.84), 0.6), "pst_floor": ((1.5, 1.6, 1.46), 0.6), "pst_floor2": ((1.3, 1.36, 1.26), 0.5), "pst_trim": ((0.8, 0.86, 0.78), 0.6),
+        "mew_wall2": ((1.35, 1.2, 1.1), 0.3)}
 
 BRIGHTEN = {"*slime_qdc": 2.3, "*slime_blood": 1.2, "*water_qdc": 1.5, "tec_floor2": 1.5}
 
@@ -529,11 +548,129 @@ def far_drawn(what, out):
     return out(rgb)
 
 
+def feathers(rgb, count, seed, pale=.5):
+    """Moulted, and lying where they fell."""
+    n = rgb.shape[0]
+    rng = np.random.default_rng(seed)
+    for i in range(count):
+        a, b, t, l, w = rng.integers(n), rng.integers(n), rng.uniform(0, math.tau), rng.uniform(6, 17), rng.uniform(1.5, 3.2)
+        r = int(l) + 2
+        v, u = np.mgrid[-r:r + 1, -r:r + 1]
+        p, q = u * math.cos(t) + v * math.sin(t), -u * math.sin(t) + v * math.cos(t)
+        q = q + .012 * p * p                      # they curl
+        k = np.clip(1 - (p / l) ** 2, 0, 1)
+        on = (np.abs(q) < w * np.sqrt(k)) & (np.abs(p) < l)
+        yy, xx = (a + v[on]) % n, (b + u[on]) % n
+        rgb[(yy + 2) % n, (xx + 1) % n] *= .6
+        base = np.array((150, 140, 120) if rng.random() < pale else (64, 50, 38)) * rng.uniform(.6, 1.05)
+        bar = 1 - .45 * (np.sin(p[on] * 1.5) > .3)
+        rgb[yy, xx] = base * (bar * (1 - .4 * (np.abs(q[on]) < .5)))[:, None]
+
+
+def fell_drawn(what, out):
+    """The high ground, and the old house on it."""
+    n = 256
+    rng = np.random.default_rng(411)
+    y, x = np.mgrid[0:n, 0:n]
+    if what == "fel_rock":                        # gritstone: coarse, split level, lichen on it
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        gap, slab, _ = cells(n, 12, 421, .4)
+        tone = np.random.default_rng(422).random(20)[slab]
+        h = fog(n, 423, 6, 2)
+        rgb = shade(.2 + .3 * tone + .6 * (h - .4) + (np.roll(h, 1, 0) - h) * 3 + .14 * (rng.random((n, n)) - .5), (19, 19, 20), (54, 53, 52), (92, 88, 82), (130, 125, 114))
+        rgb *= (.35 + .65 * np.clip(gap / 5, 0, 1))[..., None]
+        for c, k, q in (((132, 128, 92), 424, .7), ((112, 74, 34), 425, .78)):
+            on = np.clip((fog(n, k, 6, 3) - q) * 7, 0, .8)[..., None] * (.4 + .6 * rng.random((n, n)))[..., None]
+            rgb = rgb * (1 - on) + np.array(c) * on
+        return out(rgb)
+    if what == "fel_bank":                        # peat, cut: black, wet at the foot, and the turf hanging over
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        h = fog(n, 431, 6, 2)
+        lay = np.sin((y + 6 * fog(n, 432, 3, 1)) * math.tau * 7 / n) * .1
+        rgb = shade(h * .75 + lay, (9, 8, 8), (28, 21, 17), (52, 40, 31), (76, 60, 46))
+        for i in range(420):                      # roots and straw in it
+            a, b, l = rng.integers(n), rng.integers(n), rng.integers(4, 16)
+            c = np.array((104, 86, 56)) * rng.uniform(.4, 1)
+            for k in range(l):
+                rgb[(a + int(k * .3)) % n, (b + int(math.sin(k * .4 + i) * 1.5)) % n] = c
+        return out(rgb)
+    if what == "fel_peat":                        # where feet have been, and water after them
+        h = fog(n, 441, 6, 2) + .3 * fog(n, 442, 5, 4)
+        light = (np.roll(h, 2, 0) - h) * 4 + (np.roll(h, 2, 1) - h) * 2
+        rgb = shade(.55 * h + light, (10, 9, 9), (30, 24, 20), (54, 43, 34), (80, 67, 52))
+        wet = np.clip((.4 - fog(n, 443, 4, 1)) * 8, 0, .85)[..., None]
+        rgb = rgb * (1 - wet) + (np.array((26, 31, 35)) + 60 * np.clip(np.roll(h, 3, 0) - h, 0, 1)[..., None]) * wet
+        under = np.asarray(fell_drawn("fel_heath", out)[0]).astype(float)
+        keep = np.clip((fog(n, 444, 6, 4) - .34) * 4, .3, .95)[..., None]        # and the heather it was cut through
+        rgb *= under.mean() / rgb.mean() * .92
+        return out(rgb * (1 - keep) + under * keep)
+    if what in ("fel_heath", "fel_grass"):        # last year's heather, and the pale grass that gets in where it dies
+        rgb = shade(.7 * fog(n, 451, 6, 2) + .3 * rng.random((n, n)), (12, 10, 10), (32, 25, 22), (52, 41, 33), (68, 55, 42))
+        patch = fog(n, 452, 4, 1)
+        tufts = 5200
+        for i in range(tufts):
+            a, b = rng.integers(0, n, 2)
+            # the same tufts in both, so that one runs into the other
+            t, l, pick, tone, other = rng.normal(-1.3, .5), rng.random(), rng.random(), rng.uniform(.45, 1), rng.random()
+            grass = patch[a, b] > .60 or (what == "fel_grass" and other < .45 and patch[a, b] > .34)
+            l = 5 + 8 * l if grass else 2 + 5 * l
+            c = np.array(((108, 96, 58), (92, 80, 46), (122, 110, 74), (74, 68, 38))[int(pick * 4)] if grass else ((84, 48, 58), (70, 42, 40), (58, 50, 34), (104, 62, 74), (46, 38, 32))[int(pick * 5)]) * tone
+            for k in range(int(l)):
+                yy, xx = int(a + math.sin(t) * k) % n, int(b + math.cos(t) * k + .02 * k * k) % n
+                rgb[yy, xx] = c * (.55 + .6 * k / l)
+                rgb[(yy + 1) % n, (xx + 1) % n] *= .8
+        return out(rgb * (.7 + .5 * patch)[..., None])
+    if what == "mew_crack":
+        return add_cracks(fell_drawn("mew_wall", out)[0], 11), False
+    if what == "mew_wall":                        # panelled, by somebody with money. Scratched, by something without
+        n = 128
+        y, x = np.mgrid[0:n, 0:n]
+        g = fog(n, 461, 6, 2)
+        line = np.sin((x + 4 * fog(n, 462, 4, 1)) * 1.7) * .1
+        rgb = shade(.3 + .5 * (g - .45) + line, (14, 9, 7), (48, 30, 20), (84, 54, 36), (122, 84, 56))
+        u, v = np.abs((x % 64) - 31.5), np.abs((y % 64) - 31.5)
+        d = np.maximum(u, v)
+        rgb[d > 30] *= .3
+        rgb[(d > 21) & (d <= 23)] *= .4
+        rgb[(d > 19) & (d <= 21)] *= 1.35
+        for i in range(11):                       # four at a time, always four
+            a, b, t, l = rng.integers(n), rng.integers(n), rng.uniform(.9, 2.2), rng.uniform(14, 34)
+            for s in range(4):
+                for k in range(int(l)):
+                    yy, xx = int(a + math.sin(t) * k) % n, int(b + s * 4 + math.cos(t) * k) % n
+                    rgb[yy, xx] = np.array((132, 100, 70)) * (1 - k / l * .5)
+                    rgb[yy, (xx + 1) % n] *= .35
+        for i in range(8):                        # and what birds leave, down the wall
+            b, a, l = rng.integers(n), rng.integers(n), rng.integers(12, 60)
+            for k in range(l):
+                rgb[(a + k) % n, int(b + math.sin(k * .1 + i)) % n] = np.array((150, 146, 130)) * (1 - .7 * k / l) + rgb[(a + k) % n, int(b + math.sin(k * .1 + i)) % n] * .3
+        return out(rgb)
+    under = np.asarray(wood_drawn("mar_plank", np.random.default_rng(3), lambda im: (Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)), None))[0]).astype(float)
+    rgb = np.tile(under, (2, 2, 1)) * np.array((1.0, .84, .7)) * .9
+    white = np.clip((fog(n, 471, 6, 3) - .68) * 6, 0, .7)[..., None] * (.5 + .5 * rng.random((n, n)))[..., None]
+    rgb = rgb * (1 - white) + np.array((150, 146, 132)) * white
+    if what == "mew_floor2":                      # rushes on the floor, not changed for a long time
+        for i in range(2600):
+            a, b, t, l = rng.integers(n), rng.integers(n), rng.normal(.4, .8), rng.uniform(8, 26)
+            c = np.array(((122, 104, 62), (92, 78, 46), (66, 56, 36))[rng.integers(3)]) * rng.uniform(.4, 1)
+            for k in range(int(l)):
+                yy, xx = int(a + math.sin(t) * k) % n, int(b + math.cos(t) * k) % n
+                rgb[yy, xx] = c
+                rgb[(yy + 1) % n, xx] *= .7
+    feathers(rgb, 46 if what == "mew_floor" else 90, 472)
+    red = np.clip((fog(n, 474, 5, 1) - .7) * 5, 0, .75)[..., None]
+    return out(rgb * (1 - red) + rgb * np.array((.5, .12, .1)) * red)
+
+
 def drawn(what):
     rng = np.random.default_rng(11)
     out = lambda rgb, glow=False: (Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), glow)
     if what[:4] == "far_":
         return far_drawn(what, out)
+    if what[:4] in ("fel_", "mew_"):
+        return fell_drawn(what, out)
     if what[:4] in ("wod_", "bar_", "gro_", "pit_", "mar_"):
         return wood_drawn(what, rng, out)
     if what in ("voi_floor", "voi_floor2"):       # slabs with nothing under them but stars
@@ -725,7 +862,7 @@ def drawn(what):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
 
 
-CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall")
+CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall", "pst_wall", "mew_wall")
 
 
 def tinted(img, colour, grey):

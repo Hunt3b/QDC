@@ -41,6 +41,7 @@
 	player.qc
 	campaign.qc
 	far.qc
+	fell.qc
 	generate.qc
 	sconces.qc
 	places.qc

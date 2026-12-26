@@ -59,7 +59,7 @@ def do(name,o,seed,depth=1.0,shine=.12,fine=1.0,wear=1.0,span=20,soft=1.4,plain=
     B=np.dstack([-gx/k*.5+.5,-gy/k*.5+.5,shine*np.clip(l/(m+.02)-.3,0,1.3),W(hh,.8)])
     Image.fromarray((np.clip(a,0,255)+.5).astype('uint8')).save(f'{OUT}/{name}.tga'); Image.fromarray((np.clip(B,0,1)*255+.5).astype('uint8')).save(f'{OUT}/{name}_norm.tga')
 SPEC={'vil_timber':dict(depth=-.6,wear=.7),'tec_wall':dict(shine=.4,depth=.7),'tec_trim':dict(shine=.4,depth=.7),'tec_pillar':dict(shine=.4,depth=.7),'tec_floor2':dict(shine=.4,depth=.7),'tec_metal':dict(shine=.35,depth=.6),
- 'tec_floor':dict(shine=.25),**{n:dict(depth=.42,soft=3.2,plain=.85) for n in('cav_floor','fle_floor2','far_sand','far_sand2','far_mud','vil_soil','vil_blight','vil_grass','vil_moss','vil_dirt','wod_floor','wod_floor2','wod_ash')},'wod_mud':dict(depth=.42,soft=3.2,plain=.85,shine=.25),'vil_path':dict(plain=.85,depth=.8),**{n:dict(depth=.3,wear=.4) for n in('pit_wall','pit_wall2','pit_floor','pit_crack','vil_glass','vil_window','tec_lamp','fle_eye','vil_star','vil_banner','vil_wheat')},'dun_books':dict(depth=.6,wear=.6),
+ 'tec_floor':dict(shine=.25),**{n:dict(depth=.42,soft=3.2,plain=.85) for n in('cav_floor','fle_floor2','far_sand','far_sand2','far_mud','vil_soil','vil_blight','vil_grass','vil_moss','vil_dirt','wod_floor','wod_floor2','wod_ash','fel_heath','fel_grass')},'wod_mud':dict(depth=.42,soft=3.2,plain=.85,shine=.25),'fel_peat':dict(depth=.42,soft=3.2,plain=.85,shine=.3),'pst_wall':dict(shine=.35,depth=.7),'pst_wall2':dict(shine=.35,depth=.7),'vil_path':dict(plain=.85,depth=.8),**{n:dict(depth=.3,wear=.4) for n in('pit_wall','pit_wall2','pit_floor','pit_crack','vil_glass','vil_window','tec_lamp','fle_eye','vil_star','vil_banner','vil_wheat')},'dun_books':dict(depth=.6,wear=.6),
  'dun_floor':dict(depth=.6,plain=.8,fine=.7,soft=2.2)}
 GLOW={}             # what shines in the dark: the last two rows of the palette
 def old():
@@ -76,14 +76,14 @@ def job(a):
     k,o=a; do(k,o,100+7*sum(map(ord,k)),**SPEC.get(k,{})); return k
 if __name__=='__main__':
     os.makedirs(OUT,exist_ok=True); T=old(); W_=[(k,o) for k,o in T.items() if not sys.argv[1:] or k in sys.argv[1:]]
-    for i in range(1,8):           # the tops of the rock
+    for i in range(1,10):           # the tops of the rock
         if not sys.argv[1:] or f'ceil{i}' in sys.argv[1:]: W_.append((f'ceil{i}',np.asarray(Image.open(f'{TOP}/qdc/gfx/qdc/ceil{i}.tga').convert('RGB'))))
     os.makedirs(OUT+'/old',exist_ok=True)      # the maps' own, dot for dot: the engine can't go back to those inside a map by itself
     for k,o in T.items(): Image.fromarray(o).save(f'{OUT}/old/{k}.tga')
     for k,g in GLOW.items(): Image.fromarray(g).save(f'{OUT}/old/{k}_glow.tga')
     with Pool(3) as p:
         for k in p.imap_unordered(job,W_,1): print(k,flush=True)
-    for i in range(1,8):
+    for i in range(1,10):
         if os.path.exists(f'{OUT}/ceil{i}_norm.tga'): os.remove(f'{OUT}/ceil{i}_norm.tga')
     with open(TOP+'/qdc/scripts/qdc_sharp.shader','w',newline='\n') as f:
         f.write('// Made by tools/sharpen_textures.py: finer walls and floors while qdc_sharp is on.\n// (sharp/none.tga is not there, on purpose: that takes the depth away again.)\n')

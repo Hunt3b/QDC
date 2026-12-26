@@ -803,12 +803,12 @@ entity Put_Monster(float mon, float x, float y, float lesser)
 //   K knight  G grunt  E enforcer  D hound  Z zombie  O ogre  S scrag
 //   F fiend  B spawn (blob)  V vore  H hell knight  X shambler
 //   U husk  C crab  T treant  L floater  M marine  A fleeced one  Y unburied
-//   W woodwose  P carver
+//   W woodwose  P carver  N hooded one
 // (GO) means the first one rides on the second. * gives the whole pack's
 // strong ones the same strange attack (see mutants.qc).
 float Pack_Kind(string l)
 {
-	return strstrofs("KGEDZOSFBVHXUCTLMAYW123P", strtoupper(l), 0) + 1;
+	return strstrofs("KGEDZOSFBVHXUCTLMAYW123PN", strtoupper(l), 0) + 1;
 }
 
 // Under the Tithewood
@@ -826,6 +826,32 @@ string Pack_Cave()
 		case 5: return "(WK)zzzz";
 		case 6: return "uuuuuYY";
 		case 7: return "zzzzzkkkH";
+		}
+	else if (level_num == PLACE_POST)
+		switch (r)
+		{
+		case 0: return "mmmmmM*";
+		case 1: return "ggggggEE*";
+		case 2: return "nnnnnN";
+		case 3: return "mmmnnnN*";
+		case 4: return "(NM)gggg";
+		case 5: return "eeeeeE*";
+		case 6: return "uuuuuuUM";
+		case 7: return "ggddddND";
+		default: return "mmmmggL*";
+		}
+	else if (level_num == PLACE_MEWS)
+		switch (r)
+		{
+		case 0: return "nnnnnnN*";
+		case 1: return "kkkkkKN";
+		case 2: return "ssssssS*";
+		case 3: return "nnnzzzzN";
+		case 4: return "(NK)kkkk";
+		case 5: return "yyyyynnY*";
+		case 6: return "kkkkssH";
+		case 7: return "nnnnFN*";
+		default: return "zzzzzzkkN*";
 		}
 	else if (level_num == PLACE_CHAPEL)
 		switch (r)
@@ -956,6 +982,8 @@ string Pack_Pick()
 string Pack_Few()
 {
 	float r = RndInt(6);
+	if (level_num >= PLACE_POST)
+		return (r == 0) ? "nn" : ((r == 1) ? "N" : ((r == 2) ? ((level_num == PLACE_POST) ? "mm" : "kkk") : ((r == 3) ? "nnn" : ((r == 4) ? ((level_num == PLACE_POST) ? "ggg" : "sss") : "uun"))));
 	if (Place_Cave(level_num))
 		return (r == 0) ? "aaa" : ((r == 1) ? "yy" : ((r == 2) ? "uuu" : ((r == 3) ? "P" : ((r == 4) ? "ppp" : "ay"))));
 	if (level_num == 1)
@@ -1669,8 +1697,8 @@ void Gen_Fill(float c)
 			// Daylight, of a sort: back up to the wood
 			e = spawn();
 			setorigin(e, Grid_Pos(Cell_X(c) * CELL + 7, n) + '108 -4 28');
-			e.qdc_to = PLACE_WOODS;
-			e.message = "the Tithewood";
+			e.qdc_to = Place_Above(level_num);
+			e.message = Level_Name(e.qdc_to);
 			e.height = 46;
 			Gen_As(e, qdc_way);
 			local entity door = spawn();
@@ -1942,6 +1970,8 @@ float Gen_NamedFor(float n)
 	if (level_num == PLACE_BARROW) return (n % 3 == 0) ? 13 : ((n % 3 == 1) ? 4 : 3);
 	if (level_num == PLACE_CHAPEL) return (n % 3 == 0) ? 14 : ((n % 3 == 1) ? 5 : 12);
 	if (level_num == PLACE_PITS) return (n % 3 == 0) ? 15 : ((n % 3 == 1) ? 8 : 3);
+	if (level_num == PLACE_POST) return (n % 3 == 0) ? 16 : ((n % 3 == 1) ? 1 : 17);
+	if (level_num == PLACE_MEWS) return (n % 3 == 0) ? 17 : ((n % 3 == 1) ? 4 : 8);
 	if (level_num == 1) return 1 + (n & 1);
 	if (level_num == 2) return 3 + n % 3;
 	if (level_num == 3) return (n % 4 == 3) ? 12 : ((n % 4 == 2) ? 10 : 6 + n % 4);

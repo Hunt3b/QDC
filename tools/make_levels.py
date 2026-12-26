@@ -16,6 +16,7 @@ from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, WATER, Level, box, ro
 from rooms import make_kit
 from town import town
 from far import far
+from fell import fell
 from wood import marrowby, tithewood
 
 VILLAGE = dict(
@@ -76,6 +77,23 @@ PITS = dict(
     torch_color="1 0.5 0.2", torch=300, ambient=290, ambient_color="0.85 0.62 0.55", minlight=22,
     rooms=("hall", "trenches", "arenapit", "quarry", "gorge", "barricades", "blocks", "split", "terrace", "gantry", "catwalk", "ziggurat"))
 
+# North of the graves (see fell.py)
+POST = dict(
+    deck=("qdc_grate", "qdc_metal"), caves=0.12, wall_mix=0.4,
+    floor="pst_floor", floor2="pst_floor2", metal="pst_floor2", side="pst_wall", wall="pst_wall", wall2="pst_wall2",
+    trim="pst_trim", pillar="pst_trim", door="tec_door", door_x="tec_doorx", cracked="pst_crack", raised="tec_metal", lamp="tec_lamp",
+    crate=[("tec_crate", "tec_cratet"), ("tec_crate2", "tec_cratet2")], hazard="*slime_qdc", hazard_light=150, hazard_color="0.4 1 0.3",
+    torch_color="0.85 1 0.8", torch=280, ambient=310, ambient_color="0.7 0.95 0.8", minlight=22, patch=0.24,
+    decor=dict(tex="tec_comp", w=60, d=26, h=64),
+    rooms=("hall", "gantry", "catwalk", "blocks", "barricades", "cells", "split", "terrace", "trenches", "maze", "towers", "colonnade"))
+MEWS = dict(
+    deck=("vil_beam", "vil_beam"), caves=0.1, wall_mix=0.3,
+    floor="mew_floor", floor2="mew_floor2", metal="mar_plank", side="mew_wall", wall="mew_wall", wall2="mew_wall2",
+    trim="vil_beam", pillar="vil_beam", door="dun_door", door_x="dun_doorx", cracked="mew_crack", raised="mar_plank",
+    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_deep", hazard_light=110, hazard_color="0.7 0.7 0.45",
+    torch_color="1 0.7 0.36", torch=300, ambient=290, ambient_color="0.85 0.74 0.6", minlight=22, patch=0.4,
+    decor=dict(tex="dun_books", w=112, d=22, h=112, at=(4.5, 7, 9, 11.5)),
+    rooms=("nave", "hall", "cells", "colonnade", "cloister", "altar", "throne", "nooks", "maze", "crypt", "keep", "arena"))
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +116,8 @@ def stall(m, x, y, kind, cloth, light):
 
 KITS = (("qdc_e1", 1, "Outpost 9", BASE), ("qdc_e2", 2, "The Sunken Dungeon", DUNGEON),
         ("qdc_e3", 3, "The Flesh Temple", FLESH), ("qdc_e4", 4, "The Hollow Star", VOID),
-        ("qdc_c1", 5, "The Bell Barrow", BARROW), ("qdc_c2", 6, "The Drowned Chapel", CHAPEL), ("qdc_c3", 7, "The Charcoal Pits", PITS))
+        ("qdc_c1", 5, "The Bell Barrow", BARROW), ("qdc_c2", 6, "The Drowned Chapel", CHAPEL), ("qdc_c3", 7, "The Charcoal Pits", PITS),
+        ("qdc_c4", 12, "Listening Post 4", POST), ("qdc_c5", 13, "The Mews", MEWS))
 
 
 def main():
@@ -111,7 +130,7 @@ def main():
         m.check()
         m.build()
         m.write(os.path.join(root, "maps", m.name + ".map"), os.path.join(data, m.name + ".txt"))
-    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall)), ("qdc_far", far)):
+    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall)), ("qdc_far", far), ("qdc_fell", fell)):
         if want(name):
             m = make()
             m.check()

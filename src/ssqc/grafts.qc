@@ -113,6 +113,7 @@ vector Part_Options(float mon)
 	case MON_WOSE: return [PT_SAW, PT_HUNTER, 0];
 	case MON_HAND: return [PT_HUNTER, PT_STITCHED, 0];
 	case MON_CARVER: return [PT_SAW, PT_STITCHED, 0];
+	case MON_HOOD: return [PT_HUNTER, PT_WINGS, 0];
 	case MON_LURE: return [PT_SPINES, PT_SHELL, 0];
 	case MON_PLUMB: return [PT_SHELL, PT_GUN, 0];
 	}

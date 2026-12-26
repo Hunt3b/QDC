@@ -834,6 +834,8 @@ def outer_ring(m):
 
     from far import lamps
     lamps(m)
+    from fell import gate
+    gate(m)
 
 
 

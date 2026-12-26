@@ -1,0 +1,26 @@
+place|L|The Airlock|hall barricades|ggG|stack:crate flank:worklamp
+place|A|Accommodation|cells nooks blocks|mmmmM*;ggggggG;uuuuuuUM|sides:pod north:console floor:sigil
+place|W|The Wind Room|gantry catwalk|nnnnnN*;ddddddND|north:valve sides:drums
+place|K|Stores|blocks barricades|ggggEE;mmmmmM*;(NM)ggg|stack:crate sides:drums flank:worklamp
+place|R|Forty-One Coats|colonnade hall|uuuuuuuU*;mmmmmmM*|sides:hung rows:block north:pile
+place|B|Interview Room|maze cells|nnnnnN;eeeeE*|mid:perch flank:worklamp north:hooks
+place|M|The Listening Room|terrace split|mmmmmMM*;llllL*|rows:console north:servers mid:dish
+place|Q|The Last Watch Bill|split trenches|mmmmmMMNN;ggggggEENN|sides:drums flank:worklamp north:servers
+place|T|The Set, Still Warm|terrace hall||north:servers mid:dish flank:console
+place|v|Someone Was Living Here|-rcave hall||north:pod sides:drums
+plan 5 4 2
+:A.=A.-c.-B1 TE 
+:|     |     +  
+:W. v?%cN    QG 
+:|     |     2  
+:K.-c.-R.-M2-c. 
+:   |  |        
+:   LS c.1RV    
+plan 5 4 2
+:v?%M.=M2 QG+TE 
+:   |     2     
+:A.-c.-cN-c. RV 
+:|     |     1  
+:A.    R.=R.-c. 
+:|     |     |  
+:B1-c.-c.-LS K. 

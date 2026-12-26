@@ -155,6 +155,7 @@ vector Mon_Anchor(float mon, float s)
 	case 18: e = '20 0 6'; c = '14 0 -4'; b = '-4 0 8'; a = '12 8 -8'; break;        // fleeced one
 	case 19: e = '4 0 30'; c = '8 0 10'; b = '-7 0 14'; a = '4 12 6'; break;         // unburied
 	case 20: e = '10 0 52'; c = '14 0 22'; b = '-8 0 32'; a = '8 24 16'; break;      // woodwose
+	case 25: e = '18 0 25'; c = '12 0 9'; b = '0 0 16'; a = '0 12 8'; break;         // hooded one
 	case 24: e = '9 -2 28'; c = '9 0 12'; b = '-8 0 14'; a = '4 13 8'; break;        // carver
 	default: e = '3 -1 30'; c = '8 0 12'; b = '-7 0 14'; a = '4 12 8'; break;        // marine
 	}

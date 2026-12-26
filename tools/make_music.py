@@ -1409,9 +1409,126 @@ def boss6():
     tr.render("qdc_boss6", 1.9, 3800, -14.5, .85, sub=-3, edge=3)
 
 
+# A dance, for people with good manners. (beat, note, length), three to the bar
+GALL_A = (((0, 64, 1), (1, 67, 1), (2, 71, 1)), ((0, 72, 1.5), (1.5, 71, .5), (2, 69, 1)), ((0, 71, 1), (1, 67, 1), (2, 64, 1)), ((0, 65, 2), (2, 64, 1)),
+          ((0, 64, 1), (1, 67, 1), (2, 71, 1)), ((0, 74, 1.5), (1.5, 72, .5), (2, 71, 1)), ((0, 69, 1), (1, 67, .5), (1.5, 65, .5), (2, 63, 1)), ((0, 64, 3),))
+GALL_B = (((0, 76, 1.5), (1.5, 74, .5), (2, 72, 1)), ((0, 71, 2), (2, 67, 1)), ((0, 72, 1.5), (1.5, 71, .5), (2, 69, 1)), ((0, 67, 3),),
+          ((0, 65, 1), (1, 69, 1), (2, 72, 1)), ((0, 71, 1), (1, 67, 1), (2, 64, 1)), ((0, 65, 1), (1, 64, .5), (1.5, 62, .5), (2, 63, 1)), ((0, 64, 3),))
+GALL_U = (40, 45, 40, 41, 40, 43, 41, 40)
+GALL_V = (45, 40, 45, 43, 41, 40, 41, 40)
+
+
+def jingle(r, dur=2.0):
+    """The bell on a hawk's foot: very small, very hard, and it carries a mile."""
+    t = np.arange(int(dur * SR)) / SR
+    x = np.zeros(len(t))
+    for i in range(r.integers(2, 6)):
+        a = int(r.uniform(0, .35) * SR); f = r.uniform(3050, 3180)
+        q = t[:len(t) - a]
+        x[a:] += (np.sin(2 * np.pi * f * q) + .6 * np.sin(2 * np.pi * f * 1.503 * q) + .3 * np.sin(2 * np.pi * f * 2.41 * q)) * np.exp(-q * r.uniform(5, 9)) * r.uniform(.4, 1)
+    return x * .3
+
+
+def whistled(r, notes=((81, .5), (76, 1.2))):
+    """Two notes, down. He does it without thinking."""
+    out = []
+    for m, d in notes:
+        t = np.arange(int(d * SR)) / SR
+        f = 440 * 2 ** ((m - 69) / 12) * (1 + .006 * np.sin(2 * np.pi * 5.2 * t) - .02 * np.exp(-t * 18))
+        breath = band(r.normal(0, 1, len(t)), 440 * 2 ** ((m - 69) / 12) * .9, 440 * 2 ** ((m - 69) / 12) * 1.12)
+        out.append((np.sin(2 * np.pi * np.cumsum(f) / SR) + .5 * breath / (np.abs(breath).max() + 1e-9)) * np.minimum(1, t * 25) * np.minimum(1, (d - t) * 9))
+    return np.concatenate(out) * .5
+
+
+def fell():
+    beat = 60 / 76
+    form = [("in", None, None), ("lute", GALL_A, GALL_U), ("lute", GALL_B, GALL_V), ("hollow", None, GALL_U), ("both", GALL_A, GALL_U), ("both", GALL_B, GALL_V), ("wrong", GALL_A, GALL_U), ("hollow", None, GALL_V)]
+    tr = Track(len(form) * 8 * 3 * beat, 401); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 41.2, (1, 1.498, 2.0, 2.119), cycles=5, bright=200, drive=1.4), .40, .4)
+    tr.bed(band(tr.noise(), 180, 700) * tr.lfo(9, .1, 1) ** 2, .22, .5)                 # the wind, and what it finds to blow through
+    tr.bed(band(tr.noise(), 700, 1500) * tr.lfo(13, 0, 1) ** 4, .07, .6)
+    for part, (kind, tune, under) in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 3 * beat
+            at = lambda b: t0 + b * beat
+            if tune:
+                u = under[bar]
+                tr.add(pluck(u, r, .7), at(0), .30, -.2, .5)
+                for b, up in ((1, 12), (2, 7)):
+                    tr.add(pluck(u + up, r, .6), at(b) + r.normal(0, .012), .16, -.3, .5)
+                if kind != "wrong" or bar % 2:
+                    tr.add(skin(r, 70, .6), at(0), .20, 0, .5)
+                    tr.add(skin(r, 92, .3, .1), at(2), .09, .2, .5)
+                for b, m, d in tune[bar]:
+                    j = r.normal(0, .014)
+                    m2 = m - (1 if kind == "wrong" and (bar * 3 + b) % 4 == 1 else 0)      # he is enjoying himself
+                    tr.add(pluck(m2, r, 1.0), at(b) + j, .30, .2, .5)
+                    if kind in ("both", "wrong"):
+                        tr.add(flute(m2 + 12, d * beat, r, .8 if d > 2 else 0), at(b) + j, .11, .45, .8)
+                        tr.add(reed(m2 - 12, d * beat * 1.02, r, .5), at(b) + j, .07, -.55, .7)
+            if kind == "hollow":
+                for up, g, pan in ((0, .24, -.4), (7, .17, .4), (13 if bar == 6 else 12, .08, 0)):
+                    tr.add(monk(under[bar] + up, 3 * beat * 1.12, r, "ou"[bar % 2]), at(0), g, pan, .9)
+                if bar % 4 == 1:
+                    tr.add(whistled(r), at(1), .09, r.uniform(-.7, .7), .95)
+    scatter(tr, lambda: jingle(r), [L * x for x in (.03, .09, .19, .28, .41, .44, .57, .66, .79, .88, .96)], .10, .7, .9)
+    scatter(tr, lambda: scrape(r, r.uniform(5, 8), 150, 100), [L * x for x in (.07, .40, .93)], .06, .9)
+    tr.render("qdc_fell", 5.5, 3300, -17.5, .95, edge=3)
+
+
+def boss7():
+    """The same dance. He has taken his coat off."""
+    q = 60 / 138 / 4                                                                          # twelve to the bar, three beats
+    form = [("in", 4), ("riff", 8), ("tuneA", 8), ("tuneB", 8), ("riff", 4), ("half", 8), ("blast", 8), ("tuneB", 8), ("blast", 8)]
+    plan = [(sec, i) for sec, n in form for i in range(n)]
+    tr = Track(len(plan) * 12 * q, 407); r = tr.rng
+    R = 28                                                                                     # E
+    tr.bed(drone(tr, 41.2, (1, 1.498, 2, 2.119), bright=380, drive=3), .13, .25)
+    riff = ("0-xx0-x3-xx1", "0-xx0-x6-5-3", "0-xx0-x3-xx1", "8---7---1-xx")
+    for bar, (sec, i) in enumerate(plan):
+        t0 = bar * 12 * q
+        at = lambda k: t0 + k * q
+        root = ((GALL_V if sec == "tuneB" else GALL_U)[i % 8] - 40) % 12
+        pat = {"in": "0-----------", "riff": riff[i % 4], "half": "0-----0---xx", "blast": "0x0x0x0x0x0x"}.get(sec, "0-xx0-xx0-xx")
+        for k, c in enumerate(pat):
+            if c == "-":
+                continue
+            ring = 1
+            while k + ring < 12 and pat[k + ring] == "-":
+                ring += 1
+            m, mute = R + (0 if c == "x" else int(c, 16)) + (root if sec not in ("riff", "in") else 0), c == "x"
+            ln = q * (1.3 if mute else ring * .98)
+            for seed, pan in ((1, -.75), (2, .75)):
+                tr.add(guitar(m, ln, seed, mute), at(k) + (seed - 1) * .008, .44, pan, .07)
+            tr.add(synth(m - 12 if m > 34 else m, ln, bright=400, bite=1200, drive=4, snap=8), at(k), .24, 0, .05)
+        if sec in ("tuneA", "tuneB", "blast"):
+            for b, n, d in (GALL_B if sec == "tuneB" else GALL_A)[i % 8]:
+                for pan, seed in ((-.3, 5), (.35, 6)):
+                    tr.add(guitar(n, d * 4 * q, seed, fifth=False), at(b * 4), .13, pan, .35)
+                tr.add(pluck(n + 12, r, 1.2), at(b * 4), .16, .1, .4)                          # the lute hasn't noticed
+        if sec in ("half", "blast"):
+            for up, g, pan in ((0, .32, -.5), (7, .24, .5), (12, .15, 0)):
+                tr.add(monk(GALL_U[i % 8] + up, 12 * q * 1.06, r, "ao"[i % 2]), at(0), g * (1 if sec == "half" else .6), pan, .6)
+        kicks = {"in": (0,), "half": (0, 6), "blast": tuple(range(0, 12, 2))}.get(sec, (0, 2, 4, 6, 8, 10) if i % 4 == 3 else (0, 4, 7, 10))
+        for k in kicks:
+            tr.add(kick(r, 46, .4, 1.4, 2.6), at(k), .58, 0, .1)
+        if sec != "in":
+            for k in ((8,) if sec == "half" else (4, 8)):
+                tr.add(snare(r, 170, .32, 2.6), at(k), .42, 0, .28)
+            for k in range(0, 12, 4 if sec == "half" else 2):
+                tr.add(tick(r, .07, 5000, 12000), at(k), .11, .35, .15)
+        if i % 4 == 0:
+            tr.add(jingle(r), at(0), .16, (-.5, .5)[i // 4 % 2], .5)
+        if i == 0 and sec != "in":
+            tr.add(band(r.normal(0, 1, SR * 2), 2500, 12000) * np.exp(-np.arange(SR * 2) / SR * 2.2), at(0), .22, .4, .35)
+        if i == 7 and sec in ("tuneB", "half"):
+            tr.add(whistled(r), at(4), .16, 0, .7)
+    tr.render("qdc_boss7", 1.9, 3800, -14.5, .85, sub=-3, edge=3)
+
+
 if __name__ == "__main__":
     tracks = dict(qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
-                  qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6)
+                  qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7)
     for k, f in tracks.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:
             f()

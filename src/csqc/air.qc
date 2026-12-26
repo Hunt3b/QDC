@@ -28,6 +28,9 @@ void Air_Draw()
 	case PLACE_PITS: drift = '6 4 24'; c = '1.3 0.5 0.15'; glow = 0.6; break;
 	case PLACE_WOODS: drift = '16 -5 -3'; c = '0.65 0.85 0.5'; size = 1.1; glow = 0.6; n = 70; break;    // something that glows, and drifts
 	case PLACE_FAR: drift = '5 3 9'; c = '0.4 0.95 0.85'; size = 1; glow = 0.65; n = 80; break;
+	case PLACE_FELL: drift = '62 -14 -10'; c = '0.7 0.62 0.5'; size = 0.9; glow = 0.55; n = 90; break;             // the wind never stops
+	case PLACE_POST: drift = '3 4 3'; c = '0.5 0.75 0.45'; n = 60; break;
+	case PLACE_MEWS: drift = '5 3 -9'; c = '0.85 0.78 0.62'; size = 1.1; break;                                   // down, and dust
 	case PLACE_MARROW: drift = '-14 4 -14'; c = '0.55 0.6 0.65'; n = 50; break;
 	}
 	makevectors(getproperty(VF_ANGLES));

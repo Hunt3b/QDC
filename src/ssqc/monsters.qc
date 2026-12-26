@@ -36,7 +36,9 @@
 #define MON_PLUMB    23    // slow; a harpoon along the line you can see
 // Under the Tithewood (tools/make_cult.py):
 #define MON_CARVER   24    // feeds the congregation; throws one cleaver, keeps another. What it cuts off you, it eats
-#define MON_COUNT    24
+// Kept on the high ground (tools/make_fell.py):
+#define MON_HOOD     25    // blind: hears you. Rakes, and leaps
+#define MON_COUNT    25
 
 #define MS_STAND 0
 #define MS_RUN 1
@@ -69,6 +71,9 @@ float Far_Shoot(float t, float f);
 void Lure_Hide(entity e);
 void Lure_Up();
 .float lure_hid;
+float Hood_Hears(entity p, float d);       // fell.qc
+float Hood_Lost();
+void Hood_Melee(float f);
 entity Boom_Later(vector org, entity by, float dmg, float radius, float delay, float mode);
 .float wood_id;
 float Wood_Gone(entity e);
@@ -141,6 +146,7 @@ string Mon_Name(float t)
 	case MON_LURE: return "Lantern-Jaw";
 	case MON_PLUMB: return "Deep Walker";
 	case MON_CARVER: return "Carver";
+	case MON_HOOD: return "Hooded One";
 	}
 	return "Monster";
 }
@@ -172,6 +178,7 @@ string Mon_Model(float t)
 	case MON_LURE: return "progs/qdc_lure.mdl";
 	case MON_PLUMB: return "progs/qdc_plumb.mdl";
 	case MON_CARVER: return "progs/qdc_carver.mdl";
+	case MON_HOOD: return "progs/qdc_hood.mdl";
 	}
 	return "progs/knight.mdl";
 }
@@ -342,6 +349,11 @@ void Mon_Setup(entity e, float t)
 		e.health = 125; e.m_speed = 8; e.m_melee = 48; e.m_far = 380; e.m_near = 130; e.m_cool = 4;
 		Mon_Sounds(e, "ogre/ogwake.wav", "ogre/ogpain1.wav", "zombie/z_fall.wav", "");
 		break;
+	case MON_HOOD:
+		Gore_Set(e, "fiend", BLOOD_RED);
+		e.health = 105; e.m_speed = 11; e.m_melee = 46; e.m_far = 290; e.m_near = 100; e.m_cool = 2.8; e.m_flinch = 0.5;
+		Mon_Sounds(e, "qdc/jess.ogg", "wizard/wpain.wav", "demon/ddeath.wav", "");
+		break;
 	case MON_PLUMB:
 		Gore_Set(e, "ogre", BLOOD_RED);
 		e.health = 380; e.m_speed = 5; e.m_melee = 56; e.m_far = 560; e.m_near = 120; e.m_cool = 3.6; e.m_flinch = 0.06;
@@ -387,6 +399,8 @@ entity Mon_FindTarget(float range)
 		if (p.health <= 0 || !p.takedamage || time < p.shroud_until)
 			continue;
 		float d = vlen(p.origin - self.origin);
+		if (self.qdc_mon == MON_HOOD && !Hood_Hears(p, d))
+			continue;
 		if (d < range && Mon_Sees(p))
 		{
 			best = p;
@@ -488,7 +502,7 @@ void Mon_LeapTouch()
 	if (other.classname == "player" && other.takedamage && !self.mi_last)
 	{
 		self.mi_last = other;
-		float dmg = (self.qdc_mon == MON_FIEND) ? 34 : ((self.qdc_mon == MON_DOG || self.qdc_mon == MON_LAMB) ? 12 : 18);
+		float dmg = (self.qdc_mon == MON_FIEND) ? 34 : ((self.qdc_mon == MON_DOG || self.qdc_mon == MON_LAMB) ? 12 : ((self.qdc_mon == MON_HOOD) ? 15 : 18));
 		T_Damage(other, self, Mon_Dmg(dmg), FlatDir(self.origin, other.origin), 260, 0.05, FALSE);
 		if (self.qdc_mon == MON_SPAWN)
 			sound(self, CHAN_WEAPON, "blob/hit1.wav", 1, ATTN_NORM);
@@ -556,7 +570,7 @@ float Mon_TryAttack(float d, float sees)
 		return TRUE;
 	}
 	if (self.m_far && time >= self.m_next && sees && d < self.m_far && d >= self.m_near && Mon_MayShoot()
-		&& !(self.qdc_riding && (t == MON_FIEND || t == MON_DOG || t == MON_SPAWN || t == MON_CRAB || t == MON_LAMB || t == MON_LURE)))
+		&& !(self.qdc_riding && (t == MON_FIEND || t == MON_DOG || t == MON_SPAWN || t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD)))
 	{
 		self.m_next = time + self.m_cool * (0.8 + random() * 0.5);
 		if (t == MON_GRUNT) Mon_StartAttack(2, 81, 9, 0.11);
@@ -570,7 +584,7 @@ float Mon_TryAttack(float d, float sees)
 		else if (t == MON_FIEND) Mon_StartAttack(3, 27, 4, 0.13);
 		else if (t == MON_DOG) Mon_StartAttack(3, 60, 3, 0.1);
 		else if (t == MON_SPAWN) Mon_StartAttack(3, 50, 6, 0.07);
-		else if (t == MON_CRAB || t == MON_LAMB || t == MON_LURE) Mon_StartAttack(3, 16, 4, 0.12);
+		else if (t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD) Mon_StartAttack(3, 16, 4, 0.12);
 		else if (t >= MON_HUSK) Mon_StartAttack(2, 16, 8, (t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB) ? 0.15 : 0.11);
 		return TRUE;
 	}
@@ -593,6 +607,11 @@ void Mon_AttackFrame(float f)
 	if (self.m_attack == 1)      // --- melee ---
 	{
 		if (f < 5) Mon_Face();
+		if (t == MON_HOOD)
+		{
+			Hood_Melee(f);
+			return;
+		}
 		if (t >= MON_HAND && Far_Melee(t, f))
 			return;
 		if (t == MON_KNIGHT)
@@ -692,7 +711,7 @@ void Mon_AttackFrame(float f)
 			}
 			else if (t == MON_DOG)
 				Mon_Leap(330, 170);
-			else if (t == MON_CRAB || t == MON_LAMB || t == MON_LURE)
+			else if (t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD)
 			{
 				sound(self, CHAN_VOICE, (t == MON_LAMB) ? "qdc/lamb.ogg" : "demon/djump.wav", 0.6, ATTN_NORM);
 				Mon_Leap(360, 220);
@@ -1006,6 +1025,12 @@ void Mon_Brain()
 				return;
 			}
 		}
+		if (self.qdc_mon == MON_HOOD && self != boss && Hood_Lost())
+		{
+			self.enemy = world;
+			Mon_Set(MS_STAND, self.fr_stand);
+			return;
+		}
 		self.m_f += 1;
 		self.frame = self.fr_run + (self.m_f % self.fn_run);
 		d = FlatDist(self.origin, BoxNearest(self.enemy, self.origin)) - self.maxs_x;
@@ -1047,7 +1072,7 @@ void Mon_Brain()
 		self.m_f += 1;
 		if (self.qdc_mon == MON_FIEND) self.frame = 27 + min(4 + self.m_f, 9);
 		else if (self.qdc_mon == MON_DOG) self.frame = 60 + min(3 + self.m_f, 8);
-		else if (self.qdc_mon == MON_CRAB || self.qdc_mon == MON_LAMB || self.qdc_mon == MON_LURE) self.frame = 19 + (self.m_f % 3);
+		else if (self.qdc_mon == MON_CRAB || self.qdc_mon == MON_LAMB || self.qdc_mon == MON_LURE || self.qdc_mon == MON_HOOD) self.frame = 19 + (self.m_f % 3);
 		else self.frame = 56 + (self.m_f % 4);
 		if ((self.m_f > 2 && (self.flags & FL_ONGROUND)) || time > self.attack_finished)
 		{

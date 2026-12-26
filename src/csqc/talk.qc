@@ -10,7 +10,7 @@ float talk_since;
 float talk_hover;            // the question under the cursor, 99 = goodbye, -1 = none
 float talk_top;              // where the window begins
 float talk_n, talk_ask[9];   // the questions on show
-float talk_asked[20];        // what has been asked of whom, a bit for each question
+float talk_asked[24];        // what has been asked of whom, a bit for each question
 vector talk_pos, talk_size;
 
 float Talk_Near() { return getstatf(STAT_QDC_TALK) % 32; }
