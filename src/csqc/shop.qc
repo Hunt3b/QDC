@@ -17,7 +17,6 @@ void Inv_Text(vector p, string s, float sz, vector rgb);
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);
 void Face_Draw(vector p, string who, float size, float u, float a);
 void Item_Art(float b, vector pos, vector size, float cell, float alpha);
-string Gfx(string n);
 
 vector Gem_Color(float g)
 {
@@ -41,7 +40,7 @@ string Shop_Pic(float b)
 // An item's name on one line, or on two if it's long.
 void Shop_Name(vector p, string t, float width, float height, float fs, vector col)
 {
-	if (stringwidth(t, FALSE, [fs, fs, 0]) <= width)
+	if (Text_Width(t, FALSE, [fs, fs, 0]) <= width)
 	{
 		Inv_Text(p + [0, (height - fs) / 2, 0], t, fs, col);
 		return;
@@ -50,7 +49,7 @@ void Shop_Name(vector p, string t, float width, float height, float fs, vector c
 	string a = "", b = "";
 	for (i = 0; i < n; i++)
 	{
-		if (b == "" && stringwidth(strcat(a, argv(i)), FALSE, [fs, fs, 0]) <= width)
+		if (b == "" && Text_Width(strcat(a, argv(i)), FALSE, [fs, fs, 0]) <= width)
 			a = strcat(a, argv(i), " ");
 		else
 			b = strcat(b, argv(i), " ");
@@ -80,10 +79,10 @@ void Shop_Draw(float w, float h, float u)
 	Face_Draw(shop_pos + [11 * u, 9 * u, 0], strcat("v", ftos(shop_open)), pic, u, 1);
 	Hud_Wrap(shop_pos + [12 * u + side, 23 * u, 0], shop_greeting, 6.6 * u, shop_size_x - side - 24 * u, '0.75 0.68 0.6');
 	string gs = ftos(getstatf(STAT_QDC_GOLD));
-	float gw = stringwidth(gs, FALSE, [8 * u, 8 * u, 0]);
+	float gw = Text_Width(gs, FALSE, [8 * u, 8 * u, 0]);
 	Inv_Text(shop_pos + [shop_size_x - gw - 12 * u, 11 * u, 0], gs, 8 * u, '0.88 0.68 0.36');
 	float ns = 9 * u;
-	while (ns > 5 * u && stringwidth(shop_name, FALSE, [ns, ns, 0]) > shop_size_x - gw - 48 * u - side)
+	while (ns > 5 * u && Text_Width(shop_name, FALSE, [ns, ns, 0]) > shop_size_x - gw - 48 * u - side)
 		ns -= 0.25 * u;
 	Inv_Text(shop_pos + [12 * u + side, 10 * u, 0], shop_name, ns, '0.87 0.76 0.57');
 	drawpic(shop_pos + [shop_size_x - gw - 28 * u, 7 * u, 0], Gfx("gold"), [14 * u, 14 * u, 0], '1 1 1', 1, 0);
@@ -111,7 +110,7 @@ void Shop_Draw(float w, float h, float u)
 			Item_Art(shop_base[i], p + [2 * u, 1.5 * u, 0], [34 * u, s_y - 3 * u, 0], 20 * u, 1);
 		Shop_Name(p + [40 * u, 0, 0], shop_item[i], s_x - 88 * u, s_y, 6.5 * u, rc);
 		string ps = ftos(shop_price[i]);
-		Inv_Text(p + [s_x - stringwidth(ps, FALSE, [7 * u, 7 * u, 0]) - 5 * u, 10 * u, 0], ps, 7 * u,
+		Inv_Text(p + [s_x - Text_Width(ps, FALSE, [7 * u, 7 * u, 0]) - 5 * u, 10 * u, 0], ps, 7 * u,
 			(getstatf(STAT_QDC_GOLD) >= shop_price[i]) ? '0.88 0.68 0.36' : '1 0.35 0.3');
 		y += row;
 	}

@@ -8,6 +8,8 @@
 var float sheet_yaw = 320, sheet_tilt = 4, sheet_far = 1;       // how the hero is turned, and how near
 float sheet_gx, sheet_gy;           // the mouse has hold of them
 float sheet_pose, sheet_since;                  // 0 at rest, 1 running, 2 fighting
+float sheet_measure, sheet_room, sheet_over;    // when to measure again; the column under the cursor
+float sheet_fs[2], sheet_more[2], sheet_down[2]; // letters, what does not fit, how far it is moved
 float sheet_hover;                              // the button under the cursor, 1 to 4
 vector sheet_pos, sheet_size, sheet_box, sheet_boxsize;
 entity doll;                                    // stands in for the heroview while it is drawn
@@ -72,21 +74,24 @@ float Sheet_Click(float button)
 }
 
 // TRUE if the key was for us
-float Sheet_Key(float k)
+float Sheet_Key(float k, float act)
 {
 	if (!sheet_open)
 		return FALSE;
 	if (k == K_MWHEELUP || k == K_MWHEELDOWN)
 	{
-		sheet_far = bound(0.35, sheet_far * ((k == K_MWHEELUP) ? 0.88 : 1.14), 1.25);
+		if (sheet_over)
+			sheet_down[sheet_over - 1] += (k == K_MWHEELUP) ? -40 : 40;
+		else
+			sheet_far = bound(0.35, sheet_far * ((k == K_MWHEELUP) ? 0.88 : 1.14), 1.25);
 		return TRUE;
 	}
-	if (k == K_ESCAPE || k == 'c')
+	if (k == K_ESCAPE || act == ACT_SHEET)
 	{
 		Sheet_Close();
 		return TRUE;
 	}
-	if (k == 'i' || k == 'k' || k == 'o' || k == K_TAB)
+	if (act == ACT_INV || act == ACT_SKILLS || act == ACT_SETTINGS)
 		Sheet_Close();             // and on to the other screen
 	return FALSE;
 }
@@ -243,7 +248,8 @@ float Sheet_Head(vector p, string s, float wide, float fs)
 // What the server sent. Returns how much room it took.
 float Sheet_Numbers(vector p, float wide, float fs)
 {
-	float n = tokenizebyseparator(sheet_text, "\n"), i, y = 0;
+	float n = tokenizebyseparator(sheet_text, "\n"), i, y = 0, lw, vw;
+	string name;
 	for (i = 0; i < n; i++)
 	{
 		tokenizebyseparator(sheet_text, "\n");
@@ -255,9 +261,19 @@ float Sheet_Numbers(vector p, float wide, float fs)
 		else if (c != "*" && tokenizebyseparator(s, "|") > 1)
 		{
 			v = argv(1);
-			Inv_Text(p + [0, y, 0], argv(0), fs, '0.72 0.64 0.52');
-			Inv_Text(p + [wide - stringwidth(v, FALSE, [fs, fs, 0]), y, 0], v, fs, '0.95 0.88 0.74');
-			y += fs * 1.28;
+			name = argv(0);
+			lw = Text_Width(name, FALSE, [fs, fs, 0]) + fs;
+			vw = Text_Width(v, FALSE, [fs, fs, 0]);
+			Inv_Text(p + [0, y, 0], name, Text_Fit(name, fs, wide), '0.72 0.64 0.52');
+			if (lw + vw > wide)
+				y += fs * 1.2;                    // no room beside each other
+			if (vw > wide - fs)
+				y += Hud_Wrap(p + [fs, y, 0], v, fs, wide - fs, '0.95 0.88 0.74') + fs * 0.03;
+			else
+			{
+				Inv_Text(p + [wide - vw, y, 0], v, fs, '0.95 0.88 0.74');
+				y += fs * 1.28;
+			}
 		}
 	}
 	return y;
@@ -265,7 +281,8 @@ float Sheet_Numbers(vector p, float wide, float fs)
 
 float Sheet_Worn(vector p, float wide, float fs)
 {
-	float y, i, k, n, any, c = getstatf(STAT_QDC_CLASS), lab = fs * 6.7;
+	float y, i, k, n, any, c = getstatf(STAT_QDC_CLASS), lab;
+	lab = Text_Width("Off hand", FALSE, [fs, fs, 0]) + fs;
 	y = Sheet_Head(p, "WORN", wide, fs);
 	string order = "1 11 9 2 3 4 12 5 8 6 7";
 	for (k = 0; k < 11; k++)
@@ -354,7 +371,8 @@ void Sheet_Draw(float w, float h, float u)
 	drawfill(sheet_pos, sheet_size, '0.055 0.038 0.032', 0.97, 0);
 	Frame_Draw(sheet_pos, sheet_size, u, 1);
 
-	Inv_Text(sheet_pos + [12 * u, 10 * u, 0], strcat(getplayerkeyvalue(player_localnum, "name"), ", level ", strcat(ftos(getstatf(STAT_QDC_LVL)), " ", Class_Title(c))), 9.5 * u, Class_Color(c));
+	string who = strcat(getplayerkeyvalue(player_localnum, "name"), ", level ", strcat(ftos(getstatf(STAT_QDC_LVL)), " ", Class_Title(c)));
+	Inv_Text(sheet_pos + [12 * u, 10 * u, 0], who, Text_Fit(who, 9.5 * u, sheet_size_x - 24 * u), Class_Color(c));
 	vector bp = sheet_pos + [12 * u, 24 * u, 0];
 	float bw = sheet_size_x - 24 * u;
 	drawfill(bp, [bw, 4 * u, 0], '0.12 0.09 0.07', 1, 0);
@@ -366,14 +384,14 @@ void Sheet_Draw(float w, float h, float u)
 	Doll_Draw();
 	Frame_Draw(sheet_box - [u, u, 0], sheet_boxsize + [2 * u, 2 * u, 0], u * 0.7, 1);
 	string hint = "Drag to turn, wheel to come closer";
-	Inv_Text(sheet_box + [(sheet_boxsize_x - stringwidth(hint, FALSE, [5.4 * u, 5.4 * u, 0])) / 2, sheet_boxsize_y - 10 * u, 0], hint, 5.4 * u, '0.6 0.53 0.44');
+	Inv_Text(sheet_box + [(sheet_boxsize_x - Text_Width(hint, FALSE, [5.4 * u, 5.4 * u, 0])) / 2, sheet_boxsize_y - 10 * u, 0], hint, 5.4 * u, '0.6 0.53 0.44');
 
 	// Buttons under the hero
 	vector p = [sheet_box_x, sheet_pos_y + sheet_size_y - 21 * u, 0];
 	for (i = 1; i <= 4; i++)
 	{
-		string t = (i == 1) ? "At rest" : ((i == 2) ? "Running" : ((i == 3) ? "Fighting" : "Close (C)"));
-		float tw = stringwidth(t, FALSE, [6.6 * u, 6.6 * u, 0]);
+		string t = (i == 1) ? "At rest" : ((i == 2) ? "Running" : ((i == 3) ? "Fighting" : strcat("Close (", Key_For(ACT_SHEET), ")")));
+		float tw = Text_Width(t, FALSE, [6.6 * u, 6.6 * u, 0]);
 		if (i == 4)
 			p_x = sheet_pos_x + sheet_size_x - tw - 22 * u;
 		float over = Inv_CursorIn(p, [tw + 10 * u, 13 * u, 0]), on = (sheet_pose == i - 1);
@@ -384,21 +402,45 @@ void Sheet_Draw(float w, float h, float u)
 		p_x += tw + 14 * u;
 	}
 
-	// Two columns, written as large as they fit. Measured by writing them off the screen.
+	// Two columns, written as large as they fit. Measured, now and then, by writing them
+	// off the screen. What will not fit even in small letters moves with the wheel.
 	vector a = [sheet_box_x + sheet_boxsize_x + 12 * u, sheet_box_y, 0];
 	float colw = (sheet_pos_x + sheet_size_x - 12 * u - a_x - 14 * u) / 2, half;
 	room = sheet_boxsize_y;
+	if (time > sheet_measure || time < sheet_measure - 1 || sheet_room != room)
+	{
+		sheet_measure = time + 0.4;
+		sheet_room = room;
+		for (half = 0; half < 2; half++)
+		{
+			for (fs = 7 * u; ; fs -= 0.4 * u)
+			{
+				need = half ? Sheet_Worn('-9999 -9999 0', colw, fs) : Sheet_Numbers('-9999 -9999 0', colw, fs);
+				if (need <= room || fs <= 5.4 * u)
+					break;
+			}
+			sheet_fs[half] = fs;
+			sheet_more[half] = max(0, need - room);
+		}
+	}
+	sheet_over = 0;
 	for (half = 0; half < 2; half++)
 	{
-		for (fs = 6.8 * u; fs > 3.6 * u; fs -= 0.4 * u)
-		{
-			need = half ? Sheet_Worn('-9999 -9999 0', colw, fs) : Sheet_Numbers('-9999 -9999 0', colw, fs);
-			if (need <= room)
-				break;
-		}
+		vector cp = a + [half * (colw + 14 * u), 0, 0];
+		sheet_down[half] = bound(0, sheet_down[half], sheet_more[half]);
+		if (sheet_more[half] && Inv_CursorIn(cp, [colw + 8 * u, room, 0]))
+			sheet_over = half + 1;
+		drawsetcliparea(cp_x, cp_y, colw + 2 * u, room);
 		if (half)
-			Sheet_Worn(a + [colw + 14 * u, 0, 0], colw, fs);
+			Sheet_Worn(cp - [0, sheet_down[half], 0], colw, sheet_fs[half]);
 		else
-			Sheet_Numbers(a, colw, fs);
+			Sheet_Numbers(cp - [0, sheet_down[half], 0], colw, sheet_fs[half]);
+		drawresetcliparea();
+		if (sheet_more[half])
+		{
+			need = room * room / (room + sheet_more[half]);
+			drawfill(cp + [colw + 4 * u, 0, 0], [2 * u, room, 0], '0.13 0.1 0.08', 1, 0);
+			drawfill(cp + [colw + 4 * u, (room - need) * sheet_down[half] / sheet_more[half], 0], [2 * u, need, 0], '0.7 0.45 0.2', 1, 0);
+		}
 	}
 }

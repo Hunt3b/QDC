@@ -56,6 +56,7 @@ string Weapon_Model(float b)
 	case 16: return "progs/qdc_glauncher.mdl";
 	case 17: return "progs/qdc_nailgun.mdl";
 	case 18: return "progs/qdc_rlauncher.mdl";
+	case FOUND_SHOTGUN: return "progs/qdc_shotgun.mdl";
 	}
 	return "";
 }

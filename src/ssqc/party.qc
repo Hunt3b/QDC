@@ -15,6 +15,7 @@ var float autocvar_qdc_party_loot = 0.45;
 
 float party_now;         // heroes in the level at the moment
 .float party_was;        // how many this monster was last made ready for
+.float threat_was;       // and for how dangerous a place
 
 float Party_Extra() { return max(1, party_now, (time < 20) ? party_size : 1) - 1; }
 
@@ -40,15 +41,17 @@ void Party_Ready(entity e)
 	float x = Party_Extra();
 	e.health = e.health * Party_Health(e, x);
 	e.party_was = x + 1;
+	e.threat_was = Threat();
 }
 
-// Keeps a monster in step with the team. What it has already lost stays lost.
+// Keeps a monster in step with the team, and with the difficulty. What it has already lost stays lost.
 void Party_Adjust(entity e)
 {
 	float x = Party_Extra();
-	if (!e.party_was || e.party_was == x + 1 || e.health <= 0)
+	if (!e.party_was || (e.party_was == x + 1 && e.threat_was == Threat()) || e.health <= 0)
 		return;
-	float k = Party_Health(e, x) / Party_Health(e, e.party_was - 1);
+	float k = Party_Health(e, x) / Party_Health(e, e.party_was - 1) * Threat_Health(Threat()) / Threat_Health(e.threat_was);
+	e.threat_was = Threat();
 	e.health = e.health * k;
 	e.max_health = e.max_health * k;
 	e.party_was = x + 1;

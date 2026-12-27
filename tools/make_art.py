@@ -185,6 +185,7 @@ WEAPONS = {
     "stormrod": lambda: model("stormrod", 1, 3, **UP),
     "repeater": lambda: model("repeater", 2, 2, yaw=72, pitch=14, roll=24),
     "grenades": lambda: model("glauncher", 3, 2, yaw=68, pitch=16, roll=10),
+    "shotgun": lambda: model("shotgun", 3, 2, yaw=68, pitch=16, roll=10),
     "nailgun": lambda: model("nailgun", 3, 2, yaw=68, pitch=16, roll=10),
     "rockets": lambda: model("rlauncher", 4, 2, yaw=72, pitch=14, roll=6),
 }
@@ -971,6 +972,7 @@ def main():
                 sbar=status_bar(), lifeback=life_back(), lifeblood=life_blood(), lifejaw=life_jaw(), bar=bar_frame(), mapframe=map_frame(), socket=socket(), parcel=parcel())
     pics.update({f"item{19 + i}": rune(i, m) for i, m in enumerate(("blood", "blue", "green", "gold", "violet", "steel"))})
     pics["item25"] = belt()
+    pics["item26"] = WEAPONS["shotgun"]()        # not a thing to pick up: everybody has it
     pics.update({f"num{c}": numeral(c, "bone") for c in STROKES})
     pics.update({f"numr{c}": numeral(c, "blood") for c in STROKES})
     pics.update({f"ab{i + 1}": ability(i + 1) for i in range(16)})

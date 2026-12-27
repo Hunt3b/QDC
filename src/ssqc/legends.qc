@@ -285,7 +285,7 @@ void Leg_Kill(entity p, entity victim)
 	if (p.haste_kind == HASTE_BLOOD && time < p.haste_until && p.sk[11])
 		p.haste_until = min(time + 15, p.haste_until + Sk(p, 11));
 	if (p.st_feast && p.health > 0)
-		p.health = min(p.max_health, p.health + p.st_feast);
+		Hero_Heal(p, p.st_feast);
 	if (Has_Part(p, PT_HOUND))
 	{
 		p.stamina = p.stam_max;

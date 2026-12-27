@@ -326,7 +326,7 @@ void Named_Die()
 	float m = self.nm_mods, i;
 	sound(self, CHAN_AUTO, "ambience/thunder1.wav", 1, ATTN_NONE);
 	if (!self.nemesis)          // (nemesis.qc has more to say about that)
-		Team_Print(strcat(self.netname, " is slain\n\nCut something off it: hold G"));
+		Team_Print(strcat(self.netname, " is slain\n\nCut something off it: hold $carve$"));
 	if (m & NM_FIRE)
 		Boom_Later(self.origin, self, 40, 150, 1.1, TRUE);
 	if (m & NM_POIS)

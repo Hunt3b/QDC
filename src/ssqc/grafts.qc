@@ -290,6 +290,24 @@ void Graft_Boss(vector org, string whose)
 // ---------------------------------------------------------------------------
 // Cutting, and sewing
 // ---------------------------------------------------------------------------
+// A grafted arm leaves one hand for weapons, whichever way the hero came to have both:
+// a level begun again gives back the pack it was entered with, but not the old arm.
+void Graft_Hands(entity p)
+{
+	entity off = Inv_Equipped(p, SLOT_OFF);
+	if (!off || !Graft_ArmTaken(p))
+		return;
+	off.it_equip = 0;
+	if (Inv_Place(p, off))
+		centerprint(p, strcat("Your new arm can't hold a weapon\n", off.netname, " is in your pack"));
+	else
+	{
+		off.loot_kind = LOOT_ITEM;
+		Loot_Place(off, p.origin - '0 0 16');
+		centerprint(p, strcat("Your new arm can't hold a weapon\n", off.netname, " lies at your feet: your pack is full"));
+	}
+}
+
 void Graft_Attach(entity p, float k, float grade, string whose)
 {
 	float s = Part_Place(k), frac = p.health / max(1, p.max_health);
@@ -300,19 +318,11 @@ void Graft_Attach(entity p, float k, float grade, string whose)
 	p.gr_g[s] = bound(1, grade, GRADE_MAX);
 	p.gr_who[s] = whose;
 	string note = "";
-	if (s == PLACE_ARM)
-	{
-		entity off = Inv_Equipped(p, SLOT_OFF);
-		if (off)
-		{
-			off.it_equip = 0;
-			if (!Inv_Place(p, off))
-				Inv_Drop(p, off);
-			note = "\nYour second weapon is in your pack";
-		}
-	}
+	entity off = Inv_Equipped(p, SLOT_OFF);
 	Graft_Pack(p);
-	Inv_Changed(p);
+	Inv_Changed(p);               // (frees the hand, if it was an arm)
+	if (off && !off.it_equip)
+		note = strcat("\nIt can't hold a weapon: ", off.netname, (off.classname == "loot") ? " lies at your feet" : " is in your pack");
 	p.health = max(1, min(p.max_health, p.max_health * frac));
 	sound(p, CHAN_VOICE, "player/pain3.wav", 1, ATTN_NORM);
 	sound(p, CHAN_AUTO, "demon/dhit2.wav", 1, ATTN_NORM);
@@ -323,7 +333,7 @@ void Graft_Attach(entity p, float k, float grade, string whose)
 	float n = Graft_Count(p);
 	if (n == 1) note = strcat(note, "\n\nPeople will stare");
 	if (n == CORRUPT_PRICE) note = strcat(note, "\n\nNo trader will give you an honest price now");
-	if (n == CORRUPT_BEAST) note = strcat(note, "\n\nThe wards of the town will burn you\nPress G to let it out");
+	if (n == CORRUPT_BEAST) note = strcat(note, "\n\nThe wards of the town will burn you\nPress $carve$ to let it out");
 	centerprint(p, strcat(whose, "'s ", Part_Name(k), "\nis part of you now", note));
 }
 
@@ -375,7 +385,7 @@ void Beast_Out(entity p)
 	p.qdc_tint = '1.5 0.75 0.7';
 	p.stamina = p.stam_max;
 	p.winded = FALSE;
-	p.health = min(p.max_health, p.health + p.max_health * 0.3);
+	Hero_Heal(p, p.max_health * 0.3);
 	sound(p, CHAN_VOICE, "shambler/ssight.wav", 1, 0.5);
 	sound(p, CHAN_AUTO, "demon/sight2.wav", 1, 0.5);
 	Skill_Ring(p.origin, 300, 73, 30);

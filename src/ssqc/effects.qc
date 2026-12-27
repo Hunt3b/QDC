@@ -206,6 +206,8 @@ entity Boom_Later(vector org, entity by, float damage, float radius, float delay
 	m.think = Boom_Think;
 	m.nextthink = time + 0.05;
 	setorigin(m, org);
+	if (mark && delay > 0.3 && by.classname != "player")
+		Mark(MARK_FIRE, org - '0 0 16', radius, delay);
 	return m;
 }
 

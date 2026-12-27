@@ -283,6 +283,8 @@ entity Missile_Fire(entity from, vector org, vector vel, string mdl, float damag
 	m.owner = from;
 	m.classname = "missile";
 	m.movetype = MOVETYPE_FLYMISSILE;
+	if (from.classname == "player")
+		m.dimension_hit = from.dimension_hit;        // past friends, if the rules say so
 	m.solid = SOLID_BBOX;
 	setmodel(m, mdl);
 	setsize(m, '0 0 0', '0 0 0');
@@ -336,6 +338,8 @@ entity Grenade_Lob(entity from, vector org, vector to, float damage, float radiu
 	m.owner = from;
 	m.classname = "missile";
 	m.movetype = MOVETYPE_BOUNCE;
+	if (from.classname == "player")
+		m.dimension_hit = from.dimension_hit;
 	m.solid = SOLID_BBOX;
 	setmodel(m, "progs/grenade.mdl");
 	setsize(m, '0 0 0', '0 0 0');

@@ -1,12 +1,16 @@
 // input.qc
 // Diablo 2 style mouse controls.
 //
+// The keys named here are the ones you start with; all but the left button can be
+// changed (keys.qc).
+//
 //   Left click on the ground   walk there (hold to keep walking toward the cursor)
 //   Left click on an enemy     walk up to it and swing (hold to keep swinging)
 //   Left click on a chest      walk up to it and open it
 //   Ctrl + left click          swing where you stand, toward the cursor
 //   Shift                      sprint while held
-//   Right click                fire your found weapon (grenade launcher etc.)
+//   Right click                fire your gun: the one you found, or the old shotgun
+//   Wheel                      look from closer or further off
 //   Space                      jump
 //   Alt                        show the names of everything lying about, while held
 //   W A S D                    walk directly (optional; overrides clicking). The
@@ -55,10 +59,142 @@ float Class_CardClick();       // hud.qc
 float Set_Click(float button);  // settings.qc
 float Sk_Click(float button);   // skilltree.qc
 float Sheet_Click(float button);   // sheet.qc
-float Sheet_Key(float k);
+float Sheet_Key(float k, float act);
+float Set_Key(float k);         // settings.qc: a key somebody is choosing
+void Inv_Release();             // inventory.qc
 void Sheet_Toggle();
 
 float sheet_grab;
+float zoom_saved;           // the wheel was turned: write it down a little later
+
+// Look from nearer or further off
+void Input_Zoom(float k)
+{
+	if (cam_first)
+		return;
+	cvar_set("qdc_cam_dist", ftos(rint(bound(CAM_NEAR, autocvar_qdc_cam_dist * k, CAM_FAR))));
+	zoom_saved = time + 1.5;
+}
+
+void Input_KeyUp(float act)
+{
+	switch (act)
+	{
+	case ACT_FIRE: mouse2_down = FALSE; return;
+	case ACT_SPRINT: shift_down = FALSE; return;
+	case ACT_STAND: ctrl_down = FALSE; return;
+	case ACT_NAMES: alt_down = FALSE; return;
+	case ACT_CARVE:
+	case ACT_SEW:
+		carve_held = FALSE;
+		localcmd("cmd qdc_carve 0\n");
+	}
+}
+
+// A key went down. TRUE if it was one of ours (keys.qc says which does what).
+float Input_Key(float k)
+{
+	float act = Key_Act(k), cl = getstatf(STAT_QDC_CLASS);
+	if (Set_Key(k))
+		return TRUE;
+	if (Sheet_Key(k, act) || Talk_Key(k, act))
+		return TRUE;
+	if (k == K_ESCAPE && (set_open || inv_open || sk_open))
+	{
+		if (set_open)
+			Set_Save();
+		set_open = inv_open = sk_open = FALSE;
+		return TRUE;
+	}
+	if (!cl && k >= '1' && k <= '4')
+	{
+		localcmd(strcat("cmd qdc_class ", ftos(k - '0'), "\n"));
+		return TRUE;
+	}
+	if ((k == 'b' || (k == 'c' && !cl)) && saved_game && !getstatf(STAT_QDC_LEVEL))
+	{
+		cvar_set("qdc_newgame", "0");
+		localcmd("cmd qdc_continue\n");
+		saved_game = __NULL__;
+		return TRUE;
+	}
+	switch (act)
+	{
+	case ACT_NONE:
+		return k == K_MWHEELUP || k == K_MWHEELDOWN;       // never what Quake had there
+	case ACT_FIRE:
+		mouse2_down = TRUE;
+		if (picking)
+		{
+			picking = FALSE;
+			localcmd("cmd qdc_pick 0\n");
+		}
+		return TRUE;
+	case ACT_SPRINT: shift_down = TRUE; return TRUE;
+	case ACT_STAND: ctrl_down = TRUE; return TRUE;
+	case ACT_NAMES: alt_down = TRUE; return TRUE;
+	case ACT_CARVE:
+	case ACT_SEW:
+		if (!carve_held)
+			localcmd((act == ACT_CARVE) ? "cmd qdc_carve 1\n" : "cmd qdc_carve 2\n");
+		carve_held = TRUE;
+		if (Carcass_Mine(CARVE_REACH))
+			has_dest = pending_swing = lock_ent = 0;
+		return TRUE;
+	case ACT_FIRST:
+		cvar_set("qdc_fp", autocvar_qdc_fp ? "0" : "1");
+		Set_Save();
+		has_dest = pending_swing = lock_ent = 0;
+		return TRUE;
+	case ACT_INV:
+		inv_open = !inv_open;
+		set_open = sk_open = FALSE;
+		return TRUE;
+	case ACT_SETTINGS:
+		set_open = !set_open;
+		if (!set_open)
+			Set_Save();
+		inv_open = sk_open = FALSE;
+		return TRUE;
+	case ACT_BIGMAP:
+		Map_Toggle();
+		return TRUE;
+	case ACT_MINIMAP:
+		cvar_set("qdc_map", autocvar_qdc_map ? "0" : "1");
+		Set_Save();
+		return TRUE;
+	case ACT_HELP:
+		cvar_set("qdc_help", autocvar_qdc_help ? "0" : "1");
+		Set_Save();
+		return TRUE;
+	case ACT_ZOOMIN: Input_Zoom(1 / 1.09); return TRUE;
+	case ACT_ZOOMOUT: Input_Zoom(1.09); return TRUE;
+	case ACT_SHEET:
+		if (cl)
+			Sheet_Toggle();
+		return TRUE;
+	case ACT_SKILLS:
+		if (cl)
+			sk_open = !sk_open;
+		set_open = inv_open = FALSE;
+		return TRUE;
+	case ACT_AB1: case ACT_AB2: case ACT_AB3: case ACT_AB4:
+		if (cl && Skill_Exists(cl, Skill_OnKey(act - ACT_AB1)))
+			localcmd(strcat("cmd qdc_cast ", ftos(act - ACT_AB1), "\n"));
+		return TRUE;
+	case ACT_MEDKIT:
+		localcmd("cmd qdc_drink\n");
+		return TRUE;
+	case ACT_GIVEKIT:
+		localcmd("cmd qdc_give 3\n");
+		return TRUE;
+	case ACT_GIVEAMMO:
+		localcmd("cmd qdc_give 0\n");
+		return TRUE;
+	}
+	return FALSE;          // walking and jumping: the engine does those
+}
+
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
 	switch (evtype)
@@ -78,10 +214,14 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		{
 			float b = (scanx == K_MOUSE1) ? 1 : 2;
 			// Clicks on the inventory screen, class cards or loot labels come first.
+			if (key_wait && scanx != K_MOUSE1 && Set_Key(scanx))
+				return TRUE;
 			if (Set_Click(b))
 				return TRUE;
 			if (Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
+			if (b == 2)
+				return Input_Key(scanx);
 			if (b == 1 && Class_CardClick())
 				return TRUE;
 			if (cam_look && b == 1 && hover_loot && (hover_exact || !getstatf(STAT_QDC_HOVER)))
@@ -109,137 +249,23 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				picking = FALSE;
 				localcmd("cmd qdc_pick 0\n");
 			}
-			if (b == 1)
-			{
-				mouse1_down = TRUE;
-				mouse1_clicked = TRUE;
-				press_open = FALSE;
-			}
-			else
-				mouse2_down = TRUE;
+			mouse1_down = TRUE;
+			mouse1_clicked = TRUE;
+			press_open = FALSE;
 			return TRUE;
 		}
-		if (scanx == K_LSHIFT || scanx == K_RSHIFT)
-		{
-			shift_down = TRUE;
-			return TRUE;
-		}
-		if (scanx == K_LCTRL || scanx == K_RCTRL)
-		{
-			ctrl_down = TRUE;
-			return TRUE;
-		}
-		if (scanx == K_LALT || scanx == K_RALT)
-		{
-			alt_down = TRUE;
-			return TRUE;
-		}
-		if (Sheet_Key(scanx) || Talk_Key(scanx))
-			return TRUE;
-		if (scanx == 'g' || scanx == 'h')
-		{
-			if (!carve_held)
-				localcmd((scanx == 'g') ? "cmd qdc_carve 1\n" : "cmd qdc_carve 2\n");
-			carve_held = TRUE;
-			if (Carcass_Mine(CARVE_REACH))
-				has_dest = pending_swing = lock_ent = 0;
-			return TRUE;
-		}
-		if (scanx == 'v')
-		{
-			cvar_set("qdc_fp", autocvar_qdc_fp ? "0" : "1");
-			Set_Save();
-			has_dest = FALSE;
-			lock_ent = 0;
-			pending_swing = FALSE;
-			return TRUE;
-		}
-		if (scanx == 'i' || scanx == K_TAB)
-		{
-			inv_open = !inv_open;
-			set_open = FALSE;
-			sk_open = FALSE;
-			return TRUE;
-		}
-		if (scanx == 'o' || (scanx == K_ESCAPE && (set_open || inv_open || sk_open)))
-		{
-			set_open = (scanx == 'o') ? !set_open : FALSE;
-			if (!set_open)
-				Set_Save();
-			inv_open = FALSE;
-			sk_open = FALSE;
-			return TRUE;
-		}
-		if (scanx == 'm')
-		{
-			Map_Toggle();
-			return TRUE;
-		}
-		if (scanx == 'n')
-		{
-			cvar_set("qdc_map", autocvar_qdc_map ? "0" : "1");
-			Set_Save();
-			return TRUE;
-		}
-		if (!getstatf(STAT_QDC_CLASS) && scanx >= '1' && scanx <= '4')
-		{
-			localcmd(strcat("cmd qdc_class ", ftos(scanx - '0'), "\n"));
-			return TRUE;
-		}
-		if ((scanx == 'b' || (scanx == 'c' && !getstatf(STAT_QDC_CLASS))) && saved_game && !getstatf(STAT_QDC_LEVEL))
-		{
-			cvar_set("qdc_newgame", "0");
-			localcmd("cmd qdc_continue\n");
-			saved_game = __NULL__;
-			return TRUE;
-		}
-		if (scanx == 'c' && getstatf(STAT_QDC_CLASS))
-		{
-			Sheet_Toggle();
-			return TRUE;
-		}
-		if (scanx == 'k' && getstatf(STAT_QDC_CLASS))
-		{
-			sk_open = !sk_open;
-			set_open = inv_open = FALSE;
-			return TRUE;
-		}
-		float ab = (scanx == 'e' || scanx == '2') ? 0 : ((scanx == 'r' || scanx == '3') ? 1 : ((scanx == 'f' || scanx == '4') ? 2 : ((scanx == 't' || scanx == '5') ? 3 : -1)));
-		if (ab >= 0 && getstatf(STAT_QDC_CLASS) && Skill_Exists(getstatf(STAT_QDC_CLASS), Skill_OnKey(ab)))
-		{
-			localcmd(strcat("cmd qdc_cast ", ftos(ab), "\n"));
-			return TRUE;
-		}
-		if (scanx == '1' || scanx == 'q')
-		{
-			localcmd("cmd qdc_drink\n");
-			return TRUE;
-		}
-		return FALSE;
+		return Input_Key(scanx);
 	case IE_KEYUP:
 		if (scanx == K_MOUSE1)
 		{
 			mouse1_down = press_open = FALSE;
+			if (set_drag)
+				Set_Save();
 			set_drag = sheet_grab = 0;
+			Inv_Release();
 			return TRUE;
 		}
-		if (scanx == K_MOUSE2)
-		{
-			mouse2_down = FALSE;
-			return TRUE;
-		}
-		if (scanx == 'g' || scanx == 'h')
-		{
-			carve_held = FALSE;
-			localcmd("cmd qdc_carve 0\n");
-			return TRUE;
-		}
-		if (scanx == K_LSHIFT || scanx == K_RSHIFT)
-			shift_down = FALSE;
-		if (scanx == K_LCTRL || scanx == K_RCTRL)
-			ctrl_down = FALSE;
-		if (scanx == K_LALT || scanx == K_RALT)
-			alt_down = FALSE;
+		Input_KeyUp(Key_Act(scanx));
 		return FALSE;
 	}
 	return FALSE;

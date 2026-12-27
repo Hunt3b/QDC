@@ -1,13 +1,23 @@
-# QDC: Quake Dungeon Crawler (prototype, round 32)
+# QDC: Quake Dungeon Crawler (prototype, round 33)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 32:**
+**New in round 33:**
 
-- **The country is dealt out afresh.** Outside the towns the land stays as you know it, but packs of monsters, chests and small events are somewhere else on every trip: something with a name and its followers, a guarded chest, or a chest that nobody seems to be guarding. Going down a cave and coming back up is still the same trip.
-- **Armour you couldn't pick up.** A pack with room left, but not in one piece, turned big things away. Now it tidies itself up to make room, and if that isn't enough you wear the piece straight away when nothing is in its place. If it still won't go, the game says how much room it needs. Clicking twice no longer calls it off either.
-- **The nemesis** is as strong as it was, and comes as often. Its life drain gives it half as much, and only for blows that land; a quarter of what you did to it is still there when it comes back; and its powers are shown under its name.
-- **Solid ground.** No more loose splinters and panels at the corners of rough walls, black strips along them, or bits of wall hanging in the rock beside you. The crags round Hallowmere have tops instead of black holes, and the banks in the wild have no more pits in them.
+- **Walking and shooting through friends.** Heroes no longer block each other or each other's shots. The host can switch that off in the settings (**O**, Team and difficulty).
+- **Nightmare.** Also under Team and difficulty: every step makes monsters tougher everywhere, in the country as well as below the portal, for more experience and better loot. It is kept with the saved game.
+- **Getting somebody back up.** When the last life is gone, the others have a minute to stand beside the body for three seconds. The hero comes back with half their health and the level goes on.
+- **A shotgun for everybody.** It never runs out, it is weak, and it steps in when your found weapon is empty.
+- **Letters you can read.** A new, clear font everywhere, and shorter, smaller announcements. Size under Text and bars.
+- **Better or worse, at a glance.** Items carry a green or red arrow on the floor and in the pack, and say BETTER or WORSE with bars for attack and defence.
+- **The inventory by hand.** Drag things where you want them, onto your hero, or out onto the floor. Click your medkits, rockets or nails to drop some for a friend.
+- **Your own keys.** Every action can have two keys of your choice (**O**, Keys). The settings are in groups now, and the mouse wheel zooms.
+- **Seeing what is going on.** Monsters after you that you can't see glow red through the walls. Healing is green, strength is gold, and a red ring on the floor means move. Medkits stand in a beam of light.
+- **The skill tree** shows what a skill does now and what the next point makes of it.
+- **Fairer fights.** Shamblers and fiends hit less hard, voids are rarer and can be walked out of, falling fire warns you, monsters shoot only from about as far as you can see, and spinning blades come out of the floor for a few seconds and cut monsters too.
+- **Put right:** the second weapon goes back in the pack when you graft on an arm, the wheel no longer drops items, and words on the character screen don't run into each other.
+
+**From round 32:** packs, chests and events that are dealt out afresh in the country, a pack that tidies itself up, and solid ground.
 
 **From round 31:** everything on the floor can be picked up, resistances (on the character screen, **C**), and trees, rocks and proper craters in the country round Hallowmere.
 
@@ -116,11 +126,14 @@ C:\QDC\
 
 ## Controls
 
+These are the keys to begin with. Change any of them in the settings (**O**, Keys).
+
 | Input | What it does |
 |---|---|
 | Left click on the floor | Walk there (hold to keep walking toward the cursor) |
 | Left click on a monster, crate or barrel | Get in range and attack (hold to keep attacking) |
-| Right click | Fire your found weapon at the cursor (needs rockets or nails) |
+| Right click | Fire your found weapon at the cursor, or the old shotgun when you have none or it is empty |
+| Mouse wheel | Look from closer or from further off |
 | Shift (hold) | Sprint, while you have the breath for it |
 | G (hold) | Cut a part off a named monster's body and wear it. With four parts, press it anywhere else to let the beast out |
 | W A S D + left click | Walk one way and attack toward the cursor |
@@ -139,16 +152,18 @@ C:\QDC\
 | 1 or Q | Use a medkit |
 | M | Show or hide the big map, over everything |
 | N | Show or hide the small map in the corner |
-| O | Settings: both maps, camera, screen shake, music, darkness, help text, first person, always sprint, status bar size, item names, madness effects, shadows, relief, glow, dust, sharper textures |
+| O | Settings, in groups: camera, map, text and bars, graphics, play and sound, team and difficulty, keys |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
 | ~ | Open the console |
 
 In the inventory: left click an item to equip it (or take it off), right click
-to drop it (or sell it, at a vendor). Hover over an item to see its stats, what
+to drop it (or sell it, at a vendor). Or drag it: to another place in the pack, onto
+your hero, or out of the window to drop it. Click the number of your medkits, rockets
+or nails to drop some for a friend (there can be keys for that too). Hover over an item to see its stats, what
 would change if you put it on, and what you are wearing now.
 
-**Moving the minimap:** press O, then drag the minimap anywhere with the mouse.
+**Moving the minimap:** press O, pick Map, then drag the minimap anywhere with the mouse.
 The sliders change its size, how solid it is and how much it shows. Settings are
 remembered in `qdc\data\qdc_settings.txt`, with a copy in `%APPDATA%\QDC` so that
 a new version of the game finds them.
@@ -385,7 +400,7 @@ wear, carry and have learned. The level itself is dealt again when you come back
 - To go on, start the game as usual and press **B** in the town. A card there says what is waiting.
 - To begin again, choose a class instead. The old game moves to
   `qdc\data\qdc_save_old.txt` once the new one is first saved.
-- In co-op the host presses C. Friends get their own hero back when they join, even in the middle
+- In co-op the host presses B. Friends get their own hero back when they join, even in the middle
   of a level, as long as they play from the same computer and folder.
 - The file is `qdc\data\qdc_save.txt`. Copy it somewhere to keep it.
 
@@ -433,6 +448,10 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_density` | 1 | How many weak monsters there are (0.5 = half, 0 = no monsters at all) |
 | `qdc_seed` | 0 | 0 = a new level every time. Any other number always gives the same levels |
 | `qdc_lives` | 3 | Lives per level |
+| `qdc_tier` | 0 | 0 = Normal, 1 = Nightmare 1 and so on (settings screen, host only) |
+| `qdc_pass` | 1 | 0 = heroes block each other and each other's shots (settings screen, host only) |
+| `qdc_xray` / `qdc_signs` | 1 / 1 | Red monsters behind walls; rings and numbers for healing and strength (settings screen) |
+| `qdc_text` | 1 | Size of the letters, 0.85 to 1.2 (settings screen) |
 | `qdc_boss_health` | 11000 | Boss health on the first run |
 | `qdc_boss` | 0 | 0 = a random boss. 1 to 8 always gives the same kind (8 is the Furnace God) |
 | `qdc_movespeed` | 115 | Your walking speed before class and items |
@@ -467,7 +486,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_hitstop` / `qdc_hitstop_heavy` | 0.06 / 0.14 | Freeze on hit, in seconds |
 | `qdc_gib_overkill` / `qdc_gib_count` | 30 / 12 | How easily bodies burst, and into how many pieces |
 
-**For testing**, type these in the console: `impulse 21` to `impulse 24` jump to
+**For testing**, type `sv_cheats 1` in the console and start the map again. Then `impulse 21` to `impulse 24` jump to
 levels 1 to 4 (`impulse 20` is the town), `impulse 12` drops a random item,
 `impulse 13`, `14` and
 `15` give a grenade launcher, nailgun or rocket launcher with ammo (if that slot is empty), `impulse 101` to `impulse 120`
@@ -496,6 +515,10 @@ bring a rider on each kind of mount.
 3. Every player needs their own `C:\QDC` set up the same way, including their own `id1`.
    Everyone needs the same round of the game: new models and pictures don't travel over the network.
 
+**When a hero falls for the last time** and somebody else is still standing, the level goes on for
+a minute. Stand in the green ring by the body for three seconds and they are back with half their
+health. If nobody comes, or everybody is down, the level begins again.
+
 **The game grows with the team.** For each hero after the first:
 
 - monsters have 45% more health and bosses 65% more, and everything hits 10% harder;
@@ -519,6 +542,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `effects.qc`: burning, freezing and poison.
   - `monsters.qc`: every monster's numbers and behaviour.
   - `boss.qc`, `horrors.qc`: the Furnace God, and the bosses that are put together at random.
+  - `rules.qc`: the host's rules, being down and getting up, and the signs for healing and danger.
   - `party.qc`: how the game grows with the number of players.
   - `growth.qc`: how fast monsters, loot and heroes grow. `skills.qc`: the abilities.
   - `town.qc`: the townsfolk and everything they say, the wards, the falling stars. `marrow.qc`: the rumours, and everyone in Marrowby.
@@ -535,8 +559,9 @@ The game is written in QuakeC, Quake's own scripting language.
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `glow.qc` (light from
   lamps and candles), `shadows.qc`, `effects.qc` (reflections, shade, colours), `air.qc` (dust), `fog.qc`, `trees.qc`, `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor),
   `fire.qc` (the torches), `notices.qc` (the red announcements), `speech.qc` (what people say, and their faces),
+  `text.qc` (the letters), `keys.qc` (which key does what), `signs.qc` (rings, healing, monsters behind walls), `worth.qc` (better or worse),
   `talk.qc` (the window for asking questions). `lore.qc` holds every question and answer: change the words there.
-- `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
+- `src\shared\threat.qc` says how much stronger monsters get from place to place, run to run and with Nightmare. `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
   skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you. `qdc\glsl\qdc_scene.glsl` goes over the finished picture.
 
@@ -558,6 +583,7 @@ To rebuild after an edit:
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
+- `tools\make_font.py` turns the font in `tools\fonts` into pictures and `src\csqc\fontdata.qc`.
 - `tools\make_portraits.py` sculpts and paints the faces of the townsfolk and vendors.
 - `tools\sharpen_textures.py` makes the finer walls and floors in `qdc\sharp` out of the maps' own textures (also needs scipy). Run it again after changing a texture.
 - `tools\make_models.py` builds the weapons and the bare trees out of tubes and balls, and has what the others share.
@@ -589,6 +615,7 @@ To rebuild after an edit:
 ## Licence and credits
 
 QDC's own code, art and music (`src\`, `tools\`, `qdc\`) are MIT licensed, see `LICENSE`.
+The letters are Barlow Semi Condensed, under the SIL Open Font License (`tools\fonts\OFL.txt`).
 `src\shared\fteextensions.qc` is generated by the FTE engine.
 The destructible scenery was inspired by
 [Quake VR](https://github.com/vittorioromeo/quakevr). That mod is GPL licensed, so

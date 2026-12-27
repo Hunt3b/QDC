@@ -544,7 +544,7 @@ void Item_Describe(entity it)
 	}
 
 	if (it.it_kind == SLOT_WEAPON) d = strcat(d, Class_Name(Item_ForClass(it.it_base)), " weapon", Item_OneHanded(it.it_base) ? ", one-handed" : ((Item_ForClass(it.it_base) <= CLASS_HEXBLADE) ? ", two-handed" : ""));
-	else if (it.it_kind == SLOT_FOUND) d = strcat(d, "Found weapon: right click to fire");
+	else if (it.it_kind == SLOT_FOUND) d = strcat(d, "Found weapon");
 	else if (it.it_kind == SLOT_RING) d = strcat(d, "Iron Band");
 	else if (it.it_kind == SLOT_AMULET) d = strcat(d, "Relic");
 	else if (it.it_kind == SLOT_BELT) d = strcat(d, "Belt");
@@ -1064,8 +1064,6 @@ void Player_RecalcStats(entity p)
 	// Where the client stops walking and attacks. A little under the true
 	// reach, so an attack started there always connects.
 	p.qdc_range = p.qdc_rangedstat ? wreach : wreach - 14;
-	entity fw = Inv_Equipped(p, SLOT_FOUND);
-	p.qdc_found = fw ? fw.it_base : 0;
 	p.st_armor = max(0, Class_Armor(c) + sarm + karm);
 	p.st_leech = max(0, Class_Leech(c) + Soft(sleech, 7) + kleech);
 	p.st_crit = autocvar_qdc_crit_chance + (Class_Crit(c) + Soft(scrit, 35) + kcrit) / 100;
@@ -1119,16 +1117,45 @@ string Cmp_Line(string what, float d, string unit)
 	return strcat((d > 0) ? "^+" : "", ftos(d), strcat(unit, " ", what, "\n"));
 }
 
+// Is it worth wearing? The answer in one word, for the picture beside its name, and how
+// much more or less a hero hits and stands with it on, in percent.
+float Inv_Gain(entity p, entity it);
+float gain_att, gain_def;           // set by Inv_Gain
+#define WORTH_NONE 0                // a rune: nothing to compare
+#define WORTH_BETTER 1
+#define WORTH_WORSE 2
+#define WORTH_SAME 3
+#define WORTH_CLASS 4               // for somebody else
+float worth_pct;
+float Inv_Worth(entity p, entity it)
+{
+	float forc = Item_ForClass(it.it_base), g;
+	worth_pct = gain_att = gain_def = 0;
+	if (it.it_kind == SLOT_GEM || !p.qdc_class)
+		return WORTH_NONE;
+	if (forc && forc != p.qdc_class)
+		return WORTH_CLASS;
+	g = Inv_Gain(p, it);
+	worth_pct = bound(-99, rint(g * 100 - 100), 120);
+	if (worth_pct >= 2)
+		return WORTH_BETTER;
+	return (worth_pct <= -2) ? WORTH_WORSE : WORTH_SAME;
+}
+
 // How a hero's real numbers would change by putting this on. Works it out by
-// actually trying it on.
+// actually trying it on. The first line is for the pictures: @, what it is worth,
+// and how much in all, for attack and for defence.
 string Inv_Compare(entity p, entity it)
 {
-	float forc = Item_ForClass(it.it_base);
-	if (it.it_kind == SLOT_GEM || (forc && forc != p.qdc_class) || !p.qdc_class)
+	float worth = Inv_Worth(p, it);
+	if (worth == WORTH_NONE)
 		return "";
+	string s = sprintf("@ %g %g %g %g\n", worth, worth_pct, rint(gain_att * 100 - 100), rint(gain_def * 100 - 100));
+	if (worth == WORTH_CLASS)
+		return s;
 	float slot = Inv_SlotFor(p, it);
 	entity old = Inv_Equipped(p, slot), old2 = world;
-	string s = old ? strcat("Instead of ", old.netname, "\n") : "In the empty slot\n";
+	s = strcat(s, old ? strcat("Instead of ", old.netname, "\n") : "In the empty slot\n");
 	if (it.it_kind == SLOT_FOUND)
 	{
 		if (!old)
@@ -1138,7 +1165,7 @@ string Inv_Compare(entity p, entity it)
 	if (it.it_kind == SLOT_WEAPON && !Item_OneHanded(it.it_base))
 		old2 = Inv_Equipped(p, SLOT_OFF);
 	if (old2)
-		s = strcat("Instead of ", old.netname, "\nand ", old2.netname, "\n");
+		s = strcat(s, "and ", old2.netname, "\n");
 
 	float hp = p.health, dps = Player_Dps(p), mh = p.max_health, ar = p.st_armor;
 	float le = p.st_leech, cr = p.st_crit, mv = p.st_move, gp = p.gr_plus;
@@ -1180,10 +1207,14 @@ void Evt_End(entity p)
 }
 
 // Send this player's whole inventory to their screen (only when it changes).
+entity worth_at;                 // the last thing on the floor whose worth was worked out again
+float worth_more;
 void Inv_Send(entity p)
 {
 	if (clienttype(p) != CLIENTTYPE_REAL)
 		return;
+	worth_more = TRUE;
+	worth_at = world;
 	entity e;
 	float count = 0;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
@@ -1235,8 +1266,10 @@ void Inv_Send(entity p)
 	}
 }
 
+void Graft_Hands(entity p);        // grafts.qc
 void Inv_Changed(entity p)
 {
+	Graft_Hands(p);
 	Player_RecalcStats(p);
 	Set_Reword(p);
 	Inv_Send(p);
@@ -1275,6 +1308,21 @@ float Inv_Give(entity p, entity it, float equip)
 // them with a coloured name label you can click.
 // ---------------------------------------------------------------------------
 
+// Somebody has other things on: what lies about may be worth more or less to them now.
+// One thing at a time, because trying them all on at once would hold up the game.
+void Worth_Frame()
+{
+	if (!worth_more)
+		return;
+	do
+		worth_at = find(worth_at, classname, "loot");
+	while (worth_at && worth_at.loot_kind != LOOT_ITEM);
+	if (worth_at)
+		worth_at.SendFlags = 1;
+	else
+		worth_more = FALSE;
+}
+
 float Loot_Send(entity to, float sendflags)
 {
 	if (self.classname != "loot")
@@ -1287,6 +1335,8 @@ float Loot_Send(entity to, float sendflags)
 	WriteByte(MSG_ENTITY, self.loot_kind);
 	WriteByte(MSG_ENTITY, self.it_base);
 	WriteByte(MSG_ENTITY, self.it_rarity);
+	WriteByte(MSG_ENTITY, (self.loot_kind == LOOT_ITEM) ? Inv_Worth(to, self) : 0);
+	WriteByte(MSG_ENTITY, worth_pct + 128);
 	if (self.loot_kind == LOOT_GOLD)
 		WriteString(MSG_ENTITY, strcat(ftos(self.loot_amount), " Gold"));
 	else if (self.loot_kind == LOOT_POTION)
@@ -1368,7 +1418,7 @@ void Loot_Take(entity p, entity l)
 	{
 		if (l.it_base == ITEM_NAILGUN) p.qdc_nails = min(250, p.qdc_nails + 50);
 		else p.qdc_rockets = min(30, p.qdc_rockets + 6);
-		centerprint(p, strcat("You found the ", l.netname, "\nRight click to fire it at the cursor"));
+		centerprint(p, strcat("You found the ", l.netname, "\n$fire$ fires it at the cursor"));
 	}
 	if (!Inv_Give(p, l, ready))
 	{
@@ -1377,7 +1427,7 @@ void Loot_Take(entity p, entity l)
 		if (l.it_kind == SLOT_GEM || (forc && forc != p.qdc_class) || Inv_Equipped(p, slot)
 			|| (slot == SLOT_WEAPON && Inv_Equipped(p, SLOT_OFF)))
 		{
-			centerprint(p, strcat("No room for ", l.netname, "\n", sprintf("It needs %g by %g squares, and your pack is too full even tidied up\nI opens it: right click drops a thing", l.it_w, l.it_h)));
+			centerprint(p, strcat("No room for ", l.netname, "\n", sprintf("It needs %g by %g squares, and your pack is too full even tidied up\n$inventory$ opens it: drag a thing out to drop it", l.it_w, l.it_h)));
 			return;
 		}
 		Inv_Give(p, l, TRUE);
@@ -1395,10 +1445,18 @@ void Loot_Take(entity p, entity l)
 
 // Gold, medkits and ammunition come along when you walk past. Equipment has
 // to be clicked.
+.entity loot_giver;          // who threw it down: it isn't for them
+.float loot_apart;           // when they last stood on it
 void Loot_Touch()
 {
-	if (other.classname == "player" && other.health > 0 && self.loot_kind != LOOT_ITEM)
-		Loot_Take(other, self);
+	if (other.classname != "player" || other.health <= 0 || self.loot_kind == LOOT_ITEM)
+		return;
+	if (other == self.loot_giver && time < self.loot_apart + 1.5)
+	{
+		self.loot_apart = max(self.loot_apart, time);
+		return;                  // they can have it back, but not by standing there
+	}
+	Loot_Take(other, self);
 }
 
 // The player clicked some loot and is on their way to it (see PlayerPreThink).
@@ -1519,12 +1577,60 @@ void Loot_Place(entity l, vector org)
 	l.pvsflags = PVSF_IGNOREPVS;
 }
 
-void Loot_Spawn(float kind, vector org, float amount)
+entity Loot_Spawn(float kind, vector org, float amount)
 {
 	entity l = spawn();
 	l.loot_kind = kind;
 	l.loot_amount = amount;
 	Loot_Place(l, org);
+	return l;
+}
+
+// Throw down a medkit or some ammunition for a friend. Kind 0 is what your gun eats.
+.float give_time;
+void Player_Give(entity p, float kind)
+{
+	if (p.health <= 0 || time < p.give_time)
+		return;
+	p.give_time = time + 0.15;
+	entity w = Inv_Equipped(p, SLOT_FOUND);
+	if (!kind)
+	{
+		if (w)
+			kind = (w.it_base == ITEM_NAILGUN) ? LOOT_NAILS : LOOT_ROCKETS;
+		else
+			kind = (p.qdc_nails >= 25 || !p.qdc_rockets) ? LOOT_NAILS : LOOT_ROCKETS;
+	}
+	float have, n;
+	if (kind == LOOT_POTION) { have = p.qdc_potions; n = 1; }
+	else if (kind == LOOT_ROCKETS) { have = p.qdc_rockets; n = 5; }
+	else if (kind == LOOT_NAILS) { have = p.qdc_nails; n = 25; }
+	else return;
+	n = min(n, floor(have));
+	if (n < 1)
+	{
+		Loot_Full(p, (kind == LOOT_POTION) ? "You have no medkits to give" : ((kind == LOOT_NAILS) ? "You have no nails to give" : "You have no rockets to give"));
+		return;
+	}
+	// Towards the cursor, a few steps off, and never through a wall
+	vector d = p.swing_dir, to;
+	if (p.cursor_trace_endpos != '0 0 0')
+		d = FlatDir(p.origin, p.cursor_trace_endpos);
+	to = p.origin + d * bound(80, FlatDist(p.origin, p.cursor_trace_endpos), 170);
+	traceline(p.origin, to, MOVE_NOMONSTERS, p);
+	if (trace_fraction < 1)
+		to = trace_endpos - d * 24;
+	else
+		to += [crandom() * 16, crandom() * 16, 0];      // so that a few in a row lie side by side
+	if (kind == LOOT_POTION) p.qdc_potions -= n;
+	else if (kind == LOOT_ROCKETS) p.qdc_rockets -= n;
+	else p.qdc_nails -= n;
+	loot_by = p;
+	entity l = Loot_Spawn(kind, to - '0 0 16', n);
+	loot_by = world;
+	l.loot_giver = p;
+	l.loot_apart = time + 3;
+	sound(p, CHAN_ITEM, "weapons/lock4.wav", 0.8, ATTN_NORM);
 }
 
 void Loot_Drop(entity it, vector org)
@@ -1556,11 +1662,16 @@ float Inv_Gain(entity p, entity it)
 	slot = Inv_SlotFor(p, it);
 	entity old = Inv_Equipped(p, slot), old2 = world, own = it.owner;
 	string cls = it.classname;
+	gain_att = gain_def = 1;
 	if (it.it_kind == SLOT_FOUND)
-		return old ? it.it_dmg / old.it_dmg + (it.af_pow != 0) * 0.1 + (it.af_fire + it.af_cold + it.af_pois - old.af_fire - old.af_cold - old.af_pois) * 0.004 - (old.af_pow != 0) * 0.1 : 1.5;
+	{
+		gain_att = old ? it.it_dmg / old.it_dmg + (it.af_pow != 0) * 0.1 + (it.af_fire + it.af_cold + it.af_pois - old.af_fire - old.af_cold - old.af_pois) * 0.004 - (old.af_pow != 0) * 0.1 : 1.5;
+		return gain_att;
+	}
 	if (it.it_kind == SLOT_WEAPON && !Item_OneHanded(it.it_base))
 		old2 = Inv_Equipped(p, SLOT_OFF);
 	was = Inv_Power(p);
+	gain_att = max(1, Player_Dps(p));
 	it.classname = "invitem";
 	it.owner = p;
 	it.it_equip = slot;
@@ -1568,6 +1679,9 @@ float Inv_Gain(entity p, entity it)
 	if (old2) old2.it_equip = 0;
 	Player_RecalcStats(p);
 	was = Inv_Power(p) / max(1, was);
+	gain_def = was;
+	gain_att = Player_Dps(p) / gain_att;
+	gain_def = pow(gain_def / max(0.01, gain_att), 1 / 0.6);        // what is left of it (Inv_Power)
 	it.classname = cls;
 	it.owner = own;
 	it.it_equip = 0;
@@ -1810,6 +1924,62 @@ void Inv_Use(entity p, entity it)
 	Inv_Changed(p);
 }
 
+// Dragged to another place in the pack. What lies there changes places with it, or
+// makes room somewhere else.
+void Inv_Move(entity p, entity it, float gx, float gy)
+{
+	entity e, o = world;
+	float n = 0, ox = it.it_gx, oy = it.it_gy, was = it.it_equip, x, y;
+	gx = bound(0, gx, INV_W - it.it_w);
+	gy = bound(0, gy, INV_H - it.it_h);
+	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+		if (e.owner == p && e != it && !e.it_equip && gx < e.it_gx + e.it_w && e.it_gx < gx + it.it_w && gy < e.it_gy + e.it_h && e.it_gy < gy + it.it_h)
+		{
+			o = e;
+			n++;
+		}
+	if (n > 1 || (n && was))
+	{
+		if (was)
+			Inv_Use(p, it);         // off it comes, wherever there is room
+		return;
+	}
+	it.it_equip = 0;
+	it.it_gx = gx;
+	it.it_gy = gy;
+	if (o)
+	{
+		vector ow = [o.it_gx, o.it_gy, 0];
+		o.it_gx = o.it_gy = -9;            // out of its own way
+		if (Inv_Fits(p, ox, oy, o.it_w, o.it_h, o))
+		{
+			o.it_gx = ox;
+			o.it_gy = oy;
+		}
+		else
+			for (y = 0; y < INV_H && o.it_gx < 0; y++)
+				for (x = 0; x < INV_W && o.it_gx < 0; x++)
+					if (Inv_Fits(p, x, y, o.it_w, o.it_h, o))
+					{
+						o.it_gx = x;
+						o.it_gy = y;
+					}
+		if (o.it_gx < 0)
+		{
+			// Nowhere to go: everything stays where it was
+			o.it_gx = ow_x;
+			o.it_gy = ow_y;
+			it.it_gx = ox;
+			it.it_gy = oy;
+			return;
+		}
+	}
+	if (was)
+		Inv_Changed(p);
+	else
+		Inv_Send(p);
+}
+
 void Inv_Drop(entity p, entity it)
 {
 	makevectors([0, p.angles_y, 0]);
@@ -1824,7 +1994,7 @@ float Medkit_Heal(entity p)
 	if (p.health <= 0 || p.health >= p.max_health || time < p.potion_time)
 		return FALSE;
 	p.potion_time = time + 1;
-	p.health = min(p.max_health, p.health + max(60, p.max_health * 0.4) * (Has_Part(p, PT_SPINES) ? 0.5 : 1));
+	Hero_Heal(p, max(60, p.max_health * 0.4) * (Has_Part(p, PT_SPINES) ? 0.5 : 1));
 	p.stamina = p.stam_max;
 	p.winded = FALSE;
 	sound(p, CHAN_ITEM, "items/health1.wav", 1, ATTN_NORM);
@@ -1922,6 +2092,7 @@ void Shop_Buy(entity p, float n);
 void Shop_Sell(entity p, float n);
 void Skill_Cast(entity p, float n);
 void Save_Hello(entity p, string id);
+void Rule_Set(entity p, string what, float v);        // rules.qc
 void Save_Continue(entity p);
 
 // Client console commands ("cmd ...") sent by the client code.
@@ -1951,6 +2122,23 @@ void SV_ParseClientCommand(string cmd)
 			Inv_Use(self, it);
 		else
 			Inv_Drop(self, it);
+		return;
+	}
+	if (c == "qdc_move")
+	{
+		entity moved = edict_num(stof(argv(1)));
+		if (moved.classname == "invitem" && moved.owner == self && self.health > 0)
+			Inv_Move(self, moved, floor(stof(argv(2))), floor(stof(argv(3))));
+		return;
+	}
+	if (c == "qdc_give")
+	{
+		Player_Give(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_rule")
+	{
+		Rule_Set(self, argv(1), stof(argv(2)));
 		return;
 	}
 	if (c == "qdc_pick")

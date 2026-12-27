@@ -138,3 +138,20 @@
 #define BUFF_PACK 8
 #define BUFF_CIRCLE 16
 #define BUFF_SHROUD 32
+
+// Round 33: the team's rules, giving things away, getting friends back on their feet
+#define STAT_QDC_RULES      96  // 1 = heroes pass through each other, + 2 x the difficulty, + 256 for the host
+#define TIER_MAX 100
+#define EVT_SIGN     11     // something good happened to a hero: what, whom, how much (csqc/signs.qc)
+#define SIGN_HEAL 1
+#define SIGN_BUFF 2
+#define SIGN_RAISE 3
+#define EVT_MARK     12     // a place on the floor to be off, or to be on (csqc/signs.qc)
+#define MARK_FIRE 1         // something is about to come down here
+#define MARK_STORM 2
+#define MARK_PULL 3         // a void: how far its pull reaches
+#define MARK_BLADE 4
+#define MARK_GOOD 5         // stand here
+#define EVT_DOWN     13     // somebody is down for good unless a friend comes: who, seconds left, how far along
+#define EVT_HUNTERS  14     // monsters that are after somebody
+#define FOUND_SHOTGUN 26    // STAT_QDC_FOUND when it is the old shotgun's turn

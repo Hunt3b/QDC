@@ -1,7 +1,6 @@
 // hud.qc
 // The status bar, boss bar, target rings and help text.
 
-var float autocvar_qdc_help = 1;   // show the controls in the corner (set to 0 to hide)
 
 // Draw a flat ring on the floor around a world point. It is drawn on top of
 // the scene so it can't be hidden behind walls.
@@ -22,7 +21,7 @@ void Hud_Ring(vector center, float radius, vector rgb, float alpha, float thick)
 
 void Hud_Text(vector pos, string s, float sz, vector rgb, float alpha)
 {
-	drawstring(pos, s, [sz, sz, 0], rgb, alpha, 0);
+	Text_Draw(pos, s, [sz, sz, 0], rgb, alpha, 0);
 }
 
 // Draw text broken into lines no wider than maxw. Returns the height used.
@@ -37,7 +36,7 @@ float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb)
 		string word = substring(s, start, i - start);
 		start = i + 1;
 		string try = (line == "") ? word : strcat(line, " ", word);
-		if (line != "" && stringwidth(try, FALSE, [sz, sz, 0]) > maxw)
+		if (line != "" && Text_Width(try, FALSE, [sz, sz, 0]) > maxw)
 		{
 			Inv_Text(pos + [0, used, 0], line, sz, rgb);
 			used += sz * 1.25;
@@ -72,7 +71,7 @@ void Class_Cards_Draw(float w, float h, float u)
 		if (getstatf(STAT_QDC_CLASS))
 		{
 			string back = "Press B to go back to your saved game instead";
-			Inv_Text([(w - stringwidth(back, FALSE, [6 * u, 6 * u, 0])) / 2, h - 66 * u, 0], back, 6 * u, '0.72 0.66 0.56');
+			Inv_Text([(w - Text_Width(back, FALSE, [6 * u, 6 * u, 0])) / 2, h - 66 * u, 0], back, 6 * u, '0.72 0.66 0.56');
 			return;
 		}
 		tokenizebyseparator(saved_game, "|");
@@ -86,15 +85,15 @@ void Class_Cards_Draw(float w, float h, float u)
 		drawfill(sp, [u, ss_y, 0], '0.8 0.5 0.25', 1, 0);
 		drawfill(sp + [ss_x - u, 0, 0], [u, ss_y, 0], '0.8 0.5 0.25', 1, 0);
 		Inv_Text(sp + [9 * u, 6 * u, 0], "CONTINUE YOUR GAME", 9 * u, on ? '1 0.85 0.55' : '1 0.72 0.4');
-		Inv_Text(sp + [ss_x - 9 * u - stringwidth("click, or press B", FALSE, [5.4 * u, 5.4 * u, 0]), 30 * u, 0], "click, or press B", 5.4 * u, '0.62 0.53 0.4');
+		Inv_Text(sp + [ss_x - 9 * u - Text_Width("click, or press B", FALSE, [5.4 * u, 5.4 * u, 0]), 30 * u, 0], "click, or press B", 5.4 * u, '0.62 0.53 0.4');
 		Inv_Text(sp + [9 * u, 19 * u, 0], argv(0), 6.6 * u, '0.86 0.79 0.67');
 		Inv_Text(sp + [9 * u, 29.5 * u, 0], argv(1), 6.2 * u, '0.66 0.59 0.49');
-		Inv_Text(sp + [ss_x - 9 * u - stringwidth(argv(2), FALSE, [6 * u, 6 * u, 0]), 19 * u, 0], argv(2), 6 * u, '0.66 0.59 0.49');
+		Inv_Text(sp + [ss_x - 9 * u - Text_Width(argv(2), FALSE, [6 * u, 6 * u, 0]), 19 * u, 0], argv(2), 6 * u, '0.66 0.59 0.49');
 	}
 	if (getstatf(STAT_QDC_CLASS) || inv_open || set_open || sk_open)
 		return;
 	string t = saved_game ? "Or begin a new one: click a card, press 1-4, or step onto a shrine" : "Choose your class: click a card, press 1-4, or step onto a shrine";
-	Inv_Text([(w - stringwidth(t, FALSE, [8 * u, 8 * u, 0])) / 2, h - (CARD_H + 26) * u, 0], t, 8 * u, '0.87 0.76 0.57');
+	Inv_Text([(w - Text_Width(t, FALSE, [8 * u, 8 * u, 0])) / 2, h - (CARD_H + 26) * u, 0], t, 8 * u, '0.87 0.76 0.57');
 	float i;
 	for (i = 0; i < 4; i++)
 	{
@@ -187,7 +186,7 @@ void Hud_Target(float w, float u, float y)
 	vector p = [(w - bw) / 2, y, 0];
 	vector col = (rank == 2) ? '1 0.72 0.3' : (rank ? '0.6 0.75 1' : '0.95 0.92 0.88');
 	float fs = (rank == 2) ? 9 * u : 7 * u;
-	Inv_Text([(w - stringwidth(tgt_name, FALSE, [fs, fs, 0])) / 2, p_y, 0], tgt_name, fs, col);
+	Inv_Text([(w - Text_Width(tgt_name, FALSE, [fs, fs, 0])) / 2, p_y, 0], tgt_name, fs, col);
 	p_y += fs + 3 * u;
 	if (getstatf(STAT_QDC_HOVEROPEN))
 		bh = 0;                    // a chest: nothing to hurt
@@ -203,11 +202,11 @@ void Hud_Target(float w, float u, float y)
 		// What a nemesis wears goes on a line of its own, or it would run under the map
 		float cut = strstrofs(tgt_title, ". Wears ");
 		string one = (cut < 0) ? tgt_title : substring(tgt_title, 0, cut);
-		Inv_Text([(w - stringwidth(one, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 3 * u, 0], one, 6 * u, '0.85 0.75 0.65');
+		Inv_Text([(w - Text_Width(one, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 3 * u, 0], one, 6 * u, '0.85 0.75 0.65');
 		if (cut >= 0)
 		{
 			one = substring(tgt_title, cut + 2, -1);
-			Inv_Text([(w - stringwidth(one, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 10 * u, 0], one, 6 * u, '0.85 0.75 0.65');
+			Inv_Text([(w - Text_Width(one, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 10 * u, 0], one, 6 * u, '0.85 0.75 0.65');
 		}
 	}
 }
@@ -372,7 +371,7 @@ void Hud_Life(vector o, float health, float frac, float u)
 	if (autocvar_qdc_lifenum)
 	{
 		string s = ftos(ceil(max(0, health)));
-		Inv_Text(o + [LIFE_W * u / 2 - stringwidth(s, FALSE, [9 * u, 9 * u, 0]) / 2, 12.5 * u, 0], s, 9 * u, '1 0.95 0.85');
+		Inv_Text(o + [LIFE_W * u / 2 - Text_Width(s, FALSE, [9 * u, 9 * u, 0]) / 2, 12.5 * u, 0], s, 9 * u, '1 0.95 0.85');
 	}
 }
 
@@ -402,27 +401,30 @@ void Hud_Bar(float w, float h, float u)
 	// Medkits
 	n = getstatf(STAT_QDC_POTIONS);
 	drawpic(o + [137 * u, 4 * u, 0], Gfx("potion"), [28 * u, 28 * u, 0], '1 1 1', n ? 1 : 0.3, 0);
-	Inv_Text(o + [137 * u, 2 * u, 0], "Q", 5 * u, dim);
+	Inv_Text(o + [137 * u, 2 * u, 0], Key_Short(ACT_MEDKIT), 5 * u, '0.95 0.85 0.65');
 	Hud_Num(o + [158 * u, 20 * u, 0], n, 1, 9 * u, n ? "num" : "numr");
 
 	// The found weapon and what it eats
 	float fw = getstatf(STAT_QDC_FOUND);
 	if (fw)
 	{
-		float ammo = getstatf((fw == 17) ? STAT_QDC_NAILS : STAT_QDC_ROCKETS);
+		float ammo = (fw == FOUND_SHOTGUN) ? 1 : getstatf((fw == 17) ? STAT_QDC_NAILS : STAT_QDC_ROCKETS);
 		Item_Art(fw, o + [174 * u, 2 * u, 0], [50 * u, 21 * u, 0], 20 * u, ammo ? 1 : 0.35);
-		Hud_Num(o + [198 * u, 20 * u, 0], ammo, 3, 9 * u, ammo ? "num" : "numr");
-		Inv_Text(o + [174 * u, 27 * u, 0], "RMB", 4.5 * u, dim);
+		if (fw == FOUND_SHOTGUN)
+			drawpic(o + [208 * u, 19 * u, 0], Gfx("ic_inf"), [15 * u, 15 * u, 0], '1 0.92 0.7', 1, 0);
+		else
+			Hud_Num(o + [198 * u, 20 * u, 0], ammo, 3, 9 * u, ammo ? "num" : "numr");
+		Inv_Text(o + [174 * u, 27 * u, 0], Key_Short(ACT_FIRE), 4.5 * u, '0.95 0.85 0.65');
 	}
 
 	Sk_Hud(o + [229 * u, 0, 0], 34 * u, 37 * u, u);
 
 	// Level, and experience along the bottom. With points to spend, the well glows.
 	float pts = getstatf(STAT_QDC_POINTS);
-	string t = pts ? "K:SKILLS" : "LEVEL";
+	string t = pts ? strcat(Key_Short(ACT_SKILLS), ":SKILLS") : "LEVEL";
 	if (pts && !sk_open && !sheet_open)
 		drawfill(o + [340 * u, 0, 0], [40 * u, 34 * u, 0], '0.75 0.3 0.08', 0.3 + 0.22 * sin(time * 4), 0);
-	Inv_Text(o + [360 * u - stringwidth(t, FALSE, [5.4 * u, 5.4 * u, 0]) / 2, 2.5 * u, 0], t, 5.4 * u, pts ? '1 0.75 0.4' : dim);
+	Inv_Text(o + [360 * u - Text_Width(t, FALSE, [5.4 * u, 5.4 * u, 0]) / 2, 2.5 * u, 0], t, 5.4 * u, pts ? '1 0.75 0.4' : dim);
 	n = getstatf(STAT_QDC_LVL);
 	Hud_Num(o + [(n > 9 ? 344 : 352) * u, 10 * u, 0], n, 1 + (n > 9), 16 * u, "num");
 	drawfill(o + [5 * u, 35.7 * u, 0], [(SBAR_W - 10) * u * getstatf(STAT_QDC_XP), 1.9 * u, 0], '0.62 0.36 0.12', 1, 0);
@@ -438,7 +440,7 @@ void Hud_Bar(float w, float h, float u)
 		float have = ks & (i + 1);
 		string kn = have ? "FOUND" : "MISSING";
 		drawpic(kp, Gfx(i ? "key_g" : "key_s"), ksz, have ? '1.15 1.15 1.15' : (i ? '0.3 0.2 0.04' : '0.2 0.22 0.27'), 1, 0);
-		Inv_Text(kp + [10 * u - stringwidth(kn, FALSE, [3.6 * u, 3.6 * u, 0]) / 2, 22 * u, 0], kn, 3.6 * u, have ? '0.6 0.85 0.45' : '0.75 0.35 0.25');
+		Inv_Text(kp + [10 * u - Text_Width(kn, FALSE, [3.6 * u, 3.6 * u, 0]) / 2, 22 * u, 0], kn, 3.6 * u, have ? '0.6 0.85 0.45' : '0.75 0.35 0.25');
 		if (i ? key_new & 2 : key_new & 1)       // just picked up
 			drawfill(kp - [0, 3 * u, 0], [19 * u, 34 * u, 0], '1 0.9 0.6', bound(0, 0.6 - (time - key_since) * 0.4, 0.6), 0);
 	}
@@ -474,6 +476,7 @@ void Hud_Draw(float w, float h)
 	if (maxhealth <= 0)
 		maxhealth = 150;
 	float u = h / 400;
+	Text_Frame(h);
 
 	Hud_Darkness(w, h);
 	Eyes_Draw(w, h, u);
@@ -510,6 +513,8 @@ void Hud_Draw(float w, float h)
 	// Loot labels and class names over the statues.
 	Labels_Draw(u);
 	Carcass_Hud(w, h, u);
+	Signs_Hud(w, h, u);
+	Down_Hud(w, h, u);
 
 	// Everything below is laid out in units of u so it scales with the window.
 	float i;
@@ -527,7 +532,7 @@ void Hud_Draw(float w, float h)
 		drawfill(bp + [bw * 0.04, bt * 0.3, 0], [bw * 0.92 * bh, bt * 0.12, 0], '1 0.6 0.25', 0.8, 0);
 		drawpic(bp, Gfx("bar"), [bw, bt, 0], '1 1 1', 1, 0);
 		string bn = boss_name;
-		Inv_Text([(w - stringwidth(bn, FALSE, [9 * u, 9 * u, 0])) / 2, 48 * u, 0], bn, 9 * u, '1 0.65 0.35');
+		Inv_Text([(w - Text_Width(bn, FALSE, [9 * u, 9 * u, 0])) / 2, 48 * u, 0], bn, 9 * u, '1 0.65 0.35');
 	}
 
 	Mad_Draw(w, h, u);
@@ -545,7 +550,7 @@ void Hud_Draw(float w, float h)
 	if (lv && !set_open)
 	{
 		vector ti = [12 * u, 10 * u, 0];
-		Inv_Text(ti, strcat((lv <= 4) ? strcat("Level ", ftos(lv), ": ") : "", Level_Title(lv), getstatf(STAT_QDC_RUN) ? strcat("  (run ", ftos(getstatf(STAT_QDC_RUN) + 1), ")") : ""), 9 * u, '0.85 0.68 0.46');
+		Inv_Text(ti, strcat((lv <= 4) ? strcat("Level ", ftos(lv), ": ") : "", Level_Title(lv), getstatf(STAT_QDC_RUN) ? strcat("  (run ", ftos(getstatf(STAT_QDC_RUN) + 1), ")") : "", Rule_Tier() ? strcat("   ", Tier_Name(Rule_Tier())) : ""), 9 * u, Rule_Tier() ? '1 0.55 0.35' : '0.85 0.68 0.46');
 		drawpic(ti + [0, 11 * u, 0], Gfx("skull"), [12 * u, 12 * u, 0], '1 1 1', 0.9, 0);
 		Inv_Text(ti + [14 * u, 14 * u, 0], (lv == PLACE_MARROW) ? "None, they say" : strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left", Place_Random(lv) ? strcat("    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))) : ""), 6.5 * u, '0.74 0.65 0.52');
 	}
@@ -560,7 +565,7 @@ void Hud_Draw(float w, float h)
 		{
 			kw = (held & 1) ? "Silver key: found" : "Silver key: missing";
 			Inv_Text(kt, kw, 6 * u, (held & 1) ? '0.62 0.78 0.5' : '0.72 0.75 0.82');
-			kt_x += stringwidth(kw, FALSE, [6 * u, 6 * u, 0]) + 14 * u;
+			kt_x += Text_Width(kw, FALSE, [6 * u, 6 * u, 0]) + 14 * u;
 		}
 		if (Map_Has('G'))
 		{
@@ -578,8 +583,9 @@ void Hud_Draw(float w, float h)
 		float fs = 6 * u;
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
-		string help = cam_first ? "W A S D: move    Mouse: look|Left click: attack / pick up|Right click: found weapon|" : "Left click: move / attack / pick up|Right click: found weapon|Ctrl+click: attack in place|";
-		help = strcat(help, "Hold Shift: sprint    Hold G: cut a part off a named body|V: first person / overhead|Space: jump    Alt: show item names|X: ask somebody something|", (getstatf(STAT_QDC_CLASS) == 3) ? "E R F T" : "E R F", ": abilities    K: skills|I: inventory    C: character    Q: medkit|O: settings    M: big map    N: small map|F1: hide this");
+		string help = cam_first ? "$up$ $left$ $down$ $right$: move    Mouse: look|Left click: attack / pick up|" : "Left click: move / attack / pick up|$stand$ + click: attack in place|";
+		help = strcat(help, "$fire$: fire your gun    Wheel: zoom|$sprint$: sprint    $jump$: jump|$carve$ (hold): cut a part off a named body|$names$: show item names    $ask$: talk|", (getstatf(STAT_QDC_CLASS) == 3) ? "$ability1$ $ability2$ $ability3$ $ability4$" : "$ability1$ $ability2$ $ability3$", ": abilities    $skills$: skills|$inventory$: inventory    $character$: character|$medkit$: medkit    $bigmap$: big map|$settings$: settings and keys    $help$: hide this");
+		help = Key_Words(help);
 		float n = tokenizebyseparator(help, "|");
 		for (i = 0; i < n; i++)
 			Inv_Text(hp + [0, (11 + i * 9) * u, 0], argv(i), fs, '0.72 0.66 0.56');
@@ -599,6 +605,8 @@ void Hud_Draw(float w, float h)
 	Set_Draw(w, h, u);
 	Sheet_Draw(w, h, u);
 
-	if (health <= 0)
-		Hud_Text([w / 2 - stringwidth("YOU DIED", FALSE, [20 * u, 20 * u, 0]) / 2, h / 2 - 96 * u, 0], "YOU DIED", 20 * u, '0.9 0.1 0.1', 1);
+	if (health <= 0 && Down_Find(player_localentnum) >= 0)
+		Text_Title([w / 2 - Title_Width("YOU ARE DOWN", 18 * u) / 2, h / 2 - 96 * u, 0], "YOU ARE DOWN", 18 * u, '1 0.5 0.2', 1);
+	else if (health <= 0)
+		Text_Title([w / 2 - Title_Width("YOU DIED", 20 * u) / 2, h / 2 - 96 * u, 0], "YOU DIED", 20 * u, '0.9 0.1 0.1', 1);
 }

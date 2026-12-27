@@ -165,7 +165,7 @@ void Mad_Draw(float w, float h, float u)
 	}
 	// and a few words
 	float fs = 15 * u, n = strlen(mad_word), age = time - mad_since - 0.8;
-	float len = stringwidth(mad_word, FALSE, [fs, fs, 0]);
+	float len = Text_Width(mad_word, FALSE, [fs, fs, 0]);
 	if (age > 0 && len)
 	{
 		vector o = [(w - len) / 2, h * (0.2 + 0.5 * Mad_Rand(1) * 0.5), 0];
@@ -175,8 +175,8 @@ void Mad_Draw(float w, float h, float u)
 			string ch = substring(mad_word, i, 1);
 			vector j = [crandom(), crandom() + 3 * sin(time * 2 + i * 0.7), 0] * u;
 			if (random() < 0.985)
-				drawstring(o + j, ch, [fs, fs, 0], '0.95 0.72 1', al, 0);
-			o_x += stringwidth(ch, FALSE, [fs, fs, 0]);
+				Text_Draw(o + j, ch, [fs, fs, 0], '0.95 0.72 1', al, 0);
+			o_x += Text_Width(ch, FALSE, [fs, fs, 0]);
 		}
 	}
 }

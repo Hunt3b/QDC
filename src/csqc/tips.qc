@@ -231,16 +231,49 @@ void Tip_Compare()
 	}
 }
 
+// The answer in large letters under the name: better or worse, and by how much.
+#define BAND_H 31
+float Tip_Band(float box) { return (box == 0 && cmp_worth) ? BAND_H : 0; }
+
+void Tip_Bar(vector p, string name, float v, float wide, float u)
+{
+	float mid = p_x + 34 * u + (wide - 62 * u) / 2, half = (wide - 62 * u) / 2, k = bound(-1, v / 40, 1);
+	vector c = (v > 0) ? Worth_Color(WORTH_BETTER) : ((v < 0) ? Worth_Color(WORTH_WORSE) : '0.7 0.7 0.7');
+	Text_Draw(p, name, [5.4 * u, 5.4 * u, 0], '0.9 0.86 0.78', 1, 0);
+	drawfill([mid - half, p_y + 1.4 * u, 0], [half * 2, 3.4 * u, 0], '0.2 0.18 0.16', 1, 0);
+	if (v)
+		drawfill([(k > 0) ? mid : mid + k * half, p_y + 1.4 * u, 0], [fabs(k) * half, 3.4 * u, 0], c, 1, 0);
+	drawfill([mid - 0.5 * u, p_y + 0.6 * u, 0], [u, 5 * u, 0], '0.85 0.8 0.7', 1, 0);
+	Text_Draw([mid + half + 3 * u, p_y, 0], v ? Signed(v) : "same", [5.4 * u, 5.4 * u, 0], c, 1, 0);
+}
+
+void Tip_BandDraw(vector p, float wide, float u)
+{
+	vector c = Worth_Color(cmp_worth);
+	string s = "Not for your class";
+	if (cmp_worth == WORTH_BETTER) s = strcat("BETTER  ", Signed(cmp_pct));
+	if (cmp_worth == WORTH_WORSE) s = strcat("WORSE  ", Signed(cmp_pct));
+	if (cmp_worth == WORTH_SAME) s = "ABOUT THE SAME";
+	drawfill(p, [wide, (BAND_H - 3) * u, 0], c, 0.13, 0);
+	drawfill(p, [2 * u, (BAND_H - 3) * u, 0], c, 1, 0);
+	drawpic(p + [5 * u, 1.5 * u, 0], Worth_Pic(cmp_worth), [9 * u, 9 * u, 0], c, 1, 0);
+	Text_Draw(p + [17 * u, 2 * u, 0], s, [8 * u, 8 * u, 0], c, 1, 0);
+	if (cmp_worth == WORTH_CLASS)
+		return;
+	Tip_Bar(p + [5 * u, 12.5 * u, 0], "Attack", cmp_att, wide - 6 * u, u);
+	Tip_Bar(p + [5 * u, 20 * u, 0], "Defence", cmp_def, wide - 6 * u, u);
+}
+
 // How big a box would be, so that it can stand where it hides nothing.
 vector Tip_Size(float box, string name, string foot, float u)
 {
 	float fs = TIP_FS * u, i, first = box * TIP_MAX;
-	float tw = stringwidth(name, FALSE, [fs + u, fs + u, 0]);
+	float tw = Text_Width(name, FALSE, [fs + u, fs + u, 0]);
 	for (i = first; i < first + tl_n[box]; i++)
-		tw = max(tw, stringwidth(strcat(tl_text[i], tl_range[i], tl_diff[i]), FALSE, [fs, fs, 0]));
+		tw = max(tw, Text_Width(strcat(tl_text[i], tl_range[i], tl_diff[i]), FALSE, [fs, fs, 0]));
 	if (foot != "")
-		tw = max(tw, stringwidth(foot, FALSE, [4.4 * u, 4.4 * u, 0]));
-	return [max(tw + 10 * u, 90 * u), (tl_n[box] + 1) * (fs + 1.6 * u) + ((foot != "") ? 16 : 7) * u, 0];
+		tw = max(tw, Text_Width(foot, FALSE, [4.4 * u, 4.4 * u, 0]));
+	return [max(tw + 10 * u, Tip_Band(box) ? 132 * u : 90 * u), (tl_n[box] + 1) * (fs + 1.6 * u) + (((foot != "") ? 16 : 7) + Tip_Band(box)) * u, 0];
 }
 
 void Tip_Draw(float box, vector pos, string name, float rarity, string foot, float w, float h, float u)
@@ -252,8 +285,13 @@ void Tip_Draw(float box, vector pos, string name, float rarity, string foot, flo
 	drawfill(tpos - [u, u, 0], tsz + [2 * u, 2 * u, 0], rc * 0.6, 1, 0);
 	drawfill(tpos, tsz, '0.06 0.05 0.04', 1, 0);
 	drawfill(tpos, [tsz_x, fs + 6 * u, 0], rc, 0.18, 0);
-	drawstring(tpos + [5 * u, 3 * u, 0], name, [fs + u, fs + u, 0], rc, 1, 0);
+	Text_Draw(tpos + [5 * u, 3 * u, 0], name, [fs + u, fs + u, 0], rc, 1, 0);
 	p = tpos + [5 * u, 7 * u + fs + 1.6 * u, 0];
+	if (Tip_Band(box))
+	{
+		Tip_BandDraw(p - [2 * u, u, 0], tsz_x - 6 * u, u);
+		p_y += BAND_H * u;
+	}
 	for (i = first; i < first + tl_n[box]; i++)
 	{
 		if (tl_kind[i] == TL_RULE)
@@ -261,20 +299,20 @@ void Tip_Draw(float box, vector pos, string name, float rarity, string foot, flo
 		else
 		{
 			vector q = p;
-			drawstring(q, tl_text[i], sz, Tip_Color(tl_kind[i]), 1, 0);
-			q_x += stringwidth(tl_text[i], FALSE, sz);
+			Text_Draw(q, tl_text[i], sz, Tip_Color(tl_kind[i]), 1, 0);
+			q_x += Text_Width(tl_text[i], FALSE, sz);
 			if (tl_range[i] != "")
 			{
-				drawstring(q, tl_range[i], sz, '0.5 0.47 0.42', 1, 0);
-				q_x += stringwidth(tl_range[i], FALSE, sz);
+				Text_Draw(q, tl_range[i], sz, '0.5 0.47 0.42', 1, 0);
+				q_x += Text_Width(tl_range[i], FALSE, sz);
 			}
 			if (tl_diff[i] != "")
-				drawstring(q, tl_diff[i], sz, Tip_Color((tl_better[i] > 0) ? TL_GOOD : TL_BAD), 1, 0);
+				Text_Draw(q, tl_diff[i], sz, Tip_Color((tl_better[i] > 0) ? TL_GOOD : TL_BAD), 1, 0);
 		}
 		p_y += fs + 1.6 * u;
 	}
 	if (foot != "")
-		drawstring(tpos + [5 * u, tsz_y - 8 * u, 0], foot, [4.4 * u, 4.4 * u, 0], '0.7 0.62 0.5', 1, 0);
+		Text_Draw(tpos + [5 * u, tsz_y - 8 * u, 0], foot, [4.4 * u, 4.4 * u, 0], '0.7 0.62 0.5', 1, 0);
 }
 
 float Tip_Worn(string nm, float not)
@@ -297,6 +335,7 @@ void Tip_Pair(float x1, float x2, float side, float y, string name, string desc,
 	string line2 = "";
 	tl_n[0] = 0;
 	Tip_Lines(0, desc);
+	cmp = Cmp_Read(cmp);
 	if (cmp != "")
 	{
 		// "Instead of <name>", perhaps "and <name>", and what it comes to

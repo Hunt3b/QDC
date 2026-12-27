@@ -22,7 +22,7 @@ void Leech(entity p, float dealt)
 	if (p.haste_kind == HASTE_BLOOD && time < p.haste_until)
 		k += Sk(p, 10);          // Red Thirst
 	if (k > 0 && p.health > 0)
-		p.health = min(p.max_health, p.health + min(dealt * k / 100, p.max_health * 0.05));
+		Hero_Heal(p, min(dealt * k / 100, p.max_health * 0.05));
 }
 
 // Lifeline: some of what a Voidcaller does to monsters goes to whoever needs
@@ -40,7 +40,7 @@ void Lifeline(entity p, float dealt)
 		}
 	if (!best)
 		return;
-	best.health = min(best.max_health, best.health + min(dealt * Sk(p, 10) / 100, best.max_health * 0.04));
+	Hero_Heal(best, min(dealt * Sk(p, 10) / 100, best.max_health * 0.04));
 	if (time > p.line_next)
 	{
 		p.line_next = time + 0.35;

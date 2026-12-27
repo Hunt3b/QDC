@@ -453,6 +453,13 @@ void Power_Saw(entity by, vector dir, float dmg, float sp, float far)
 }
 
 // --- vortex ---
+// The ones monsters open: how far they reach, how hard they pull, how long before they
+// start to, and how long before any monster may open another.
+#define VORTEX_R 165
+#define VORTEX_PULL 48
+#define VORTEX_WARN 0.9
+#define VORTEX_REST 14
+float vortex_next;
 void Vortex_Think()
 {
 	float left = self.pw_until - time, i;
@@ -465,7 +472,13 @@ void Vortex_Think()
 		return;
 	}
 	self.nextthink = time + 0.1;
-	float r = 230;
+	float r = self.pw_side ? 230 : VORTEX_R;
+	if (time < self.pw_a)
+	{
+		// An enemy's opens slowly: time to get out of the ring
+		self.scale = 1 - (self.pw_a - time) / VORTEX_WARN * 0.7;
+		return;
+	}
 	for (i = 0; i < 20; i++)
 	{
 		float a = random() * 6.283, d = 60 + random() * (r - 60);
@@ -496,7 +509,7 @@ void Vortex_Think()
 			}
 		}
 		else if (fd > 20)
-			e.velocity = e.velocity * 0.55 + pull * 105 + [0, 0, e.velocity_z * 0.45];
+			e.velocity = e.velocity * 0.8 + pull * VORTEX_PULL + [0, 0, e.velocity_z * 0.2];      // you can walk out of it, or run
 	}
 }
 void Power_Vortex(entity by, vector at, float dmg, float secs)
@@ -505,6 +518,14 @@ void Power_Vortex(entity by, vector at, float dmg, float secs)
 	e.pw_until = time + secs;
 	setmodel(e, "progs/lavaball.mdl");
 	e.scale = 1;
+	if (!e.pw_side)
+	{
+		e.pw_a = time + VORTEX_WARN;
+		e.pw_until = e.pw_a + secs;
+		e.scale = 0.3;
+		vortex_next = time + VORTEX_REST;
+		Mark(MARK_PULL, e.origin - '0 0 16', VORTEX_R, VORTEX_WARN + secs);
+	}
 	e.colormod = '1.6 0.4 3';
 	e.effects = EF_BLUE | EF_RED | EF_FULLBRIGHT;
 	e.movetype = MOVETYPE_NOCLIP;
@@ -813,7 +834,7 @@ void Power_Cast(entity by, float p, vector at, float dmg)
 		{
 			to = i ? at + [crandom() * 190, crandom() * 190, 0] : at;
 			traceline(at + '0 0 20', to + '0 0 20', MOVE_NOMONSTERS, by);
-			Power_Rock(by, trace_endpos - '0 0 20', dmg * 2, (mine ? 0.5 : 1.15) + i * 0.14);
+			Power_Rock(by, trace_endpos - '0 0 20', dmg * 2, (mine ? 0.5 : 1.35) + i * 0.16);
 		}
 		break;
 
@@ -999,7 +1020,9 @@ void Mut_Make(entity e, float p)
 // TRUE if it started winding up. Called from Mon_TryAttack.
 float Mut_Try(float d)
 {
-	if (!self.qdc_mutant || time < self.mut_next || d > 440)
+	if (!self.qdc_mutant || time < self.mut_next || d > Mon_Sight(self.enemy))
+		return FALSE;
+	if (self.qdc_mutant == PW_VORTEX && time < vortex_next)
 		return FALSE;
 	if (self.nm_mount && self.qdc_mutant == PW_CHARGE)
 		return FALSE;

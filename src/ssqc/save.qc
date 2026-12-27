@@ -93,7 +93,7 @@ void Save_Write()
 	if (f < 0)
 		return;
 	fputs(f, "QDC save 1\n");
-	fputs(f, sprintf("C|%g|%g|", place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), sprintf("|%g\n", deeds));
+	fputs(f, sprintf("C|%g|%g|", place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), sprintf("|%g|%g\n", deeds, tier_num));
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class && p.save_id != "")
 			fputs(f, Save_Hero(p));
@@ -186,7 +186,7 @@ void Save_Hello(entity p, string id)
 	while ((s = fgets(f)))
 	{
 		if (substring(s, 0, 2) == "C|" && tokenizebyseparator(s, "|") > 3)
-			where = strcat(Level_Name(stof(argv(1))), stof(argv(2)) ? strcat(", run ", ftos(stof(argv(2)) + 1)) : "", "|", argv(3));
+			where = strcat(Level_Name(stof(argv(1))), stof(argv(2)) ? strcat(", run ", ftos(stof(argv(2)) + 1)) : "", stof(argv(5)) ? strcat(", Nightmare ", argv(5)) : "", "|", argv(3));
 		if (substring(s, 0, 2) == "H|" && tokenizebyseparator(s, "|") > 10)
 		{
 			n++;
@@ -219,6 +219,7 @@ void Save_Continue(entity p)
 		{
 			to = bound(0, stof(argv(1)), PLACE_LAST);
 			Deeds_Set(stof(argv(4)));
+			cvar_set("qdc_tier", ftos(stof(argv(5))));       // (saves from before round 33 have none)
 		}
 	fclose(f);
 	if (to < 0)

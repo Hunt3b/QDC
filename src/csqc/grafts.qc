@@ -304,7 +304,7 @@ void Carcass_Card(entity e, float w, float h, float u)
 	drawfill(p, [u, sz_y, 0], '0.5 0.13 0.1', 1, 0);
 	drawfill(p + [wide - u, 0, 0], [u, sz_y, 0], '0.5 0.13 0.1', 1, 0);
 	drawpic(p + [5 * u, 7 * u, 0], Gfx(strcat("part", ftos(k))), [38 * u, 38 * u, 0], '1 1 1', 1, 0);
-	Inv_Text(p + [24 * u - stringwidth(Place_Name(s), FALSE, [6 * u, 6 * u, 0]) / 2, 47 * u, 0], Place_Name(s), 6 * u, '0.62 0.53 0.4');
+	Inv_Text(p + [24 * u - Text_Width(Place_Name(s), FALSE, [6 * u, 6 * u, 0]) / 2, 47 * u, 0], Place_Name(s), 6 * u, '0.62 0.53 0.4');
 	vector t = p + [tx, 6 * u, 0];
 	t_y += Hud_Wrap(t, Part_Title(k, g, e.label), 7.4 * u, tw, '1 0.72 0.45') + 2 * u;
 	t_y += Hud_Wrap(t, gift, 6.2 * u, tw, '0.55 0.85 0.45') + u;
@@ -314,11 +314,11 @@ void Carcass_Card(entity e, float w, float h, float u)
 		t_y += u + Hud_Wrap(t + [0, u, 0], strcat("Replaces your ", Part_Name(old), " ", Grade_Name(My_Grade(s))), 6.2 * u, tw, '0.8 0.73 0.62');
 	Hud_Wrap(t + [0, 2 * u, 0], sew, 6.2 * u, tw, '0.62 0.72 0.95');
 	float c = getstatf(STAT_QDC_CARVE);
-	string hint = c ? ((c < 0.5) ? "Cutting it out" : "Sewing it on") : "Hold G: you  Hold H: weapon";
+	string hint = c ? ((c < 0.5) ? "Cutting it out" : "Sewing it on") : strcat("Hold ", Key_For(ACT_CARVE), ": you   Hold ", Key_For(ACT_SEW), ": weapon");
 	vector b = p + [5 * u, sz_y - 13 * u, 0];
 	drawfill(b, [wide - 10 * u, 9 * u, 0], '0.2 0.05 0.04', 1, 0);
 	drawfill(b, [(wide - 10 * u) * c, 9 * u, 0], '0.75 0.1 0.06', 1, 0);
-	i = stringwidth(hint, FALSE, [6.4 * u, 6.4 * u, 0]);
+	i = Text_Width(hint, FALSE, [6.4 * u, 6.4 * u, 0]);
 	Inv_Text(b + [(wide - 10 * u - i) / 2, 1.4 * u, 0], hint, 6.4 * u, '1 0.88 0.75');
 }
 
@@ -339,7 +339,7 @@ void Carcass_Hud(float w, float h, float u)
 		if (p_z <= 0)
 			continue;
 		string t = Part_Title(e.ca_part, e.ca_grade, e.label);
-		drawstring([p_x - stringwidth(t, FALSE, [6 * u, 6 * u, 0]) / 2, p_y - 6 * u, 0], t, [6 * u, 6 * u, 0], '1 0.4 0.3', 0.9, 0);
+		Text_Draw([p_x - Text_Width(t, FALSE, [6 * u, 6 * u, 0]) / 2, p_y - 6 * u, 0], t, [6 * u, 6 * u, 0], '1 0.4 0.3', 0.9, 0);
 	}
 	if (mine)
 		Carcass_Card(mine, w, h, u);
@@ -424,7 +424,7 @@ void Stamina_Draw(vector o, float u)
 	{
 		// how far it has to come back before you can run again
 		drawfill(p + [bw * 0.34, 0, 0], [u, bh, 0], '1 0.9 0.7', 1, 0);
-		Inv_Text(p + [bw - stringwidth("OUT OF BREATH", FALSE, [6 * u, 6 * u, 0]), -8 * u, 0], "OUT OF BREATH", 6 * u, '1 0.45 0.2');
+		Inv_Text(p + [bw - Text_Width("OUT OF BREATH", FALSE, [6 * u, 6 * u, 0]), -8 * u, 0], "OUT OF BREATH", 6 * u, '1 0.45 0.2');
 	}
 }
 
@@ -461,7 +461,7 @@ void Grafts_Hud(vector o, float right, float u)
 		col = '0.55 0.45 0.4';
 	}
 	if (t != "")
-		Inv_Text(p + [(bw - stringwidth(t, FALSE, [6 * u, 6 * u, 0])) / 2, u, 0], t, 6 * u, col);
+		Inv_Text(p + [(bw - Text_Width(t, FALSE, [6 * u, 6 * u, 0])) / 2, u, 0], t, 6 * u, col);
 }
 
 // ---------------------------------------------------------------------------
@@ -481,7 +481,7 @@ void Body_Draw(float u)
 	drawfill(body_pos - [4 * u, 13 * u, 0], [c + 8 * u, u, 0], '0.42 0.3 0.18', 1, 0);
 	drawfill(body_pos + [-4 * u, 4 * (c + 11 * u) + u, 0], [c + 8 * u, u, 0], '0.42 0.3 0.18', 1, 0);
 	drawfill(body_pos - [4 * u, 13 * u, 0], [u, 4 * (c + 11 * u) + 15 * u, 0], '0.42 0.3 0.18', 1, 0);
-	Inv_Text(body_pos + [(c - stringwidth("GRAFTS", FALSE, [6 * u, 6 * u, 0])) / 2, -9 * u, 0], "GRAFTS", 6 * u, '0.87 0.76 0.57');
+	Inv_Text(body_pos + [(c - Text_Width("GRAFTS", FALSE, [6 * u, 6 * u, 0])) / 2, -9 * u, 0], "GRAFTS", 6 * u, '0.87 0.76 0.57');
 	for (i = 0; i < PLACES; i++)
 	{
 		vector p = body_pos + [0, i * (c + 11 * u), 0];
@@ -495,7 +495,7 @@ void Body_Draw(float u)
 				body_hover = i;
 		}
 		string t = k ? strcat(Place_Name(i), " ", Grade_Name(My_Grade(i))) : Place_Name(i);
-		Inv_Text(p + [(c - stringwidth(t, FALSE, [4.7 * u, 4.7 * u, 0])) / 2, c + 2 * u, 0], t, 4.7 * u, k ? '1 0.6 0.4' : '0.45 0.38 0.32');
+		Inv_Text(p + [(c - Text_Width(t, FALSE, [4.7 * u, 4.7 * u, 0])) / 2, c + 2 * u, 0], t, 4.7 * u, k ? '1 0.6 0.4' : '0.45 0.38 0.32');
 	}
 }
 

@@ -66,13 +66,19 @@ void worldspawn()
 	registercvar("qdc_party", "1");
 	registercvar("qdc_run", "0");
 	registercvar("qdc_saved", "0");
+	registercvar("qdc_tier", "0");
+	registercvar("qdc_pass", "1");
+	if (cvar_string("qdc_pass") == "")         // the settings screen has asked for it already
+		cvar_set("qdc_pass", "1");
 	Run_Set(place_num ? cvar("qdc_run") : 0);
+	Tier_Read();
 	party_size = max(1, cvar("qdc_party"));
 	if (place_num == PLACE_TOWN && came_from < 0)
 	{
 		// A fresh start in the town
 		cvar_set("qdc_saved", "0");
 		cvar_set("qdc_wood", "");
+		cvar_set("qdc_tier", "0");
 		Deeds_Set(0);
 	}
 	if (place_num == PLACE_MARROW)
@@ -114,6 +120,7 @@ void worldspawn()
 	// The engine plays this when a knocked-back enemy lands.
 	precache_sound("demon/dland2.wav");
 	precache_sound("weapons/lock4.wav");
+	precache_sound("weapons/guncock.wav");
 	precache_sound("weapons/tink1.wav");
 	precache_sound("weapons/spike2.wav");
 	precache_sound("items/itembk2.wav");
@@ -188,6 +195,7 @@ void worldspawn()
 	clientstat(STAT_QDC_SEEN1, EV_FLOAT, qdc_seen1);
 	clientstat(STAT_QDC_SEEN2, EV_FLOAT, qdc_seen2);
 	clientstat(STAT_QDC_SEEN3, EV_FLOAT, qdc_seen3);
+	clientstat(STAT_QDC_RULES, EV_FLOAT, qdc_rulestat);
 
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");
@@ -207,6 +215,8 @@ void StartFrame()
 		Sight_Frame();
 	Riders_Frame();
 	Save_Frame();
+	Worth_Frame();
+	Rules_Frame();
 	Nem_Frame();
 	Count_Monsters();
 	Fx_Frame();

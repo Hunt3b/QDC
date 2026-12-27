@@ -48,9 +48,9 @@ void Talk_Pick(float i)
 }
 
 // X, a number, or escape. TRUE if it was for us.
-float Talk_Key(float k)
+float Talk_Key(float k, float act)
 {
-	if (k == 'x')
+	if (act == ACT_ASK)
 	{
 		if (talk_open)
 			Talk_Close();
@@ -70,7 +70,7 @@ float Talk_Key(float k)
 		Talk_Pick(k - '1');
 		return TRUE;
 	}
-	if (k == 'i' || k == 'k' || k == 'o' || k == K_TAB)
+	if (act == ACT_INV || act == ACT_SKILLS || act == ACT_SETTINGS)
 		Talk_Close();
 	return FALSE;
 }
@@ -151,7 +151,7 @@ void Talk_Draw(float w, float h, float u)
 			c = '0.56 0.48 0.38';               // you know that already
 		if (over)
 			c = '1 0.92 0.75';
-		Inv_Text(p + [4 * u, 2 * u, 0], (i == talk_n) ? "X. Goodbye." : strcat(ftos(i + 1), ". ", Lore_Ask(talk_who, talk_ask[i])), fs, c);
+		Inv_Text(p + [4 * u, 2 * u, 0], (i == talk_n) ? strcat(Key_For(ACT_ASK), ". Goodbye.") : strcat(ftos(i + 1), ". ", Lore_Ask(talk_who, talk_ask[i])), fs, c);
 		p_y += row;
 	}
 }

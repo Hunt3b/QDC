@@ -19,6 +19,8 @@
 var float autocvar_qdc_cam_pitch = 50;
 var float autocvar_qdc_cam_dist = 800;
 var float autocvar_qdc_cam_fov = 46;
+#define CAM_NEAR 420             // how close, and how far off, the wheel goes
+#define CAM_FAR 1200
 var float autocvar_qdc_shake = 1;
 var float autocvar_qdc_fp = 0;            // 1 = first person
 var float autocvar_qdc_fp_fov = 95;

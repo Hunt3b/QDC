@@ -255,7 +255,7 @@ void Mon_Setup(entity e, float t)
 		break;
 	case MON_FIEND:
 		Gore_Set(e, "fiend", BLOOD_RED);
-		e.health = 300; e.m_speed = 11; e.m_melee = 48; e.m_far = 330; e.m_near = 110; e.m_cool = 2.6; e.m_flinch = 0.2;
+		e.health = 230; e.m_speed = 10; e.m_melee = 48; e.m_far = 290; e.m_near = 110; e.m_cool = 3.8; e.m_flinch = 0.2;
 		e.m_heavybody = 0.4;
 		Mon_Frames(e, 0, 13, 21, 6, 39, 6);
 		Mon_DeathFrames(e, 45, 9, 45, 9);
@@ -278,7 +278,7 @@ void Mon_Setup(entity e, float t)
 		break;
 	case MON_SHAMBLER:
 		Gore_Set(e, "shambler", BLOOD_RED);
-		e.health = 520; e.m_speed = 7; e.m_melee = 60; e.m_far = 520; e.m_near = 130; e.m_cool = 4.2; e.m_flinch = 0.12;
+		e.health = 390; e.m_speed = 7; e.m_melee = 60; e.m_far = 520; e.m_near = 130; e.m_cool = 5.4; e.m_flinch = 0.12;
 		e.m_heavybody = 0.2;
 		Mon_Frames(e, 0, 17, 29, 6, 77, 6);
 		Mon_DeathFrames(e, 83, 11, 83, 11);
@@ -503,7 +503,7 @@ void Mon_LeapTouch()
 	if (other.classname == "player" && other.takedamage && !self.mi_last)
 	{
 		self.mi_last = other;
-		float dmg = (self.qdc_mon == MON_FIEND) ? 34 : ((self.qdc_mon == MON_DOG || self.qdc_mon == MON_LAMB) ? 12 : ((self.qdc_mon == MON_HOOD) ? 15 : 18));
+		float dmg = (self.qdc_mon == MON_FIEND) ? 23 : ((self.qdc_mon == MON_DOG || self.qdc_mon == MON_LAMB) ? 12 : ((self.qdc_mon == MON_HOOD) ? 15 : 18));
 		T_Damage(other, self, Mon_Dmg(dmg), FlatDir(self.origin, other.origin), 260, 0.05, FALSE);
 		if (self.qdc_mon == MON_SPAWN)
 			sound(self, CHAN_WEAPON, "blob/hit1.wav", 1, ATTN_NORM);
@@ -550,6 +550,18 @@ float Mon_MayShoot()
 	return n < autocvar_qdc_max_shooters;
 }
 
+// Nobody should be shot at from off the screen. How far a monster strikes depends on
+// how much its target can see: about as far as the edge of their view, whatever the
+// monster could do otherwise.
+#define SIGHT_MIN 250
+#define SIGHT_MAX 360
+float Mon_Sight(entity p)
+{
+	if (p.classname != "player" || p.first_person || p.cursor_trace_start == '0 0 0')
+		return SIGHT_MAX;
+	return bound(SIGHT_MIN, vlen(p.cursor_trace_start - p.origin) * 0.44, SIGHT_MAX);
+}
+
 // Pick an attack for this moment. TRUE if one was started.
 float Mon_TryAttack(float d, float sees)
 {
@@ -570,7 +582,7 @@ float Mon_TryAttack(float d, float sees)
 		if (t == MON_SHAMBLER) sound(self, CHAN_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
 		return TRUE;
 	}
-	if (self.m_far && time >= self.m_next && sees && d < self.m_far && d >= self.m_near && Mon_MayShoot()
+	if (self.m_far && time >= self.m_next && sees && d < min(self.m_far, Mon_Sight(self.enemy)) && d >= self.m_near && Mon_MayShoot()
 		&& !(self.qdc_riding && (t == MON_FIEND || t == MON_DOG || t == MON_SPAWN || t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD)))
 	{
 		self.m_next = time + self.m_cool * (0.8 + random() * 0.5);
@@ -582,7 +594,7 @@ float Mon_TryAttack(float d, float sees)
 		else if (t == MON_VORE) Mon_StartAttack(2, 0, 11, 0.11);
 		else if (t == MON_SHAMBLER) Mon_StartAttack(2, 65, 12, 0.12);
 		else if (t == MON_HELLKNIGHT) Mon_StartAttack(2, 79, 14, 0.08);
-		else if (t == MON_FIEND) Mon_StartAttack(3, 27, 4, 0.13);
+		else if (t == MON_FIEND) Mon_StartAttack(3, 27, 4, 0.2);
 		else if (t == MON_DOG) Mon_StartAttack(3, 60, 3, 0.1);
 		else if (t == MON_SPAWN) Mon_StartAttack(3, 50, 6, 0.07);
 		else if (t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD) Mon_StartAttack(3, 16, 4, 0.12);
@@ -632,12 +644,12 @@ void Mon_AttackFrame(float f)
 		}
 		else if (t == MON_FIEND)
 		{
-			if (f == 5 || f == 11) { Mon_Face(); Mon_Hit(52, 20, 120); sound(self, CHAN_WEAPON, "demon/dhit2.wav", 0.8, ATTN_NORM); }
+			if (f == 5 || f == 11) { Mon_Face(); Mon_Hit(52, 13, 100); sound(self, CHAN_WEAPON, "demon/dhit2.wav", 0.8, ATTN_NORM); }
 			walkmove(self.angles_y, 4);
 		}
 		else if (t == MON_SHAMBLER)
 		{
-			if (f == 8) { Mon_Hit(70, 27, 280); sound(self, CHAN_WEAPON, "shambler/smack.wav", 1, ATTN_NORM); }
+			if (f == 8) { Mon_Hit(70, 21, 230); sound(self, CHAN_WEAPON, "shambler/smack.wav", 1, ATTN_NORM); }
 		}
 		else if (t == MON_HELLKNIGHT)
 		{
@@ -708,7 +720,7 @@ void Mon_AttackFrame(float f)
 			if (t == MON_FIEND)
 			{
 				sound(self, CHAN_VOICE, "demon/djump.wav", 1, ATTN_NORM);
-				Mon_Leap(470, 230);
+				Mon_Leap(430, 220);
 			}
 			else if (t == MON_DOG)
 				Mon_Leap(330, 170);
@@ -818,7 +830,8 @@ void Mon_AttackFrame(float f)
 	{
 		// It marks where you are at the start, then the bolt lands there.
 		// Keep moving and it misses.
-		if (f <= 4) { Mon_Face(); self.m_aim = self.enemy.origin; }
+		if (f <= 2) { Mon_Face(); self.m_aim = self.enemy.origin; }
+		if (f == 2) Mark(MARK_STORM, self.m_aim - '0 0 22', 44, 0.6);
 		if (f == 0) sound(self, CHAN_WEAPON, "shambler/sattck1.wav", 1, ATTN_NORM);
 		if (f >= 1 && f <= 5)
 		{
@@ -844,7 +857,7 @@ void Mon_AttackFrame(float f)
 				if (p.takedamage && vlen(from + dir * along - p.origin) < 40)
 				{
 					hit_kind = RES_STORM;
-					T_Damage(p, self, Mon_Dmg(8), FlatDir(from, p.origin), 40, 0, FALSE);
+					T_Damage(p, self, Mon_Dmg(6), FlatDir(from, p.origin), 40, 0, FALSE);
 				}
 			}
 		}
@@ -891,6 +904,7 @@ void Mon_AttackFrame(float f)
 		if (f == 0)
 		{
 			self.m_aim = self.enemy.origin;
+			Mark(MARK_STORM, self.m_aim - '0 0 22', 46, 0.55);
 			sound(self, CHAN_WEAPON, "knight/sword1.wav", 0.6, ATTN_NORM);
 		}
 		Mon_Face();
@@ -1429,6 +1443,9 @@ float Far_FromStart(vector org)
 
 void Mon_Place()
 {
+	// In Nightmare more of them are elites
+	if (tier_num && !self.qdc_elite && !self.qdc_lesser && !self.qdc_named && random() < min(0.25, tier_num * 0.03))
+		self.qdc_elite = 1;
 	entity e = Mon_Create((self.qdc_named && !self.qdc_mon) ? Named_Kind(self.qdc_named) : self.qdc_mon, self.origin, self.qdc_elite, FALSE);
 	e.qdc_group = self.qdc_group;
 	e.wood_id = self.wood_id;

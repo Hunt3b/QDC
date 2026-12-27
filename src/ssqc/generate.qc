@@ -1446,14 +1446,13 @@ void Put_Trap(float c, float corridor)
 			return;
 		}
 	}
-	if (!corridor && r > 0.3)
+	if (!corridor && r > 0.3 && Rnd() < 0.5)
 		for (w = 4; w > 2; w--)          // a blade needs a wider gap to fill
 			if (Gen_Choke(c, w, FALSE))
 			{
 				Put_Inset(choke);
 				e = Gen_Piece("blade", choke);
 				e.speed = (150 + Rnd() * 60) * ((Rnd() < 0.5) ? 1 : -1);
-				e.wait = (Rnd() < 0.65);
 				Gen_As(e, qdc_trap_blade);
 				return;
 			}

@@ -6,6 +6,7 @@
 .float it_base;
 .float it_rarity;
 .string label;
+.float worth, worth_pct;       // to you, against what you wear (inventory.qc)
 .float srv_ent;       // its number on the server, for picking it up
 .float vendor_kind;
 .float spawntime;
@@ -33,6 +34,8 @@ vector Loot_LabelColor(entity e)
 float Map_Hidden(vector o);    // minimap.qc: inside a secret room nobody has opened yet
 
 float Is_Gem(float b);
+void Flat_Ring(vector o, float r1, float r2, vector rgb, float a1, float a2);       // signs.qc
+void Flat_Beam(vector o, float wide, float high, vector rgb, float a);
 // Loot spins slowly and pops up out of the body when it first drops.
 float Loot_Predraw()
 {
@@ -42,6 +45,14 @@ float Loot_Predraw()
 	float pop = (age < 0.4) ? sin(age / 0.4 * M_PI) * 24 : 0;
 	self.origin = self.base_org + [0, 0, pop + 2 + sin(time * 3) * 1.5];
 	self.angles_y = anglemod(time * 60 + self.srv_ent * 37);
+	if (self.loot_kind == 3 && !cam_first)
+	{
+		// A medkit stands in a light of its own
+		float glow = 0.8 + 0.2 * sin(time * 4 + self.srv_ent);
+		Flat_Ring(self.base_org + '0 0 2', 17, 21, '0.3 1 0.45', 0.9 * glow, 0.9 * glow);
+		Flat_Ring(self.base_org + '0 0 2', 0, 17, '0.3 1 0.45', 0.05, 0.4 * glow);
+		Flat_Beam(self.base_org + '0 0 2', 22, 120, '0.35 1 0.5', 0.55 * glow);
+	}
 	if (Weapon_Model(self.it_base) != "")
 	{
 		// These are built around the hand: turn them about their middle.
@@ -61,6 +72,8 @@ void Loot_Update(float isnew)
 	self.loot_kind = readbyte();
 	self.it_base = readbyte();
 	self.it_rarity = readbyte();
+	self.worth = readbyte();
+	self.worth_pct = readbyte() - 128;
 	self.label = readstring();
 
 	if (isnew)
@@ -69,23 +82,18 @@ void Loot_Update(float isnew)
 		self.classname = "loot";
 		self.drawmask = MASK_QDC;
 		self.predraw = Loot_Predraw;
-		if (self.loot_kind == 2 || self.loot_kind == 3)
+		if (self.loot_kind == 2)
 		{
 			setmodel(self, "progs/lavaball.mdl");
-			self.scale = (self.loot_kind == 2) ? 0.22 : 0.32;
-			self.colormod = (self.loot_kind == 2) ? '2 1.6 0.3' : '1.6 0.1 0.1';
+			self.scale = 0.22;
+			self.colormod = '2 1.6 0.3';
 		}
-		else if (self.loot_kind == 4)
+		else if (self.loot_kind >= 3)
 		{
-			setmodel(self, "progs/missile.mdl");
-			self.scale = 1.2;
-			self.angles_x = -60;
-		}
-		else if (self.loot_kind == 5)
-		{
-			setmodel(self, "progs/spike.mdl");
-			self.scale = 2.2;
-			self.angles_x = -60;
+			setmodel(self, (self.loot_kind == 3) ? "progs/qdc_medkit.mdl" : ((self.loot_kind == 4) ? "progs/qdc_rocketbox.mdl" : "progs/qdc_nailbox.mdl"));
+			self.scale = (self.loot_kind == 3) ? 1.6 : 1.15;
+			self.drawflags = 6;
+			self.abslight = (self.loot_kind == 3) ? 1.3 : 0.9;
 		}
 		else if (Is_Gem(self.it_base))
 		{
@@ -272,11 +280,13 @@ float Loot_LabelRect(entity e, float u)
 		if (trace_fraction < 1)
 			return FALSE;
 	}
-	vector p = project(e.base_org + '0 0 22');
+	vector p = project(e.base_org + ((e.loot_kind == 1) ? '0 0 22' : '0 0 -34'));     // supplies have a picture above them
 	if (p_z <= 0)
 		return FALSE;
 	float fs = 6 * u;
-	label_size = [stringwidth(e.label, FALSE, [fs, fs, 0]) + 4 * u, fs + 3 * u, 0];
+	label_size = [Text_Width(e.label, FALSE, [fs, fs, 0]) + 4 * u + (e.worth ? 9 * u : 0), fs + 3 * u, 0];
+	if (e.worth == WORTH_BETTER)
+		label_size_x += Text_Width(Signed(e.worth_pct), FALSE, [5 * u, 5 * u, 0]) + 3 * u;
 	label_pos = [p_x - label_size_x / 2, p_y - label_size_y, 0];
 	return TRUE;
 }
@@ -354,13 +364,28 @@ void Loot_DrawName(entity e, vector p, float over, float alpha, float u)
 	if (e.loot_kind != 1)
 	{
 		// Supplies need no clicking, so they get no box.
-		drawstring(p + [2 * u, 1.5 * u, 0], e.label, [5 * u, 5 * u, 0], col, 0.8 * alpha, 0);
+		Text_Draw(p + [2 * u, 1.5 * u, 0], e.label, [5 * u, 5 * u, 0], col, 0.8 * alpha, 0);
 		return;
 	}
 	if (e.it_rarity >= 3)
 		drawfill(p - [u, u, 0], label_size + [2 * u, 2 * u, 0], col, (0.5 + 0.3 * sin(time * 6)) * alpha, 0);
-	drawfill(p, label_size, over ? '0.3 0.25 0.1' : '0 0 0', (over ? 0.85 : 0.55) * alpha, 0);
-	drawstring(p + [2 * u, 1.5 * u, 0], e.label, [6 * u, 6 * u, 0], col, alpha, 0);
+	drawfill(p, label_size, over ? '0.3 0.25 0.1' : '0 0 0', (over ? 0.9 : 0.7) * alpha, 0);
+	if (e.worth)
+	{
+		// Better than what you wear, worse, or somebody else's
+		vector wc = Worth_Color(e.worth);
+		drawpic(p + [1.5 * u, 1 * u, 0], Worth_Pic(e.worth), [7 * u, 7 * u, 0], wc, alpha, 0);
+		if (e.worth == WORTH_BETTER)
+		{
+			string s = Signed(e.worth_pct);
+			drawfill(p + [0, label_size_y - u, 0], [label_size_x, u, 0], wc, alpha, 0);
+			Text_Draw(p + [label_size_x - Text_Width(s, FALSE, [5 * u, 5 * u, 0]) - 2 * u, 2 * u, 0], s, [5 * u, 5 * u, 0], wc, alpha, 0);
+		}
+		if (e.worth == WORTH_CLASS)
+			alpha *= 0.6;
+		p_x += 9 * u;
+	}
+	Text_Draw(p + [2 * u, 1.5 * u, 0], e.label, [6 * u, 6 * u, 0], col, alpha, 0);
 }
 
 void Labels_Draw(float u)
@@ -439,12 +464,33 @@ void Labels_Draw(float u)
 		Loot_DrawName(lab_ent[i], lab_pos[i], lab_ent[i] == hover_loot, lab_alpha[i], u);
 	}
 
+	// Medkits and ammunition can be seen from anywhere on the screen
+	for (e = find(world, classname, "loot"); e; e = find(e, classname, "loot"))
+	{
+		if (e.loot_kind < 3 || Map_Hidden(e.base_org) || (cam_first && vlen(e.base_org - player_org) > 420))
+			continue;
+		p = project(e.base_org + [0, 0, 44 + 5 * sin(time * 4 + e.srv_ent)]);
+		if (p_z <= 0)
+			continue;
+		if (e.loot_kind == 3)
+		{
+			d = 11 * u;
+			drawpic(p - [d * 0.62, d * 0.62, 0], Gfx("ic_cross"), [d * 1.24, d * 1.24, 0], '1 1 1', 1, 0);
+			drawpic(p - [d / 2, d / 2, 0], Gfx("ic_cross"), [d, d, 0], '1 0.12 0.08', 1, 0);
+		}
+		else
+		{
+			d = 9 * u;
+			drawpic(p - [d / 2, d / 2 - 5 * u, 0], Gfx((e.loot_kind == 4) ? "rocket" : "nails"), [d, d, 0], '1 1 1', 0.85, 0);
+		}
+	}
+
 	for (e = find(world, classname, "vendor"); e; e = find(e, classname, "vendor"))
 	{
 		vector vp = project(e.base_org + '0 0 84');
 		string vt = Vendor_Title(e.vendor_kind);
 		if (vp_z > 0 && !shop_open && (!cam_first || vlen(e.base_org - player_org) < 600))
-			drawstring([vp_x - stringwidth(vt, FALSE, [7 * u, 7 * u, 0]) / 2, vp_y - 7 * u, 0], vt, [7 * u, 7 * u, 0], '1 0.85 0.5', 1, 0);
+			Text_Draw([vp_x - Text_Width(vt, FALSE, [7 * u, 7 * u, 0]) / 2, vp_y - 7 * u, 0], vt, [7 * u, 7 * u, 0], '1 0.85 0.5', 1, 0);
 	}
 
 	for (e = find(world, classname, "shrine"); e; e = find(e, classname, "shrine"))
@@ -454,6 +500,6 @@ void Labels_Draw(float u)
 			continue;
 		string t = Class_Title(e.shrine_class);
 		float fs = 8 * u;
-		drawstring([p_x - stringwidth(t, FALSE, [fs, fs, 0]) / 2, p_y - fs, 0], t, [fs, fs, 0], Class_Color(e.shrine_class), 1, 0);
+		Text_Draw([p_x - Text_Width(t, FALSE, [fs, fs, 0]) / 2, p_y - fs, 0], t, [fs, fs, 0], Class_Color(e.shrine_class), 1, 0);
 	}
 }

@@ -78,6 +78,7 @@ var float autocvar_qdc_respawn_delay = 2.5;
 // The client puts the world point under the mouse in cursor_trace_endpos and
 // the enemy it has locked on to in cursor_trace_ent.
 .vector cursor_trace_endpos;
+.vector cursor_trace_start;      // where their camera is
 .entity cursor_trace_ent;
 .float first_person;         // they look through the hero's eyes (button 8, see csqc/input.qc)
 

@@ -51,12 +51,12 @@ float Hero_Send(entity to, float flags)
 	WriteByte(MSG_ENTITY, CSENT_HERO);
 	WriteShort(MSG_ENTITY, num_for_edict(p));
 	WriteByte(MSG_ENTITY, p.qdc_class);
-	entity a = Inv_Equipped(p, SLOT_WEAPON), b = p.st_offbase ? Inv_Equipped(p, SLOT_OFF) : world, f = Inv_Equipped(p, SLOT_FOUND);
+	entity a = Inv_Equipped(p, SLOT_WEAPON), b = p.st_offbase ? Inv_Equipped(p, SLOT_OFF) : world;
 	WriteByte(MSG_ENTITY, a ? a.it_base : 0);
 	WriteByte(MSG_ENTITY, Hero_Look(a));
 	WriteByte(MSG_ENTITY, b ? b.it_base : 0);
 	WriteByte(MSG_ENTITY, Hero_Look(b));
-	WriteByte(MSG_ENTITY, f ? f.it_base : 0);
+	WriteByte(MSG_ENTITY, p.qdc_found);
 	WriteByte(MSG_ENTITY, self.hv_swing);         // goes up with every swing
 	WriteByte(MSG_ENTITY, self.hv_hand);          // 1 and 2 quick, 3 heavy, 4 a launcher, 5 a power
 	WriteByte(MSG_ENTITY, bound(1, self.hv_time * 50, 255));
@@ -81,8 +81,8 @@ void Hero_ViewThink()
 		return;
 	}
 	setorigin(self, self.owner.origin);
-	entity a = Inv_Equipped(self.owner, SLOT_WEAPON), b = Inv_Equipped(self.owner, SLOT_OFF), f = Inv_Equipped(self.owner, SLOT_FOUND);
-	float key = self.owner.qdc_class + (a ? a.it_base * 8 + Hero_Look(a) * 160 : 0) + (b ? b.it_base * 2560 + Hero_Look(b) * 51200 : 0) + (f ? f.it_base * 819200 : 0);
+	entity a = Inv_Equipped(self.owner, SLOT_WEAPON), b = Inv_Equipped(self.owner, SLOT_OFF);
+	float key = self.owner.qdc_class + (a ? a.it_base * 8 + Hero_Look(a) * 160 : 0) + (b ? b.it_base * 2560 + Hero_Look(b) * 51200 : 0) + self.owner.qdc_found * 819200;
 	float hp = (self.owner.health <= 0) ? 0 : bound(1, ceil(self.owner.health / max(1, self.owner.max_health) * 100), 100);
 	float bf = Hero_Buffs(self.owner);
 	if (hp != self.hv_hp || bf != self.hv_buffs || vlen(self.origin - self.hv_at) > 40 || key != self.count)
@@ -334,6 +334,8 @@ void Haste_Give(entity p, float kind, float atk, float move, float secs)
 {
 	if (time < p.haste_until && p.haste_kind != kind && p.haste_atk > atk)
 		return;
+	if (secs > 1 && (time >= p.haste_until || p.haste_kind != kind))
+		Sign(p, SIGN_BUFF, 0);
 	p.haste_kind = kind;
 	p.haste_atk = atk;
 	p.haste_move = move;
@@ -351,6 +353,7 @@ void Oath_Cast(entity p)
 		if (e.health > 0 && vlen(e.origin - p.origin) < 500)
 		{
 			e.oath_until = time + 9;
+			Sign(e, SIGN_BUFF, 0);
 			e.oath = Sk(p, 9);
 			e.oath_heal = Sk(p, 10);
 			e.oath_back = p.st_dmg * Sk(p, 11) / 100;
@@ -446,7 +449,7 @@ void Mending_Think()
 		}
 		if (q.health < q.max_health)
 		{
-			q.health = min(q.max_health, q.health + q.max_health * self.mi_damage / 400);
+			Hero_Heal(q, q.max_health * self.mi_damage / 400);
 			pointparticles(particleeffectnum("qdc.heal"), q.origin, '0 0 40', 5);
 		}
 		if (time >= q.haste_until || q.haste_kind == HASTE_CIRCLE)
@@ -482,6 +485,7 @@ void Mending_Cast(entity p)
 	if (trace_fraction < 1 && !trace_startsolid)
 		at_z = trace_endpos_z + 24;
 	setorigin(e, at - '0 0 10');
+	Mark(MARK_GOOD, at - '0 0 22', MEND_RADIUS, 7);
 	e.think = Mending_Think;
 	e.nextthink = time + 0.05;
 	sound(p, CHAN_AUTO, "items/protect.wav", 0.8, ATTN_NORM);
@@ -571,7 +575,7 @@ void Skill_Frame(entity p)
 				sound(p, CHAN_AUTO, "player/axhit1.wav", 0.8, ATTN_NORM);
 				Leech(p, dmg * n);
 				if (p.sk[6])
-					p.health = min(p.max_health, p.health + p.max_health * Sk(p, 6) / 100 * n);
+					Hero_Heal(p, p.max_health * Sk(p, 6) / 100 * n);
 			}
 		}
 	}
@@ -603,7 +607,7 @@ void Skill_Frame(entity p)
 	{
 		p.oath_next = time + 0.5;
 		if (p.oath_heal && p.health > 0)
-			p.health = min(p.max_health, p.health + p.max_health * p.oath_heal / 200);
+			Hero_Heal(p, p.max_health * p.oath_heal / 200);
 	}
 	if (p.shroud_until && time > p.shroud_until)
 		Shroud_End(p);
@@ -626,7 +630,7 @@ void Skill_Cast(entity p, float n)
 		return;
 	if (!p.sk[i])
 	{
-		centerprint(p, strcat(Skill_Name(p.qdc_class, i), "\n\nNot learned yet: press K"));
+		centerprint(p, strcat(Skill_Name(p.qdc_class, i), "\n\nNot learned yet: press $skills$"));
 		return;
 	}
 	float ready = (n == 0) ? p.qdc_cd1 : ((n == 1) ? p.qdc_cd2 : ((n == 2) ? p.qdc_cd3 : p.qdc_cd4));
@@ -707,6 +711,7 @@ void Skill_Do(entity p, float n)
 			{
 				e.cry_until = time + 8;
 				e.cry_dmg = Sk(p, 2);
+				Sign(e, SIGN_BUFF, 0);
 				particle(e.origin, '0 0 5', 251, 60);
 				Inv_Changed(e);
 			}
@@ -744,7 +749,7 @@ void Skill_Do(entity p, float n)
 				Patch_Leave(p, p.origin + [cos(i * 0.785) * 120, sin(i * 0.785) * 120, 0], Sk(p, 8) / 0.5, 0, 4);
 		}
 		k = Skill_Blast(p, p.origin, 240, dmg, 200, 0);
-		p.health = min(p.max_health, p.health + p.max_health * 0.03 * min(k, 12));
+		Hero_Heal(p, p.max_health * 0.03 * min(k, 12));
 		break;
 
 	case 30:     // Frost Nova

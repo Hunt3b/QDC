@@ -220,6 +220,65 @@ def qdc_rlauncher(m):
 
 
 @model
+def qdc_shotgun(m):
+    """The old shotgun everybody has: two barrels side by side, sawn short."""
+    metals(m)
+    m.box((-15, -1.4, -4.4), (-3, 1.4, 1.6), "root", "wood", taper=0.7)
+    m.tube([(-1, 0, 0, 1.2), (-2.6, 0, -4.6, 1.1)], "root", "wood", 6)
+    m.box((-4, -1.9, -1), (5, 1.9, 3), "root", "steel")
+    m.box((6, -1.9, -1.4), (15, 1.9, 1), "root", "wood", taper=0.8)
+    for y in (-1.25, 1.25):
+        m.tube([(4, y, 2, 1.25), (24, y, 2, 1.2)], "root", "dark", 7)
+        m.tube([(23.4, y, 2, 1.45), (24.6, y, 2, 1.45)], "root", "steel", 7)
+
+
+# ---------------------------------------------------------------------------
+# What you can use up, as it lies on the floor. Drawn a little larger than life and
+# in plain colours, because it has to be found in the middle of a fight.
+# ---------------------------------------------------------------------------
+@model
+def qdc_medkit(m):
+    """A white case with a red cross on every side."""
+    m.mat("white", "plain", ["#b8b4ac", "#e6e2da", "#ffffff"], 31, glow=("#f4f0e8", .5))
+    m.mat("red", "plain", ["#c00808", "#ff1810"], 32, glow=("#ff1810", 1))
+    m.mat("grey", "metal", ["#3a3c40", "#6a6e74", "#a0a4aa"], 33)
+    m.box((-7, -10, 0), (7, 10, 11), "root", "white")
+    m.box((-7.3, -10.3, 6.6), (7.3, 10.3, 7.6), "root", "grey")
+    m.tube([(0, -4, 11, .8), (0, -3.4, 13.6, .8), (0, 3.4, 13.6, .8), (0, 4, 11, .8)], "root", "grey", 6)
+    for x in (-1, 1):
+        a, b = sorted((x * 7.4, x * 7.9))
+        m.box((a, -1.5, 1.4), (b, 1.5, 9.6), "root", "red")
+        m.box((a, -4.6, 4), (b, 4.6, 7), "root", "red")
+    m.box((-5, -1.5, 11), (5, 1.5, 11.5), "root", "red")
+    m.box((-1.5, -5, 11), (1.5, 5, 11.5), "root", "red")
+
+
+@model
+def qdc_nailbox(m):
+    """An open box of nails."""
+    metals(m)
+    m.mat("blue", "plain", ["#1c3c60", "#3c74a8", "#70a8d8"], 34)
+    m.box((-6, -8, 0), (6, 8, 8), "root", "blue")
+    m.box((-6.4, -8.4, 6.8), (6.4, 8.4, 8.2), "root", "steel")
+    for i in range(9):
+        x, y = (i % 3 - 1) * 3.4, (i // 3 - 1) * 4.4
+        m.tube([(x, y, 6, .75), (x + (i % 2 - .5) * 1.4, y, 14, .75)], "root", "steel", 5)
+        m.tube([(x + (i % 2 - .5) * 1.4, y, 14, 1.5), (x + (i % 2 - .5) * 1.5, y, 14.7, 1.5)], "root", "steel", 6)
+
+
+@model
+def qdc_rocketbox(m):
+    """Three rockets in a crate, noses up."""
+    metals(m)
+    m.mat("red", "plain", ["#8c1808", "#d83818", "#ff7040"], 35, glow=("#ff6030", .4))
+    m.box((-5, -10, 0), (5, 10, 7), "root", "wood")
+    m.box((-5.4, -10.4, 5.4), (5.4, 10.4, 7), "root", "dark")
+    for y in (-6, 0, 6):
+        m.tube([(0, y, 5, 2.2), (0, y, 12, 2.2)], "root", "steel", 8)
+        m.tube([(0, y, 12, 2.4), (0, y, 15, 1.8), (0, y, 18.5, .1)], "root", "red", 8)
+
+
+@model
 def qdc_ring(m):
     """A flat ring that abilities send rolling outwards (white: the game tints it)."""
     m.mat("glow", "plain", ["#d8d8d8", "#ffffff"], 1)

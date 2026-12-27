@@ -15,6 +15,11 @@
 	../shared/grid.qc
 	../shared/skills.qc
 	../shared/grafts.qc
+	../shared/threat.qc
+	fontdata.qc
+	text.qc
+	keys.qc
+	worth.qc
 	camera.qc
 	shadows.qc
 	effects.qc
@@ -33,6 +38,7 @@
 	ceiling.qc
 	glow.qc
 	air.qc
+	signs.qc
 	fire.qc
 	fog.qc
 	trees.qc

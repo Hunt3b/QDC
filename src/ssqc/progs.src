@@ -12,6 +12,7 @@
 	../shared/qdc_shared.qh
 	../shared/skills.qc
 	../shared/grafts.qc
+	../shared/threat.qc
 	defs.qc
 	util.qc
 	growth.qc
@@ -39,6 +40,7 @@
 	sheet.qc
 	nemesis.qc
 	player.qc
+	rules.qc
 	campaign.qc
 	far.qc
 	fell.qc

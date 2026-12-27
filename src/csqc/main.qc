@@ -42,6 +42,8 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 {
 	// Release the mouse so it moves a cursor instead of turning the view.
 	setcursormode(TRUE);
+	Text_Init();
+	Signs_Init();
 	Map_Memory();
 	Camera_Init();
 	Shadow_Init();
@@ -110,6 +112,14 @@ float said_hello;
 void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 {
 	Cursor_Update();
+	// Friends you walk through shouldn't stop you on your own screen either
+	if (cvar("cl_solid_players") == Rule_Pass())
+		cvar_set("cl_solid_players", Rule_Pass() ? "0" : "1");
+	if (zoom_saved && time > zoom_saved)
+	{
+		zoom_saved = 0;
+		Set_Save();
+	}
 	if (!said_hello && player_localentnum)
 	{
 		said_hello = TRUE;
@@ -132,6 +142,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 		Rock_Draw();
 	Glow_Draw();
 	Fire_Draw();
+	Signs_Draw();
 	Shadow_Done();
 	Trees_Draw();
 	Fog_Draw();

@@ -57,6 +57,7 @@ void Player_Respawn()
 	if (self.raise_at != '0 0 0' && Skill_CanStand(self, self.raise_at))
 		where = self.raise_at;           // Last Light
 	self.raise_at = '0 0 0';
+	self.down_until = 0;
 	setorigin(self, where);
 	self.safe_org = where;
 	self.angles = '0 90 0';
@@ -73,6 +74,8 @@ void Player_Respawn()
 	self.health = self.max_health;
 	self.qdc_potions = max(1, self.qdc_potions);
 	self.protect_until = time + 3;      // a moment to find your feet
+	Graft_Hands(self);
+	Player_RecalcStats(self);
 	Inv_Send(self);
 
 	// Teleport-in flash
@@ -234,8 +237,15 @@ void Balance_Report(entity p)
 }
 
 // Impulse commands: small testing helpers, typed in the console (impulse 21 etc.)
+// after "sv_cheats 1" and a restart of the map.
 void ImpulseCommands()
 {
+	if (!cvar("sv_cheats"))
+	{
+		// Quake's own keys (the wheel sent 10 and 12) do nothing here
+		self.impulse = 0;
+		return;
+	}
 	if (self.impulse >= 20 && self.impulse <= 24)
 	{
 		// Testing: jump straight to a level (20 = village, 21-24 = levels 1-4).

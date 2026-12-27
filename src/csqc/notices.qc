@@ -19,7 +19,7 @@ void Notice_Add(string s, float room)
 		s = substring(s, 0, -2);
 	if (s == "")
 		return;
-	float secs = 5.5 + strlen(s) * 0.06;
+	float secs = 3.8 + strlen(s) * 0.045;
 	for (i = 0; i < NOTICE_MAX; i++)
 	{
 		if (notice_from[i] > time + 1)
@@ -53,6 +53,7 @@ void Notice_Add(string s, float room)
 
 float CSQC_Parse_CenterPrint(string s)
 {
+	s = Key_Words(s);
 	print(s, "\n");                   // the console keeps them
 	Notice_Add(s, FALSE);
 	return TRUE;                      // the engine needn't draw it
@@ -63,8 +64,8 @@ void Notices_Draw(float w, float bottom, float u)
 {
 	float i, k, n, y = bottom;
 	notice_top = bottom;
-	if (set_open)
-		return;
+	if (sk_open || set_open || sheet_open)
+		return;                    // not across what somebody is reading
 	for (i = NOTICE_MAX - 1; i >= 0; i--)
 	{
 		float left = notice_until[i] - time, age = time - notice_from[i];
@@ -72,28 +73,27 @@ void Notices_Draw(float w, float bottom, float u)
 			continue;
 		float a = bound(0, min(age * 5, left / 1.2), 1);
 		n = tokenizebyseparator(notice_text[i], "\n");
-		float big = notice_room[i] ? 12 * u : 11 * u, small = 8 * u, high = big * 1.3 + (n - 1) * small * 1.35, wide = 0;
+		float big = notice_room[i] ? 9.6 * u : 9 * u, small = 6.8 * u, high = big * 1.3 + (n - 1) * small * 1.35, wide = 0;
 		for (k = 0; k < n; k++)
 		{
 			float fs = k ? small : big;
-			wide = max(wide, stringwidth(argv(k), FALSE, [fs, fs, 0]));
+			wide = max(wide, Text_Width(argv(k), FALSE, [fs, fs, 0]));
 		}
 		y -= high + 6 * u;
 		// Dark behind it, softer towards the ends
 		float x0 = (w - wide) / 2;
-		drawfill([x0 - 10 * u, y - 2 * u, 0], [wide + 20 * u, high + 3 * u, 0], '0.03 0 0', a * 0.62, 0);
-		drawfill([x0 - 26 * u, y - 2 * u, 0], [16 * u, high + 3 * u, 0], '0.03 0 0', a * 0.34, 0);
-		drawfill([x0 + wide + 10 * u, y - 2 * u, 0], [16 * u, high + 3 * u, 0], '0.03 0 0', a * 0.34, 0);
+		drawfill([x0 - 10 * u, y - 2 * u, 0], [wide + 20 * u, high + 3 * u, 0], '0.03 0 0', a * 0.74, 0);
+		drawfill([x0 - 26 * u, y - 2 * u, 0], [16 * u, high + 3 * u, 0], '0.03 0 0', a * 0.4, 0);
+		drawfill([x0 + wide + 10 * u, y - 2 * u, 0], [16 * u, high + 3 * u, 0], '0.03 0 0', a * 0.4, 0);
 		drawfill([x0 - 26 * u, y + high + u, 0], [wide + 52 * u, max(1, 0.7 * u), 0], '0.6 0.05 0.03', a * 0.8, 0);
 		// It flares up when it is new
-		vector c = '1 0.13 0.08' + '0 0.5 0.35' * bound(0, 1 - age * 1.6, 1);
+		vector c = '1 0.3 0.2' + '0 0.5 0.4' * bound(0, 1 - age * 1.6, 1);
 		float ty = y;
 		for (k = 0; k < n; k++)
 		{
 			float ts = k ? small : big;
-			vector p = [(w - stringwidth(argv(k), FALSE, [ts, ts, 0])) / 2, ty, 0];
-			drawstring(p + [u, u, 0], argv(k), [ts, ts, 0], '0 0 0', a, 0);
-			drawstring(p, argv(k), [ts, ts, 0], k ? '1 0.42 0.34' : c, a, 0);
+			vector p = [(w - Text_Width(argv(k), FALSE, [ts, ts, 0])) / 2, ty, 0];
+			Text_Draw(p, argv(k), [ts, ts, 0], k ? '1 0.8 0.68' : c, a, 0);
 			ty += k ? small * 1.35 : big * 1.3;
 		}
 	}

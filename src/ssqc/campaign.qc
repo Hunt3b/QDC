@@ -331,12 +331,19 @@ void Team_LoseLife()
 {
 	if (!level_num)
 		return;
-	team_lives -= 1;
+	team_lives = max(0, team_lives - 1);
+	if (level_ending)
+		return;
 	if (team_lives > 0)
 	{
 		Team_Print(strcat(nem_did, self.netname, " fell. ", ftos(team_lives), (team_lives == 1) ? " life left" : " lives left"));
 		nem_did = "";
 		return;
+	}
+	if (Down_Begin(self))
+	{
+		nem_did = "";
+		return;                  // the others have a minute (rules.qc)
 	}
 	Team_Print(strcat(nem_did, "No lives left\n\nThe level begins again..."));
 	nem_did = "";
@@ -378,7 +385,7 @@ void Exit_Think()
 	}
 	else if (to > 4)
 	{
-		Team_Print(strcat("VICTORY\n\nThe Furnace God is dead.\nKills: ", ftos(p.qdc_kills), "\n\nTraders have come to the village.\nThe dark below is already stirring again..."));
+		Team_Print(strcat("VICTORY\n\nThe Furnace God is dead.\nKills: ", ftos(p.qdc_kills), "\n\nTraders have come to the village.\nThe dark below is already stirring again...\n\nReady for more? $settings$, Team and difficulty"));
 		entity q;
 		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 			q.qdc_runs = run_num + 1;
@@ -437,7 +444,7 @@ void Checkpoint_Think()
 	// It also patches everyone up a little.
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.health > 0)
-			p.health = min(p.max_health, p.health + p.max_health * 0.35);
+			Hero_Heal(p, p.max_health * 0.35);
 }
 
 void qdc_checkpoint()

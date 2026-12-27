@@ -33,6 +33,7 @@ void Feed_Add(string s, float chat)
 // The engine hands us everything the server prints.
 void CSQC_Parse_Print(string s, float level)
 {
+	s = Key_Words(s);
 	print(s);                      // the console keeps all of it
 	Feed_Add(s, level == 3);
 }
@@ -46,8 +47,7 @@ void Feed_Draw(float h, float u)
 		if (!feed_text[i] || left <= 0 || feed_at[i] > time + 1)
 			continue;
 		fs = feed_chat[i] ? 8 * u : 6.5 * u;
-		drawstring([12 * u, y, 0] + [u * 0.6, u * 0.6, 0], feed_text[i], [fs, fs, 0], '0 0 0', min(1, left), 0);
-		drawstring([12 * u, y, 0], feed_text[i], [fs, fs, 0], feed_chat[i] ? '0.95 0.88 0.7' : '1 0.3 0.22', min(1, left), 0);
+		Text_Draw([12 * u, y, 0], feed_text[i], [fs, fs, 0], feed_chat[i] ? '1 0.95 0.8' : '1 0.62 0.5', min(1, left), 0);
 		y -= 11 * u;
 	}
 }
@@ -61,6 +61,15 @@ string Hero_Name(entity e)
 	if (s == "" || low == "player" || low == "unnamed" || low == "lq player" || substring(low, 0, 8) == "player (")
 		return e.hv_class ? Class_Title(e.hv_class) : "A newcomer";
 	return s;
+}
+
+string Hero_NameOf(float ent)
+{
+	entity e;
+	for (e = find(world, classname, "heroview"); e; e = find(e, classname, "heroview"))
+		if (e.hv_ent == ent)
+			return Hero_Name(e);
+	return "a friend";
 }
 
 void Team_Bar(vector p, float bw, float bh, float hp, float u)
@@ -94,7 +103,7 @@ float Team_Draw(float w, float h, float u, float top)
 			if (q_z > 0 && q_x > 0 && q_x < w && q_y > 0 && q_y < h)
 			{
 				Team_Bar([q_x - 17 * u, q_y, 0], 34 * u, 3 * u, hp, u * 0.7);
-				float ws = stringwidth(who, FALSE, [fs * 0.9, fs * 0.9, 0]);
+				float ws = Text_Width(who, FALSE, [fs * 0.9, fs * 0.9, 0]);
 				Inv_Text([q_x - ws / 2, q_y - 7.5 * u, 0], who, fs * 0.9, col);
 			}
 		}
@@ -107,7 +116,9 @@ float Team_Draw(float w, float h, float u, float top)
 			drawsubpic(p + [4 * u, 2 * u, 0], [18 * u, 18 * u, 0], Gfx(strcat("face", ftos(c), "_", (hp <= 0) ? "4" : ((hp > 0.75) ? "0" : ((hp > 0.5) ? "1" : ((hp > 0.25) ? "2" : "3"))))), [1 / 3, 0, 0], [1 / 3, 1, 0], '1 1 1', 1, 0);
 		Inv_Text(p + [26 * u, 3 * u, 0], (strlen(who) > 14) ? strcat(substring(who, 0, 13), ".") : who, fs, col);
 		string s = (hp <= 0) ? "DOWN" : strcat("LV ", ftos(e.hv_level));
-		Inv_Text(p + [109 * u - stringwidth(s, FALSE, [5 * u, 5 * u, 0]), 3.5 * u, 0], s, 5 * u, (hp <= 0) ? '1 0.25 0.15' : '0.62 0.53 0.4');
+		if (Down_Find(e.hv_ent) >= 0)
+			s = strcat("DOWN  ", ftos(dn_left[Down_Find(e.hv_ent)]));
+		Inv_Text(p + [109 * u - Text_Width(s, FALSE, [5 * u, 5 * u, 0]), 3.5 * u, 0], s, 5 * u, (hp <= 0) ? '1 0.25 0.15' : '0.62 0.53 0.4');
 		Team_Bar(p + [26 * u, 13 * u, 0], 82 * u, 5 * u, hp, u);
 		n++;
 	}

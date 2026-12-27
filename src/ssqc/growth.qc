@@ -5,6 +5,8 @@
 // Everything follows one number, Threat: 0 on the first level, one more for
 // each level after it, and four more for every time the campaign was beaten.
 // So the second run starts where the first one ended, and goes on from there.
+// On top of that comes Nightmare, which the host can choose at any time and which
+// counts everywhere in the world. (The numbers are in shared/threat.qc.)
 
 .float xp, xp_level;           // experience towards the next level, and the level
 .float sk[SKILLS];             // points in each skill
@@ -17,26 +19,8 @@ var float autocvar_qdc_xp = 1; // multiplies the experience monsters give
 
 .entity shade;                // sets.qc
 
-float Threat()
-{
-	float t = max(0, level_num - 1);
-	if (place_num == PLACE_MARROW)
-		t = 1;
-	else if (place_num == PLACE_WOODS)
-		t = 1.8;
-	else if (place_num == PLACE_FAR)
-		t = 3.6;
-	else if (place_num == PLACE_FELL)
-		t = 2.9;
-	else if (place_num >= PLACE_POST)
-		t = 3.2 + (place_num - PLACE_POST) * 0.4;
-	else if (Place_Cave(place_num))
-		t = 2.3 + (place_num - PLACE_BARROW) * 0.5;
-	return t + run_num * 4;
-}
-
-float Threat_Health(float t) { return 1.4 + 0.62 * t + 0.045 * t * t; }
-float Threat_Damage(float t) { return 0.9 * (1 + 0.25 * t); }
+float tier_num;                // Nightmare: 0 is Normal (rules.qc)
+float Threat() { return Threat_Of(place_num, run_num, tier_num); }
 
 // How special the things you find may be, from 0 (the first level of the first
 // run) to 1 (late in the third). The way down is lined with plain good gear the
@@ -75,6 +59,9 @@ void Growth_Stats(entity p)
 }
 
 void Inv_Changed(entity p);
+void Sign(entity p, float kind, float n);        // rules.qc
+void Hero_Heal(entity p, float n);
+void Mark(float kind, vector o, float r, float secs);
 void Xp_Give(entity p, float n)
 {
 	if (!p.qdc_class || p.xp_level >= LEVEL_MAX)
@@ -96,7 +83,7 @@ void Xp_Give(entity p, float n)
 		sound(p, CHAN_AUTO, "items/protect.wav", 1, ATTN_NORM);
 		Glory(p.origin, 70);
 		particle(p.origin, '0 0 3', 15, 80);
-		centerprint(p, strcat("LEVEL ", ftos(p.xp_level), "\n\nA skill point to spend: press K"));
+		centerprint(p, strcat("LEVEL ", ftos(p.xp_level), "\n\nA skill point to spend: press $skills$"));
 	}
 	Growth_Stats(p);
 }
@@ -109,7 +96,7 @@ void Xp_Kill(entity m)
 	m.xp_done = TRUE;
 	float v = m.xp_base * (m.qdc_lesser ? 0.45 : 1) * ((m.qdc_elite >= 2) ? 6 : (m.qdc_elite ? 2.5 : 1));
 	if (m.qdc_mutant) v = v * 1.3;
-	v = v * (1 + 0.16 * Threat());
+	v = v * Threat_Xp(Threat(), tier_num);
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		Xp_Give(p, v);

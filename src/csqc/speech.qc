@@ -86,16 +86,16 @@ void Say_Draw(float w, float h, float u)
 		// Break it into lines
 		n = tokenizebyseparator(say_text[i], " ");
 		lines = 0;
-		wide = stringwidth(say_who[i], FALSE, [fs, fs, 0]);
+		wide = Text_Width(say_who[i], FALSE, [fs, fs, 0]);
 		string cur = "", tr;
 		for (k = 0; k < n; k++)
 		{
 			tr = (cur == "") ? argv(k) : strcat(cur, " ", argv(k));
-			if (stringwidth(tr, FALSE, [fs, fs, 0]) > 210 * u && lines < 6)
+			if (Text_Width(tr, FALSE, [fs, fs, 0]) > 210 * u && lines < 6)
 			{
 				ln[lines] = cur;
 				lines++;
-				wide = max(wide, stringwidth(cur, FALSE, [fs, fs, 0]));
+				wide = max(wide, Text_Width(cur, FALSE, [fs, fs, 0]));
 				cur = argv(k);
 			}
 			else
@@ -103,25 +103,25 @@ void Say_Draw(float w, float h, float u)
 		}
 		ln[lines] = cur;
 		lines++;
-		wide = max(wide, stringwidth(cur, FALSE, [fs, fs, 0]));
+		wide = max(wide, Text_Width(cur, FALSE, [fs, fs, 0]));
 		float a = bound(0, min((time - say_from[i]) * 5, (say_until[i] - time) * 3), 1);
-		string more = "X or click: ask them something";
+		string more = strcat(Key_For(ACT_ASK), " or click: ask them something");
 		float pic = (say_face[i] != "") ? 56 * u : 0;
 		if (asks)
-			wide = max(wide, stringwidth(more, FALSE, [6 * u, 6 * u, 0]));
+			wide = max(wide, Text_Width(more, FALSE, [6 * u, 6 * u, 0]));
 		float bw = wide + 12 * u + (pic ? pic + 7 * u : 0), bh = max((lines + 1) * 10.5 * u + 8 * u + asks * 9 * u, pic + 10 * u);
 		vector tl = [bound(4 * u, p_x - bw / 2, w - bw - 4 * u), max(((getstatf(STAT_QDC_BOSSHP) > 0) ? 88 : ((getstatf(STAT_QDC_TGTHP) > 0) ? 58 : 40)) * u, p_y - bh), 0];
 		drawfill(tl, [bw, bh, 0], '0.05 0.035 0.03', a * 0.82, 0);
 		Frame_Draw(tl, [bw, bh, 0], u, a);
 		if (asks)
-			drawstring(tl + [bw - 6 * u - stringwidth(more, FALSE, [6 * u, 6 * u, 0]), bh - 9.5 * u, 0], more, [6 * u, 6 * u, 0], '0.95 0.5 0.3', a, 0);
+			Text_Draw(tl + [bw - 6 * u - Text_Width(more, FALSE, [6 * u, 6 * u, 0]), bh - 9.5 * u, 0], more, [6 * u, 6 * u, 0], '0.95 0.5 0.3', a, 0);
 		if (pic)
 		{
 			Face_Draw(tl + [5 * u, 5 * u, 0], say_face[i], pic, u, a);
 			tl_x += pic + 7 * u;
 		}
-		drawstring(tl + [6 * u, 4 * u, 0], say_who[i], [fs, fs, 0], '1 0.75 0.35', a, 0);
+		Text_Draw(tl + [6 * u, 4 * u, 0], say_who[i], [fs, fs, 0], '1 0.75 0.35', a, 0);
 		for (k = 0; k < lines; k++)
-			drawstring(tl + [6 * u, (4 + (k + 1) * 10.5) * u, 0], ln[k], [fs, fs, 0], '0.84 0.77 0.65', a, 0);
+			Text_Draw(tl + [6 * u, (4 + (k + 1) * 10.5) * u, 0], ln[k], [fs, fs, 0], '0.84 0.77 0.65', a, 0);
 	}
 }

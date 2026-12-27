@@ -2,11 +2,16 @@
 // The inventory screen (I or Tab), Diablo 2 style:
 //   equipment slots on top, a 10 x 4 grid below, stats at the bottom.
 // The pictures are made by tools/make_art.py (qdc/gfx/qdc/*.tga).
-// Left click an item to equip or unequip it. Right click to drop it.
+// Left click an item to equip or unequip it. Right click to drop it. Or drag it: to
+// another place in the pack, to what you wear, onto a socket, or out of the window.
 // The game does not pause while it's open.
 
 string boss_name;
 void Sense_Read();              // grafts.qc
+void Sign_Read();               // signs.qc
+void Mark_Read();
+void Down_Read();
+void Hunters_Read();
 float set_open;
 
 #define INV_MAX 64
@@ -25,6 +30,7 @@ float inv_equip[INV_MAX];
 string inv_name[INV_MAX];
 string inv_desc[INV_MAX];
 string inv_cmp[INV_MAX];        // what would change if you put it on
+float inv_worth[INV_MAX], inv_pct[INV_MAX];     // the same in one picture
 string inv_stats;
 float inv_sock[INV_MAX], inv_g1[INV_MAX], inv_g2[INV_MAX], inv_g3[INV_MAX], inv_value[INV_MAX];
 float inv_held;         // entity number of the gem in hand, waiting for a socket
@@ -69,6 +75,9 @@ void CSQC_Parse_Event()
 		inv_name[i] = readstring();
 		inv_desc[i] = readstring();
 		inv_cmp[i] = readstring();
+		Cmp_Read(inv_cmp[i]);
+		inv_worth[i] = cmp_worth;
+		inv_pct[i] = cmp_pct;
 		inv_count = i + 1;
 	}
 	else if (type == EVT_SHEET)
@@ -77,6 +86,14 @@ void CSQC_Parse_Event()
 		Say_Read();
 	else if (type == EVT_SENSE)
 		Sense_Read();
+	else if (type == EVT_SIGN)
+		Sign_Read();
+	else if (type == EVT_MARK)
+		Mark_Read();
+	else if (type == EVT_DOWN)
+		Down_Read();
+	else if (type == EVT_HUNTERS)
+		Hunters_Read();
 	else if (type == EVT_SAVED)
 		saved_game = strzone(readstring());
 	else if (type == EVT_BOSS)
@@ -169,8 +186,6 @@ float Inv_CursorIn(vector p, vector s)
 	return (cursor_pos_x >= p_x && cursor_pos_x < p_x + s_x && cursor_pos_y >= p_y && cursor_pos_y < p_y + s_y);
 }
 
-string Gfx(string n) { return strcat("gfx/qdc/", n, ".tga"); }
-
 // How big each item's picture is, in cells (matches Item_BaseSize on the server).
 float Is_Gem(float b) { return b >= 19 && b <= 24; }
 vector Item_ArtSize(float b)
@@ -185,6 +200,7 @@ vector Item_ArtSize(float b)
 	case 11: case 12: return '1 1 0';
 	case 16: case 17: return '3 2 0';
 	case 18: return '4 2 0';
+	case FOUND_SHOTGUN: return '3 2 0';
 	}
 	return '1 3 0';
 }
@@ -200,21 +216,128 @@ void Item_Art(float b, vector pos, vector size, float cell, float alpha)
 
 void Inv_Text(vector p, string s, float sz, vector rgb)
 {
-	drawstring(p + [sz * 0.12, sz * 0.12, 0], s, [sz, sz, 0], '0 0 0', 0.9, 0);
-	drawstring(p, s, [sz, sz, 0], rgb, 1, 0);
+	Text_Draw(p, s, [sz, sz, 0], rgb, 1, 0);
 }
 
-void Inv_Count(vector p, string pic, float n, float ms, float fs, vector col)
+// What you use up. Clicking one of them throws some of it down for a friend.
+float inv_supply;           // the one under the cursor (loot_kind), 0 = none
+void Inv_Count(vector p, string pic, float n, float ms, float fs, vector col, float kind)
 {
+	vector s = [inv_cell * 2.9, ms * 0.98, 0];
+	if (kind && Inv_CursorIn(p, s))
+	{
+		inv_supply = kind;
+		drawfill(p - [ms * 0.1, 0, 0], s, '0.8 0.45 0.18', 0.35, 0);
+	}
 	drawpic(p, Gfx(pic), [ms, ms, 0], '1 1 1', 1, 0);
 	Inv_Text(p + [ms * 1.1, ms * 0.24, 0], ftos(n), (n > 9999) ? fs * 0.8 : fs, col);
+}
+
+// Dragging. A press only becomes a drag once the mouse has moved a little.
+float inv_press;            // entity number of what the button went down on
+vector inv_pressat, inv_grab;      // where, and where on the item that was, in cells
+float inv_drag;
+#define DROP_NOWHERE 0
+#define DROP_PACK 1         // into the pack, at drop_x, drop_y
+#define DROP_WEAR 2
+#define DROP_SOCKET 3       // onto drop_item
+#define DROP_FLOOR 4
+#define DROP_SELL 5
+float drop_x, drop_y, drop_item;
+
+float Inv_Index(float ent)
+{
+	float i;
+	for (i = 0; i < inv_count; i++)
+		if (inv_ent[i] == ent)
+			return i;
+	return -1;
+}
+
+float Inv_Filled(float i) { return (inv_g1[i] != 0) + (inv_g2[i] != 0) + (inv_g3[i] != 0); }
+
+// Where would item i go if it was let go now?
+float Inv_DropAt(float i)
+{
+	float c = inv_cell, s;
+	vector o = inv_panel_pos + [c / 2, INV_TOP * c, 0], go = o + [0, INV_GRID * c, 0], p;
+	if (!Inv_CursorIn(inv_panel_pos, inv_panel_size))
+	{
+		if (shop_open && Inv_CursorIn(shop_pos, shop_size))
+			return DROP_SELL;
+		return DROP_FLOOR;
+	}
+	drop_item = inv_hover;
+	if (Is_Gem(inv_base[i]) && inv_hover >= 0 && inv_hover != i && (inv_sock[inv_hover] > Inv_Filled(inv_hover) || inv_name[inv_hover] == inv_name[i]))
+		return DROP_SOCKET;
+	if (Inv_CursorIn(go, [INV_W * c, INV_H * c, 0]))
+	{
+		p = (cursor_pos - go) * (1 / c) - inv_grab;
+		drop_x = bound(0, floor(p_x + 0.5), INV_W - inv_w[i]);
+		drop_y = bound(0, floor(p_y + 0.5), INV_H - inv_h[i]);
+		return DROP_PACK;
+	}
+	if (!inv_equip[i] && !Is_Gem(inv_base[i]))
+		for (s = 1; s <= 12; s++)
+			if (s != 10 && Inv_CursorIn(o + Slot_Pos(s) * c, Slot_Size(s) * c))
+				return DROP_WEAR;
+	return DROP_NOWHERE;
+}
+
+string Inv_DropWord(float i, float to)
+{
+	switch (to)
+	{
+	case DROP_WEAR: return "Let go: wear it";
+	case DROP_SOCKET: return strcat("Let go: put it in the ", inv_name[drop_item]);
+	case DROP_FLOOR: return "Let go: drop it on the floor";
+	case DROP_SELL: return strcat("Let go: sell it for ", ftos(inv_value[i]));
+	}
+	return "";
+}
+
+void Inv_DragDraw(float u)
+{
+	float i = Inv_Index(inv_press), c = inv_cell;
+	if (!inv_press)
+		return;
+	if (i < 0)
+	{
+		inv_press = inv_drag = 0;
+		return;
+	}
+	if (!inv_drag && vlen(cursor_pos - inv_pressat) < 5 * u)
+		return;
+	inv_drag = TRUE;
+	float to = Inv_DropAt(i);
+	vector s = [inv_w[i] * c, inv_h[i] * c, 0];
+	if (to == DROP_PACK)
+	{
+		vector gp = inv_panel_pos + [c / 2 + drop_x * c, (INV_TOP + INV_GRID + drop_y) * c, 0];
+		drawfill(gp, s, '0.4 1 0.45', 0.28, 0);
+	}
+	vector p = cursor_pos - inv_grab * c;
+	Item_Art(inv_base[i], p, s, c, 0.92);
+	string t = Inv_DropWord(i, to);
+	if (t != "")
+	{
+		float fs = 7 * u, tw = Text_Width(t, FALSE, [fs, fs, 0]);
+		p = cursor_pos + [-tw / 2, 14 * u, 0];
+		p_x = min(p_x, screen_size_x - tw - 6 * u);
+		drawfill(p - [3 * u, 2 * u, 0], [tw + 6 * u, fs + 5 * u, 0], '0 0 0', 0.8, 0);
+		Inv_Text(p, t, fs, (to == DROP_FLOOR) ? '1 0.6 0.4' : '0.5 1 0.55');
+	}
 }
 
 void Inv_Draw(float w, float h, float u)
 {
 	inv_hover = -1;
+	inv_supply = 0;
 	if (!inv_open)
+	{
+		inv_press = inv_drag = 0;
 		return;
+	}
 
 	float c = floor(20 * u);
 	inv_cell = c;
@@ -228,14 +351,24 @@ void Inv_Draw(float w, float h, float u)
 	drawpic(inv_panel_pos, Gfx("inv"), inv_panel_size, '1 1 1', 0.97, 0);
 	string t = "INVENTORY";
 	float ts = 9 * u;
-	Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(t, FALSE, [ts, ts, 0])) / 2, c * 0.33, 0], t, ts, '0.87 0.76 0.57');
+	Text_Title(inv_panel_pos + [(inv_panel_size_x - Title_Width(t, ts)) / 2, c * 0.33, 0], t, ts, '0.87 0.76 0.57', 1);
 
 	// What you're carrying, beside the belt
 	float ms = c * 0.62, fs = 6.4 * u;
-	Inv_Count(o + [5.55 * c, 4.42 * c, 0], "gold", getstatf(STAT_QDC_GOLD), ms, fs, '0.88 0.68 0.36');
-	Inv_Count(o + [5.55 * c, 5.02 * c, 0], "potion", getstatf(STAT_QDC_POTIONS), ms, fs, '1 0.5 0.45');
-	Inv_Count(o + [5.55 * c, 5.62 * c, 0], "rocket", getstatf(STAT_QDC_ROCKETS), ms, fs, '1 0.7 0.5');
-	Inv_Count(o + [5.55 * c, 6.22 * c, 0], "nails", getstatf(STAT_QDC_NAILS), ms, fs, '0.8 0.9 1');
+	Inv_Count(o + [5.55 * c, 4.42 * c, 0], "gold", getstatf(STAT_QDC_GOLD), ms, fs, '0.88 0.68 0.36', 0);
+	Inv_Count(o + [5.55 * c, 5.02 * c, 0], "potion", getstatf(STAT_QDC_POTIONS), ms, fs, '1 0.5 0.45', 3);
+	Inv_Count(o + [5.55 * c, 5.62 * c, 0], "rocket", getstatf(STAT_QDC_ROCKETS), ms, fs, '1 0.7 0.5', 4);
+	Inv_Count(o + [5.55 * c, 6.22 * c, 0], "nails", getstatf(STAT_QDC_NAILS), ms, fs, '0.8 0.9 1', 5);
+
+	// Nothing in the launcher's place: the old shotgun is always there
+	for (i = 0; i < inv_count && inv_equip[i] != 9; i++)
+		;
+	if (i >= inv_count)
+	{
+		vector gun = o + Slot_Pos(9) * c, gs = Slot_Size(9) * c;
+		Item_Art(FOUND_SHOTGUN, gun, gs, c, 0.55);
+		drawpic(gun + [gs_x - c * 0.62, gs_y - c * 0.55, 0], Gfx("ic_inf"), [c * 0.55, c * 0.55, 0], '1 0.9 0.65', 0.9, 0);
+	}
 
 	// Items
 	for (i = 0; i < inv_count; i++)
@@ -255,7 +388,19 @@ void Inv_Draw(float w, float h, float u)
 			drawfill(ip, [u, is_y, 0], col, 0.7, 0);
 			drawfill(ip + [is_x - u, 0, 0], [u, is_y, 0], col, 0.7, 0);
 		}
-		Item_Art(inv_base[i], inv_rect_pos, inv_rect_size, c, (inv_ent[i] == inv_held) ? 0.35 : 1);
+		Item_Art(inv_base[i], inv_rect_pos, inv_rect_size, c, (inv_ent[i] == inv_held || (inv_drag && inv_ent[i] == inv_press)) ? 0.3 : ((inv_worth[i] == WORTH_CLASS) ? 0.45 : 1));
+		// Better or worse than what you wear
+		if (inv_worth[i])
+		{
+			float bs = c * ((inv_worth[i] == WORTH_BETTER) ? 0.56 : 0.44);
+			vector bp = inv_rect_pos + [inv_rect_size_x - bs - 1.5 * u, 1.5 * u, 0], wc = Worth_Color(inv_worth[i]);
+			drawpic(bp, Worth_Pic(inv_worth[i]), [bs, bs, 0], wc, 1, 0);
+			if (inv_worth[i] == WORTH_BETTER)
+			{
+				string ws = Signed(inv_pct[i]);
+				Inv_Text([inv_rect_pos_x + inv_rect_size_x - Text_Width(ws, FALSE, [5 * u, 5 * u, 0]) - 2 * u, bp_y + bs, 0], ws, 5 * u, wc);
+			}
+		}
 		// Sockets, along the bottom of the item
 		float k, sz = c * 0.36;
 		vector sp = inv_rect_pos + [(inv_rect_size_x - inv_sock[i] * sz) / 2, inv_rect_size_y - sz - 1.5 * u, 0];
@@ -280,7 +425,7 @@ void Inv_Draw(float w, float h, float u)
 	for (i = 0; i < n; i++)
 	{
 		float ss = i ? 6.5 * u : 8 * u;
-		while (ss > 4 * u && stringwidth(argv(i), FALSE, [ss, ss, 0]) > INV_W * c)
+		while (ss > 4 * u && Text_Width(argv(i), FALSE, [ss, ss, 0]) > INV_W * c)
 			ss -= 0.25 * u;
 		Inv_Text(tp + [0, i * 9 * u, 0], argv(i), ss, i ? '0.82 0.75 0.62' : Class_Color(getstatf(STAT_QDC_CLASS)));
 	}
@@ -288,9 +433,18 @@ void Inv_Draw(float w, float h, float u)
 	if (inv_held)
 	{
 		drawpic(cursor_pos - [c * 0.5, c * 0.5, 0], Gfx(strcat("item", ftos(inv_heldbase))), [c, c, 0], '1 1 1', 1, 0);
-		string hs = "Now click an item with a socket, or a rune just like it";
-		Inv_Text(inv_panel_pos + [(inv_panel_size_x - stringwidth(hs, FALSE, [6 * u, 6 * u, 0])) / 2, inv_panel_size_y - 21 * u, 0], hs, 6 * u, '0.92 0.8 0.58');
+		string hs = "Now click an item with a socket, a rune just like it, or a free place";
+		Inv_Text(inv_panel_pos + [(inv_panel_size_x - Text_Width(hs, FALSE, [6 * u, 6 * u, 0])) / 2, inv_panel_size_y - 21 * u, 0], hs, 6 * u, '0.92 0.8 0.58');
 	}
+	else if (inv_supply)
+	{
+		hs = (inv_supply == 3) ? "Click: drop a medkit for a friend" : ((inv_supply == 4) ? "Click: drop 5 rockets for a friend" : "Click: drop 25 nails for a friend");
+		float hw = Text_Width(hs, FALSE, [6.5 * u, 6.5 * u, 0]);
+		vector hp = [min(cursor_pos_x - hw / 2, w - hw - 8 * u), cursor_pos_y + 14 * u, 0];
+		drawfill(hp - [3 * u, 2 * u, 0], [hw + 6 * u, 12 * u, 0], '0 0 0', 0.85, 0);
+		Inv_Text(hp, hs, 6.5 * u, '0.5 1 0.55');
+	}
+	Inv_DragDraw(u);
 }
 
 void Tip_Pair(float x1, float x2, float side, float y, string name, string desc, float rarity, string foot, string cmp, float w, float h, float u);
@@ -300,8 +454,8 @@ void Shop_Tip(float w, float h, float u)
 {
 	if (shop_open && !set_open && shop_hover >= 0)
 		Tip_Pair(shop_pos_x + shop_size_x, inv_open ? inv_panel_pos_x : w, 1, cursor_pos_y, shop_item[shop_hover], shop_desc[shop_hover], shop_rarity[shop_hover],
-			strcat("Click to buy for ", ftos(shop_price[shop_hover]), " gold"), shop_cmp[shop_hover], w, h, u);
-	if (inv_hover >= 0 && inv_open && !inv_held)
+			strcat("Click: buy for ", ftos(shop_price[shop_hover]), " gold"), shop_cmp[shop_hover], w, h, u);
+	if (inv_hover >= 0 && inv_open && !inv_held && !inv_drag)
 	{
 		float i = inv_hover;
 		string foot = inv_equip[i] ? "Click: take off" : "Click: equip";
@@ -329,23 +483,69 @@ float Inv_Click(float button)
 	{
 		if (button == 1 && inv_hover >= 0 && inv_ent[inv_hover] != inv_held)
 			localcmd(strcat("cmd qdc_socket ", ftos(inv_held), " ", ftos(inv_ent[inv_hover]), "\n"));
+		else if (button == 1 && inv_hover < 0 && Inv_Index(inv_held) >= 0)
+		{
+			inv_grab = '0.5 0.5 0';
+			if (Inv_DropAt(Inv_Index(inv_held)) == DROP_PACK)
+				localcmd(sprintf("cmd qdc_move %g %g %g\n", inv_held, drop_x, drop_y));
+		}
 		inv_held = 0;
 		return TRUE;
 	}
-	if (inv_hover >= 0)
+	if (button == 1 && inv_supply)
 	{
-		if (button == 1 && Is_Gem(inv_base[inv_hover]))
-		{
-			inv_held = inv_ent[inv_hover];
-			inv_heldbase = inv_base[inv_hover];
-			inv_heldname = strzone(inv_name[inv_hover]);
-		}
-		else if (button != 1 && shop_open)
-			localcmd(strcat("cmd qdc_sell ", ftos(inv_ent[inv_hover]), "\n"));
-		else if (button == 1)
-			localcmd(strcat("cmd qdc_use ", ftos(inv_ent[inv_hover]), "\n"));
-		else
-			localcmd(strcat("cmd qdc_drop ", ftos(inv_ent[inv_hover]), "\n"));
+		localcmd(strcat("cmd qdc_give ", ftos(inv_supply), "\n"));
+		return TRUE;
 	}
+	if (inv_hover < 0)
+		return TRUE;
+	if (button == 1)
+	{
+		// Nothing happens yet: it may be the beginning of a drag (Inv_Release)
+		Inv_ItemRect(inv_hover);
+		inv_press = inv_ent[inv_hover];
+		inv_pressat = cursor_pos;
+		inv_drag = FALSE;
+		inv_grab = (cursor_pos - inv_rect_pos) * (1 / inv_cell);
+		if (inv_equip[inv_hover])       // drawn in the middle of its place
+			inv_grab = [inv_w[inv_hover] / 2, inv_h[inv_hover] / 2, 0];
+	}
+	else if (shop_open)
+		localcmd(strcat("cmd qdc_sell ", ftos(inv_ent[inv_hover]), "\n"));
+	else
+		localcmd(strcat("cmd qdc_drop ", ftos(inv_ent[inv_hover]), "\n"));
 	return TRUE;
+}
+
+// The left button was let go
+void Inv_Release()
+{
+	float i = Inv_Index(inv_press), drag = inv_drag, ent = inv_press;
+	inv_press = inv_drag = 0;
+	if (!ent || i < 0 || !inv_open)
+		return;
+	if (!drag)
+	{
+		// A plain click
+		if (Is_Gem(inv_base[i]))
+		{
+			inv_held = ent;
+			inv_heldbase = inv_base[i];
+			inv_heldname = strzone(inv_name[i]);
+		}
+		else
+			localcmd(strcat("cmd qdc_use ", ftos(ent), "\n"));
+		return;
+	}
+	switch (Inv_DropAt(i))
+	{
+	case DROP_PACK:
+		if (inv_equip[i] || drop_x != inv_gx[i] || drop_y != inv_gy[i])
+			localcmd(sprintf("cmd qdc_move %g %g %g\n", ent, drop_x, drop_y));
+		return;
+	case DROP_WEAR: localcmd(strcat("cmd qdc_use ", ftos(ent), "\n")); return;
+	case DROP_SOCKET: localcmd(sprintf("cmd qdc_socket %g %g\n", ent, inv_ent[drop_item])); return;
+	case DROP_FLOOR: localcmd(strcat("cmd qdc_drop ", ftos(ent), "\n")); return;
+	case DROP_SELL: localcmd(strcat("cmd qdc_sell ", ftos(ent), "\n")); return;
+	}
 }

@@ -657,7 +657,7 @@ void Map_Draw(float w, float h, float u)
 			Map_Big(w, h, u);
 		return;
 	}
-	if (!(autocvar_qdc_map || set_open))
+	if (!(autocvar_qdc_map || set_open) || (inv_open && !set_open))       // (the inventory needs the room)
 		return;
 
 	float px = (player_org_x - mm_ox) / QDC_TILE;
@@ -667,9 +667,6 @@ void Map_Draw(float w, float h, float u)
 	float margin = 8 * u;
 	mm_size = [sz, sz, 0];
 	mm_pos = [margin + (w - sz - 2 * margin) * bound(0, autocvar_qdc_map_x, 1), margin + (h - sz - 2 * margin) * bound(0, autocvar_qdc_map_y, 1), 0];
-	// The open inventory covers the right side: step out of its way.
-	if (inv_open && !set_open && mm_pos_x + sz > inv_panel_pos_x)
-		mm_pos_x = max(margin, inv_panel_pos_x - sz - margin);
 	mm_cell = sz / bound(10, autocvar_qdc_map_zoom, 64);
 	mm_camx = px;
 	mm_camy = py;

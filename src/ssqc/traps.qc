@@ -29,7 +29,7 @@
 // src/ssqc/generate.qc decides where they go.
 
 var float autocvar_qdc_spike_damage = 28;
-var float autocvar_qdc_blade_damage = 32;
+var float autocvar_qdc_blade_damage = 22;
 var float autocvar_qdc_fireball_damage = 22;
 var float autocvar_qdc_crush_damage = 62;
 var float autocvar_qdc_flame_damage = 12;
@@ -193,46 +193,53 @@ float AngleDiff(float a, float b)
 
 .float trap_z;              // where it stands when it is out
 #define BLADE_DOWN 34
+#define BLADE_ARM 100       // from the hub to the tips
+#define BLADE_WARN 0.9      // from the tread to the first turn
+#define BLADE_OUT 3.2       // how long it turns
+#define BLADE_REST 7        // how long it lies still afterwards
 
-// The kind that lies in its slot. trap_state: 1 hidden, 2 coming up, 3 out, 4 going down
+// It lies in its slot until somebody treads near. A ring lights up on the floor, it
+// rises, turns a few times and goes down again, and then it is safe to cross for a
+// while. It cuts monsters far worse than heroes, so it can be put to use.
+// trap_state: 1 hidden, 2 coming up, 3 out, 4 going down
 float Blade_Hidden()
 {
-	if (self.trap_state == 1)
+	switch (self.trap_state)
 	{
-		if (!Player_Near(self.origin, 118))
+	case 1:
+		if (time < self.attack_finished || !Player_Near(self.origin, 118))
 			return TRUE;
 		self.trap_state = 2;
 		self.effects = 0;
-		sound(self, CHAN_VOICE, "qdc/tread.ogg", 1, ATTN_NORM);
 		self.count = BLADE_DOWN;
-	}
-	if (self.trap_state == 2)
-	{
-		self.count -= 4;
+		sound(self, CHAN_VOICE, "qdc/tread.ogg", 1, ATTN_NORM);
+		Mark(MARK_BLADE, [self.origin_x, self.origin_y, self.trap_z + 2], BLADE_ARM + 14, BLADE_WARN + BLADE_OUT);
+		break;
+	case 2:
+		self.count -= BLADE_DOWN / BLADE_WARN * 0.05;
 		particle(self.origin + [crandom() * 60, crandom() * 60, self.count + 3], '0 0 2', 12, 10);
-		self.avelocity = [0, self.speed * (1 - self.count / BLADE_DOWN), 0];
+		self.avelocity = [0, self.speed * 0.5 * (1 - self.count / BLADE_DOWN), 0];
 		if (self.count <= 0)
 		{
 			self.count = 0;
 			self.trap_state = 3;
+			self.avelocity = [0, self.speed, 0];
+			self.attack_finished = time + BLADE_OUT;
 			sound(self, CHAN_WEAPON, "ogre/ogsawatk1.wav", 0.8, ATTN_NORM);
 		}
-	}
-	if (self.trap_state == 3)
-	{
-		if (Player_Near(self.origin, 210))
-			self.attack_finished = time + 2.5;
-		else if (time > self.attack_finished)
+		break;
+	case 3:
+		if (time > self.attack_finished)
 			self.trap_state = 4;
-	}
-	if (self.trap_state == 4)
-	{
+		break;
+	case 4:
 		self.count += 2;
 		if (self.count >= BLADE_DOWN)
 		{
 			self.trap_state = 1;
 			self.effects = EF_NODRAW;
 			self.avelocity = '0 0 0';
+			self.attack_finished = time + BLADE_REST;
 		}
 	}
 	setorigin(self, [self.origin_x, self.origin_y, self.trap_z - self.count]);
@@ -242,26 +249,26 @@ float Blade_Hidden()
 void Blade_Think()
 {
 	self.nextthink = time + 0.05;
-	float arm = 100;   // blade length from the hub
-	if (self.trap_state && Blade_Hidden())
+	if (Blade_Hidden())
 		return;
 
 	// Sparks off the tips as they scrape round, so you notice it moving
 	if (random() < 0.5)
 	{
 		makevectors([0, self.angles_y, 0]);
-		vector tip = self.origin + v_forward * (random() < 0.5 ? arm : -arm) + '0 0 6';
+		vector tip = self.origin + v_forward * (random() < 0.5 ? BLADE_ARM : -BLADE_ARM) + '0 0 6';
 		particle(tip, '0 0 30', 234, 3);
 	}
-	entity e = findradius(self.origin, arm + 24);
+	entity e = findradius(self.origin, BLADE_ARM + 24), nx;
 	while (e)
 	{
+		nx = e.chain;
 		if (e.takedamage && e.health > 0 && time > e.trap_hurt_time
 			&& e.origin_z + e.mins_z < self.origin_z + 24      // jump and it passes under you
 			&& e.origin_z + e.maxs_z > self.origin_z)
 		{
 			float d = FlatDist(e.origin, self.origin);
-			if (d < arm + 16)
+			if (d < BLADE_ARM + 16)
 			{
 				float a = vectoyaw(e.origin - self.origin);
 				// Tolerance: the body's width at this distance, plus how far
@@ -272,19 +279,18 @@ void Blade_Think()
 					e.trap_hurt_time = time + 0.5;
 					// Knocked along the direction the blade is sweeping.
 					vector sweep = FlatDir('0 0 0', [-sin(a * (M_PI / 180)), cos(a * (M_PI / 180)), 0]);
-					T_Damage(e, self, autocvar_qdc_blade_damage, sweep, 420, 0.05, TRUE);
+					T_Damage(e, self, autocvar_qdc_blade_damage * ((e.classname == "player") ? 1 : 4), sweep, 300, 0.05, TRUE);
 					sound(self, CHAN_WEAPON, "player/axhit2.wav", 1, ATTN_NORM);
 				}
 			}
 		}
-		e = e.chain;
+		e = nx;
 	}
 }
 
 // Map entity (a brush model, built around the map's origin). Keys:
 //   origin   where the blade's hub sits on the floor
 //   speed    degrees per second (default 220)
-//   wait     1: lies in its slot until somebody comes
 void qdc_trap_blade()
 {
 	self.classname = "trap_blade";
@@ -293,16 +299,11 @@ void qdc_trap_blade()
 	setmodel(self, self.model);
 	if (!self.speed)
 		self.speed = 220;
-	self.avelocity = [0, self.speed, 0];
 	self.colormod = '1.7 1.5 1.35';
 	self.trap_z = self.origin_z;
-	if (self.wait)
-	{
-		self.trap_state = 1;
-		self.effects = EF_NODRAW;
-		self.avelocity = '0 0 0';
-		setorigin(self, self.origin - [0, 0, BLADE_DOWN]);
-	}
+	self.trap_state = 1;
+	self.effects = EF_NODRAW;
+	setorigin(self, self.origin - [0, 0, BLADE_DOWN]);
 	self.think = Blade_Think;
 	self.nextthink = time + 0.5;
 }
@@ -1028,7 +1029,8 @@ void Fall_Think()
 		if (Trap_Foot(self.origin, '62 62 0'))
 		{
 			self.trap_state = 1;
-			self.count = 5;
+			self.count = 6;
+			Mark(MARK_FIRE, self.origin + '0 0 2', 84, 0.9);
 			sound(self, CHAN_VOICE, "qdc/rubble.ogg", 1, ATTN_NORM);
 			return;
 		}

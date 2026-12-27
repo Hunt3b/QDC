@@ -4,7 +4,8 @@
 //   melee   (Warden, Hexblade)  an arc that hits everything in front of you
 //   bolts   (Stalker)           iron quarrels; the heavy one pierces
 //   storm   (Voidcaller)        lightning that jumps between enemies
-// Right click fires the found weapon (grenades, nails or rockets).
+// Right click fires the found weapon (grenades, nails or rockets), or, without one or
+// with nothing to load it with, the old shotgun.
 
 #define COMBO_WINDOW 1.5  // seconds between swings before the combo resets
 
@@ -15,6 +16,7 @@
 .float debug_time;
 .float last_wall;            // when we last looked which side of the town wall they are on
 void Team_LoseLife();
+.float down_until;           // rules.qc
 void Player_SwingHit();
 
 var float autocvar_qdc_regen = 1;     // health per second after 6 seconds without being hit
@@ -206,18 +208,47 @@ void Player_Twist(entity m, entity w)
 		m.pw_a = 2;
 }
 
+// Is there something in it to fire?
+float Found_Loaded(entity p, entity w)
+{
+	return w && ((w.it_base == ITEM_NAILGUN) ? p.qdc_nails : p.qdc_rockets) >= 1;
+}
+
+// The old shotgun. Everybody has one, it never runs dry and it takes up no room. It
+// grows with the hero's own blows but stays far behind them: good for waking things up
+// from a distance, finishing them off, and when the proper gun is empty.
+#define SHOTGUN_PELLETS 6
+#define SHOTGUN_SHARE 0.075        // of the hero's damage, for each pellet
+#define SHOTGUN_FAR 400
+void Player_Shotgun(vector org, vector d)
+{
+	float i;
+	self.found_time = time + 0.95;
+	sound(self, CHAN_WEAPON, "weapons/guncock.wav", 0.9, ATTN_NORM);
+	self.effects = self.effects | EF_MUZZLEFLASH;
+	for (i = 0; i < SHOTGUN_PELLETS; i++)
+	{
+		vector nd = normalize(d + [-d_y, d_x, 0] * ((i - (SHOTGUN_PELLETS - 1) / 2) * 0.05 + crandom() * 0.03) + [0, 0, crandom() * 0.02]);
+		entity m = Missile_Fire(self, org, nd * (950 + random() * 100), "progs/qdc_slug.mdl", self.st_dmg * SHOTGUN_SHARE * (0.85 + random() * 0.3));
+		Missile_Iron(m);
+		m.effects = 0;
+		m.scale = 0.5;
+		m.mi_knock = 25;
+		m.nextthink = time + SHOTGUN_FAR / 1000;
+	}
+}
+
+.float found_said;
 void Player_FireFound()
 {
 	entity w = Inv_Equipped(self, SLOT_FOUND);
-	if (!w || time < self.found_time)
+	if (time < self.found_time || !self.qdc_class)
 		return;
-	float nails = (w.it_base == ITEM_NAILGUN);
-	if ((nails && self.qdc_nails < 1) || (!nails && self.qdc_rockets < 1))
+	float nails = (w.it_base == ITEM_NAILGUN), shotgun = !Found_Loaded(self, w);
+	if (w && shotgun && time > self.found_said)
 	{
-		self.found_time = time + 1;
-		sound(self, CHAN_ITEM, "weapons/lock4.wav", 0.5, ATTN_NORM);
-		centerprint(self, nails ? "Out of nails" : "Out of rockets");
-		return;
+		self.found_said = time + 25;
+		centerprint(self, strcat(nails ? "Out of nails" : "Out of rockets", "\nThe old shotgun will have to do"));
 	}
 	Shroud_End(self);
 	self.ambush = 0;
@@ -228,9 +259,14 @@ void Player_FireFound()
 	self.swing_dir = FlatDir(self.origin, at);
 	self.angles_y = vectoyaw(self.swing_dir);
 	self.found_face = time + 0.3;
-	Hero_Swing(self, 4, nails ? 0.15 : 0.45);
+	Hero_Swing(self, 4, (nails && !shotgun) ? 0.15 : 0.45);
 	vector org = self.origin + '0 0 12' + self.swing_dir * 16;
 	entity m;
+	if (shotgun)
+	{
+		Player_Shotgun(org, (t || self.first_person) ? normalize(at - org) : self.swing_dir);
+		return;
+	}
 	if (nails)
 	{
 		self.qdc_nails -= 1;
@@ -520,6 +556,8 @@ void PlayerPreThink()
 
 	if (self.deadflag)
 	{
+		if (self.down_until && self.raise_at == '0 0 0')
+			return;                 // waiting for a friend
 		if (time >= self.respawn_time)
 			Player_Respawn();
 		return;

@@ -41,17 +41,18 @@ string Sk_Icon(float c, float i)
 	return Gfx("ps_spd");
 }
 
-string Sk_Key(float i) { return (i == 0) ? "E" : ((i == 1) ? "R" : ((i == 2) ? "F" : "T")); }
+string Sk_Key(float i) { return Key_Short(ACT_AB1 + i); }
 
-// Text with # swapped for the skill's number at a rank
+string Sk_Num(float v) { return (v == floor(v)) ? ftos(v) : sprintf("%.1f", v); }
+
+// Text with # swapped for the skill's number at a rank. It stands out in green.
 string Sk_Describe(float c, float i, float r)
 {
 	string s = Skill_Text(c, i);
 	float at = strstrofs(s, "#");
 	if (at < 0)
 		return s;
-	float v = Skill_Num(c, i, r);
-	return strcat(substring(s, 0, at), (v == floor(v)) ? ftos(v) : sprintf("%.1f", v), substring(s, at + 1, -1));
+	return strcat(substring(s, 0, at), "{", Sk_Num(Skill_Num(c, i, r)), "}", substring(s, at + 1, -1));
 }
 
 void Sk_Draw(float w, float h, float u)
@@ -63,14 +64,14 @@ void Sk_Draw(float w, float h, float u)
 		sk_open = FALSE;
 	if (!sk_open)
 		return;
-	sk_size = [308 * u, 300 * u, 0];
+	sk_size = [308 * u, 334 * u, 0];
 	sk_pos = [(w - sk_size_x) / 2, max(4 * u, (h - 44 * u - sk_size_y) * 0.4), 0];
 	drawfill(sk_pos + [4 * u, 5 * u, 0], sk_size, '0 0 0', 0.45, 0);
 	drawpic(sk_pos, Gfx("panel"), sk_size, '1 1 1', 0.98, 0);
 	float pts = getstatf(STAT_QDC_POINTS), lv = getstatf(STAT_QDC_LVL);
 	Inv_Text(sk_pos + [14 * u, 12 * u, 0], strcat("Level ", ftos(lv), " ", Class_Title(c)), 7.5 * u, Class_Color(c));
 	string t = pts ? strcat(ftos(pts), (pts == 1) ? " point" : " points") : "No points";
-	Inv_Text(sk_pos + [sk_size_x - 14 * u - stringwidth(t, FALSE, [7 * u, 7 * u, 0]), 13 * u, 0], t, 7 * u, pts ? '0.88 0.68 0.36' : '0.6 0.55 0.5');
+	Inv_Text(sk_pos + [sk_size_x - 14 * u - Text_Width(t, FALSE, [7 * u, 7 * u, 0]), 13 * u, 0], t, 7 * u, pts ? '0.88 0.68 0.36' : '0.6 0.55 0.5');
 	vector bp = sk_pos + [14 * u, 25 * u, 0];
 	float bw = sk_size_x - 28 * u;
 	drawfill(bp, [bw, 5 * u, 0], '0.06 0.05 0.04', 1, 0);
@@ -106,40 +107,58 @@ void Sk_Draw(float w, float h, float u)
 
 	// What the one under the cursor does
 	vector tp = sk_pos + [14 * u, 226 * u, 0];
-	drawfill(tp - [2 * u, 3 * u, 0], [bw + 4 * u, 66 * u, 0], '0 0 0', 0.5, 0);
+	drawfill(tp - [2 * u, 3 * u, 0], [bw + 4 * u, 100 * u, 0], '0 0 0', 0.6, 0);
 	if (sk_hover < 0)
 	{
-		Hud_Wrap(tp + [2 * u, 2 * u, 0], "Point at a skill to see what it does. Click to put a point in it. Each skill needs a point in the one above it.", 6 * u, bw - 4 * u, '0.7 0.65 0.58');
+		Hud_Wrap(tp + [2 * u, 2 * u, 0], "Point at a skill to see what it does now and what the next point would make of it. Click to put a point in it. Each skill needs a point in the one above it.", 6.5 * u, bw - 4 * u, '0.85 0.8 0.7');
 		if (!getstatf(STAT_QDC_LEVEL) || getstatf(STAT_QDC_LEVEL) == PLACE_MARROW)
 		{
 			t = "Forget everything and choose again";
-			vector rp = tp + [2 * u, 48 * u, 0];
-			sk_reset = Inv_CursorIn(rp - [0, 3 * u, 0], [stringwidth(t, FALSE, [6 * u, 6 * u, 0]), 12 * u, 0]);
-			Inv_Text(rp, t, 6 * u, sk_reset ? '1 0.6 0.4' : '0.75 0.4 0.3');
+			vector rp = tp + [2 * u, 76 * u, 0];
+			sk_reset = Inv_CursorIn(rp - [0, 3 * u, 0], [Text_Width(t, FALSE, [6.5 * u, 6.5 * u, 0]), 12 * u, 0]);
+			Inv_Text(rp, t, 6.5 * u, sk_reset ? '1 0.6 0.4' : '0.85 0.45 0.35');
 		}
 		return;
 	}
 	i = sk_hover;
 	r = Sk_Rank(i);
-	Inv_Text(tp + [2 * u, 0, 0], Skill_Name(c, i), 8 * u, '0.87 0.7 0.45');
-	t = strcat(ftos(r), " of ", ftos(SKILL_MAX));
+	Inv_Text(tp + [2 * u, 0, 0], Skill_Name(c, i), 8 * u, '1 0.8 0.5');
+	t = strcat(ftos(r), " of ", ftos(SKILL_MAX), " points");
 	if (Skill_Above(i) < 0)
 		t = strcat("Every ", ftos(Skill_Cooldown(c, i, max(1, r))), " seconds    ", t);
-	Inv_Text(tp + [bw - stringwidth(t, FALSE, [6 * u, 6 * u, 0]), u, 0], t, 6 * u, '0.7 0.65 0.58');
-	float y = 12 * u + Hud_Wrap(tp + [2 * u, 12 * u, 0], Sk_Describe(c, i, max(1, r)), 6 * u, bw - 4 * u, '0.84 0.77 0.65');
-	string need = "";
-	if (r && r < SKILL_MAX && Skill_Num(c, i, r + 1) != Skill_Num(c, i, r))
+	Inv_Text(tp + [bw - Text_Width(t, FALSE, [6 * u, 6 * u, 0]), u, 0], t, 6 * u, '0.85 0.8 0.7');
+	float y = 12 * u, wide = bw - 42 * u;
+	if (r)
 	{
-		float v = Skill_Num(c, i, r + 1);
-		need = strcat("Next point: ", (v == floor(v)) ? ftos(v) : sprintf("%.1f", v));
+		Inv_Text(tp + [2 * u, y, 0], "NOW", 6 * u, '0.7 0.66 0.6');
+		y += Hud_Wrap(tp + [40 * u, y, 0], Sk_Describe(c, i, r), 6.4 * u, wide, '0.8 0.76 0.68') + 3 * u;
 	}
-	if (lv < Skill_Level(i))
+	if (r < SKILL_MAX)
+	{
+		// Exactly what one more point gives
+		Inv_Text(tp + [2 * u, y, 0], r ? "NEXT" : "FIRST", 6 * u, '0.45 1 0.4');
+		Inv_Text(tp + [2 * u, y + 7 * u, 0], "POINT", 6 * u, '0.45 1 0.4');
+		y += max(15 * u, Hud_Wrap(tp + [40 * u, y, 0], Sk_Describe(c, i, r + 1), 6.4 * u, wide, '1 0.95 0.85'));
+		float was = Skill_Num(c, i, r), v = Skill_Num(c, i, r + 1);
+		if (r && was != v)
+		{
+			y += u;
+			Inv_Text(tp + [40 * u, y, 0], strcat("That is {", Sk_Num(v), "} instead of ", Sk_Num(was)), 6.4 * u, '0.95 0.88 0.7');
+			y += 8 * u;
+		}
+	}
+	string need = "";
+	if (r >= SKILL_MAX)
+		need = "As good as it gets";
+	else if (lv < Skill_Level(i))
 		need = strcat("Needs level ", ftos(Skill_Level(i)));
 	else if (Skill_Above(i) >= 0 && !Sk_Rank(Skill_Above(i)))
 		need = strcat("Needs a point in ", Skill_Name(c, Skill_Above(i)));
 	else if (Sk_CanBuy(i))
-		need = strcat((need != "") ? strcat(need, "    ") : "", "Click to learn");
-	Inv_Text(tp + [2 * u, min(y + 2 * u, 55 * u), 0], need, 6 * u, Sk_CanBuy(i) ? '0.5 0.95 0.45' : '1 0.45 0.35');
+		need = r ? "Click to put a point in it" : "Click to learn it";
+	else
+		need = "No points left: every level brings one";
+	Inv_Text(tp + [2 * u, 88 * u, 0], need, 6.4 * u, (Sk_CanBuy(i) || r >= SKILL_MAX) ? '0.5 0.95 0.45' : '1 0.5 0.4');
 }
 
 float Sk_Click(float button)
@@ -169,7 +188,7 @@ void Sk_Slot(vector p, float n, float ss, float u)
 		float k = bound(0, left / Skill_Cooldown(c, i, max(1, r)), 1);
 		drawfill(p, [ss, ss * k, 0], '0 0 0', 0.65, 0);
 		string t = (left < 1) ? sprintf("%.1f", left) : ftos(ceil(left));
-		Inv_Text(p + [(ss - stringwidth(t, FALSE, [9 * u, 9 * u, 0])) / 2, ss * 0.36, 0], t, 9 * u, '0.95 0.88 0.74');
+		Inv_Text(p + [(ss - Text_Width(t, FALSE, [9 * u, 9 * u, 0])) / 2, ss * 0.36, 0], t, 9 * u, '0.95 0.88 0.74');
 	}
 	Inv_Text(p + [4 * u, 3 * u, 0], Sk_Key(n), 5 * u, r ? '0.87 0.7 0.45' : '0.5 0.45 0.4');
 }
@@ -203,10 +222,10 @@ float Buff_Slot(vector p, string pic, string name, float ends, float full, vecto
 		float gone = bound(0, 1 - left / full, 1);
 		drawfill(p, [sz, sz * gone, 0], '0 0 0', 0.55, 0);
 		string t = (left < 1) ? sprintf("%.1f", left) : ftos(ceil(left));
-		Inv_Text(p + [(sz - stringwidth(t, FALSE, [8 * u, 8 * u, 0])) / 2, 6.5 * u, 0], t, 8 * u, '1 0.95 0.85');
+		Inv_Text(p + [(sz - Text_Width(t, FALSE, [8 * u, 8 * u, 0])) / 2, 6.5 * u, 0], t, 8 * u, '1 0.95 0.85');
 	}
 	Inv_Text(p + [0, -8.5 * u, 0], name, 6 * u, col);
-	return p_x + max(sz, stringwidth(name, FALSE, [6 * u, 6 * u, 0])) + 7 * u;
+	return p_x + max(sz, Text_Width(name, FALSE, [6 * u, 6 * u, 0])) + 7 * u;
 }
 
 void Buffs_Hud(vector p, float u)
