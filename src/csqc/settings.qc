@@ -4,7 +4,7 @@
 // the host can change, and the keys (keys.qc). While it's open you can also drag the
 // minimap anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 31
+#define SET_COUNT 32
 #define SET_FILE "qdc_settings.txt"
 
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);   // hud.qc
@@ -51,6 +51,7 @@ string Set_Name(float i)
 	case 29: return "Text size";
 	case 30: return "Monsters behind walls";
 	case 31: return "Good and bad effects";
+	case 32: return "Keep mouse in the window";
 	}
 	return "";
 }
@@ -89,6 +90,7 @@ string Set_Cvar(float i)
 	case 29: return "qdc_text";
 	case 30: return "qdc_xray";
 	case 31: return "qdc_signs";
+	case 32: return "qdc_mouselock";
 	}
 	if (i == SET_COUNT + 4) return "qdc_pass";          // the host's rule (ssqc/rules.qc)
 	return (i == SET_COUNT + 1) ? "qdc_map_x" : ((i == SET_COUNT + 2) ? "qdc_map_y" : "qdc_me");     // the last four have no slider
@@ -208,13 +210,14 @@ void Set_Reset()
 	cvar_set("qdc_text", "1");
 	cvar_set("qdc_xray", "1");
 	cvar_set("qdc_signs", "1");
+	cvar_set("qdc_mouselock", "1");
 	Keys_Default();
 }
 
 // ---------------------------------------------------------------------------
 // The groups
 // ---------------------------------------------------------------------------
-enum { TAB_VIEW, TAB_MAP, TAB_SCREEN, TAB_GRAPHICS, TAB_PLAY, TAB_TEAM, TAB_KEYS, TAB_COUNT };
+enum { TAB_VIEW, TAB_MAP, TAB_SCREEN, TAB_GRAPHICS, TAB_PLAY, TAB_TEAM, TAB_KEYS, TAB_CREDITS, TAB_COUNT };
 float set_tab;
 float key_wait;              // a key is being chosen: what for, + 100 if it is the second one
 string set_said;             // the line at the bottom, for a moment
@@ -231,6 +234,7 @@ string Tab_Name(float t)
 	case TAB_PLAY: return "Play and sound";
 	case TAB_TEAM: return "Team and difficulty";
 	case TAB_KEYS: return "Keys";
+	case TAB_CREDITS: return "Credits";
 	}
 	return "";
 }
@@ -242,7 +246,7 @@ string Tab_Rows(float t)
 	case TAB_MAP: return "1 2 3 4 24 25";
 	case TAB_SCREEN: return "29 15 16 17 8 11";
 	case TAB_GRAPHICS: return "10 28 19 20 21 22 23 26 27";
-	case TAB_PLAY: return "14 30 31 18 9";
+	case TAB_PLAY: return "14 32 30 31 18 9";
 	}
 	return "";
 }
@@ -253,8 +257,9 @@ string Tab_Hint(float t)
 	case TAB_VIEW: return "The mouse wheel changes the distance as well";
 	case TAB_MAP: return "Drag the small map itself to move it";
 	case TAB_GRAPHICS: return "If it runs slowly: extra effects, shadows and relief cost the most";
-	case TAB_PLAY: return "Red shapes are monsters after you that your view doesn't show";
+	case TAB_PLAY: return "Red shapes are monsters after you, behind something that hides them";
 	case TAB_TEAM: return "These count for everybody, and only the host can change them";
+	case TAB_CREDITS: return "The full licences are in the game's folder";
 	case TAB_KEYS: return "Click a box, then press the key. Delete empties it, Escape leaves it";
 	}
 	return "";
@@ -329,6 +334,28 @@ void Set_Team(vector o, float wide, float u)
 	y += Hud_Wrap(o + [0, y, 0], Rule_Pass() ? "Nobody blocks a doorway, and shots fly past friends." : "Friends are solid: they block doorways, and they stop your shots.", 6.4 * u, wide, '0.8 0.74 0.64');
 	if (!host)
 		Inv_Text(o + [0, y + 12 * u, 0], "Your host sets these", 7 * u, '1 0.6 0.4');
+}
+
+// Who made what, and on what terms. LICENSE and README.md have the same.
+void Set_Credits(vector o, float wide, float u)
+{
+	string t = "", s = "";
+	float y = 0;
+	for (float i = 0; i < 6; i++)
+	{
+		switch (i)
+		{
+		case 0: t = "QDC"; s = "Code, art and music: MIT licence, copyright (c) 2026 QDC contributors."; break;
+		case 1: t = "Engine"; s = "FTEQW by the FTE team, GNU GPL version 2. The shader for moving lights is adapted from it, under the same licence."; break;
+		case 2: t = "Wall and floor textures"; s = "Based on LibreQuake, copyright (c) 2019-2023 contributors to the LibreQuake project. BSD licence."; break;
+		case 3: t = "Lettering"; s = "Barlow Semi Condensed, copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1."; break;
+		case 4: t = "Voices"; s = "Made with the speech synthesiser Kokoro. They are nobody's real voice."; break;
+		case 5: t = "Quake"; s = "QDC is an unofficial fan mod. Quake is a trademark of id Software. QDC is not made, checked or supported by id Software, and contains none of its game files."; break;
+		}
+		Inv_Text(o + [0, y, 0], t, 7.4 * u, '1 0.82 0.55');
+		y += 10 * u;
+		y += Hud_Wrap(o + [0, y, 0], s, 6.2 * u, wide, '0.86 0.8 0.7') + 6 * u;
+	}
 }
 
 float key_hover;
@@ -450,6 +477,8 @@ void Set_Draw(float w, float h, float u)
 		Set_Keys(Set_Body(), Set_Wide(), u);
 	else if (set_tab == TAB_TEAM)
 		Set_Team(Set_Body(), Set_Wide(), u);
+	else if (set_tab == TAB_CREDITS)
+		Set_Credits(Set_Body(), Set_Wide(), u);
 	else
 	{
 		n = Set_Rows();

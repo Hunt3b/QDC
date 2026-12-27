@@ -101,6 +101,7 @@ void ClientDisconnect()
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 		if (e.owner == self)
 			remove(e);
+	Stash_Clear(self);
 	bprint(self.netname, " fled\n");
 }
 

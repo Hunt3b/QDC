@@ -360,7 +360,8 @@ float party_size;            // players when the level started
 
 .entity pick_target;         // loot this player clicked on
 .float pick_until;
-.float pick_still;            // when they last moved on their way to it
+.float pick_still;            // when they last came nearer to it
+.float pick_near;             // and how near that was
 .float full_time;             // last told that there is no room
 .entity shop;                // vendor this player is trading with
 

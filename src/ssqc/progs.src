@@ -54,6 +54,7 @@
 	ways.qc
 	shuffle.qc
 	vendor.qc
+	stash.qc
 	save.qc
 	client.qc
 	world.qc

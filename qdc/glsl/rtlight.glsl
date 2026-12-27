@@ -32,7 +32,11 @@
 #undef FAKESHADOWS
 #endif
 
-// The engine's own shader for moving lights (FTEQW, GPL 2), plus one thing: walls
+// This file is not under QDC's MIT licence. It is adapted from the FTEQW engine, by the
+// FTE team, and is under the GNU General Public License, version 2: COPYING-GPL2.txt.
+// Changed for QDC in 2026.
+//
+// The engine's own shader for moving lights, plus one thing: walls
 // that have faded out of the way take no light, or a lamp near them paints
 // them back in as a coloured ghost. The sums are those of defaultwall.glsl.
 uniform float cvar_qdc_cut_ahead;

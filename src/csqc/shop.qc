@@ -13,6 +13,8 @@ float shop_hover, shop_rows;
 vector shop_pos, shop_size;
 
 float Inv_CursorIn(vector p, vector s);
+void Stash_Draw(float w, float h, float u);     // stash.qc
+void Stash_Click();
 void Inv_Text(vector p, string s, float sz, vector rgb);
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);
 void Face_Draw(vector p, string who, float size, float u, float a);
@@ -65,6 +67,11 @@ void Shop_Draw(float w, float h, float u)
 		shop_rows = 0;
 	if (!shop_open || set_open)
 		return;
+	if (shop_open == VENDOR_STASH)
+	{
+		Stash_Draw(w, h, u);
+		return;
+	}
 	float row = 29 * u, i, n = 0;
 	for (i = 0; i < SHOP_MAX; i++)
 		if (shop_used[i])
@@ -120,7 +127,9 @@ float Shop_Click(float button)
 {
 	if (!shop_open || !Inv_CursorIn(shop_pos, shop_size))
 		return FALSE;
-	if (button == 1 && shop_hover >= 0)
+	if (shop_open == VENDOR_STASH)
+		Stash_Click();
+	else if (button == 1 && shop_hover >= 0)
 		localcmd(strcat("cmd qdc_buy ", ftos(shop_hover), "\n"));
 	return TRUE;
 }

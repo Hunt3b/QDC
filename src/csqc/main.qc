@@ -5,7 +5,13 @@
 // tools/make_art.py), so it looks the same size on any screen and stays sharp.
 var float autocvar_qdc_cursor = 1;
 float cursor_size;       // the one in use, in pixels
-float cursor_shown;
+float cursor_placed;     // our own pointer begins in the middle
+float cursor_shown;      // 0 none, 1 the system's own pointer, 2 one we draw ourselves
+
+// With the system's pointer the engine lets the mouse wander off to the next monitor,
+// even in full screen. So the mouse is held inside the window, as in first person, and
+// we draw the pointer. It is let go when you switch to another program.
+var float autocvar_qdc_mouselock = 1;
 
 void Cursor_Update()
 {
@@ -20,22 +26,51 @@ void Cursor_Update()
 		// The mouse turns the view: no pointer.
 		if (cursor_shown)
 			setcursormode(FALSE);
-		cursor_shown = FALSE;
+		cursor_shown = 0;
 		return;
 	}
-	if (best == cursor_size && cursor_shown)
+	float way = autocvar_qdc_mouselock ? 2 : 1;
+	if (!cursor_placed && screen_size_x)
+	{
+		cursor_placed = TRUE;
+		if (cursor_pos == '0 0 0')
+			cursor_pos = [screen_size_x / 2, screen_size_y / 2, 0];
+	}
+	if (best == cursor_size && cursor_shown == way)
 		return;
 	cursor_size = best;
-	cursor_shown = TRUE;
+	cursor_shown = way;
 	string pic = sprintf("gfx/qdc/cursor%d.tga", best);
 	float tip = best / 16;      // the tip of the spike, from the picture's corner
 	// This engine reads the scale from the third part of the hotspot.
-	setcursormode(TRUE, pic, [tip, tip, 1], 1);
+	if (way == 1)
+		setcursormode(TRUE, pic, [tip, tip, 1], 1);
+	else
+	{
+		setcursormode(FALSE);
+		if (!cvar("in_windowed_mouse"))
+			cvar_set("in_windowed_mouse", "1");
+	}
 	// The same pointer for the engine's own menu and console.
 	cvar_set("cl_cursor", pic);
 	cvar_set("cl_cursor_scale", "1");
 	cvar_set("cl_cursor_bias_x", ftos(tip));
 	cvar_set("cl_cursor_bias_y", ftos(tip));
+}
+
+// Our own pointer, over everything else. The menu and the console have the system's.
+void Cursor_Draw(float w, float h, float notmenu)
+{
+	if (cursor_shown != 2)
+		return;
+	if (!notmenu)
+	{
+		cursor_pos = getmousepos();
+		return;
+	}
+	vector scr = getproperty(VF_SCREENPSIZE);
+	float px = h / scr_y, tip = floor(cursor_size / 16);       // one real pixel
+	drawpic([(rint(cursor_pos_x / px) - tip) * px, (rint(cursor_pos_y / px) - tip) * px, 0], sprintf("gfx/qdc/cursor%d.tga", cursor_size), [cursor_size * px, cursor_size * px, 0], '1 1 1', 1, 0);
 }
 
 void CSQC_Init(float apilevel, string enginename, float engineversion)
@@ -157,7 +192,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	// Where is the mouse? (Input events also update this.)
 	if (cam_look)
 		cursor_pos = [vwidth / 2, vheight / 2, 0];
-	else if (getcursormode(TRUE))
+	else if (cursor_shown == 1 && getcursormode(TRUE))
 		cursor_pos = getmousepos();
 
 	// The cursor's world point uses this frame's camera.
@@ -169,6 +204,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 
 	Music_Update();
 	Hud_Draw(vwidth, vheight);
+	Cursor_Draw(vwidth, vheight, notmenu);
 }
 
 float CSQC_InputEvent(float evtype, float scanx, float chary, float devid)

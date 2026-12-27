@@ -21,6 +21,7 @@ string Vendor_Name(float k)
 	if (k == 4) return "Hob Tarrow, the Tanner";
 	if (k == 5) return "Mother Sexton, Relics";
 	if (k == 6) return "Pike, the Eel-wife";
+	if (k == VENDOR_STASH) return "Your Chest";
 	return "Old Wen, the Alchemist";
 }
 
@@ -31,6 +32,7 @@ string Vendor_Greeting(float k)
 	if (k == 4) return "It's leather. Don't ask off what.";
 	if (k == 5) return "Buried once. We thought better of it.";
 	if (k == 6) return "It'll keep you alive, mostly.";
+	if (k == VENDOR_STASH) return "Only you can see or take what you leave in here.";
 	return "Drink it. Don't smell it first.";
 }
 
@@ -203,7 +205,7 @@ void Shop_Send(entity p, entity v)
 	WriteByte(MSG_MULTICAST, v.qdc_kind);
 	WriteByte(MSG_MULTICAST, SHOP_MAX);
 	WriteString(MSG_MULTICAST, Vendor_Name(v.qdc_kind));
-	WriteString(MSG_MULTICAST, (Graft_Count(p) >= CORRUPT_PRICE) ? "For something like you, it costs more." : Vendor_Greeting(v.qdc_kind));
+	WriteString(MSG_MULTICAST, (Graft_Count(p) >= CORRUPT_PRICE && v.qdc_kind != VENDOR_STASH) ? "For something like you, it costs more." : Vendor_Greeting(v.qdc_kind));
 	Evt_End(p);
 	for (i = 0; i < SHOP_MAX; i++)
 	{
@@ -310,7 +312,7 @@ void Shop_Buy(entity p, float n)
 void Shop_Sell(entity p, float n)
 {
 	entity it = edict_num(n);
-	if (!p.shop || it.classname != "invitem" || it.owner != p)
+	if (!p.shop || p.shop.qdc_kind == VENDOR_STASH || it.classname != "invitem" || it.owner != p)
 		return;
 	if (it.it_equip == SLOT_WEAPON)
 	{

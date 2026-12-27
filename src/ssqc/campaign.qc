@@ -195,15 +195,22 @@ void Pack_Forget(entity e)
 	e.pack_of = world;
 }
 
+string Stash_Save(entity p);             // stash.qc
+float Stash_Load(entity p, string s);
 void Pack_Load(entity p, string s)
 {
-	float i = 0;
-	float n = tokenizebyseparator(s, "\n");
-	for (i = 0; i < n; i++)
+	// Line by line. (Not with tokenizebyseparator: there is a limit to how many it finds.)
+	float at = 0, to, len = strlen(s);
+	string l;
+	while (at < len)
 	{
-		tokenizebyseparator(s, "\n");    // Item_Load tokenizes too, so redo it
-		if (!Hero_Load(p, argv(i)) && !Graft_Load(p, argv(i)))
-			Item_Load(p, argv(i));
+		to = strstrofs(s, "\n", at);
+		if (to < 0)
+			to = len;
+		l = substring(s, at, to - at);
+		at = to + 1;
+		if (l != "" && !Hero_Load(p, l) && !Graft_Load(p, l) && !Stash_Load(p, l))
+			Item_Load(p, l);
 	}
 }
 
@@ -232,14 +239,14 @@ void SetChangeParms()
 		parm3 = max(2, self.saved_stuff_y);
 		parm4 = self.saved_ammo_x;
 		parm5 = self.saved_ammo_y;
-		parm_string = strcat(Hero_Save(self), Graft_Save(self), self.saved_pack);     // what you learned stays learned
+		parm_string = strcat(Hero_Save(self), Graft_Save(self), Stash_Save(self), self.saved_pack);     // what you learned stays learned
 		return;
 	}
 	parm2 = self.qdc_gold;
 	parm3 = max(2, self.qdc_potions);
 	parm4 = self.qdc_rockets;
 	parm5 = self.qdc_nails;
-	parm_string = strcat(Hero_Save(self), Graft_Save(self), Pack_Save(self));
+	parm_string = strcat(Hero_Save(self), Graft_Save(self), Stash_Save(self), Pack_Save(self));
 }
 
 // How many times the team has beaten the campaign: monsters, loot and prices

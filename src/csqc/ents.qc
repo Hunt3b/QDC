@@ -195,6 +195,7 @@ string Vendor_Title(float k)
 	if (k == 4) return "Hob Tarrow, the Tanner";
 	if (k == 5) return "Mother Sexton, Relics";
 	if (k == 6) return "Pike, the Eel-wife";
+	if (k == VENDOR_STASH) return "Your chest";
 	return "Old Wen, the Alchemist";
 }
 
@@ -219,7 +220,8 @@ void Vendor_Update(float isnew)
 		self.drawmask = MASK_QDC;
 		self.predraw = Vendor_Predraw;
 		self.angles = '0 270 0';
-		if (self.vendor_kind == 4) { setmodel(self, "progs/qdc_farmer.mdl"); self.idle_count = 8; self.colormod = '0.95 0.8 0.65'; }
+		if (self.vendor_kind == VENDOR_STASH) self.drawmask = 0;          // only a name: the chest is an ordinary thing
+		else if (self.vendor_kind == 4) { setmodel(self, "progs/qdc_farmer.mdl"); self.idle_count = 8; self.colormod = '0.95 0.8 0.65'; }
 		else if (self.vendor_kind == 5) { setmodel(self, "progs/qdc_elder.mdl"); self.idle_count = 8; self.colormod = '0.7 0.75 0.95'; }
 		else if (self.vendor_kind == 6) { setmodel(self, "progs/qdc_maid.mdl"); self.idle_count = 8; self.colormod = '0.7 0.95 0.95'; }
 		else if (self.vendor_kind == 1) { setmodel(self, "progs/ogre.mdl"); self.idle_count = 9; self.colormod = '1.2 1 0.85'; }
@@ -487,7 +489,7 @@ void Labels_Draw(float u)
 
 	for (e = find(world, classname, "vendor"); e; e = find(e, classname, "vendor"))
 	{
-		vector vp = project(e.base_org + '0 0 84');
+		vector vp = project(e.base_org + ((e.vendor_kind == VENDOR_STASH) ? '0 0 44' : '0 0 84'));
 		string vt = Vendor_Title(e.vendor_kind);
 		if (vp_z > 0 && !shop_open && (!cam_first || vlen(e.base_org - player_org) < 600))
 			Text_Draw([vp_x - Text_Width(vt, FALSE, [7 * u, 7 * u, 0]) / 2, vp_y - 7 * u, 0], vt, [7 * u, 7 * u, 0], '1 0.85 0.5', 1, 0);

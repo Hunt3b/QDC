@@ -154,4 +154,11 @@
 #define MARK_GOOD 5         // stand here
 #define EVT_DOWN     13     // somebody is down for good unless a friend comes: who, seconds left, how far along
 #define EVT_HUNTERS  14     // monsters that are after somebody
+#define EVT_STASH_ITEM 15   // something in your chest in the town
+#define EVT_STASH_GONE 16   // which you took out
+
+// The chest is a "vendor" of this kind. How many squares it has:
+#define VENDOR_STASH 8
+#define STASH_W 10
+#define STASH_H 10
 #define FOUND_SHOTGUN 26    // STAT_QDC_FOUND when it is the old shotgun's turn

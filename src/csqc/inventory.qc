@@ -46,20 +46,65 @@ float inv_cell;
 string sheet_text;          // sheet.qc
 string saved_game;          // the campaign we could go back to: who|where|when
 
+// The server tells which things are in the pack now. What we know of those stays; what is
+// new or different follows by itself.
+void Inv_Keep(float n)
+{
+	float i, j, k, had = inv_count;
+	float now[256];
+	for (i = 0; i < n; i++)
+		now[i] = readshort();
+	inv_count = 0;
+	for (i = 0; i < had; i++)
+	{
+		for (j = 0; j < n && now[j] != inv_ent[i]; j++)
+			;
+		if (j >= n)
+			continue;
+		k = inv_count++;
+		if (k == i)
+			continue;
+		inv_ent[k] = inv_ent[i];
+		inv_base[k] = inv_base[i];
+		inv_rarity[k] = inv_rarity[i];
+		inv_gx[k] = inv_gx[i];
+		inv_gy[k] = inv_gy[i];
+		inv_w[k] = inv_w[i];
+		inv_h[k] = inv_h[i];
+		inv_equip[k] = inv_equip[i];
+		inv_sock[k] = inv_sock[i];
+		inv_g1[k] = inv_g1[i];
+		inv_g2[k] = inv_g2[i];
+		inv_g3[k] = inv_g3[i];
+		inv_value[k] = inv_value[i];
+		inv_name[k] = inv_name[i];
+		inv_desc[k] = inv_desc[i];
+		inv_cmp[k] = inv_cmp[i];
+		inv_worth[k] = inv_worth[i];
+		inv_pct[k] = inv_pct[i];
+	}
+}
+
+void Stash_Read();              // stash.qc
+void Stash_Remove(float ent);
+float stash_count;
+
 // Server -> client messages
 void CSQC_Parse_Event()
 {
 	float type = readbyte(), i, j;
 	if (type == EVT_INV_BEGIN)
 	{
-		inv_count = 0;
-		readbyte();
+		Inv_Keep(readbyte());
 		inv_stats = readstring();
 	}
 	else if (type == EVT_INV_ITEM)
 	{
-		i = min(inv_count, INV_MAX - 1);
-		inv_ent[i] = readshort();
+		j = readshort();
+		for (i = 0; i < inv_count && inv_ent[i] != j; i++)
+			;
+		i = min(i, INV_MAX - 1);
+		inv_ent[i] = j;
 		inv_base[i] = readbyte();
 		inv_rarity[i] = readbyte();
 		inv_gx[i] = readbyte();
@@ -78,7 +123,7 @@ void CSQC_Parse_Event()
 		Cmp_Read(inv_cmp[i]);
 		inv_worth[i] = cmp_worth;
 		inv_pct[i] = cmp_pct;
-		inv_count = i + 1;
+		inv_count = max(inv_count, i + 1);
 	}
 	else if (type == EVT_SHEET)
 		sheet_text = strzone(readstring());
@@ -116,7 +161,12 @@ void CSQC_Parse_Event()
 		shop_open = i;
 		for (j = 0; j < SHOP_MAX; j++)
 			shop_used[j] = 0;
+		stash_count = 0;
 	}
+	else if (type == EVT_STASH_ITEM)
+		Stash_Read();
+	else if (type == EVT_STASH_GONE)
+		Stash_Remove(readshort());
 	else if (type == EVT_SHOP_ITEM)
 	{
 		i = readbyte();
@@ -243,7 +293,12 @@ float inv_drag;
 #define DROP_SOCKET 3       // onto drop_item
 #define DROP_FLOOR 4
 #define DROP_SELL 5
+#define DROP_STASH 6        // into the chest in the town
 float drop_x, drop_y, drop_item;
+
+float Stash_Aim(float iw, float ih);       // stash.qc
+vector stash_grid;
+void Stash_Tip(float w, float h, float u);
 
 float Inv_Index(float ent)
 {
@@ -264,7 +319,7 @@ float Inv_DropAt(float i)
 	if (!Inv_CursorIn(inv_panel_pos, inv_panel_size))
 	{
 		if (shop_open && Inv_CursorIn(shop_pos, shop_size))
-			return DROP_SELL;
+			return (shop_open == VENDOR_STASH) ? DROP_STASH : DROP_SELL;
 		return DROP_FLOOR;
 	}
 	drop_item = inv_hover;
@@ -291,6 +346,7 @@ string Inv_DropWord(float i, float to)
 	case DROP_WEAR: return "Let go: wear it";
 	case DROP_SOCKET: return strcat("Let go: put it in the ", inv_name[drop_item]);
 	case DROP_FLOOR: return "Let go: drop it on the floor";
+	case DROP_STASH: return "Let go: leave it in your chest";
 	case DROP_SELL: return strcat("Let go: sell it for ", ftos(inv_value[i]));
 	}
 	return "";
@@ -316,6 +372,8 @@ void Inv_DragDraw(float u)
 		vector gp = inv_panel_pos + [c / 2 + drop_x * c, (INV_TOP + INV_GRID + drop_y) * c, 0];
 		drawfill(gp, s, '0.4 1 0.45', 0.28, 0);
 	}
+	else if (to == DROP_STASH && Stash_Aim(inv_w[i], inv_h[i]))
+		drawfill(stash_grid + [drop_x * c, drop_y * c, 0], s, '0.4 1 0.45', 0.28, 0);
 	vector p = cursor_pos - inv_grab * c;
 	Item_Art(inv_base[i], p, s, c, 0.92);
 	string t = Inv_DropWord(i, to);
@@ -455,13 +513,16 @@ void Shop_Tip(float w, float h, float u)
 	if (shop_open && !set_open && shop_hover >= 0)
 		Tip_Pair(shop_pos_x + shop_size_x, inv_open ? inv_panel_pos_x : w, 1, cursor_pos_y, shop_item[shop_hover], shop_desc[shop_hover], shop_rarity[shop_hover],
 			strcat("Click: buy for ", ftos(shop_price[shop_hover]), " gold"), shop_cmp[shop_hover], w, h, u);
+	Stash_Tip(w, h, u);
 	if (inv_hover >= 0 && inv_open && !inv_held && !inv_drag)
 	{
 		float i = inv_hover;
 		string foot = inv_equip[i] ? "Click: take off" : "Click: equip";
 		if (Is_Gem(inv_base[i]))
 			foot = "Click: pick up";
-		if (shop_open)
+		if (shop_open == VENDOR_STASH)
+			foot = strcat(foot, "   Right click: leave it here");
+		else if (shop_open)
 			foot = strcat(foot, "   Right click: sell for ", ftos(inv_value[i]));
 		else
 			foot = strcat(foot, "   Right click: drop");
@@ -510,6 +571,8 @@ float Inv_Click(float button)
 		if (inv_equip[inv_hover])       // drawn in the middle of its place
 			inv_grab = [inv_w[inv_hover] / 2, inv_h[inv_hover] / 2, 0];
 	}
+	else if (shop_open == VENDOR_STASH)
+		localcmd(strcat("cmd qdc_store ", ftos(inv_ent[inv_hover]), "\n"));
 	else if (shop_open)
 		localcmd(strcat("cmd qdc_sell ", ftos(inv_ent[inv_hover]), "\n"));
 	else
@@ -546,6 +609,12 @@ void Inv_Release()
 	case DROP_WEAR: localcmd(strcat("cmd qdc_use ", ftos(ent), "\n")); return;
 	case DROP_SOCKET: localcmd(sprintf("cmd qdc_socket %g %g\n", ent, inv_ent[drop_item])); return;
 	case DROP_FLOOR: localcmd(strcat("cmd qdc_drop ", ftos(ent), "\n")); return;
+	case DROP_STASH:
+		if (Stash_Aim(inv_w[i], inv_h[i]))
+			localcmd(sprintf("cmd qdc_store %g %g %g\n", ent, drop_x, drop_y));
+		else
+			localcmd(strcat("cmd qdc_store ", ftos(ent), "\n"));
+		return;
 	case DROP_SELL: localcmd(strcat("cmd qdc_sell ", ftos(ent), "\n")); return;
 	}
 }

@@ -1,14 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 34)
+# QDC: Quake Dungeon Crawler (prototype, round 35)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 34:**
+**New in round 35:**
 
-- **Smaller words and faces.** Text is about an eighth smaller everywhere, and so are the portraits and windows of the people you talk to and trade with. If you liked it larger: **O**, Text and bars, Text size.
-- **Red only round the edge.** A monster that is after you and out of sight now has a thin red outline, not a red body.
-- **No more red woods.** Outdoors and in caves the game took the sky over the trees for a wall, so everything stayed red. Now only what really is behind something gets the outline.
-- **Smaller medkits.** The case is about a quarter smaller. The beam of light and the cross are as they were.
-- **Put right:** a weapon that your nemesis took no longer comes back when the team starts the level over. It did if you had moved it, put a rune in it or been given it since the level began, and then there were two.
+- **A chest for your gear.** It stands in Hallowmere, to the left of where you arrive. Walk up to it and it opens beside your pack: right click a thing or drag it in to leave it, click it in the chest to take it back. Everybody has their own, a hundred squares of it, and nobody else can see or take what is in yours. It is kept with your saved game.
+- **Items that nobody could pick up.** If your pack was full when you clicked something, it lay there dead from then on, for you and for everybody else in the team, even once there was room. Now it stays what it was. If a click on something fails, the game says why: no room, no way to get there, or somebody else has it.
+- **Less waiting for whoever joins.** Every time they picked something up, their whole pack was sent to them again. Now only what changed is.
+- **Red outlines only behind things.** A monster gets one when a wall, a pillar or something else stands between it and the camera, and not when it is only out of your hero's sight.
+- **The mouse stays in the game.** It can't slip onto another monitor any more. It is free again when you switch to another program, open the menu or the console. To have it as it was: **O**, Play and sound, "Keep mouse in the window".
+- **Credits** in the settings (**O**), and the licence of one shader put right: see [Licence and credits](#licence-and-credits).
+
+**From round 34:** smaller words, faces and medkits, a thin red outline instead of a red body, and no more red woods.
 
 **From round 33:** walking and shooting through friends, Nightmare, a minute to get somebody back up, a shotgun for everybody, a clear font, arrows for better and worse, an inventory you can drag things about in, your own keys, monsters seen through walls, and fairer fights.
 
@@ -445,7 +448,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_lives` | 3 | Lives per level |
 | `qdc_tier` | 0 | 0 = Normal, 1 = Nightmare 1 and so on (settings screen, host only) |
 | `qdc_pass` | 1 | 0 = heroes block each other and each other's shots (settings screen, host only) |
-| `qdc_xray` / `qdc_signs` | 1 / 1 | Red monsters behind walls; rings and numbers for healing and strength (settings screen) |
+| `qdc_xray` / `qdc_signs` | 1 / 1 | A red outline round monsters that something hides; rings and numbers for healing and strength (settings screen) |
 | `qdc_text` | 1 | Size of the letters, 0.85 to 1.2 (settings screen) |
 | `qdc_boss_health` | 11000 | Boss health on the first run |
 | `qdc_boss` | 0 | 0 = a random boss. 1 to 8 always gives the same kind (8 is the Furnace God) |
@@ -471,6 +474,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_luck` | 1 | How much the loot leans toward things better than yours (0 = plain chance) |
 | `qdc_save` | 1 | 0 = never save the game (set by whoever hosts) |
 | `qdc_insane` | 1 | 0 = no visions on level 4 (also on the settings screen) |
+| `qdc_mouselock` | 1 | 0 = the mouse can leave the window (also on the settings screen) |
 | `qdc_cursor` | 1 | Size of the axe pointer (also on the settings screen) |
 | `qdc_hud` | 0.78 | Size of the status bar (also on the settings screen) |
 | `qdc_party_health` / `qdc_party_boss` | 0.45 / 0.65 | Extra health for monsters / the boss, for each hero after the first |
@@ -531,7 +535,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `defs.qc`: the main tuning numbers. Start here.
   - `classes.qc`, `player.qc`: the classes and their attacks.
   - `items.qc`: items, bonuses, drops and the inventory.
-  - `legends.qc`: the legendaries. `named.qc`: the named monsters. `vendor.qc`: the shops.
+  - `legends.qc`: the legendaries. `named.qc`: the named monsters. `vendor.qc`: the shops. `stash.qc`: the chest in the town.
   - `shuffle.qc`: where monsters, chests and events are on each trip through the country.
   - `sets.qc`: the item sets. `ways.qc`: roads, cave mouths and signs. `bellwether.qc`: the thing in the wood.
   - `effects.qc`: burning, freezing and poison.
@@ -609,9 +613,18 @@ To rebuild after an edit:
 
 ## Licence and credits
 
-QDC's own code, art and music (`src\`, `tools\`, `qdc\`) are MIT licensed, see `LICENSE`.
-The letters are Barlow Semi Condensed, under the SIL Open Font License (`tools\fonts\OFL.txt`).
-`src\shared\fteextensions.qc` is generated by the FTE engine.
+QDC is an unofficial fan mod. Quake is a trademark of id Software. QDC is not made, checked or
+supported by id Software, and contains none of its game files.
+
+QDC's own code, art and music are MIT licensed, see `LICENSE`. These parts are not, and `NOTICE.txt` lists them too:
+
+- `qdc\glsl\rtlight.glsl`, the shader for moving lights, is adapted from the FTEQW engine and is under the
+  GNU General Public License, version 2 (`qdc\glsl\COPYING-GPL2.txt`).
+- The wall and floor textures are based on LibreQuake, under a BSD licence (`maps\LICENSE-LibreQuake-textures.txt`).
+- The letters are Barlow Semi Condensed, under the SIL Open Font License (`tools\fonts\OFL.txt`).
+- `src\shared\fteextensions.qc` is generated by the FTE engine.
+
+The voices were made with the speech synthesiser Kokoro.
 The destructible scenery was inspired by
 [Quake VR](https://github.com/vittorioromeo/quakevr). That mod is GPL licensed, so
 none of its code is used here; ours is written from scratch.

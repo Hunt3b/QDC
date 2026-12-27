@@ -1206,7 +1206,30 @@ void Evt_End(entity p)
 	multicast('0 0 0', MULTICAST_ONE_R);
 }
 
-// Send this player's whole inventory to their screen (only when it changes).
+// Has their screen this very thing already? A message to a player far away takes a while,
+// and with a full pack all of it again for every medkit made them wait.
+.string sent_as;
+.entity sent_to;
+float Inv_Sent(entity p, entity e, string cmp)
+{
+	string s = strcat(sprintf("%g %g %g %g %g ", e.it_base, e.it_rarity, e.it_gx, e.it_gy, e.it_equip), sprintf("%g %g %g %g %g ", e.it_sock, e.it_g1, e.it_g2, e.it_g3, Item_Value(e)), e.classname, e.netname, e.it_desc, cmp);
+	if (e.sent_to == p && e.sent_as == s)
+		return TRUE;
+	e.sent_to = p;
+	e.sent_as = s;
+	return FALSE;
+}
+
+// Their screen starts with nothing (a new level, or the game has just begun).
+void Inv_Unsent(entity p)
+{
+	entity e;
+	for (e = findentity(world, sent_to, p); e; e = findentity(e, sent_to, p))
+		e.sent_as = "";
+}
+
+// Send this player's inventory to their screen (only when it changes): which things are in
+// it, and those of them that are new or different.
 entity worth_at;                 // the last thing on the floor whose worth was worked out again
 float worth_more;
 void Inv_Send(entity p)
@@ -1215,8 +1238,15 @@ void Inv_Send(entity p)
 		return;
 	worth_more = TRUE;
 	worth_at = world;
-	entity e;
+	entity e, nx;
 	float count = 0;
+	// What has left the pack is forgotten there, so if it comes back it has to be sent again
+	for (e = findentity(world, sent_to, p); e; e = nx)
+	{
+		nx = findentity(e, sent_to, p);
+		if (e.classname != "stashitem" && (e.classname != "invitem" || e.owner != p))
+			e.sent_to = world;
+	}
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 		if (e.owner == p)
 			count++;
@@ -1238,12 +1268,18 @@ void Inv_Send(entity p)
 
 	Evt_Begin(EVT_INV_BEGIN);
 	WriteByte(MSG_MULTICAST, count);
+	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+		if (e.owner == p)
+			WriteShort(MSG_MULTICAST, num_for_edict(e));
 	WriteString(MSG_MULTICAST, s);
 	Evt_End(p);
 
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 	{
 		if (e.owner != p)
+			continue;
+		s = e.it_equip ? "" : Inv_Compare(p, e);
+		if (Inv_Sent(p, e, s))
 			continue;
 		Evt_Begin(EVT_INV_ITEM);
 		WriteShort(MSG_MULTICAST, num_for_edict(e));
@@ -1261,12 +1297,13 @@ void Inv_Send(entity p)
 		WriteShort(MSG_MULTICAST, floor(Item_Value(e) / 5));
 		WriteString(MSG_MULTICAST, e.netname);
 		WriteString(MSG_MULTICAST, e.it_desc);
-		WriteString(MSG_MULTICAST, e.it_equip ? "" : Inv_Compare(p, e));
+		WriteString(MSG_MULTICAST, s);
 		Evt_End(p);
 	}
 }
 
 void Graft_Hands(entity p);        // grafts.qc
+void Stash_Untold(entity p);       // stash.qc
 void Inv_Changed(entity p)
 {
 	Graft_Hands(p);
@@ -1274,11 +1311,15 @@ void Inv_Changed(entity p)
 	Set_Reword(p);
 	Inv_Send(p);
 	Sheet_Send(p);
+	if (p.shop)
+		Stash_Untold(p);
 }
 
 // Put an item straight into a pack (or equip it if asked). FALSE if no room.
 float Inv_Give(entity p, entity it, float equip)
 {
+	entity own = it.owner;
+	string cls = it.classname;
 	it.owner = p;
 	it.classname = "invitem";
 	it.it_equip = 0;
@@ -1286,8 +1327,10 @@ float Inv_Give(entity p, entity it, float equip)
 		it.it_equip = (it.it_kind == SLOT_RING) ? SLOT_RING : it.it_kind;
 	else if (!Inv_Place(p, it))
 	{
-		it.classname = "newitem";
-		it.owner = world;
+		// Still what it was. Something on the floor has to go on being "loot", or
+		// nobody could ever pick it up again.
+		it.classname = cls;
+		it.owner = own;
 		return FALSE;
 	}
 	it.solid = SOLID_NOT;
@@ -1478,6 +1521,8 @@ void Player_CheckPick()
 	if (l.classname != "loot" || time > self.pick_until)
 	{
 		self.pick_target = world;
+		if (l.classname == "loot")
+			centerprint(self, strcat("You can't get to ", (l.loot_kind == LOOT_ITEM) ? l.netname : "that", " from here\n", "Walk up to it another way and click it again"));
 		return;
 	}
 	if (FlatDist(self.origin, l.origin) < (self.first_person ? 150 : 52) && fabs(self.origin_z - l.origin_z) < 80)
@@ -1488,9 +1533,14 @@ void Player_CheckPick()
 	}
 	// On the way but going nowhere: something stands between them. If it is
 	// near and in plain sight, it comes to the hand instead.
-	if (vlen(self.velocity) > 25 || !self.pick_still)
+	// (Sliding along a wall is going nowhere as well: only coming nearer counts.)
+	float far = FlatDist(self.origin, l.origin);
+	if (!self.pick_still || far < self.pick_near - 6)
+	{
 		self.pick_still = time;
-	if (time - self.pick_still > 0.5 && FlatDist(self.origin, l.origin) < 170 && fabs(self.origin_z - l.origin_z) < 150)
+		self.pick_near = far;
+	}
+	if (time - self.pick_still > 0.7 && FlatDist(self.origin, l.origin) < 170 && fabs(self.origin_z - l.origin_z) < 150)
 	{
 		traceline(self.origin + '0 0 20', l.origin + '0 0 20', MOVE_NOMONSTERS, self);
 		if (trace_fraction == 1)
@@ -1499,6 +1549,8 @@ void Player_CheckPick()
 			Loot_Take(self, l);
 		}
 	}
+	else if (time - self.pick_still > 3)
+		self.pick_until = 0;         // and says so, above
 }
 
 // Could a hero walk up to something lying here? Sets loot_floor to the floor.
@@ -2090,6 +2142,8 @@ void Player_SetClass(entity p, float c)
 
 void Shop_Buy(entity p, float n);
 void Shop_Sell(entity p, float n);
+void Stash_Put(entity p, entity it, float gx, float gy);     // stash.qc
+void Stash_Take(entity p, entity it);
 void Skill_Cast(entity p, float n);
 void Save_Hello(entity p, string id);
 void Rule_Set(entity p, string what, float v);        // rules.qc
@@ -2145,10 +2199,22 @@ void SV_ParseClientCommand(string cmd)
 	{
 		entity l = edict_num(stof(argv(1)));
 		entity had = self.pick_target;
+		if (stof(argv(1)) && self.health > 0 && l.classname != "loot" && l.classname != "chest")
+			centerprint(self, "Somebody else has that already");
 		self.pick_target = (l && (l.classname == "loot" || (l.classname == "chest" && l.clickable)) && self.health > 0) ? l : world;
 		self.pick_until = time + 12;
 		if (self.pick_target != had)
 			self.pick_still = 0;         // (clicking the same thing again is no fresh start)
+		return;
+	}
+	if (c == "qdc_store")
+	{
+		Stash_Put(self, edict_num(stof(argv(1))), (argv(2) != "") ? stof(argv(2)) : -1, stof(argv(3)));
+		return;
+	}
+	if (c == "qdc_fetch")
+	{
+		Stash_Take(self, edict_num(stof(argv(1))));
 		return;
 	}
 	if (c == "qdc_socket")
@@ -2180,7 +2246,10 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_hello")
 	{
-		Save_Hello(self, argv(1));
+		string who = argv(1);
+		Inv_Unsent(self);            // their screen has only just begun
+		Inv_Send(self);
+		Save_Hello(self, who);
 		return;
 	}
 	if (c == "qdc_continue")

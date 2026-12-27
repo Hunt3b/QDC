@@ -206,8 +206,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		if (cam_look)
 			return FALSE;           // the engine turns the view
 		cursor_pos = cursor_pos + [scanx, chary, 0];
-		cursor_pos_x = bound(0, cursor_pos_x, screen_size_x);
-		cursor_pos_y = bound(0, cursor_pos_y, screen_size_y);
+		cursor_pos_x = bound(0, cursor_pos_x, screen_size_x - 3);      // a bit of the pointer always shows
+		cursor_pos_y = bound(0, cursor_pos_y, screen_size_y - 3);
 		return TRUE;
 	case IE_KEYDOWN:
 		if (scanx == K_MOUSE1 || scanx == K_MOUSE2)

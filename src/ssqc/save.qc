@@ -38,7 +38,7 @@ string Save_Hero(entity p)
 {
 	string s = strcat("H|", p.save_id, sprintf("|%g|%g|%g|", p.qdc_class, p.qdc_gold, p.qdc_potions), sprintf("%g|%g|%g|", p.qdc_rockets, p.qdc_nails, p.qdc_kills));
 	s = strcat(s, ftos(p.qdc_runs), "|", ftos(p.xp_level), "|", strreplace("|", "", p.netname), "\n");
-	return strcat(s, Hero_Save(p), Graft_Save(p), Pack_Save(p), "E\n");
+	return strcat(s, Hero_Save(p), Graft_Save(p), Stash_Save(p), Pack_Save(p), "E\n");
 }
 
 void Save_Write()
@@ -101,6 +101,13 @@ void Save_Write()
 	fclose(f);
 }
 
+// Something moved into the chest or out of it: don't leave that for long.
+void Save_Soon()
+{
+	if (save_next)
+		save_next = min(save_next, time + 1);
+}
+
 void Save_Frame()
 {
 	if (time < save_next)
@@ -148,6 +155,9 @@ float Save_Restore(entity p, string id)
 		if (e.owner == p)
 			remove(e);
 	}
+	Stash_Clear(p);
+	if (p.shop)
+		Shop_Close(p);
 	for (f = 0; f < PLACES; f++)
 		p.gr_k[f] = p.gr_g[f] = 0;
 	parm_string = pack;

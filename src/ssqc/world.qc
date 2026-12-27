@@ -100,6 +100,8 @@ void worldspawn()
 	precache_model("progs/gib2.mdl");
 	precache_model("progs/gib3.mdl");
 
+	if (place_num == PLACE_TOWN)
+		Stash_Spawn();
 	precache_sound("weapons/ax1.wav");
 	precache_sound("player/axhit1.wav");
 	precache_sound("player/axhit2.wav");

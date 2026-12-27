@@ -348,27 +348,21 @@ void Hunters_Read()
 	ht_at = time;
 }
 
-// Is this spot one that we can't see: out of the hero's sight, or behind a wall?
-float Hunter_Hidden(vector o)
+// Does something stand between this spot and the camera? The camera looks north, so
+// that is something south of it.
+float Hunter_Covered(vector o)
 {
-	if (!cam_first && gd_w && mm_loaded == 1)
-	{
-		traceline(player_org + '0 0 20', o + '0 0 24', MOVE_NOMONSTERS, world);
-		if (trace_fraction < 1 && !trace_startsolid)
-			return TRUE;
-		float x = floor((o_x - gd_ox) / QDC_TILE), y = (o_y - gd_oy) / QDC_TILE, i;
-		if (Rock_At(x, floor(y)))
-			return TRUE;                    // a room nobody has been in
-		// Behind a wall: one this high hides some two tiles to the north of it
-		for (i = 0.3; i < 2.1; i += 0.45)
-			if (Rock_At(x, floor(y - i)))
-				return TRUE;
-		return FALSE;
-	}
+	traceline(o, cam_origin, MOVE_NOMONSTERS, world);
 	// In the open the camera hangs above the sky, and in a cave above the roof. Neither is
 	// drawn from up there, so what is hit from below hides nothing.
-	traceline(o + '0 0 24', cam_origin, MOVE_NOMONSTERS, world);
 	return trace_fraction < 1 && !trace_startsolid && (cam_first || trace_plane_normal_z > -0.3);
+}
+
+// A monster is hidden when neither its middle nor its head can be seen. One that is only
+// out of the hero's sight, or in the dark, isn't: just what stands behind something.
+float Hunter_Hidden(vector o)
+{
+	return Hunter_Covered(o) && Hunter_Covered(o + '0 0 26');
 }
 
 // They are drawn by themselves into a picture as large as the screen, and only the edge
