@@ -580,6 +580,12 @@ namespace Qdc
                 text = text.Trim().Trim('"');
                 if (text == "" || !Path.IsPathRooted(text)) { Change(verdict, "Choose a folder, such as C:\\QDC.", Look.Dim); return null; }
                 string dir = Path.GetFullPath(text), have = Core.FindQdcIn(dir);
+                int has = have == null ? 0 : Core.NumberIn(Core.InstalledRound(have));
+                if (has > latest.Number)        // its saved games may not work in an older round
+                {
+                    Change(verdict, "Round " + has + " is already here, and it is newer than " + latest.Name + ". Choose another folder.", Look.Red);
+                    return null;
+                }
                 if (have != null)
                 {
                     Change(verdict, Core.InstalledRound(have) + " is already here. It will be upgraded, and saved games stay.", Look.Gold);

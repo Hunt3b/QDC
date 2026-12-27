@@ -20,5 +20,5 @@ FTEQW by the FTE team, GNU GPL version 2. It comes from the FTEQW site and is no
 https://www.fteqw.org
 
 The game
-QDC has credits of its own, in the README in your QDC folder.
+QDC has a credits page of its own. NOTICE.txt in your QDC folder lists every part that is not under the MIT licence.
 https://github.com/Hunt3b/QDC
