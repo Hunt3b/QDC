@@ -50,7 +50,7 @@ void Ceiling_Strip(string sh, float x1, float x2, float y, vector tint)
 void Ceiling_Draw()
 {
 	float lv = getstatf(STAT_QDC_LEVEL);
-	if (!gd_w || lv < 1 || lv > 7)
+	if (!gd_w || !PLACE_ROOMS(lv))
 		return;
 	string sh = strcat("qdc_ceil", ftos(lv));
 	vector tint = '0.95 1.05 1.2';
@@ -311,7 +311,7 @@ void Rock_Draw()
 {
 	Cut_Update();
 	float lv = getstatf(STAT_QDC_LEVEL);
-	if (!gd_w || lv < 1 || lv > 7 || mm_loaded != 1)
+	if (!gd_w || !PLACE_ROOMS(lv) || mm_loaded != 1)
 		return;
 	float px = floor((player_org_x - gd_ox) / QDC_TILE), py = floor((player_org_y - gd_oy) / QDC_TILE);
 	if (px != rk_px || py != rk_py || time > rk_next || rk_next > time + 1)

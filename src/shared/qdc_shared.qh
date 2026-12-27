@@ -115,6 +115,8 @@
 #define PLACE_POST 12
 #define PLACE_MEWS 13
 #define PLACE_LAST 13
+// Dug out of the rock or under a roof: made of rooms, with solid tops between them
+#define PLACE_ROOMS(l) (((l) >= 1 && (l) <= PLACE_PITS) || (l) == PLACE_POST || (l) == PLACE_MEWS)
 #define Place_Random(n) (((n) >= 1 && (n) <= 7) || (n) >= PLACE_POST)       // built out of rooms, new every time
 #define Place_Cave(n) (((n) >= 5 && (n) <= 7) || (n) >= PLACE_POST)
 #define Place_Above(n) (((n) >= PLACE_POST) ? PLACE_FELL : PLACE_WOODS)      // where a cave comes out

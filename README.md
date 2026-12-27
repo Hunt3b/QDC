@@ -8,6 +8,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Resistances** to fire, cold, poison and lightning, on armour, belts, relics and rings, on some item sets and from runes in armour. They are on the character screen (**C**) and in every tooltip, and stop at 75%.
 - **The country round Hallowmere** has trees, rocks, stumps, thorns and wrecked wagons in it. The farms are as they were.
 - **What fell from the sky** now looks like it: deep craters with a thrown-up rim, a furrow where it came in, ground that is still molten, and trees knocked flat all round.
+- **Fixed since the first round 31 download:** the tops of walls and pillars, and the ceilings in first person, were missing in the newest indoor places. That left spiked pillars and loose panels.
 
 **From round 30:** belts, a character screen on **C** with your hero to turn round, more places and people to find, and saved games on **B** in the town.
 
