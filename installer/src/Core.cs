@@ -576,8 +576,7 @@ namespace Qdc
                 File.Delete(unfinished);
             }
             DeleteFolder(work);
-            var made = Directory.CreateDirectory(work);
-            made.Attributes |= FileAttributes.Hidden;
+            Directory.CreateDirectory(work);
             try
             {
                 p.Report("Comparing your files with " + round.Name, 0);
@@ -625,9 +624,8 @@ namespace Qdc
         {
             var m = new Installed { Name = round.Name, Files = files.ToDictionary(f => f.Path, f => f.Sha) };
             string file = Path.Combine(dir, Marker);
-            if (File.Exists(file)) File.Delete(file);       // a hidden file can't be written over
+            if (File.Exists(file)) File.Delete(file);       // version 1.0 hid it, and a hidden file can't be written over
             File.WriteAllText(file, Json.Serialize(m));
-            File.SetAttributes(file, FileAttributes.Hidden);
         }
 
         static void Collect(Round round, List<GameFile> all, List<GameFile> need, string work, string fresh, Progress p)

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds "QDC Installer.exe" on Linux. Needs mono-devel and binutils-mingw-w64-x86-64.
+# Builds "QDC Installer.exe" on Linux, for trying things out. The one that players get is
+# built on Windows from QdcInstaller.csproj (.github/workflows/installer.yml). Needs mono-devel and binutils-mingw-w64-x86-64.
 # build.sh [output folder] [extra mcs flags]; the default folder is installer/out.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
@@ -11,7 +12,7 @@ mkdir -p "$out"
 res=""
 for f in "$here"/art/*; do res="$res -resource:$f,$(basename "$f")"; done
 # shellcheck disable=SC2086
-mcs -target:winexe -optimize+ -sdk:4.7.2-api "$@" -out:"$out/QDC Installer.exe" -win32res:"$out/app.res" $res \
+mcs -target:winexe -optimize+ -define:MONO -sdk:4.7.2-api "$@" -out:"$out/QDC Installer.exe" -win32res:"$out/app.res" $res \
   -resource:"$here/qdc.ico",qdc.ico \
   -resource:"$here/../tools/fonts/BarlowSemiCondensed-SemiBold.ttf",font.ttf \
   -resource:"$here/credits.txt",credits.txt -resource:"$here/../LICENSE",LICENSE \

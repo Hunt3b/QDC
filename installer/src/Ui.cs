@@ -11,15 +11,23 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("QDC Installer")]
+[assembly: AssemblyDescription("Installs and upgrades QDC, a fan-made dungeon crawler for Quake")]
 [assembly: AssemblyProduct("QDC: Quake Dungeon Crawler")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyCompany("QDC contributors")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 QDC contributors. MIT licence.")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyInformationalVersion("1.2")]
+#if MONO
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
+#endif
 
 namespace Qdc
 {
@@ -33,13 +41,44 @@ namespace Qdc
             System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
             System.Net.ServicePointManager.DefaultConnectionLimit = 8;
 #if TEST
-            Core.Api = args[0] + "/api"; Core.Raw = args[0] + "/raw"; Core.Zip = args[0] + "/zip";
-            Core.EnginePage = args[0] + "/engine.html"; Core.EngineAnyHost = true;
+            if (args[0] != "real") { Core.Api = args[0] + "/api"; Core.Raw = args[0] + "/raw"; Core.Zip = args[0] + "/zip";
+            Core.EnginePage = args[0] + "/engine.html"; Core.EngineAnyHost = true; }
 #endif
             try { SetProcessDPIAware(); } catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }
             Application.EnableVisualStyles();
-            Application.Run(new Stage());
+            var stage = new Stage();
+#if TEST
+            if (args.Length > 1) stage.Shown += (s, e) => stage.Tour(args[1], args[2], args[3]);
+#endif
+            Application.Run(stage);
         }
+    }
+
+    // Windows' own way to make a shortcut. The order of the methods matters.
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+    class ShellLink { }
+
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellLinkW
+    {
+        void GetPath(IntPtr file, int size, IntPtr data, int flags);
+        void GetIDList(out IntPtr list);
+        void SetIDList(IntPtr list);
+        void GetDescription(IntPtr text, int size);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
+        void GetWorkingDirectory(IntPtr dir, int size);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string dir);
+        void GetArguments(IntPtr args, int size);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string args);
+        void GetHotkey(out short key);
+        void SetHotkey(short key);
+        void GetShowCmd(out int show);
+        void SetShowCmd(int show);
+        void GetIconLocation(IntPtr file, int size, out int index);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string file, int index);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, int zero);
+        void Resolve(IntPtr window, int flags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
     }
 
     static class Look
@@ -626,14 +665,9 @@ namespace Qdc
                         p.Log(e.Message);
                     }
                 Core.Remember(dir);
-                string self = Path.Combine(dir, "QDC Installer.exe");
-                try
-                {
-                    if (!string.Equals(Path.GetFullPath(Application.ExecutablePath), self, StringComparison.OrdinalIgnoreCase))
-                        File.Copy(Application.ExecutablePath, self, true);      // at hand for the next upgrade
-                    if (link) Shortcut(dir, self);
-                }
-                catch (Exception e) { warning = "QDC is ready, but the shortcut couldn't be made. " + e.Message; }
+                if (link)
+                    try { Shortcut(dir); }
+                    catch (Exception e) { warning = "QDC is ready, but the shortcut couldn't be made. " + e.Message; }
             }, () =>
             {
                 installed = dir;
@@ -641,18 +675,16 @@ namespace Qdc
             });
         }
 
-        static void Shortcut(string dir, string icon)
+        static void Shortcut(string dir)
         {
-            var type = Type.GetTypeFromProgID("WScript.Shell");
-            if (type == null) return;
-            object shell = Activator.CreateInstance(type);
-            string at = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "QDC.lnk");
-            object l = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { at });
-            Action<string, string> set = (n, v) => l.GetType().InvokeMember(n, BindingFlags.SetProperty, null, l, new object[] { v });
-            set("TargetPath", Path.Combine(dir, "Play QDC.bat"));
-            set("WorkingDirectory", dir);
-            set("IconLocation", icon + ",0");
-            l.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, l, null);
+            var link = (IShellLinkW)new ShellLink();
+            link.SetPath(Path.Combine(dir, "Play QDC.bat"));
+            link.SetWorkingDirectory(dir);
+            link.SetDescription("QDC: Quake Dungeon Crawler");
+            string engine = Core.FindEngine(dir);
+            if (engine != null) link.SetIconLocation(engine, 0);
+            ((IPersistFile)link).Save(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "QDC.lnk"), true);
         }
 
         void Finished(string dir, Outcome done, string warning)
@@ -728,6 +760,45 @@ namespace Qdc
                 });
             }) { IsBackground = true }.Start();
         }
+
+#if TEST
+        /// <summary>Goes through a real install by itself and takes a picture of every page.</summary>
+        public void Tour(string pictures, string to, string quake)
+        {
+            int step = 0;
+            var clock = new System.Windows.Forms.Timer { Interval = 1500 };
+            Action<string> snap = name =>
+            {
+                using (var b = new Bitmap(Width, Height))
+                {
+                    DrawToBitmap(b, new Rectangle(0, 0, Width, Height));
+                    b.Save(Path.Combine(pictures, name + ".png"));
+                }
+            };
+            Action<string> press = text => page.OfType<Plate>().First(b => b.Text == text).PerformClick();
+            clock.Tick += (s, e) =>
+            {
+                if (step == 0 && latest == null && trouble == null) return;
+                if (step == 5 && lines[0].Text == "Installing") return;
+                switch (step++)
+                {
+                    case 0: snap("1-home"); press("Credits"); break;
+                    case 1: snap("2-credits"); press("Back"); break;
+                    case 2:
+                        press("New install");
+                        var boxes = page.OfType<TextBox>().ToList();
+                        boxes[0].Text = to;
+                        boxes[1].Text = quake;
+                        break;
+                    case 3: snap("3-install"); press("Install"); break;
+                    case 4: snap("4-working"); break;
+                    case 5: snap("5-done"); break;
+                    default: clock.Stop(); Close(); break;
+                }
+            };
+            clock.Start();
+        }
+#endif
 
         void Failed(Exception e)
         {

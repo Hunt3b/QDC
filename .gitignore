@@ -44,3 +44,5 @@ qdc/data/qdc_seen_*.txt
 
 # The installer, built by installer/build.sh
 installer/out/
+installer/bin/
+installer/obj/
