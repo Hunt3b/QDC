@@ -107,7 +107,7 @@ namespace Qdc
 
         public static Font Font(float pixels)
         {
-#if TEST    // Mono can't draw fonts that aren't installed. Windows can.
+#if MONO    // Mono can't draw fonts that aren't installed. Windows can.
             var f = new FontFamily("Barlow Semi Condensed SemiBold");
 #else
             var f = fonts.Families[0];
