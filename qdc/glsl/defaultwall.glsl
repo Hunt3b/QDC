@@ -157,12 +157,13 @@ float window(float east, float north, float high)
 		vec2 at = vec2(east, north + high * 0.84 + cvar_qdc_cut_ahead) + cut_eye;
 		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
 	}
-	return max(d, (north - 8.0) * 3.0);
+	// (and rocks beside the hero stay whole out there: only what is south of them is in the way)
+	return max(d, (north - (cvar_qdc_seen_wide > 0.0 ? 8.0 : -12.0)) * 3.0);
 }
-// Pillars and raised floors only open where they cover the hero
+// Pillars and raised floors only open where they cover the hero. Low things never do.
 float peephole(float east, float north, float high)
 {
-	return (north > 40.0) ? 99.0 : length(vec2(east, (high - 24.0 + north * 1.19) * 0.7)) - 46.0;
+	return (north > 40.0 || high < 44.0) ? 99.0 : length(vec2(east, (high - 24.0 + north * 1.19) * 0.7)) - 46.0;
 }
 float rim(float d) { return mix(0.3, 1.0, smoothstep(0.0, 14.0, d)); }
 float seen_bit(vec3 m, float c)
