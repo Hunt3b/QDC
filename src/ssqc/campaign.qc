@@ -166,6 +166,35 @@ string Pack_Save(entity p)
 	return s;
 }
 
+// Every thing remembers whose pack it was in when the level began, and as what line of
+// saved_pack: it may be moved, get a gem or change hands before a nemesis takes it.
+.entity pack_of;
+.string pack_line;
+
+void Pack_Mark(entity p)
+{
+	entity e;
+	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+		if (e.owner == p)
+		{
+			e.pack_of = p;
+			e.pack_line = strcat(Item_Save(e), "\n");
+		}
+	p.saved_pack = Pack_Save(p);
+}
+
+// It is gone for good: starting the level over doesn't bring it back.
+void Pack_Forget(entity e)
+{
+	entity p = e.pack_of;
+	if (!p || p.classname != "player" || e.pack_line == "")
+		return;
+	float at = strstrofs(p.saved_pack, e.pack_line, 0);
+	if (at >= 0)       // just the one, there may be two alike
+		p.saved_pack = strcat(substring(p.saved_pack, 0, at), substring(p.saved_pack, at + strlen(e.pack_line), -1));
+	e.pack_of = world;
+}
+
 void Pack_Load(entity p, string s)
 {
 	float i = 0;
@@ -235,7 +264,7 @@ void Hero_FromParms()
 	Pack_Load(self, parm_string);
 	Class_Arm(self);
 	Graft_Pack(self);
-	self.saved_pack = Pack_Save(self);
+	Pack_Mark(self);
 	self.saved_stuff = [parm2, parm3, 0];
 	self.saved_ammo = [parm4, parm5, 0];
 	// Joined a friend mid-run without a class: pick one for them to start

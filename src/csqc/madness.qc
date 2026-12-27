@@ -68,6 +68,16 @@ void Mad_Begin()
 }
 
 // Before the scene is drawn
+// Everything leans a little. As soon as the camera is in its place.
+void Mad_Lean()
+{
+	if (cam_first || mad_level <= 0.35)
+		return;
+	vector a = (vector)getproperty(VF_ANGLES);
+	a_z = (mad_level - 0.35) * 6.5 * sin(time * 0.55 + mad_seed);
+	setproperty(VF_ANGLES, a);
+}
+
 void Mad_Update()
 {
 	float on = (autocvar_qdc_insane && getstatf(STAT_QDC_LEVEL) == 4 && getstatf(STAT_HEALTH) > 0);
@@ -94,15 +104,6 @@ void Mad_Update()
 		cvar_set("qdc_madness", ftos(mad_level));
 	if (!mad_level)
 		return;
-
-	// Everything leans a little
-	float lean = max(0, mad_level - 0.35);
-	if (!cam_first)
-	{
-		vector a = (vector)getproperty(VF_ANGLES);
-		a_z = lean * 6.5 * sin(time * 0.55 + mad_seed);
-		setproperty(VF_ANGLES, a);
-	}
 
 	if (time > mad_until)
 		return;

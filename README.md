@@ -1,21 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 33)
+# QDC: Quake Dungeon Crawler (prototype, round 34)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 33:**
+**New in round 34:**
 
-- **Walking and shooting through friends.** Heroes no longer block each other or each other's shots. The host can switch that off in the settings (**O**, Team and difficulty).
-- **Nightmare.** Also under Team and difficulty: every step makes monsters tougher everywhere, in the country as well as below the portal, for more experience and better loot. It is kept with the saved game.
-- **Getting somebody back up.** When the last life is gone, the others have a minute to stand beside the body for three seconds. The hero comes back with half their health and the level goes on.
-- **A shotgun for everybody.** It never runs out, it is weak, and it steps in when your found weapon is empty.
-- **Letters you can read.** A new, clear font everywhere, and shorter, smaller announcements. Size under Text and bars.
-- **Better or worse, at a glance.** Items carry a green or red arrow on the floor and in the pack, and say BETTER or WORSE with bars for attack and defence.
-- **The inventory by hand.** Drag things where you want them, onto your hero, or out onto the floor. Click your medkits, rockets or nails to drop some for a friend.
-- **Your own keys.** Every action can have two keys of your choice (**O**, Keys). The settings are in groups now, and the mouse wheel zooms.
-- **Seeing what is going on.** Monsters after you that you can't see glow red through the walls. Healing is green, strength is gold, and a red ring on the floor means move. Medkits stand in a beam of light.
-- **The skill tree** shows what a skill does now and what the next point makes of it.
-- **Fairer fights.** Shamblers and fiends hit less hard, voids are rarer and can be walked out of, falling fire warns you, monsters shoot only from about as far as you can see, and spinning blades come out of the floor for a few seconds and cut monsters too.
-- **Put right:** the second weapon goes back in the pack when you graft on an arm, the wheel no longer drops items, and words on the character screen don't run into each other.
+- **Smaller words and faces.** Text is about an eighth smaller everywhere, and so are the portraits and windows of the people you talk to and trade with. If you liked it larger: **O**, Text and bars, Text size.
+- **Red only round the edge.** A monster that is after you and out of sight now has a thin red outline, not a red body.
+- **No more red woods.** Outdoors and in caves the game took the sky over the trees for a wall, so everything stayed red. Now only what really is behind something gets the outline.
+- **Smaller medkits.** The case is about a quarter smaller. The beam of light and the cross are as they were.
+- **Put right:** a weapon that your nemesis took no longer comes back when the team starts the level over. It did if you had moved it, put a rune in it or been given it since the level began, and then there were two.
+
+**From round 33:** walking and shooting through friends, Nightmare, a minute to get somebody back up, a shotgun for everybody, a clear font, arrows for better and worse, an inventory you can drag things about in, your own keys, monsters seen through walls, and fairer fights.
 
 **From round 32:** packs, chests and events that are dealt out afresh in the country, a pack that tidies itself up, and solid ground.
 

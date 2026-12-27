@@ -114,7 +114,7 @@ vector Set_Range(float i)
 	case 21: case 23: return '0 1 0';
 	case 24: return '0.1 1 0';
 	case 25: return '30 120 0';
-	case 29: return '0.85 1.2 0';
+	case 29: return '0.85 1.3 0';
 	}
 	return '0 1 1';
 }

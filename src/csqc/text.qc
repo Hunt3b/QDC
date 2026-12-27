@@ -7,7 +7,9 @@
 // A word between { and } comes out in the colour text_mark. $medkit$ and the like
 // become the key that does it (keys.qc).
 
-#define TEXT_TALL 1.26          // how much higher the letters are than the size asked for
+#define TEXT_TALL 1.26          // how much higher the letters are than the size asked for...
+#define TEXT_LESS 0.88          // ...less this, but no letters get smaller than TEXT_LEAST by it
+#define TEXT_LEAST 12
 var float autocvar_qdc_text = 1;        // "Text size"
 string font_pic[FONT_SIZES];
 float font_pick[90];            // the best height for every number of pixels
@@ -41,7 +43,8 @@ void Text_Frame(float h)
 
 float Text_Pick(float sz)
 {
-	return font_pick[bound(0, floor(sz * text_k * TEXT_TALL * autocvar_qdc_text + 0.5), 89)];
+	float px = sz * text_k * TEXT_TALL * autocvar_qdc_text;
+	return font_pick[bound(0, floor(max(px * TEXT_LESS, min(px, TEXT_LEAST)) + 0.5), 89)];
 }
 
 float Text_Width(string s, float colours, vector size)

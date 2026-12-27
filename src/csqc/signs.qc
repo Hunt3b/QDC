@@ -14,7 +14,8 @@ void Signs_Init()
 	shape_ready = TRUE;
 	shaderforname("qdc_flat", "{\ncull disable\nsort additive\npolygonoffset\n{\nmap $whiteimage\nrgbgen vertex\nalphagen vertex\nblendfunc blend\n}\n}");
 	shaderforname("qdc_beam", "{\ncull disable\nsort additive\n{\nmap $whiteimage\nrgbgen vertex\nalphagen vertex\nblendfunc gl_src_alpha gl_one\n}\n}");
-	shaderforname("qdc_xray", "{\nsort nearest\n{\nmap $whiteimage\nrgbgen entity\nalphagen entity\nblendfunc blend\nnodepthtest\n}\n}");
+	shaderforname("qdc_xray", "{\n{\nmap $whiteimage\nrgbgen entity\n}\n}");
+	shaderforname("qdc_outline", "{\nnomipmaps\nprogram qdc_outline\n{\nmap $rt:qdc_hunt\nrgbgen vertex\nalphagen vertex\nblendfunc blend\n}\n}");
 	precache_model("progs/qdc_medkit.mdl");
 	precache_model("progs/qdc_nailbox.mdl");
 	precache_model("progs/qdc_rocketbox.mdl");
@@ -312,25 +313,37 @@ void Down_Hud(float w, float h, float u)
 // ---------------------------------------------------------------------------
 #define HT_MAX 24
 float ht_ent[HT_MAX], ht_a[HT_MAX];
+float ht_f[HT_MAX], ht_fwas[HT_MAX], ht_fat[HT_MAX], ht_flong[HT_MAX];   // from which frame to which, since when, for how long
 float ht_n, ht_at;
 entity ht_draw;
 void Hunters_Read()
 {
-	float i, was[HT_MAX], wasa[HT_MAX], wasn = ht_n, j, e;
+	float i, was[HT_MAX], wasa[HT_MAX], wf[HT_MAX], wfw[HT_MAX], wfa[HT_MAX], wfl[HT_MAX], wasn = ht_n, j, e;
 	for (i = 0; i < wasn; i++)
 	{
 		was[i] = ht_ent[i];
 		wasa[i] = ht_a[i];
+		wf[i] = ht_f[i];
+		wfw[i] = ht_fwas[i];
+		wfa[i] = ht_fat[i];
+		wfl[i] = ht_flong[i];
 	}
 	ht_n = min(HT_MAX, readbyte());
 	for (i = 0; i < ht_n; i++)
 	{
 		e = readshort();
 		ht_ent[i] = e;
-		ht_a[i] = 0;
+		ht_a[i] = ht_fwas[i] = ht_fat[i] = ht_flong[i] = 0;
+		ht_f[i] = -1;
 		for (j = 0; j < wasn; j++)
 			if (was[j] == e)
+			{
 				ht_a[i] = wasa[j];
+				ht_f[i] = wf[j];
+				ht_fwas[i] = wfw[j];
+				ht_fat[i] = wfa[j];
+				ht_flong[i] = wfl[j];
+			}
 	}
 	ht_at = time;
 }
@@ -338,14 +351,11 @@ void Hunters_Read()
 // Is this spot one that we can't see: out of the hero's sight, or behind a wall?
 float Hunter_Hidden(vector o)
 {
-	if (!cam_first)
+	if (!cam_first && gd_w && mm_loaded == 1)
 	{
 		traceline(player_org + '0 0 20', o + '0 0 24', MOVE_NOMONSTERS, world);
 		if (trace_fraction < 1 && !trace_startsolid)
 			return TRUE;
-	}
-	if (!cam_first && gd_w && mm_loaded == 1)
-	{
 		float x = floor((o_x - gd_ox) / QDC_TILE), y = (o_y - gd_oy) / QDC_TILE, i;
 		if (Rock_At(x, floor(y)))
 			return TRUE;                    // a room nobody has been in
@@ -355,41 +365,95 @@ float Hunter_Hidden(vector o)
 				return TRUE;
 		return FALSE;
 	}
+	// In the open the camera hangs above the sky, and in a cave above the roof. Neither is
+	// drawn from up there, so what is hit from below hides nothing.
 	traceline(o + '0 0 24', cam_origin, MOVE_NOMONSTERS, world);
-	return trace_fraction < 1 && !trace_startsolid;
+	return trace_fraction < 1 && !trace_startsolid && (cam_first || trace_plane_normal_z > -0.3);
 }
 
-void Hunters_Draw()
+// They are drawn by themselves into a picture as large as the screen, and only the edge
+// of what is in it goes over the view (glsl/qdc_outline.glsl). Between placing the camera
+// and putting anything else in the view: project() and unproject() go by the size of the
+// picture drawn last, and that has to be the real one.
+float ht_shown;
+void Hunters_View()
 {
-	float i;
+	float i, f, any = 0;
+	ht_shown = FALSE;
 	if (!autocvar_qdc_xray || time > ht_at + 1 || ht_at > time + 1)
+		return;
+	for (i = 0; i < ht_n; i++)
+	{
+		if (!(float)getentity(ht_ent[i], GE_ACTIVE))
+			continue;
+		// It fades in and out, so that nothing flickers at the edge of a wall
+		ht_a[i] = bound(0, ht_a[i] + (Hunter_Hidden((vector)getentity(ht_ent[i], GE_ORIGIN)) ? 1 : -1) * frametime * 4, 1);
+		any += (ht_a[i] > 0);
+		// The engine moves a model smoothly from frame to frame, so its edge has to as well
+		f = (float)getentity(ht_ent[i], GE_FRAME);
+		if (f != ht_f[i])
+		{
+			ht_fwas[i] = (ht_f[i] < 0) ? f : ht_f[i];
+			ht_flong[i] = bound(0.01, time - ht_fat[i], 0.3);
+			ht_f[i] = f;
+			ht_fat[i] = time;
+		}
+	}
+	if (!any)
 		return;
 	if (!ht_draw)
 		ht_draw = spawn();
+
+	vector eye = (vector)getproperty(VF_ORIGIN), ang = (vector)getproperty(VF_ANGLES), fov = (vector)getproperty(VF_FOV);
+	vector scr = (vector)getproperty(VF_SCREENPSIZE);
+	float near = (float)getproperty(VF_MINDIST);
+	scr_z = 0;
+	ht_shown = TRUE;
+	setproperty(VF_RT_DESTCOLOUR, "qdc_hunt", 1f, scr);
+	setproperty(VF_RT_DEPTH, "qdc_hunt_d", 5f, scr);
+	setproperty(VF_DRAWWORLD, 0);
+	setproperty(VF_MIN, '0 0 0');
+	setproperty(VF_SIZE, scr);
+	drawfill('0 0 0', scr, '0 0 0', 1, 0);
+	entity e = ht_draw;
+	e.forceshader = shaderforname("qdc_xray");
 	for (i = 0; i < ht_n; i++)
 	{
 		float n = ht_ent[i];
-		if (!(float)getentity(n, GE_ACTIVE))
+		if (ht_a[i] <= 0 || !(float)getentity(n, GE_ACTIVE))
 			continue;
-		vector o = (vector)getentity(n, GE_ORIGIN);
-		// It fades in and out, so that nothing flickers at the edge of a wall
-		ht_a[i] = bound(0, ht_a[i] + (Hunter_Hidden(o) ? 1 : -1) * frametime * 4, 1);
-		if (ht_a[i] <= 0)
-			continue;
-		entity e = ht_draw;
 		e.modelindex = (float)getentity(n, GE_MODELINDEX);
 		if (!e.modelindex)
 			continue;
-		e.origin = o;
+		e.origin = (vector)getentity(n, GE_ORIGIN);
 		e.angles = (vector)getentity(n, GE_ANGLES);
-		e.frame = (float)getentity(n, GE_FRAME);
+		e.frame = ht_f[i];
+		e.frame2 = ht_fwas[i];
+		e.lerpfrac = bound(0, 1 - (time - ht_fat[i]) / ht_flong[i], 1);
 		e.skin = (float)getentity(n, GE_SKIN);
 		e.scale = (float)getentity(n, GE_SCALE);
-		e.alpha = ht_a[i] * (0.5 + 0.1 * sin(time * 6 + n));
-		e.colormod = '1 0.08 0.04';
-		e.forceshader = shaderforname("qdc_xray");
+		e.colormod = '1 1 1' * ht_a[i];
 		addentity(e);
 	}
+	renderscene();
+	setproperty(VF_RT_DEPTH, "");
+	setproperty(VF_RT_DESTCOLOUR, "");
+
+	// The camera as it was
+	clearscene();
+	setproperty(VF_MINDIST, near);
+	setproperty(VF_FOV, fov);
+	setproperty(VF_ORIGIN, eye);
+	setproperty(VF_ANGLES, ang);
+	setproperty(VF_DRAWCROSSHAIR, FALSE);
+	setproperty(VF_DRAWENGINESBAR, FALSE);
+}
+
+void Hunters_Edge(float w, float h)
+{
+	vector scr = (vector)getproperty(VF_SCREENPSIZE);
+	if (ht_shown)
+		drawpic('0 0 0', "qdc_outline", [w, h, 0], '1 0.13 0.08', max(1.5, scr_y / 480) / 10, 0);
 }
 
 void Signs_Draw()
@@ -397,5 +461,4 @@ void Signs_Draw()
 	Marks_Draw();
 	Signs_World();
 	Down_World();
-	Hunters_Draw();
 }

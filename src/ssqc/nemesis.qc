@@ -42,6 +42,7 @@ float sight_1, sight_2, sight_3;
 .string saved_pack;           // campaign.qc
 string Item_Save(entity e);
 entity Item_Load(entity p, string s);
+void Pack_Forget(entity e);        // campaign.qc
 void Say_At(entity who, string name, string line, float secs);
 
 // ---------------------------------------------------------------------------
@@ -315,7 +316,7 @@ string Nem_Rob(entity p)
 	what = w.netname;
 	string kept = Item_Save(w);
 	Nem_Take(NEM_WEAPON, 1, who, kept);
-	p.saved_pack = strreplace(strcat(kept, "\n"), "", p.saved_pack);     // starting the level over won't bring it back
+	Pack_Forget(w);
 	remove(w);
 	// Something plain to be going on with. A second weapon changes hands.
 	entity off = Inv_Equipped(p, SLOT_OFF);

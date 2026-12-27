@@ -71,7 +71,7 @@ void Say_Read()
 
 void Say_Draw(float w, float h, float u)
 {
-	float i, k, n, fs = 8.5 * u, wide, lines;
+	float i, k, n, fs = 7.6 * u, wide, lines;
 	string ln[7];
 	for (i = 0; i < SAY_MAX; i++)
 	{
@@ -91,7 +91,7 @@ void Say_Draw(float w, float h, float u)
 		for (k = 0; k < n; k++)
 		{
 			tr = (cur == "") ? argv(k) : strcat(cur, " ", argv(k));
-			if (Text_Width(tr, FALSE, [fs, fs, 0]) > 210 * u && lines < 6)
+			if (Text_Width(tr, FALSE, [fs, fs, 0]) > 180 * u && lines < 6)
 			{
 				ln[lines] = cur;
 				lines++;
@@ -106,10 +106,10 @@ void Say_Draw(float w, float h, float u)
 		wide = max(wide, Text_Width(cur, FALSE, [fs, fs, 0]));
 		float a = bound(0, min((time - say_from[i]) * 5, (say_until[i] - time) * 3), 1);
 		string more = strcat(Key_For(ACT_ASK), " or click: ask them something");
-		float pic = (say_face[i] != "") ? 56 * u : 0;
+		float pic = (say_face[i] != "") ? 40 * u : 0;
 		if (asks)
 			wide = max(wide, Text_Width(more, FALSE, [6 * u, 6 * u, 0]));
-		float bw = wide + 12 * u + (pic ? pic + 7 * u : 0), bh = max((lines + 1) * 10.5 * u + 8 * u + asks * 9 * u, pic + 10 * u);
+		float bw = wide + 12 * u + (pic ? pic + 7 * u : 0), bh = max((lines + 1) * 9 * u + 8 * u + asks * 9 * u, pic + 10 * u);
 		vector tl = [bound(4 * u, p_x - bw / 2, w - bw - 4 * u), max(((getstatf(STAT_QDC_BOSSHP) > 0) ? 88 : ((getstatf(STAT_QDC_TGTHP) > 0) ? 58 : 40)) * u, p_y - bh), 0];
 		drawfill(tl, [bw, bh, 0], '0.05 0.035 0.03', a * 0.82, 0);
 		Frame_Draw(tl, [bw, bh, 0], u, a);
@@ -122,6 +122,6 @@ void Say_Draw(float w, float h, float u)
 		}
 		Text_Draw(tl + [6 * u, 4 * u, 0], say_who[i], [fs, fs, 0], '1 0.75 0.35', a, 0);
 		for (k = 0; k < lines; k++)
-			Text_Draw(tl + [6 * u, (4 + (k + 1) * 10.5) * u, 0], ln[k], [fs, fs, 0], '0.84 0.77 0.65', a, 0);
+			Text_Draw(tl + [6 * u, (4 + (k + 1) * 9) * u, 0], ln[k], [fs, fs, 0], '0.84 0.77 0.65', a, 0);
 	}
 }

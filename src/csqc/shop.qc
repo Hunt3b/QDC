@@ -71,7 +71,7 @@ void Shop_Draw(float w, float h, float u)
 			shop_rows = max(shop_rows, i + 1);
 	n = shop_rows;             // sold things leave a gap, so nothing moves under the mouse
 	// Their face, as big as there is room for
-	float pic = bound(30 * u, h - 74 * u - n * row, 60 * u), side = pic + 8 * u, top = pic + 12 * u;
+	float pic = bound(30 * u, h - 74 * u - n * row, 46 * u), side = pic + 8 * u, top = pic + 12 * u;
 	shop_size = [250 * u, top + 14 * u + n * row, 0];
 	shop_pos = [8 * u, max(6 * u, (h - 44 * u - shop_size_y) * 0.35), 0];
 	drawfill(shop_pos + [4 * u, 5 * u, 0], shop_size, '0 0 0', 0.45, 0);

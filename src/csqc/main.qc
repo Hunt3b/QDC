@@ -130,6 +130,8 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 
 	clearscene();
 	Camera_Update(vwidth, vheight);
+	Mad_Lean();
+	Hunters_View();
 	Shadow_Frame();
 	addentities(MASK_ENGINE | MASK_QDC);
 	// Engine hides your own player model in first person; show it from up here.
@@ -150,6 +152,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	Mad_Update();
 	Effects_Frame();
 	renderscene();
+	Hunters_Edge(vwidth, vheight);
 
 	// Where is the mouse? (Input events also update this.)
 	if (cam_look)

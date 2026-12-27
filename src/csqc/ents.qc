@@ -91,7 +91,7 @@ void Loot_Update(float isnew)
 		else if (self.loot_kind >= 3)
 		{
 			setmodel(self, (self.loot_kind == 3) ? "progs/qdc_medkit.mdl" : ((self.loot_kind == 4) ? "progs/qdc_rocketbox.mdl" : "progs/qdc_nailbox.mdl"));
-			self.scale = (self.loot_kind == 3) ? 1.6 : 1.15;
+			self.scale = 1.15;
 			self.drawflags = 6;
 			self.abslight = (self.loot_kind == 3) ? 1.3 : 0.9;
 		}

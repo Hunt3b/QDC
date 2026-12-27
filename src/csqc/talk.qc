@@ -118,7 +118,7 @@ void Talk_Draw(float w, float h, float u)
 			talk_ask[talk_n++] = i;
 	}
 
-	float face = 104 * u, wide = 430 * u, fs = 7.4 * u, row = 11.5 * u;
+	float face = 74 * u, wide = 360 * u, fs = 7 * u, row = 10.2 * u;
 	float high = face + 26 * u + (talk_n + 1) * row;
 	talk_size = [wide, high, 0];
 	talk_pos = [(w - wide) / 2, h - high - 52 * u, 0];
@@ -129,11 +129,11 @@ void Talk_Draw(float w, float h, float u)
 	vector p = talk_pos + [8 * u, 8 * u, 0];
 	Face_Draw(p, Lore_Face(talk_who), face, u, 1);
 	p_x += face + 11 * u;
-	Inv_Text(p, Lore_Name(talk_who), 9.5 * u, '1 0.75 0.35');
-	drawfill(p + [0, 13 * u, 0], [wide - face - 27 * u, max(1, 0.6 * u), 0], '0.42 0.3 0.18', 0.9, 0);
+	Inv_Text(p, Lore_Name(talk_who), 8.6 * u, '1 0.75 0.35');
+	drawfill(p + [0, 11.5 * u, 0], [wide - face - 27 * u, max(1, 0.6 * u), 0], '0.42 0.3 0.18', 0.9, 0);
 	string s = (talk_said < 0) ? Lore_Greeting(talk_who) : Lore_Answer(talk_who, talk_said);
 	// The words come as they are spoken
-	Hud_Wrap(p + [0, 18 * u, 0], substring(s, 0, (time - talk_since) * 70 + 1), fs, wide - face - 29 * u, '0.9 0.83 0.7');
+	Hud_Wrap(p + [0, 15.5 * u, 0], substring(s, 0, (time - talk_since) * 70 + 1), fs, wide - face - 29 * u, '0.9 0.83 0.7');
 
 	p = talk_pos + [8 * u, face + 15 * u, 0];
 	drawfill(p - [0, 3.5 * u, 0], [wide - 16 * u, max(1, 0.6 * u), 0], '0.42 0.3 0.18', 0.6, 0);
