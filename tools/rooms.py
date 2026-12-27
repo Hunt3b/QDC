@@ -701,6 +701,7 @@ class Piece(Level):
         self.ox = self.oy = 0
         self.include = include
         self.sided = False
+        self.section = ""                      # a removable wall: "x" if all of it has the same x, or "y"
         self.upper = []                        # floors above the ground, and pillars
         self.stand = []                        # walls inside the room
         self.inner = set()                     # ... and which tiles those are
@@ -726,6 +727,9 @@ class Piece(Level):
         """Rooms whose sides come from Kit.sides(): the ends of the wall either
         side of a side's opening aren't drawn, west, south, east, north. They
         would show from above when the opening is shut. An open side brings its own."""
+        if self.section:                # and the ends of a section lie against the room's wall
+            along = self.section
+            return along == "y" and x == 3, along == "x" and y == 3, along == "y" and x == 12, along == "x" and y == 12
         if not self.sided:
             return (False,) * 4
         a, b = x in (0, self.w - 1), y in (0, self.h - 1)
@@ -847,9 +851,12 @@ class Piece(Level):
             if deep and free:
                 return None
             # (the middle of thick walls is filled in too: a hollow could be seen from above)
+            me = (x, y) in self.inner       # (these are another model: no wall shows where the two meet)
+            meets = [self.include(a, b) and self.at(a, b) == SOLID and not self.cut(a, b) and ((a, b) in self.inner) != me
+                     if 0 <= a < self.w and 0 <= b < self.h else False for a, b in ((x - 1, y), (x, y - 1), (x + 1, y), (x, y + 1))]
             return ("wall", t["wall2"] if not deep and self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"],
                     (shut(x - 1, y), shut(x, y - 1), shut(x + 1, y), shut(x, y + 1)) if free
-                    else tuple(e or j for e, j in zip(self.edge(x, y), self.jamb(x, y))), (x, y) in self.inner)
+                    else tuple(any(q) for q in zip(self.edge(x, y), self.jamb(x, y), meets)), me)
         for k, x1, y1, x2, y2 in self.merge(wall_key):
             if k[0] == "pillar":
                 # Eight-sided, one to a tile. They go with the raised floors: solid
@@ -1214,6 +1221,7 @@ class Kit:
                     x, y = {"N": (i, 15), "S": (i, 0), "E": (15, i), "W": (0, i)}[side]
                     rows[y][x] = SOLID
                 p = Piece(f"{side}{kind}", self.t, self.number, ["".join(r) for r in rows], lambda x, y: (x, y) in part)
+                p.section = "x" if side in "EW" else "y"
                 if kind == 1:
                     p.no_torch |= {(6, 14), (7, 14), (8, 14), (9, 14)}
                 p.build()

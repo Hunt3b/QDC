@@ -58,6 +58,7 @@ void worldspawn()
 	level_deep = Place_Cave(place_num) ? 3 : level_num;
 	registercvar("qdc_from", "0");
 	registercvar("qdc_wood", "");
+	registercvar("qdc_trip", "0");
 	registercvar("qdc_deeds", "0");
 	came_from = cvar("qdc_from") - 1;
 	cvar_set("qdc_from", "0");
@@ -200,6 +201,8 @@ void StartFrame()
 {
 	if (level_num && !gen_done)
 		Gen_Level();
+	if (!shuffled)
+		Shuffle_Go();
 	if (gd_w)
 		Sight_Frame();
 	Riders_Frame();

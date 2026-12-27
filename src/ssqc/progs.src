@@ -50,6 +50,7 @@
 	town.qc
 	marrow.qc
 	ways.qc
+	shuffle.qc
 	vendor.qc
 	save.qc
 	client.qc

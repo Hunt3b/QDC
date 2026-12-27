@@ -307,6 +307,40 @@ void Rock_Under(string sh, vector tint, float px, float py)
 		}
 }
 
+// The rooms and the removable sections of the walls round them are separate models, and
+// each has its own faces where they meet. They are inside the rock, but a window lets you
+// look in there, and they'd hang in it like loose panels: rock goes in front of them.
+void Rock_Curtain(string sh, vector tint, vector a, vector b, float t1, float t2)
+{
+	vector up = [0, 0, CEIL_Z - 1 - a_z];
+	R_BeginPolygon(sh, 0);
+	R_PolygonVertex(a + up, [t1, 3, 0], tint, 1);
+	R_PolygonVertex(b + up, [t2, 3, 0], tint, 1);
+	R_PolygonVertex(b, [t2, 0, 0], tint, 1);
+	R_PolygonVertex(a, [t1, 0, 0], tint, 1);
+	R_EndPolygon();
+}
+void Rock_Seams(string sh, vector tint, float px, float py)
+{
+	float x, y, z = cam_floor + 28;
+	for (y = py - 1; y <= py + 4; y++)
+		for (x = px - 7; x <= px + 7; x++)
+		{
+			if (!Rock_At(x, y))
+				continue;
+			float a = x % CELL, b = y % CELL;
+			vector o = [gd_ox + x * QDC_TILE, gd_oy + y * QDC_TILE, z];
+			if (b == CELL - 1 && a > 2 && a < CELL - 3 && Rock_At(x, y - 1) && !Rock_Cut(x, y - 1))
+				Rock_Curtain(sh, tint, o + '0 -1 0', o + [QDC_TILE, -1, 0], x, x + 1);
+			if (b < 3 || b > CELL - 4)
+				continue;
+			if (a == CELL - 1 && Rock_At(x - 1, y) && !Rock_Cut(x - 1, y))
+				Rock_Curtain(sh, tint, o + [-1, QDC_TILE, 0], o + '-1 0 0', y + 1, y);
+			if (a == 0 && Rock_At(x + 1, y) && !Rock_Cut(x + 1, y))
+				Rock_Curtain(sh, tint, o + [QDC_TILE + 1, 0, 0], o + [QDC_TILE + 1, QDC_TILE, 0], y, y + 1);
+		}
+}
+
 void Rock_Draw()
 {
 	Cut_Update();
@@ -334,5 +368,8 @@ void Rock_Draw()
 	Rock_Layer(sh, cam_floor + 28.6, tint * 0.7);
 	Rock_Layer(sh, CEIL_Z, tint);
 	if (cut_open > 0)
+	{
 		Rock_Under(sh, tint * 0.7, px, py);
+		Rock_Seams(sh, tint * 0.3, px, py);
+	}
 }

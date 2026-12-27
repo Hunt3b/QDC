@@ -795,7 +795,79 @@ float Inv_Fits(entity p, float gx, float gy, float w, float h, entity ignore)
 	return TRUE;
 }
 
-// Find the first free spot in the grid (column by column, like Diablo 2).
+// Free squares scattered about are no use to a coat of mail. Lays the whole pack out
+// afresh, big things first, with `it` among them. FALSE, and nothing moved, if it
+// can't be done.
+#define TIDY_MAX 40
+float Inv_Tidy(entity p, entity it)
+{
+	entity things[TIDY_MAX], e, big;
+	vector was[TIDY_MAX];
+	float n = 0, i, j, k, way, gx, gy, put, ok;
+	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+		if (e.owner == p && !e.it_equip && e != it)
+		{
+			if (n >= TIDY_MAX - 1)
+				return FALSE;
+			things[n++] = e;
+		}
+	things[n++] = it;
+	for (i = 0; i < n; i++)
+		was[i] = [things[i].it_gx, things[i].it_gy, 0];
+	for (way = 0; way < 3; way++)
+	{
+		// The tallest first, or the ones that cover most, or the widest
+		for (i = 0; i < n; i++)
+		{
+			k = i;
+			for (j = i + 1; j < n; j++)
+			{
+				entity a = things[j], b = things[k];
+				float sa = a.it_w * a.it_h + ((way == 0) ? a.it_h : ((way == 2) ? a.it_w : 0)) * 20;
+				float sb = b.it_w * b.it_h + ((way == 0) ? b.it_h : ((way == 2) ? b.it_w : 0)) * 20;
+				if (sa > sb)
+					k = j;
+			}
+			big = things[i];
+			things[i] = things[k];
+			things[k] = big;
+			vector w = was[i];
+			was[i] = was[k];
+			was[k] = w;
+		}
+		ok = TRUE;
+		for (i = 0; i < n && ok; i++)
+		{
+			put = FALSE;
+			for (gx = 0; gx + things[i].it_w <= INV_W && !put; gx++)
+				for (gy = 0; gy + things[i].it_h <= INV_H && !put; gy++)
+				{
+					put = TRUE;
+					for (j = 0; j < i && put; j++)
+						if (gx < things[j].it_gx + things[j].it_w && things[j].it_gx < gx + things[i].it_w
+							&& gy < things[j].it_gy + things[j].it_h && things[j].it_gy < gy + things[i].it_h)
+							put = FALSE;
+					if (put)
+					{
+						things[i].it_gx = gx;
+						things[i].it_gy = gy;
+					}
+				}
+			ok = put;
+		}
+		if (ok)
+			return TRUE;
+	}
+	for (i = 0; i < n; i++)
+	{
+		things[i].it_gx = was[i].x;
+		things[i].it_gy = was[i].y;
+	}
+	return FALSE;
+}
+
+// Find the first free spot in the grid (column by column, like Diablo 2), and
+// make one if there is none.
 float Inv_Place(entity p, entity it)
 {
 	float gx, gy;
@@ -807,7 +879,7 @@ float Inv_Place(entity p, entity it)
 				it.it_gy = gy;
 				return TRUE;
 			}
-	return FALSE;
+	return Inv_Tidy(p, it);
 }
 
 // Running totals while adding up a player's gear.
@@ -1300,8 +1372,17 @@ void Loot_Take(entity p, entity l)
 	}
 	if (!Inv_Give(p, l, ready))
 	{
-		centerprint(p, "Your pack is full\n(press I to open it)");
-		return;
+		// Nothing worn there yet: put it straight on.
+		float slot = Inv_SlotFor(p, l), forc = Item_ForClass(l.it_base);
+		if (l.it_kind == SLOT_GEM || (forc && forc != p.qdc_class) || Inv_Equipped(p, slot)
+			|| (slot == SLOT_WEAPON && Inv_Equipped(p, SLOT_OFF)))
+		{
+			centerprint(p, strcat("No room for ", l.netname, "\n", sprintf("It needs %g by %g squares, and your pack is too full even tidied up\nI opens it: right click drops a thing", l.it_w, l.it_h)));
+			return;
+		}
+		Inv_Give(p, l, TRUE);
+		l.it_equip = slot;
+		sprint(p, strcat("Your pack is full, so you put it on\n"));
 	}
 	sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
 	if (l.it_rarity == RARITY_ACCURSED)
@@ -1875,9 +1956,11 @@ void SV_ParseClientCommand(string cmd)
 	if (c == "qdc_pick")
 	{
 		entity l = edict_num(stof(argv(1)));
+		entity had = self.pick_target;
 		self.pick_target = (l && (l.classname == "loot" || (l.classname == "chest" && l.clickable)) && self.health > 0) ? l : world;
 		self.pick_until = time + 12;
-		self.pick_still = 0;
+		if (self.pick_target != had)
+			self.pick_still = 0;         // (clicking the same thing again is no fresh start)
 		return;
 	}
 	if (c == "qdc_socket")

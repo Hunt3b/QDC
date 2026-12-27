@@ -194,9 +194,10 @@ void Light_Update(entity e);
 void qdc_chest()
 {
 	self.classname = "chest";
+	self.shuffle = SHUFFLE_CHEST;
 	if (Wood_Gone(self))
 	{
-		remove(self);
+		Shuffle_Gone(self);
 		return;
 	}
 	setmodel(self, strcat("progs/qdc_chest", ftos(Place_Cave(level_num) ? 2 : (level_num ? level_num : 2)), ".mdl"));

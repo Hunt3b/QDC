@@ -25,6 +25,7 @@
 float nem_on;               // there is one
 string nem_name;
 float nem_mon, nem_rank, nem_kills, nem_scar, nem_mods, nem_wait;
+float nem_hurt;             // how much of its health it still lacks from last time, 0 to 1
 float nem_n;
 float nem_part[NEM_MAX], nem_grade[NEM_MAX];
 string nem_who[NEM_MAX], nem_item[NEM_MAX];
@@ -54,7 +55,7 @@ void Nem_Save()
 	if (nem_on)
 	{
 		fputs(f, "QDC nemesis 1\n");
-		fputs(f, strcat("N|", nem_name, sprintf("|%g|%g|%g|%g", nem_mon, nem_rank, nem_kills, nem_scar), sprintf("|%g|%g\n", nem_mods, nem_wait)));
+		fputs(f, strcat("N|", nem_name, sprintf("|%g|%g|%g|%g", nem_mon, nem_rank, nem_kills, nem_scar), sprintf("|%g|%g|%g\n", nem_mods, nem_wait, nem_hurt)));
 		for (i = 0; i < nem_n; i++)
 			fputs(f, strcat(sprintf("P|%g|%g|", nem_part[i], nem_grade[i]), nem_who[i], "\n"), (nem_part[i] == NEM_WEAPON) ? strcat(nem_item[i], "\n") : "");
 	}
@@ -63,7 +64,7 @@ void Nem_Save()
 
 void Nem_Load()
 {
-	nem_on = nem_n = 0;
+	nem_on = nem_n = nem_hurt = 0;
 	float f = fopen(NEM_FILE, FILE_READ);
 	if (f < 0)
 		return;
@@ -81,6 +82,7 @@ void Nem_Load()
 				nem_scar = stof(argv(5));
 				nem_mods = stof(argv(6));
 				nem_wait = stof(argv(7));
+				nem_hurt = (n > 8) ? bound(0, stof(argv(8)), 0.5) : 0;      // (not before round 32)
 				nem_on = (nem_mon >= 1 && nem_mon <= MON_COUNT);
 			}
 			else if (argv(0) == "P" && n >= 4 && nem_n < NEM_MAX)
@@ -118,13 +120,28 @@ string Nem_Owned(float i)
 	return strcat(nem_who[i], "'s ", (nem_part[i] == NEM_WEAPON) ? "weapon" : Part_Name(nem_part[i]));
 }
 
+float Nem_Mods();
 string Nem_Title()
 {
-	string s = "";
-	float i;
+	string s = "", can = "";
+	float i, m = Nem_Mods();
+	for (i = 0; i < NM_COUNT; i++)
+		if (m & pow(2, i))
+			can = strcat(can, (can == "") ? "" : ", ", Named_PowerName(pow(2, i)));
 	for (i = 0; i < nem_n; i++)
 		s = strcat(s, i ? ", " : "", Nem_Owned(i));
-	return (s == "") ? "Nemesis" : strcat("Nemesis. Wears ", s);
+	return strcat("Nemesis: ", can, (s == "") ? "" : strcat(". Wears ", s));
+}
+
+// It licks its wounds between meetings, but not all of them: a quarter of what
+// you did to it is still there when it comes back.
+void Nem_Wounds()
+{
+	entity e = nem_here;
+	if (!nem_on || !e || e.classname != "enemy" || !e.nemesis || e.health <= 0)
+		return;
+	nem_hurt = max(nem_hurt, bound(0, 1 - e.health / e.max_health, 1) * 0.25);
+	Nem_Save();
 }
 
 string Nem_Gloat()             // over the body
@@ -351,6 +368,8 @@ void Nem_Killed(entity p, entity killer)
 	if (killer.qdc_riding)
 		Mount_Off(killer);
 	Nem_Dress(killer);
+	nem_here = killer;
+	Nem_Wounds();
 	killer.health = killer.max_health;
 	Fx_Clear(killer);
 	nem_wait = 1 + (random() < 0.35);
@@ -374,6 +393,7 @@ void Nem_Killed(entity p, entity killer)
 void Nem_Go(entity e)
 {
 	float group = e.qdc_group;
+	Nem_Wounds();
 	te_teleport(e.origin);
 	sound(e, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NORM);
 	particle(e.origin, '0 0 2', 73, 100);
@@ -397,6 +417,8 @@ entity Nem_Create(vector org)
 	float i;
 	e.health = e.health * Nem_Health(mon_basehealth);
 	e.max_health = e.health;
+	e.health = ceil(e.health * (1 - nem_hurt));
+	nem_hurt = 0;
 	Nem_Dress(e);
 	e.scale = (Mon_Big(nem_mon) ? 1.22 : 1.4) + min(0.2, nem_rank * 0.03);
 	e.m_flinch = 0.05;
@@ -675,7 +697,7 @@ void Nem_Dies(entity e, entity killer)
 	}
 	Team_Print(strcat(nem_name, " is dead\n\n", nem_n ? "What it took is yours again, and better" : "It won't be back"));
 	sound(e, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
-	nem_on = nem_n = nem_due = nem_leave = nem_told = 0;
+	nem_on = nem_n = nem_hurt = nem_due = nem_leave = nem_told = 0;
 	nem_here = world;
 	e.nemesis = FALSE;
 	Nem_Save();

@@ -23,7 +23,7 @@ VILLAGE = dict(
     floor="vil_grass", floor2="vil_moss", metal="vil_path", side="vil_rock", wall="vil_rock", wall2="vil_rock2",
     trim="vil_rock2", pillar="vil_rock", door="vil_door", cracked="vil_rock", crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")],
     hazard="*water_qdc", torch_color="1 0.6 0.25", torch=300, ambient=120, water="*vil_marsh", dress=False, ambient_color="0.55 0.65 1", sky="skyqdc",
-    ceil=340, light_step=9, raised="vil_block", minlight=16, buttress=6, patch=0.3,
+    ceil=340, light_step=9, raised="vil_block", bank=(74, 90, 82, 100, 94), bank_step=2, bank_top="vil_moss", minlight=16, buttress=6, patch=0.3,
     world=dict(_sunlight=300, _sun_mangle="-60 -55 0", _sunlight_color="0.75 0.8 1", _sunlight2=215, _sunlight2_color="0.55 0.6 1"))
 BASE = dict(
     deck=("qdc_grate", "qdc_metal"),

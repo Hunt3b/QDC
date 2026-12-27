@@ -77,6 +77,7 @@ void Hood_Melee(float f);
 entity Boom_Later(vector org, entity by, float dmg, float radius, float delay, float mode);
 .float wood_id;
 float Wood_Gone(entity e);
+void Shuffle_Gone(entity e);
 float Town_Holds(entity e);
 void Power_Cast(entity by, float p, vector at, float dmg);
 void Light_Update(entity e);
@@ -1428,7 +1429,7 @@ float Far_FromStart(vector org)
 
 void Mon_Place()
 {
-	entity e = Mon_Create(self.qdc_named ? Named_Kind(self.qdc_named) : self.qdc_mon, self.origin, self.qdc_elite, FALSE);
+	entity e = Mon_Create((self.qdc_named && !self.qdc_mon) ? Named_Kind(self.qdc_named) : self.qdc_mon, self.origin, self.qdc_elite, FALSE);
 	e.qdc_group = self.qdc_group;
 	e.wood_id = self.wood_id;
 	if (self.qdc_lesser)
@@ -1469,9 +1470,11 @@ void qdc_monster()
 	self.solid = SOLID_NOT;
 	self.movetype = MOVETYPE_NONE;
 	self.classname = "monster_waiting";
+	self.shuffle = SHUFFLE_MONSTER;
+	self.shuffle_n = ++shuffle_count;
 	if (Wood_Gone(self))
 	{
-		remove(self);
+		Shuffle_Gone(self);
 		return;
 	}
 	monsters_total += 1;

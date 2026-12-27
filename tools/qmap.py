@@ -456,6 +456,15 @@ class Level:
         q = lambda a, b: self.noise((i + a) * n, (j + b) * n, n)
         return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - v) + (q(0, 1) * (1 - u) + q(1, 1) * u) * v
 
+    def bank_z(self, x, y):
+        """How high the solid ground stands on this tile. It goes up and down, but never leaves one
+        tile lower than most of what is round it: that looks like a pit somebody forgot to fill."""
+        t = self.t
+        step = t.get("bank_step", 4)
+        base = lambda i, j: t["bank"][int(self.noise(i, j, step) * len(t["bank"]))]
+        near = sorted(base(i, j) for i, j in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)) if self.at(i, j) == SOLID)
+        return max(base(x, y), near[-2]) if len(near) > 1 else base(x, y)
+
     def build(self):
         t = self.t
         H = self.ceil
@@ -498,7 +507,7 @@ class Level:
             near = any(0 <= x + dx < self.w and 0 <= y + dy < self.h and not self.solid(x + dx, y + dy)
                        for dx in (-1, 0, 1) for dy in (-1, 0, 1))
             if t.get("bank"):            # the woods: solid ground, higher than the paths, with trees on it
-                return ("wall", t["wall2"] if self.noise(x, y, 5) < t.get("wall_mix", 0.3) else t["wall"], t["bank"][int(self.noise(x, y, 4) * len(t["bank"]))])
+                return ("wall", t["wall2"] if self.noise(x, y, 5) < t.get("wall_mix", 0.3) else t["wall"], self.bank_z(x, y))
             if not near:
                 return None
             return ("wall", t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"])
@@ -510,7 +519,7 @@ class Level:
                 W.append(box(x1 + 2, y1 + 2, H - 40, x2 - 2, y2 - 2, H, t["trim"]))
             elif t.get("bank"):
                 W.append(box(x1, y1, BASE, x2, y2, k[2], k[1], top=t["bank_top"]))
-                W.append(box(x1, y1, k[2], x2, y2, 240, "clip"))
+                W.append(box(x1, y1, k[2], x2, y2, min(H, 240), "clip"))
             else:
                 W.append(box(x1, y1, BASE, x2, y2, H, k[1]))
         # Lid over everything that's open.
@@ -529,11 +538,23 @@ class Level:
         self.light()
         self.cover_secrets()
 
-    def outcrop(self, x1, y1, dx, dy, z):
-        """Broken rock along one side of a tile. x1, y1: its south-west corner; dx, dy: which way the wall is."""
-        r, tex, H = self.rng, self.t["rough"], self.ceil
+    def flat_wall(self, x, y, dx, dy):
+        """Does floor tile x, y have a whole wall on its dx, dy side?"""
+        if not (0 <= x < self.w and 0 <= y < self.h and 0 <= x + dx < self.w and 0 <= y + dy < self.h):
+            return False
+        return not self.solid(x, y) and self.at(x + dx, y + dy) == SOLID and not self.cut(x + dx, y + dy)
+
+    def outcrop(self, x, y, dx, dy, z):
+        """Broken rock along the foot of the wall on one side of a floor tile. dx, dy: which way the wall is.
+        It ends where the wall does: past a corner it would stand on nothing, and show from above."""
+        r, tex = self.rng, self.t["rough"]
+        x1, y1, _ = self.pos(x - 0.5, y - 0.5)
+        ax, ay = (1, 0) if dy else (0, 1)
+        lo = -8 if self.flat_wall(x - ax, y - ay, dx, dy) else 0
+        hi = TILE + (32 if self.flat_wall(x + ax, y + ay, dx, dy) else 0)
 
         def at(along, out, up):             # along the wall, out from it, up
+            along = min(max(along, lo), hi)
             if dy:
                 return (round(x1 + along), round(y1 + (TILE - out if dy > 0 else out)), round(up))
             return (round(x1 + (TILE - out if dx > 0 else out)), round(y1 + along), round(up))
@@ -541,11 +562,8 @@ class Level:
             a = i * 32 + r.uniform(-6, 6)
             b = a + r.uniform(34, 58)
             tall, deep = r.uniform(24, 130), r.uniform(8, 18)
-            self.detail.append(shard(at(a, 0, z), at(b, 0, z), at(r.uniform(a + 6, b - 6), deep, z), at(r.uniform(a, b), 0, z + tall), tex))
-        if r.random() < 0.4:                # and hanging over from the top
-            a = r.uniform(-4, 20)
-            b = a + r.uniform(30, 52)
-            self.detail.append(shard(at(a, 0, H), at(b, 0, H), at(r.uniform(a + 8, b - 8), r.uniform(10, 26), H), at(r.uniform(a, b), 0, H - r.uniform(40, 110)), tex))
+            b = min(b, hi)
+            self.detail.append(shard(at(a, 0, z), at(b, 0, z), at(r.uniform(max(a, lo) + 6, b - 6), deep, z), at(r.uniform(max(a, lo), b), 0, z + tall), tex))
 
     def dress_walls(self):
         """Skirting, buttresses and torches on the walls the camera can see."""
@@ -566,10 +584,9 @@ class Level:
                 x1, y1, _ = self.pos(x - 0.5, y - 0.5)
                 if t.get("rough"):
                     if run % 4 != 3:
-                        self.outcrop(x1, y1 - TILE, 0, 1, z)
-                    # a pipe and a cable run along it
+                        self.outcrop(x, y - 1, 0, 1, z)
+                    # a pipe runs along it
                     W.append(box(x1, y1 - 11, H - 52, x1 + TILE, y1 - 1, H - 42, "qdc_metal", scale=0.5))
-                    W.append(box(x1, y1 - 6, H - 62, x1 + TILE, y1 - 2, H - 58, "qdc_black"))
                 else:
                     W.append(box(x1, y1 - 5, z, x1 + TILE, y1, z + 14, t["trim"]))
                     W.append(box(x1, y1 - 7, H - 22, x1 + TILE, y1, H - 8, t["trim"]))
@@ -608,7 +625,7 @@ class Level:
                         else:
                             W.append(box(x1 + a, y1, z1, x1 + b, y1 + d, z2, tex))
                     if t.get("rough"):
-                        self.outcrop(x1, y1, dx, dy, z)
+                        self.outcrop(x, y, dx, dy, z)
                     else:
                         strip(4, 0, TILE, z, z + 14, t["trim"])
                     if (x if dy else y) % 4 == 2:
@@ -678,7 +695,7 @@ class Level:
             for faces in bl:
                 out += ["{", *faces, "}"]
             out.append("}")
-        if t.get("bank"):
+        if t.get("grown"):
             self.write_trees(tiles_path.replace(".txt", "_trees.txt"))
         for classname, o, keys in self.ents:
             out += ["{", f'"classname" "{classname}"', f'"origin" "{o[0]:g} {o[1]:g} {o[2]:g}"']

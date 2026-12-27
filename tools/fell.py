@@ -19,7 +19,7 @@ MOOR = dict(
     floor="fel_heath", floor2="fel_grass", metal="fel_peat", side="fel_bank", wall="fel_bank", wall2="fel_rock", trim="fel_rock", pillar="fel_rock", door="vil_door", cracked="fel_rock",
     crate=[("tec_crate", "tec_cratet"), ("crate_a", "crate_c")], hazard="*water_qdc", water="*vil_marsh", torch_color="1 0.6 0.25", torch=300, dress=False, sky="skyqdc", ceil=640,
     ambient=165, ambient_color="0.72 0.7 0.72", light_step=9, raised="fel_rock", minlight=16, patch=0.42, ground=True, wall_mix=0.4,
-    bank=(44, 58, 72, 50, 84, 64), bank_top="fel_grass",
+    grown=True, bank=(44, 58, 72, 50, 84, 64), bank_top="fel_grass",
     tiles={**GROUND, "y": "fel_peat", "x": "wod_ash", "k": "mar_plank", "g": "fel_grass"},
     world=dict(_sunlight=235, _sun_mangle="-125 -34 0", _sunlight_color="1 0.82 0.62", _sunlight2=190, _sunlight2_color="0.56 0.58 0.68"))
 
@@ -35,7 +35,7 @@ class Moor(Wood):
                 if c == SOLID:
                     if not near(x, y):
                         continue
-                    z = self.t["bank"][int(self.noise(x, y, 4) * len(self.t["bank"]))] - 3
+                    z = self.bank_z(x, y) - 3
                     kind = "bracken" if r.random() < .5 else (r.choice(("pine3", "tree1", "tree2")) if r.random() < .07 else None)
                 elif c in (FLOOR, ALT) and (x, y) not in self.used_tiles:
                     kind = "bracken" if r.random() < .13 else None

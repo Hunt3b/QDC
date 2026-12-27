@@ -122,6 +122,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 			kind = fire ? RES_FIRE : (cold ? RES_COLD : (pois ? RES_POIS : (dmg_explosive ? RES_FIRE : 0)));
 		damage = damage * Res_Through(targ, kind);
 	}
+	float drink = 0;
 	if (attacker.classname == "enemy")
 	{
 		if (time < attacker.fx_pois_until)
@@ -132,7 +133,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 			if (attacker.nm_mods & NM_COLD) cold = 1;
 			if (attacker.nm_mods & NM_POIS) pois = 6;
 			if (attacker.nm_mods & NM_VAMP)
-				attacker.health = min(attacker.max_health, attacker.health + damage * 4);
+				drink = damage * (attacker.nemesis ? 2 : 4);      // (a nemesis has health enough)
 		}
 	}
 	if (attacker.nemesis && targ.classname == "player")
@@ -146,6 +147,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		Hit_Elements(carried_x, carried_y, carried_z, hv);
 		return;                 // it went past
 	}
+	if (drink && attacker.health > 0)
+		attacker.health = min(attacker.max_health, attacker.health + drink);
 	if (targ.nm_mods && Named_Guarded(targ))
 		damage = damage * 0.2;
 

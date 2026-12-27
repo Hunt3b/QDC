@@ -273,6 +273,8 @@ float Wood_Left(entity e)
 {
 	if (e.classname == "chest")
 		return e.clickable;
+	if (e.classname == "trap_grave")
+		return !e.trap_state;
 	return e.classname == "monster_waiting" || e.classname == "lair" || (e.classname == "enemy" && e.health > 0);
 }
 
@@ -289,8 +291,10 @@ string Wood_Remember()
 	return s;
 }
 
+void Nem_Wounds();
 void Level_Change()
 {
+	Nem_Wounds();
 	// Monsters are placed before anyone has joined the new level, so leave
 	// word of how hard to make it.
 	entity p;

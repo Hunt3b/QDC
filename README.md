@@ -1,14 +1,15 @@
-# QDC: Quake Dungeon Crawler (prototype, round 31)
+# QDC: Quake Dungeon Crawler (prototype, round 32)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 31:**
+**New in round 32:**
 
-- **Everything on the floor can be picked up.** A medkit or ammunition you had no room for used to lie there and say nothing. Now the game tells you, and a hurt hero uses the medkit on the spot. Things that fell inside a pillar, behind something solid or over an edge now land where you can walk to them, and if something still stands between you and what you clicked, it comes to your hand.
-- **Resistances** to fire, cold, poison and lightning, on armour, belts, relics and rings, on some item sets and from runes in armour. They are on the character screen (**C**) and in every tooltip, and stop at 75%.
-- **The country round Hallowmere** has trees, rocks, stumps, thorns and wrecked wagons in it. The farms are as they were.
-- **What fell from the sky** now looks like it: deep craters with a thrown-up rim, a furrow where it came in, ground that is still molten, and trees knocked flat all round.
-- **Fixed since the first round 31 download:** the tops of walls and pillars, and the ceilings in first person, were missing in the newest indoor places. That left spiked pillars and loose panels.
+- **The country is dealt out afresh.** Outside the towns the land stays as you know it, but packs of monsters, chests and small events are somewhere else on every trip: something with a name and its followers, a guarded chest, or a chest that nobody seems to be guarding. Going down a cave and coming back up is still the same trip.
+- **Armour you couldn't pick up.** A pack with room left, but not in one piece, turned big things away. Now it tidies itself up to make room, and if that isn't enough you wear the piece straight away when nothing is in its place. If it still won't go, the game says how much room it needs. Clicking twice no longer calls it off either.
+- **The nemesis** is as strong as it was, and comes as often. Its life drain gives it half as much, and only for blows that land; a quarter of what you did to it is still there when it comes back; and its powers are shown under its name.
+- **Solid ground.** No more loose splinters and panels at the corners of rough walls, black strips along them, or bits of wall hanging in the rock beside you. The crags round Hallowmere have tops instead of black holes, and the banks in the wild have no more pits in them.
+
+**From round 31:** everything on the floor can be picked up, resistances (on the character screen, **C**), and trees, rocks and proper craters in the country round Hallowmere.
 
 **From round 30:** belts, a character screen on **C** with your hero to turn round, more places and people to find, and saved games on **B** in the town.
 
@@ -513,6 +514,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `classes.qc`, `player.qc`: the classes and their attacks.
   - `items.qc`: items, bonuses, drops and the inventory.
   - `legends.qc`: the legendaries. `named.qc`: the named monsters. `vendor.qc`: the shops.
+  - `shuffle.qc`: where monsters, chests and events are on each trip through the country.
   - `sets.qc`: the item sets. `ways.qc`: roads, cave mouths and signs. `bellwether.qc`: the thing in the wood.
   - `effects.qc`: burning, freezing and poison.
   - `monsters.qc`: every monster's numbers and behaviour.

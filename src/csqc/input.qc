@@ -41,6 +41,7 @@ float shift_down, ctrl_down;
 var float autocvar_qdc_run = 0;      // 1 = always sprint, and Shift walks
 #define SPRINT 1.7
 float picking;              // on our way to loot we clicked
+float pick_time;            // when that was
 float lock_open;            // what we walk up to is a chest: open it, don't hit it
 float press_open;           // this press of the button opened one, until it is let go
 
@@ -83,7 +84,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				return TRUE;
 			if (b == 1 && Class_CardClick())
 				return TRUE;
-			if (cam_look && b == 1 && hover_loot && !getstatf(STAT_QDC_HOVER))
+			if (cam_look && b == 1 && hover_loot && (hover_exact || !getstatf(STAT_QDC_HOVER)))
 			{
 				// Only what is in reach has a label under the crosshair.
 				localcmd(strcat("cmd qdc_pick ", ftos(hover_loot.srv_ent), "\n"));
@@ -94,12 +95,15 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				// Walk over; the server hands it to us when we get there.
 				localcmd(strcat("cmd qdc_pick ", ftos(hover_loot.srv_ent), "\n"));
 				picking = TRUE;
+				pick_time = time;
 				dest = hover_loot.base_org;
 				has_dest = TRUE;
 				lock_ent = 0;
 				pending_swing = FALSE;
 				return TRUE;
 			}
+			if (b == 1 && picking && time < pick_time + 0.45)
+				return TRUE;             // the second half of a double click: the label has slid away under the cursor
 			if (picking)
 			{
 				picking = FALSE;

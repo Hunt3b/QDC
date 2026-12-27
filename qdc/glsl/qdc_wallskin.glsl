@@ -5,6 +5,7 @@
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
 !!cvarf qdc_cut_open
+!!cvarf qdc_seen_wide
 !!samps diffuse
 !!samps =FULLBRIGHT fullbright
 
@@ -47,6 +48,7 @@ void main()
 // is a clean one, with a dark rim: anything half there would have to be a pattern of
 // dots, and that shimmers with every step.
 uniform float cvar_qdc_cut_open;
+uniform float cvar_qdc_seen_wide;
 float chip(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float broken(vec2 p)
 {
@@ -57,8 +59,9 @@ float window(float east, float north, float high)
 {
 	if (cvar_qdc_cut_open <= 0.0)
 		return 99.0;
-	// (less of it towards the camera: there is only rock there)
-	vec2 off = vec2(east * 0.55, north + high * 0.84 - 24.0);
+	// (less of it towards the camera: there is only rock there. Outdoors it is narrower:
+	// a cliff to one side hides nobody, and has nothing in it)
+	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * 0.84 - 24.0);
 	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
 	float d = length(off) - 112.0 * cvar_qdc_cut_open;
 	if (d < 20.0)

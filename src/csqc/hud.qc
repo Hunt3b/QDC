@@ -199,7 +199,17 @@ void Hud_Target(float w, float u, float y)
 		drawfill(p, [bw * hp, bh * 0.3, 0], '1 0.5 0.4', 0.35, 0);
 	}
 	if (tgt_title != "")
-		Inv_Text([(w - stringwidth(tgt_title, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 3 * u, 0], tgt_title, 6 * u, '0.85 0.75 0.65');
+	{
+		// What a nemesis wears goes on a line of its own, or it would run under the map
+		float cut = strstrofs(tgt_title, ". Wears ");
+		string one = (cut < 0) ? tgt_title : substring(tgt_title, 0, cut);
+		Inv_Text([(w - stringwidth(one, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 3 * u, 0], one, 6 * u, '0.85 0.75 0.65');
+		if (cut >= 0)
+		{
+			one = substring(tgt_title, cut + 2, -1);
+			Inv_Text([(w - stringwidth(one, FALSE, [6 * u, 6 * u, 0])) / 2, p_y + bh + 10 * u, 0], one, 6 * u, '0.85 0.75 0.65');
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------

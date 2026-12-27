@@ -1272,7 +1272,7 @@ void Grave_Think()
 	self.count += 1;
 	if (o != '0 0 0')
 	{
-		entity e = Mon_Create(Grave_Kind(), o, 0, FALSE);
+		entity e = Mon_Create(self.qdc_mon ? self.qdc_mon : Grave_Kind(), o, 0, FALSE);
 		Mon_Lesser(e);
 		Debris_Throw(o - '0 0 16', '14 14 6', 4, '0.35 0.28 0.22', '0 0 1', 60);
 		Trap_Puff("qdc.dust", o - '0 0 10', 24);

@@ -18,7 +18,7 @@ BED = dict(
     floor="far_sand", floor2="far_sand2", metal="far_mud", side="far_rock", wall="far_rock", wall2="far_rock2", trim="far_rock", pillar="far_rock", door="vil_door", cracked="far_rock",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_deep", hazard_light=200, hazard_color="0.2 0.95 0.8", water="*vil_marsh", torch_color="0.4 1 0.8", torch=300, dress=False, sky="skyqdc", ceil=600,
     ambient=135, ambient_color="0.42 0.78 0.8", light_step=9, raised="far_rock", minlight=14, patch=0.3, wall_mix=0.36,
-    bank=(52, 66, 80, 60, 94, 72), bank_top="far_sand2",
+    grown=True, bank=(52, 66, 80, 60, 94, 72), bank_top="far_sand2",
     tiles={**GROUND, "y": "far_mud", "x": "far_mud", "k": "mar_plank", "g": "far_sand2"},
     world=dict(_sunlight=150, _sun_mangle="-65 -58 0", _sunlight_color="0.5 0.9 0.92", _sunlight2=135, _sunlight2_color="0.3 0.62 0.66"))
 
@@ -46,7 +46,7 @@ class Bed(Wood):
                 if c == SOLID:
                     if not near(x, y, 9) or r.random() > (close if near(x, y, 2) else far):
                         continue
-                    z = self.t["bank"][int(self.noise(x, y, 4) * len(self.t["bank"]))] - 3
+                    z = self.bank_z(x, y) - 3
                     weed = self.noise(x, y, 14) < .5 or x < 34
                     kind = r.choice(("kelp1", "kelp1", "kelp2", "coral2") if weed else ("coral1", "coral1", "coral2", "kelp2", "coral2"))
                     k = r.uniform(.7, 1.5)

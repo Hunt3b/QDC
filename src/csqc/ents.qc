@@ -254,6 +254,7 @@ void CSQC_Ent_Remove()
 
 float alt_down;       // input.qc
 entity hover_loot;    // loot label under the cursor this frame
+float hover_exact;    // first person: the crosshair is right on it
 
 // Screen rectangle of a loot label. Returns FALSE if it's off screen.
 vector label_pos;
@@ -394,6 +395,7 @@ void Labels_Draw(float u)
 		}
 	}
 	hover_loot = cam_first ? nearest : world;
+	hover_exact = (cam_first && nearest && neard < 34 * u);
 
 	// First a place for every name, gear before supplies, so that none lies on
 	// top of another; then draw them all.

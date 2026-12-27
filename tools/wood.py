@@ -20,7 +20,7 @@ WOOD = dict(
     floor="wod_floor", floor2="wod_floor2", metal="wod_mud", side="wod_bank", wall="wod_bank", wall2="wod_rock", trim="wod_rock", pillar="wod_rock", door="vil_door", cracked="wod_rock",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*water_qdc", water="*vil_marsh", torch_color="1 0.6 0.25", torch=300, dress=False, sky="skyqdc", ceil=560,
     ambient=130, ambient_color="0.5 0.72 0.75", light_step=9, raised="vil_block", minlight=12, patch=0.36, ground=True, wall_mix=0.34,
-    bank=(60, 64, 70, 66, 74), bank_top="wod_floor",
+    grown=True, bank=(60, 64, 70, 66, 74), bank_top="wod_floor",
     tiles={**GROUND, "y": "wod_mud", "x": "wod_ash", "k": "mar_plank", "g": "vil_grass"},
     world=dict(_sunlight=165, _sun_mangle="-50 -58 0", _sunlight_color="0.62 0.85 0.95", _sunlight2=165, _sunlight2_color="0.42 0.62 0.66"))
 SHORE = dict(WOOD, floor="wod_floor2", floor2="wod_mud", ambient=185, minlight=24, bank=(60, 76, 92, 70), ceil=620, patch=0.4,
@@ -167,6 +167,15 @@ class Wood(Town):
     def banks(self, tex="wod_bank"):
         """Take the corners off the thicket, and let it crumble on to the paths."""
         r, D = self.rng, self.detail
+        # Notches one tile wide: the slanting banks beside them would shut them off, and leave a pit.
+        taken = {(int(round((o[0] - self.ox) / TILE - .5)), int(round((o[1] - self.oy) / TILE - .5))) for c, o, _ in self.ents if c not in ("light", "qdc_scenery")}
+        todo = [(x, y) for y in range(1, self.h - 1) for x in range(1, self.w - 1)]
+        while todo:
+            x, y = todo.pop()
+            near = ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+            if self.at(x, y) in (FLOOR, ALT) and (x, y) not in taken and sum(self.at(*q) == SOLID for q in near) > 2:
+                self.g[y][x] = SOLID
+                todo += [q for q in near if 0 < q[0] < self.w - 1 and 0 < q[1] < self.h - 1]
         for y in range(1, self.h - 1):
             for x in range(1, self.w - 1):
                 if self.solid(x, y):
@@ -181,7 +190,7 @@ class Wood(Town):
                             p = [(cx, cy), (cx - dx * TILE, cy), (cx, cy - dy * TILE)]
                             if dx * dy < 0:
                                 p.reverse()
-                            h = min(self.t["bank"]) - 2
+                            h = min(self.bank_z(x + dx, y), self.bank_z(x, y + dy)) - 2
                             D.append(prism(p, z0, h, tex, top=self.t["bank_top"]))
                             self.used_tiles.add((x, y))
                 for (dx, dy), on in side.items():
@@ -215,7 +224,7 @@ class Wood(Town):
                 if r.random() > (close if near(x, y, 3) else far):
                     continue
                 px, py, _ = self.pos(x + r.uniform(-.35, .35), y + r.uniform(-.35, .35))
-                z = self.t["bank"][int(self.noise(x, y, 4) * len(self.t["bank"]))]
+                z = self.bank_z(x, y)
                 kind = r.choice(("pine1", "pine1", "pine2", "pine3", "tree1", "tree2") if edge else ("pine1", "pine1", "pine2", "pine2", "pine3"))
                 self.ents.append(("qdc_scenery", (px, py, z - 3), dict(netname=kind, height=round(r.uniform(.62, 1.12), 2), angle=r.randrange(360))))
                 n += 1
@@ -225,7 +234,7 @@ class Wood(Town):
                 if self.at(x, y) == SOLID and near(x, y, 2):
                     for _ in range(1 if near(x, y, 1) or r.random() < .5 else 0):
                         px, py, _z = self.pos(x + r.uniform(-.5, .5), y + r.uniform(-.5, .5))
-                        z = self.t["bank"][int(self.noise(x, y, 4) * len(self.t["bank"]))]
+                        z = self.bank_z(x, y)
                         self.ents.append(("qdc_scenery", (px, py, z - 2), dict(netname="deadfall" if r.random() < .02 else "bracken", height=round(r.uniform(.9, 1.9), 2), angle=r.randrange(360))))
         # and on the paths, a few, and dead fern along every edge
         for y in range(1, self.h - 1):

@@ -467,3 +467,13 @@ void Glory(vector org, float amount);         // gore.qc
 .float shroud_until;         // Grave Shroud: monsters can't see this hero
 .float ambush;               // the blow that ends it: damage times this
 .float mi_share;             // storms: how much of the hero's elements each strike carries
+
+// ---------------------------------------------------------------------------
+// Round 32: the country is dealt out afresh on every trip (shuffle.qc)
+// ---------------------------------------------------------------------------
+float shuffled, shuffle_count;
+.float shuffle;              // what sort of thing this is
+#define SHUFFLE_MONSTER 1
+#define SHUFFLE_CHEST 2
+#define SHUFFLE_OMEN 3
+.float shuffle_n, shuffle_pack, shuffle_at;

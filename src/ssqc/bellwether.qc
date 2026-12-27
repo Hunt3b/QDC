@@ -571,6 +571,7 @@ void Omen_Think()
 
 void qdc_omen()
 {
+	self.shuffle = SHUFFLE_OMEN;
 	self.solid = SOLID_NOT;
 	self.think = Omen_Think;
 	self.nextthink = time + 12 + random();
