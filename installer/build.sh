@@ -14,6 +14,9 @@ for f in "$here"/art/*; do res="$res -resource:$f,$(basename "$f")"; done
 mcs -target:winexe -optimize+ -sdk:4.7.2-api "$@" -out:"$out/QDC Installer.exe" -win32res:"$out/app.res" $res \
   -resource:"$here/qdc.ico",qdc.ico \
   -resource:"$here/../tools/fonts/BarlowSemiCondensed-SemiBold.ttf",font.ttf \
+  -resource:"$here/credits.txt",credits.txt -resource:"$here/../LICENSE",LICENSE \
+  -resource:"$here/../maps/LICENSE-LibreQuake-textures.txt",librequake.txt \
+  -resource:"$here/../tools/fonts/OFL.txt",ofl.txt \
   -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll \
   -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll "$here"/src/*.cs
 rm "$out/app.res"

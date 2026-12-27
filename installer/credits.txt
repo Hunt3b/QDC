@@ -1,0 +1,24 @@
+QDC is an unofficial fan mod. Quake is a trademark of id Software. QDC is not made, checked or supported by id Software, and contains none of its game files.
+
+IN THIS INSTALLER
+
+QDC's own code and art, such as the axe, the heroes and the skulls
+MIT licence, copyright (c) 2026 QDC contributors.
+
+Stone, iron and blood textures
+Based on LibreQuake, copyright (c) 2019-2023 contributors to the LibreQuake project. BSD licence. Changed for QDC.
+https://github.com/lavenderdotpet/LibreQuake
+
+Lettering
+Barlow Semi Condensed, copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1.
+https://github.com/jpt/barlow
+
+FETCHED WHEN YOU INSTALL
+
+The engine
+FTEQW by the FTE team, GNU GPL version 2. It comes from the FTEQW site and is not part of this installer.
+https://www.fteqw.org
+
+The game
+QDC has credits of its own, in the README in your QDC folder.
+https://github.com/Hunt3b/QDC

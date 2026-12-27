@@ -18,7 +18,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("QDC Installer")]
 [assembly: AssemblyProduct("QDC: Quake Dungeon Crawler")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace Qdc
@@ -63,6 +63,8 @@ namespace Qdc
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
             using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
         }
+
+        public static string Words(string name) { return System.Text.Encoding.UTF8.GetString(Bytes(name)); }
 
         public static Font Font(float pixels)
         {
@@ -451,6 +453,7 @@ namespace Qdc
             up.Size1 = 27;
             Button("Use a zip instead", X, 506, 190, ChooseZip);
             var again = Button("Look again", X + 202, 506, 150, LookForLatest);
+            Button("Credits", X + 414, 506, 130, Credits);
             Say("Playing together? Everybody needs the same round.", 16, Look.Dim, 440, 26);
             refresh = () =>
             {
@@ -470,6 +473,31 @@ namespace Qdc
                 fresh.Invalidate();
             };
             refresh();
+        }
+
+        void Credits()
+        {
+            Clear();
+            Heading("Credits");
+            var box = Notes(Look.Words("credits.txt").TrimEnd() + "\n\n\n"
+                + "THE LICENCES IN FULL\n\n\nQDC (MIT)\n\n" + Look.Words("LICENSE").Trim()
+                + "\n\n\nLIBREQUAKE TEXTURES (BSD)\n\n" + Look.Words("librequake.txt").Trim()
+                + "\n\n\nBARLOW LETTERING (SIL OPEN FONT LICENSE)\n\n" + Look.Words("ofl.txt").Trim(), "Credits and licences", 116, 372);
+            box.TabStop = true;
+            Button("Back", X, 506, 130, Home).Select();
+        }
+
+        TextBox Notes(string text, string name, int y, int h)
+        {
+            var notes = Put(new TextBox
+            {
+                Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BackColor = Look.Pit, ForeColor = Look.Bone,
+                BorderStyle = BorderStyle.FixedSingle, Text = text.Replace("\r", "").Replace("\n", "\r\n"), TabStop = false,
+                Font = new Font("Segoe UI", 14 * scale, FontStyle.Regular, GraphicsUnit.Pixel), AccessibleName = name
+            }, Z(X, y, Wide, h));
+            try { SetWindowTheme(notes.Handle, "DarkMode_Explorer", null); }
+            catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { }
+            return notes;
         }
 
         void Fresh()
@@ -538,17 +566,7 @@ namespace Qdc
             Line verdict;
             var dir = PathField("Which QDC?", installed, 116, "Choose your QDC folder", out verdict);
             Say(latest.Notes == "" ? "" : "What's new in " + latest.Name, 18, Look.Bone, 222, 24);
-            if (latest.Notes != "")
-            {
-                var notes = Put(new TextBox
-                {
-                    Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BackColor = Look.Pit, ForeColor = Look.Bone,
-                    BorderStyle = BorderStyle.FixedSingle, Text = Plain(latest.Notes), TabStop = false,
-                    Font = new Font("Segoe UI", 14 * scale, FontStyle.Regular, GraphicsUnit.Pixel), AccessibleName = "What's new"
-                }, Z(X, 252, Wide, 172));
-                try { SetWindowTheme(notes.Handle, "DarkMode_Explorer", null); }
-                catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { }
-            }
+            if (latest.Notes != "") Notes(Plain(latest.Notes), "What's new", 252, 172);
             var engine = Check("Get the newest FTEQW engine too", 434, false);
             Say("Saved games, settings, keys and your Quake data are kept.", 16, Look.Green, 468, 24);
             var go = Button("Upgrade", X + 354, 506, 190, null, "blood");
@@ -587,7 +605,7 @@ namespace Qdc
             md = Regex.Replace(md.Replace("\r", ""), @"^#+\s*", "", RegexOptions.Multiline);
             md = Regex.Replace(md, @"^\s*[-*]\s+", "\u2022 ", RegexOptions.Multiline);
             md = Regex.Replace(md, @"\[([^\]]+)\]\([^)]*\)", "$1").Replace("**", "").Replace("`", "");
-            return md.Replace("\n", "\r\n");
+            return md;
         }
 
         void Run(string dir, string id1, bool engine, bool link)
