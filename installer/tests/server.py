@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Stands in for GitHub and the engine's site: server.py <git repo> <port>.
-Serves the newest round-N tag of that repository. Files in <repo>/../control say how to misbehave."""
+Serves the round-N branches of that repository. Files in <repo>/../control say how to misbehave."""
 import io
 import json
 import os
@@ -18,10 +18,6 @@ seen = {}
 
 def git(*a):
     return subprocess.run(["git", "-C", REPO] + list(a), check=True, capture_output=True).stdout
-
-
-def rounds():
-    return sorted(git("tag", "-l", "round-*").decode().split(), key=lambda t: int(t[6:]))
 
 
 def engine():
@@ -54,15 +50,11 @@ class H(BaseHTTPRequestHandler):
                 return self.give(b'<a href="http://127.0.0.1:%d/bin/fteqw-win-x86_64-2026-07-13.zip">Windows</a>' % PORT)
             if path.startswith("/bin/"):
                 return self.give(engine())
-            if path == "/api/releases/latest":
+            if path == "/api/git/matching-refs/heads/round-":
                 if mode == "private":
                     return self.give(b'{"message":"Not Found"}', 404)
-                t = rounds()[-1]
-                return self.give(json.dumps({"tag_name": t, "name": "Round " + t[6:],
-                                             "body": git("tag", "-l", "--format=%(contents)", t).decode()}).encode())
-            m = re.match(r"/api/commits/(.+)", path)
-            if m:
-                return self.give(json.dumps({"sha": git("rev-parse", m[1] + "^{commit}").decode().strip()}).encode())
+                rows = git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/round-*").decode().splitlines()
+                return self.give(json.dumps([{"ref": r.split()[0], "object": {"sha": r.split()[1]}} for r in rows]).encode())
             m = re.match(r"/api/git/trees/(.+)", path)
             if m:
                 files = []

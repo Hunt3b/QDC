@@ -81,16 +81,16 @@ static class Tests
 
         Mode("");
         var latest = Core.LatestRound(CancellationToken.None);
-        Is(latest.Name == "Round 2" && latest.Notes.Contains("new things"), "finds the newest round and its text");
+        Is(latest.Name == "Round 2" && latest.Notes == "- new things in 2", "finds the newest round and its text");
         string dir = Path.Combine(root, "fresh");
         var o = Core.Apply(dir, latest, p);
         Is(IsRound(dir, 2) && o.Backup == null && Has(dir, "qdc/a b#1.txt"), "installs from nothing");
-        Is(File.ReadAllText(control + ".log").Contains("/zip/") && !File.ReadAllText(control + ".log").Contains("/raw/"), "a new install comes as one zip");
+        Is(File.ReadAllText(control + ".log").Contains("/zip/") && !File.ReadAllText(control + ".log").Contains("progs.dat"), "a new install comes as one zip");
         Core.GetEngine(dir, p);
         Is(Core.FindEngine(dir).EndsWith("fteqw64.exe") && !Has(dir, "fteqwsv64.exe"), "fetches the engine and not the server");
         Mode("");
         o = Core.Apply(dir, Core.LatestRound(CancellationToken.None), p);
-        Is(o.Changed == 0 && !File.ReadAllText(control + ".log").Contains("/raw/"), "nothing to do when it is up to date");
+        Is(o.Changed == 0 && !File.ReadAllText(control + ".log").Contains("progs.dat"), "nothing to do when it is up to date");
         File.Delete(Path.Combine(dir, "qdc/progs.dat"));
         o = Core.Apply(dir, Core.LatestRound(CancellationToken.None), p);
         Is(o.Changed == 1 && IsRound(dir, 2), "repairs a missing file");

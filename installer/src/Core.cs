@@ -400,21 +400,34 @@ namespace Qdc
         /// <summary>The newest finished round. Its list of files is only read by LoadFiles.</summary>
         public static Round LatestRound(CancellationToken cancel)
         {
-            Dictionary<string, object> r;
-            try { r = FetchJson(Api + "/releases/latest", cancel); }
-            catch (MissingError e)
+            // Every finished round is a branch called round-34 and so on. Nothing else is offered.
+            System.Collections.ArrayList refs;
+            try { refs = Json.Deserialize<System.Collections.ArrayList>(FetchText(Api + "/git/matching-refs/heads/round-", cancel)); }
+            catch (MissingError e) { throw new InstallError(Closed, e); }
+            string commit = null;
+            int newest = 0;
+            foreach (Dictionary<string, object> r in refs)
             {
-                throw new InstallError("QDC's page on GitHub is private or has no finished round yet, so nothing can be downloaded. You can still use a zip of a round.", e);
+                var m = Regex.Match((string)r["ref"], @"^refs/heads/round-(\d{1,6})$");
+                if (!m.Success || int.Parse(m.Groups[1].Value) <= newest) continue;
+                newest = int.Parse(m.Groups[1].Value);
+                commit = (string)((Dictionary<string, object>)r["object"])["sha"];
             }
-            string tag = (string)r["tag_name"];
-            var commit = FetchJson(Api + "/commits/" + Uri.EscapeDataString(tag), cancel);
-            string name = r["name"] as string;
-            return new Round
-            {
-                Name = NumberIn(name) > 0 ? "Round " + NumberIn(name) : NumberIn(tag) > 0 ? "Round " + NumberIn(tag) : tag,
-                Notes = (r["body"] as string ?? "").Trim(),
-                Commit = (string)commit["sha"]
-            };
+            if (commit == null) throw new InstallError(Closed);
+            var round = new Round { Name = "Round " + newest, Commit = commit };
+            try { round.Notes = NotesIn(FetchText(Raw + "/" + commit + "/README.md", cancel), newest); }
+            catch (InstallError) { }        // it can be installed without knowing what is new
+            return round;
+        }
+
+        const string Closed = "QDC's page on GitHub is private or has no finished round yet, so nothing can be downloaded. You can still use a zip of a round.";
+
+        /// <summary>The part of the README under "New in round 34:".</summary>
+        public static string NotesIn(string readme, int round)
+        {
+            var m = Regex.Match(readme.Replace("\r", ""), @"^\*\*New in round " + round + @":?\*\*:?(.*?)(?=^\*\*From round|^#|\z)",
+                RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            return m.Success ? m.Groups[1].Value.Trim() : "";
         }
 
         static List<GameFile> FilesOf(string commit, CancellationToken cancel)
