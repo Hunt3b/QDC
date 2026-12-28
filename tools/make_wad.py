@@ -58,6 +58,7 @@ TEXTURES = {
     "vil_castle": "lq_medieval/med_csl_brk15.png",
     "vil_block": ("drawn", "ashlar"),
     "*vil_marsh": ("drawn", "marsh"),
+    "*tit_water": ("drawn", "marsh"),        # the title screen's: a mirror, with a shader of its own (scripts/qdc_title.shader)
     "vil_dirt": "lq_terra/med_bigdirt3.png",
     "vil_timber": ("drawn", "timber"),
     "vil_thatch": ("drawn", "thatch"),

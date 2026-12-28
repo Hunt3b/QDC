@@ -53,10 +53,16 @@ void Precache_All()
 
 void worldspawn()
 {
+	if (self.qdc_zone == PLACE_TITLE)
+	{
+		Title_World();
+		return;
+	}
 	place_num = self.qdc_zone;      // set in the map
 	level_num = Place_Random(place_num) ? place_num : 0;
 	level_deep = Place_Cave(place_num) ? 3 : level_num;
 	registercvar("qdc_from", "0");
+	registercvar("qdc_takeup", "0");
 	registercvar("qdc_wood", "");
 	registercvar("qdc_trip", "0");
 	registercvar("qdc_deeds", "0");
@@ -209,6 +215,8 @@ void worldspawn()
 
 void StartFrame()
 {
+	if (place_num == PLACE_TITLE)
+		return;
 	if (level_num && !gen_done)
 		Gen_Level();
 	if (!shuffled)

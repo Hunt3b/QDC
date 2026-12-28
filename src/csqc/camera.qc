@@ -63,6 +63,7 @@ float has_dest;
 float talk_open;            // so is the window for asking questions (talk.qc)
 float set_open;             // the settings screen is showing (settings.qc)
 float inv_open, sk_open, sheet_open;     // the inventory, skill and character screens
+float title_on;               // this is the title screen (title.qc)
 float shop_open;             // which vendor is trading (1-3), 0 = none
 
 float cam_first;            // looking through the hero's eyes this frame

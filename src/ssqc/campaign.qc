@@ -230,6 +230,11 @@ void SetNewParms()
 
 void SetChangeParms()
 {
+	if (place_num == PLACE_TITLE)
+	{
+		SetNewParms();          // nobody has been anybody yet
+		return;
+	}
 	parm1 = self.qdc_class;
 	parm6 = self.qdc_kills;
 	parm7 = self.qdc_runs;

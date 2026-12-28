@@ -84,17 +84,26 @@ void Player_Respawn()
 
 void PutClientInServer()
 {
+	if (place_num == PLACE_TITLE)
+	{
+		Title_Player();
+		return;
+	}
 	Player_Respawn();
 }
 
 void ClientConnect()
 {
+	if (place_num == PLACE_TITLE)
+		return;
 	Hero_FromParms();
 	bprint(self.netname, " joined\n");
 }
 
 void ClientDisconnect()
 {
+	if (place_num == PLACE_TITLE)
+		return;
 	// Their gear goes with them, but the saved game remembers it.
 	Save_Write();
 	entity e;
@@ -108,6 +117,8 @@ void ClientDisconnect()
 // Typing "kill" in the console restarts you (and costs a life).
 void ClientKill()
 {
+	if (place_num == PLACE_TITLE)
+		return;
 	if (self.deadflag)
 		return;
 	self.health = 0;

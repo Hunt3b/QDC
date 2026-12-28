@@ -551,6 +551,8 @@ void Player_CheckHazard();
 
 void PlayerPreThink()
 {
+	if (place_num == PLACE_TITLE)
+		return;
 	if (self.impulse)
 		ImpulseCommands();
 
@@ -597,6 +599,8 @@ void PlayerPreThink()
 float In_Town(vector o);
 void PlayerPostThink()
 {
+	if (place_num == PLACE_TITLE)
+		return;
 	// The music changes outside the walls (csqc/music.qc). 1 in town, 2 out.
 	if (self.qdc_invillage && self.last_wall != floor(time * 2))
 	{
@@ -701,6 +705,8 @@ void Player_Stamina(float dt)
 // client can predict. That keeps movement smooth when playing online.
 void SV_RunClientCommand()
 {
+	if (place_num == PLACE_TITLE)
+		return;
 	// Remember the attack button for PlayerPreThink.
 	self.button0 = input_buttons & 1;
 	self.fire2 = input_buttons & 4;

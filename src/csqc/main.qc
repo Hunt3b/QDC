@@ -77,6 +77,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 {
 	// Release the mouse so it moves a cursor instead of turning the view.
 	setcursormode(TRUE);
+	title_on = (mapname == "qdc_title");
 	Text_Init();
 	Signs_Init();
 	Map_Memory();
@@ -147,6 +148,12 @@ float said_hello;
 void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 {
 	Cursor_Update();
+	if (title_on)
+	{
+		Title_View(vwidth, vheight);
+		Cursor_Draw(vwidth, vheight, notmenu);
+		return;
+	}
 	// Friends you walk through shouldn't stop you on your own screen either
 	if (cvar("cl_solid_players") == Rule_Pass())
 		cvar_set("cl_solid_players", Rule_Pass() ? "0" : "1");
@@ -216,5 +223,6 @@ void CSQC_Input_Frame()
 {
 	if (!screen_size_x)
 		return;
-	Input_Frame();
+	if (!title_on)
+		Input_Frame();
 }

@@ -181,7 +181,12 @@ void Save_Hello(entity p, string id)
 		return;
 	if (Save_Live())
 	{
-		if (Save_Restore(p, id))
+		float ok = Save_Restore(p, id);
+		if (!ok && cvar("qdc_takeup") && p == edict_num(1))
+			ok = Save_Restore(p, "");       // straight from the title screen, and the host's game has forgotten its number
+		if (p == edict_num(1))
+			cvar_set("qdc_takeup", "0");
+		if (ok)
 			centerprint(p, strcat("Welcome back\n\n", Class_Name(p.qdc_class), ", level ", ftos(p.xp_level)));
 		return;
 	}

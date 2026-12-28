@@ -2163,10 +2163,17 @@ void Goto_Plan()
 	}
 }
 
+void Title_Go(entity p, string what);     // title.qc
 void SV_ParseClientCommand(string cmd)
 {
 	float n = tokenize(cmd);
 	string c = argv(0);
+	if (place_num == PLACE_TITLE)
+	{
+		if (c == "qdc_title")
+			Title_Go(self, argv(1));
+		return;
+	}
 	if (c == "qdc_use" || c == "qdc_drop")
 	{
 		entity it = edict_num(stof(argv(1)));

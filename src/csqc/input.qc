@@ -195,6 +195,7 @@ float Input_Key(float k)
 	return FALSE;          // walking and jumping: the engine does those
 }
 
+float Title_Key(float k, float c);      // title.qc
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
 	switch (evtype)
@@ -210,6 +211,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		cursor_pos_y = bound(0, cursor_pos_y, screen_size_y - 3);
 		return TRUE;
 	case IE_KEYDOWN:
+		if (title_on)
+			return Title_Key(scanx, chary);
 		if (scanx == K_MOUSE1 || scanx == K_MOUSE2)
 		{
 			float b = (scanx == K_MOUSE1) ? 1 : 2;
