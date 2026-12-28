@@ -20,6 +20,8 @@ string Music_Boss(float lv)
 	if (lv == PLACE_LARDER) return "qdc_boss8";
 	if (lv == PLACE_ROOST) return "qdc_boss9";
 	if (lv == PLACE_ASK) return "qdc_boss10";
+	if (lv == PLACE_MINE) return "qdc_boss11";
+	if (lv == PLACE_PANS) return "qdc_boss12";
 	return "qdc_boss";
 }
 
@@ -30,6 +32,8 @@ string Music_Place(float lv)
 	if (lv == PLACE_UNDER || lv == PLACE_HALLS) return "qdc_vambrace";
 	if (Place_Burnt(lv)) return "qdc_ash";
 	if (lv == PLACE_ASK) return "qdc_far";
+	if (lv == PLACE_MINE) return "qdc_mine";
+	if (lv == PLACE_PANS || lv == PLACE_SALT) return "qdc_pans";
 	if (lv >= PLACE_FELL) return "qdc_fell";
 	if (lv == PLACE_WOODS) return "qdc_woods";
 	if (lv == PLACE_FAR) return "qdc_far";

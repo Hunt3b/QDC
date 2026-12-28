@@ -243,11 +243,14 @@ void Star_Sky()
 .float fk_until;           // standing still, talking, until this
 .vector fk_home, fk_to;
 .float fk_walk;            // walking until, or resting until
+.float fk_flee, fk_turn;   // running away, and round which corner
 
 string Rumour(float k, float n, float after);
 string Elder_Wood(float n);
 string Marrow_Name(float k);
 string Marrow_Line(float k, float n, float after);
+string Pans_Name(float k);
+string Pans_Line(float k, float n);
 string Fell_Name(float k);
 string Fell_Line(float k, float n);
 
@@ -263,6 +266,8 @@ string Folk_Name(float k)
 		return North_Name(k);
 	if (place_num == PLACE_ASH)
 		return Ash_Name(k);
+	if (place_num == PLACE_PANS)
+		return Pans_Name(k);
 	if (k == FOLK_FARMER) return "Farmhand";
 	if (k == FOLK_MAID) return "Goodwife";
 	if (k == FOLK_MONK) return "Brother of the Lamp";
@@ -302,6 +307,8 @@ string Folk_Line(float k, float n, float runs)
 		return North_Line(k, n);
 	if (place_num == PLACE_ASH)
 		return Ash_Line(k, n);
+	if (place_num == PLACE_PANS)
+		return Pans_Line(k, n);
 	if (k == FOLK_ELDER)
 		return Elder_Line(n);
 	// Every other thing they say is about the wood
@@ -416,6 +423,7 @@ string Folk_Town(float k)
 	if (place_num == PLACE_MARROW) return "m";
 	if (place_num == PLACE_FELL) return "f";
 	if (place_num == PLACE_RIME) return "n";
+	if (place_num == PLACE_PANS && k >= 32) return "p";
 	return (place_num == PLACE_ASH && k >= FOLK_ALDITH) ? "a" : "h";
 }
 
@@ -485,7 +493,7 @@ void Say_At(entity who, string name, string line, float secs)
 		WriteByte(MSG_MULTICAST, secs * 10);
 		WriteString(MSG_MULTICAST, name);
 		WriteString(MSG_MULTICAST, line);
-		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat(Folk_Town(who.qdc_kind), ftos((place_num == PLACE_RIME && who.qdc_kind == FOLK_GUARD) ? 1 : ((place_num == PLACE_ASH) ? who.qdc_kind : Folk_Face(who.qdc_kind)))) : "");
+		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat(Folk_Town(who.qdc_kind), ftos((place_num == PLACE_RIME && who.qdc_kind == FOLK_GUARD) ? 1 : ((place_num == PLACE_ASH || place_num == PLACE_PANS) ? who.qdc_kind : Folk_Face(who.qdc_kind)))) : "");
 		Evt_End(p);
 	}
 }
@@ -507,8 +515,47 @@ string Folk_Next(entity p)
 // Those who can be asked things get a window (src/csqc/talk.qc), the others say a line.
 // more: they are talking already, and want to hear another thing.
 string Archer_Next(entity p);          // alatreon.qc
+string Quest_Row(entity p, entity f);  // quests.qc
+void Quest_Asked(entity p, entity f);
+float Quest_Owes(entity p, entity f);
+
+// Who won't have a word to say to somebody who is mostly other people. In every town
+// there is one who doesn't mind.
+float Folk_Brave(float k)
+{
+	return k == FOLK_ARCHER || (k == FOLK_MONK && place_num == PLACE_TOWN) || (k == FOLK_WIDOW && place_num == PLACE_MARROW) || k == 10 || k == FOLK_CARVER || k == FOLK_PRIEST || k == FOLK_TIDE;
+}
+float Folk_Fears(float k, entity p) { return Graft_Count(p) >= CORRUPT_BEAST && !Folk_Brave(k); }
+
+string Folk_Scream(float n)
+{
+	switch (n % 9)
+	{
+	case 0: return "No. No, no. Stay there. Stay THERE.";
+	case 1: return "We've nothing you want! We're all skin and bone! I mean, don't!";
+	case 2: return "It's looking at me with somebody's eyes.";
+	case 3: return "Whichever of you is in charge in there: go away!";
+	case 4: return "I'm shut. I'm shut, the whole of me is shut!";
+	case 5: return "That's Tam's arm. I'd know that arm anywhere. That's TAM'S ARM.";
+	case 6: return "Not the children. Take the goat.";
+	case 7: return "I'm not here. I was never here.";
+	}
+	return "Come back when there's less of you!";
+}
+
 void Folk_Address(entity p, entity f, float more)
 {
+	if (Folk_Fears(f.qdc_kind, p) && !Quest_Owes(p, f))
+	{
+		if (time > f.fk_until)
+		{
+			f.fk_until = time + 2.6;
+			f.fk_flee = time + 5;
+			f.enemy = p;
+			Say_At(f, Folk_Name(f.qdc_kind), Folk_Scream(floor(random() * 9)), 2.8);
+		}
+		return;
+	}
 	entity oself = self;
 	self = f;
 	string s = (f.qdc_kind == FOLK_ARCHER) ? Archer_Next(p) : Folk_Next(p);
@@ -523,7 +570,8 @@ void Folk_Address(entity p, entity f, float more)
 			Evt_Begin(EVT_TALK);
 			WriteByte(MSG_MULTICAST, Folk_Who(f.qdc_kind));
 			WriteByte(MSG_MULTICAST, more);
-			WriteString(MSG_MULTICAST, s);
+			WriteString(MSG_MULTICAST, (Quest_Owes(p, f) && Folk_Fears(f.qdc_kind, p)) ? "It's done, is it? Good. Good! Don't come any closer. Take it off the wall, and go." : s);
+			WriteString(MSG_MULTICAST, Quest_Row(p, f));
 			Evt_End(p);
 		}
 	}
@@ -537,7 +585,7 @@ void Folk_Address(entity p, entity f, float more)
 	self = oself;
 }
 
-// n: 0 goodbye, 1 the key to speak to whoever is nearest, 2 "anything else?"
+// n: 0 goodbye, 1 the key to speak to whoever is nearest, 2 "anything else?", 3 the line about work
 void Folk_Command(entity p, float n)
 {
 	entity e, best = world;
@@ -549,11 +597,16 @@ void Folk_Command(entity p, float n)
 		p.qdc_asking = FALSE;
 		return;
 	}
-	if (n == 2)
+	if (n == 2 || n == 3)
 	{
 		best = p.qdc_talk ? edict_num(floor(p.qdc_talk / 64)) : world;
 		if (best.classname == "townsfolk" && p.qdc_asking)
-			Folk_Address(p, best, TRUE);
+		{
+			if (n == 3)
+				Quest_Asked(p, best);
+			else
+				Folk_Address(p, best, TRUE);
+		}
 		return;
 	}
 	for (e = findradius(p.origin, 170); e; e = e.chain)
@@ -587,10 +640,43 @@ void Folk_Think()
 		changeyaw();
 		return;
 	}
-	// They stop and stare at what you've become, and back away from the worst of it.
+	// They stop and stare at what you've become, and run from the worst of it.
 	entity st = Player_Near(self.origin, 260);
 	float odd = st ? Graft_Count(st) : 0;
-	if (odd)
+	if (st && Folk_Fears(self.qdc_kind, st))
+	{
+		if (FlatDist(st.origin, self.origin) < 230 || time < self.fk_flee)
+		{
+			if (time > self.fk_flee && random() < 0.35)
+				Say_At(self, Folk_Name(self.qdc_kind), Folk_Scream(floor(random() * 9)), 2.6);
+			self.fk_flee = max(self.fk_flee, time + 2.5);
+			self.yaw_speed = 40;
+			if (!self.height)
+			{
+				// Somebody who stands guard goes on standing there, and wishes they didn't
+				self.ideal_yaw = vectoyaw(st.origin - self.origin);
+				changeyaw();
+				self.frame = floor(self.m_f / 2) % 8;
+				if (FlatDist(st.origin, self.origin) < 100 && FlatDist(self.origin, self.fk_home) < 90)
+					walkmove(self.angles_y + 180, 4);
+				return;
+			}
+			self.frame = 8 + self.m_f * 2 % 8;
+			if (time > self.fk_turn)
+			{
+				self.ideal_yaw = vectoyaw(self.origin - st.origin) + crandom() * 30;
+				self.fk_turn = time + 0.5;
+			}
+			changeyaw();
+			if (FlatDist(self.origin, self.fk_home) < 620 && walkmove(self.angles_y, 11))
+				return;
+			// Nowhere left to go: round the side
+			self.ideal_yaw = self.angles_y + ((random() < 0.5) ? 80 : -80);
+			self.fk_turn = time + 0.7;
+			return;
+		}
+	}
+	else if (odd)
 	{
 		self.frame = floor(self.m_f / 2) % 8;
 		self.ideal_yaw = vectoyaw(st.origin - self.origin);

@@ -64,6 +64,9 @@ string Note_Title(float n)
 	case 11: return "On a wall, at the height of a man sitting down";
 	case 12: return "The gaoler's book";
 	case 13: return "Everything known here about dragons";
+	case 14: return "Chalked inside a hull";
+	case 15: return "Harbour log, the last page";
+	case 16: return "A caulker's tally";
 	}
 	return "";
 }
@@ -85,6 +88,9 @@ string Note_Text(float n)
 	case 11: return "You can tell what's coming. It shakes itself first, like a dog out of water, and then look at the fur. White: that's the cold. Sparks: get off the open floor when it lifts its arms. Red: don't let it get hold of you. Black: keep your feet moving. I got as far as black.";
 	case 12: return "Cell four, the priest, for saying it is not a dragon but a message. Cell five, the falconer, who wept when he saw what it had on its leg. Cell six, empty. My lord says it is to be kept empty, and clean, and there are to be flowers.";
 	case 13: return "When it breathes in, run sideways, never back. When it goes up, watch the floor and not the sky. When it comes down it must fold its wings, and a dragon folding its wings is as helpless as a man with his shirt over his head. The rest of the page has been eaten.";
+	case 14: return "Three nights aground. The mate says stay with the ship, it's what the ship is for. Last night something walked round us, slowly, and leaned on the side, and then it knocked. The way you'd knock on a melon.";
+	case 15: return "Low water 6.10. Low water 6.20. Low water 6.30. Low water. All vessels aground, all hands walking in, no loss. Forty hulls at the deep end. Meridian lying oddly. Nobody has come in from the Meridian.";
+	case 16: return "Sound hulls left out east: three. Would have been four. I went to knock on it, and it had turned round. If I had a team and a cart of powder I'd break up those three before I went anywhere near the other one. You don't leave good boots out for a thing with cold feet.";
 	}
 	return "";
 }
@@ -849,7 +855,10 @@ float HF_Avalanche(entity t, float f, float ph)
 			self.velocity = '0 0 0';
 			HF_Slam(self.origin - '0 0 20', 29, 142);
 			self.frame = 23;
-			if (ph > 1)
+			// The last of them shakes the hall: off the ground, or seeing stars
+			if (f > 13 * (1 + (ph > 1)))
+				Stomp(self, self.origin, 16, 560, 1.3);
+			else if (ph > 1)
 				Bell_Ring(self, self.origin, 16, 420);
 		}
 		if (g == 12)

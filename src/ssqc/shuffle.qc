@@ -155,6 +155,9 @@ void Event_Grave()
 		qdc_trap_grave();
 }
 
+void Shuffle_Event2(float kind, vector o, float mon);     // events.qc
+void Quests_Lay();                                        // quests.qc
+#define EVENTS 8
 void Shuffle_Event(float kind, vector o, float mon)
 {
 	float i;
@@ -169,7 +172,7 @@ void Shuffle_Event(float kind, vector o, float mon)
 		Shuffle_Spawn(o - '0 0 26', Event_Chest);
 		Event_Pack(o - '0 90 0', mon, 1, 0, 3);
 		break;
-	default:      // a chest with nobody near it, and bones all round
+	case 2:       // a chest with nobody near it, and bones all round
 		ev_rare = 2;
 		ev_gold = 50 + RndInt(50);
 		Shuffle_Spawn(o - '0 0 26', Event_Chest);
@@ -180,6 +183,9 @@ void Shuffle_Event(float kind, vector o, float mon)
 			if (Shuffle_Room(g, o, 16))
 				Shuffle_Spawn(g - '0 0 2', Event_Grave);
 		}
+		break;
+	default:
+		Shuffle_Event2(kind, o, mon);
 	}
 }
 
@@ -311,15 +317,32 @@ void Shuffle_Go()
 	{
 		for (e = findfloat(world, shuffle, SHUFFLE_MONSTER); e; e = findfloat(e, shuffle, SHUFFLE_MONSTER))
 			Spot_Take(e.origin, 330);
-		c = RndInt(3);
-		n = 2 + RndInt(3);
+		if (place_num != PLACE_TOWN)
+			Delve_Mouths(2 + RndInt(2));
+		// Every kind once before any comes twice
+		float ev[EVENTS];
+		for (i = 0; i < EVENTS; i++)
+			ev[i] = i;
+		for (i = EVENTS - 1; i > 0; i--)
+		{
+			c = RndInt(i + 1);
+			n = ev[i];
+			ev[i] = ev[c];
+			ev[c] = n;
+		}
+		n = (place_num == PLACE_TOWN) ? 2 + RndInt(2) : 4 + RndInt(3);
 		for (i = 0; i < n; i++)
 		{
 			to = Spot_Find('0 0 0', 0);
 			if (to < 0 || !Shuffle_Room(Spot_At(to), Spot_At(to), 40))
 				continue;
 			Spot_Take(Spot_At(to), 1100);
-			Shuffle_Event((c + i) % 3, Spot_At(to), pk_mon[1 + RndInt(pk_last)]);
+			c = ev[i];
+			if (c == 7 && place_num < PLACE_FELL)        // (no such rock down here)
+				c = 0;
+			if (cvar("qt_event"))        // (for testing: only this kind)
+				c = cvar("qt_event");
+			Shuffle_Event(c, Spot_At(to), pk_mon[1 + RndInt(pk_last)]);
 		}
 	}
 
@@ -329,4 +352,5 @@ void Shuffle_Go()
 		was = find(e, classname, "shuffle_gone");
 		remove(e);
 	}
+	Quests_Lay();
 }

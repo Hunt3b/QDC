@@ -12,6 +12,8 @@ string shop_item[SHOP_MAX], shop_desc[SHOP_MAX], shop_cmp[SHOP_MAX];
 float shop_hover, shop_rows;
 vector shop_pos, shop_size;
 
+string Lore_Face(float who);
+float shop_who;              // whose prize it is
 float Inv_CursorIn(vector p, vector s);
 void Stash_Draw(float w, float h, float u);     // stash.qc
 void Stash_Click();
@@ -35,7 +37,10 @@ string Shop_Pic(float b)
 	if (b == SHOP_POTION) return "potion";
 	if (b == SHOP_ROCKETS) return "rocket";
 	if (b == SHOP_NAILS) return "nails";
-	if (b == SHOP_MYSTERY) return "parcel";
+	if (b == SHOP_MYSTERY || b == SHOP_JAR) return "parcel";
+	if (b == SHOP_PURSE) return "gold";
+	if (b == SHOP_CUT) return "potion";
+	if (b == SHOP_FAVOUR) return "key_g";
 	return "socket";
 }
 
@@ -83,7 +88,7 @@ void Shop_Draw(float w, float h, float u)
 	shop_pos = [8 * u, max(6 * u, (h - 44 * u - shop_size_y) * 0.35), 0];
 	drawfill(shop_pos + [4 * u, 5 * u, 0], shop_size, '0 0 0', 0.45, 0);
 	drawpic(shop_pos, Gfx("panel"), shop_size, '1 1 1', 0.97, 0);
-	Face_Draw(shop_pos + [11 * u, 9 * u, 0], strcat("v", ftos(shop_open)), pic, u, 1);
+	Face_Draw(shop_pos + [11 * u, 9 * u, 0], (shop_open == VENDOR_PRIZE) ? Lore_Face(shop_who) : strcat("v", ftos(shop_open)), pic, u, 1);
 	Hud_Wrap(shop_pos + [12 * u + side, 23 * u, 0], shop_greeting, 6.6 * u, shop_size_x - side - 24 * u, '0.75 0.68 0.6');
 	string gs = ftos(getstatf(STAT_QDC_GOLD));
 	float gw = Text_Width(gs, FALSE, [8 * u, 8 * u, 0]);
@@ -116,7 +121,7 @@ void Shop_Draw(float w, float h, float u)
 		else
 			Item_Art(shop_base[i], p + [2 * u, 1.5 * u, 0], [34 * u, s_y - 3 * u, 0], 20 * u, 1);
 		Shop_Name(p + [40 * u, 0, 0], shop_item[i], s_x - 88 * u, s_y, 6.5 * u, rc);
-		string ps = ftos(shop_price[i]);
+		string ps = shop_price[i] ? ftos(shop_price[i]) : "Take it";
 		Inv_Text(p + [s_x - Text_Width(ps, FALSE, [7 * u, 7 * u, 0]) - 5 * u, 10 * u, 0], ps, 7 * u,
 			(getstatf(STAT_QDC_GOLD) >= shop_price[i]) ? '0.88 0.68 0.36' : '1 0.35 0.3');
 		y += row;

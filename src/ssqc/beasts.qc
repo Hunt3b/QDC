@@ -20,6 +20,8 @@ float Beast_Slow(float t) { return (t == MON_YETI || t == MON_BLOODMANE || t == 
 
 void Beast_Setup(entity e, float t)
 {
+	if (Deep_One(t))
+		Deep_Setup(e, t);
 	switch (t)
 	{
 	case MON_WHELP:
@@ -233,6 +235,8 @@ void Coal_Touch()
 float Beast_Melee(float t, float f)
 {
 	vector gr;
+	if (Deep_One(t))
+		return Deep_Melee(t, f);
 	switch (t)
 	{
 	case MON_WHELP:
@@ -298,6 +302,8 @@ float Beast_Shoot(float t, float f)
 	entity m;
 	float i;
 	vector at = self.enemy.origin + '0 0 4';
+	if (Deep_One(t))
+		return Deep_Shoot(t, f);
 	switch (t)
 	{
 	case MON_YETI:
@@ -393,6 +399,8 @@ void Rime_Burst()
 
 void Beast_Dies(entity e)
 {
+	if (Deep_One(e.qdc_mon))
+		Deep_Dies(e);
 	if (e.qdc_mon != MON_RIMED)
 		return;
 	entity m = spawn(), oself = self;

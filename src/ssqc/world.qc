@@ -29,12 +29,12 @@ void Precache_All()
 	precache_sound("qdc/whistle.ogg");
 	precache_model("progs/qdc_austringer.mdl");
 	precache_model("progs/qdc_shade.mdl");
-	string own = "chest coins tread boulder hiss rubble bow1 bow2 bow3 bowheavy crossbow yeti yetihurt yetidie whelp roar roarhurt breath wing icecrack icebreak gust oil";
+	string own = "chest coins tread boulder hiss rubble bow1 bow2 bow3 bowheavy crossbow yeti yetihurt yetidie whelp roar roarhurt breath wing icecrack icebreak gust oil dwarf1 dwarf2 dwarf3 king1 king2 king3 creak";
 	n = tokenize(own);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat("qdc/", argv(i), ".ogg"));
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "sconce chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker perch dish mewsbow beam lurelight harpoon roast block hooks cauldron feast totem kneeler icicle icespire icebody runestone campfire antlers beacon nest icehung throne maiden wheel racked armour firebowl oilpot eggs tapestry shard yeti whelp bloodmane rimed macer bulwark censer wyrmling mace thinice icehole page";
+	mdls = "sconce chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker perch dish mewsbow beam lurelight harpoon roast block hooks cauldron feast totem kneeler icicle icespire icebody runestone campfire antlers beacon nest icehung throne maiden wheel racked armour firebowl oilpot eggs tapestry shard yeti whelp bloodmane rimed macer bulwark censer wyrmling mace thinice icehole page keg dwarfking vein vein0 mineprop orecart pitprop anvil goldpile saltspire fishrack delve1 delve2 hulk meridian meridian0 wagon";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -42,7 +42,7 @@ void Precache_All()
 	n = tokenize(snds);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat(argv(i), ".wav"));
-	snds = "demon/sight2 demon/dpain1 demon/ddeath demon/djump demon/dhit2 blob/sight1 blob/hit1 blob/death1 shalrath/sight shalrath/pain shalrath/death shalrath/attack shalrath/attack2 shambler/ssight shambler/shurt2 shambler/sdeath shambler/melee1 shambler/smack shambler/sattck1 shambler/sboom hknight/sight1 hknight/pain1 hknight/death1 hknight/slash1 hknight/attack1";
+	snds = "demon/sight2 demon/dpain1 demon/ddeath demon/djump demon/dhit2 misc/talk misc/secret blob/sight1 blob/hit1 blob/death1 shalrath/sight shalrath/pain shalrath/death shalrath/attack shalrath/attack2 shambler/ssight shambler/shurt2 shambler/sdeath shambler/melee1 shambler/smack shambler/sattck1 shambler/sboom hknight/sight1 hknight/pain1 hknight/death1 hknight/slash1 hknight/attack1";
 	n = tokenize(snds);
 	for (i = 0; i < n; i++)
 		precache_sound(strcat(argv(i), ".wav"));
@@ -60,14 +60,21 @@ void worldspawn()
 		return;
 	}
 	place_num = self.qdc_zone;      // set in the map
+	registercvar("qdc_delve", "");
+	registercvar("qdc_delved", "0");
 	level_num = Place_Random(place_num) ? place_num : 0;
 	level_deep = Place_Cave(place_num) ? 3 : level_num;
+	Delve_Read();
 	registercvar("qdc_from", "0");
 	registercvar("qdc_takeup", "0");
 	registercvar("qdc_wood", "");
 	registercvar("qdc_trip", "0");
 	registercvar("qdc_deeds", "0");
 	registercvar("qdc_dry", "0");
+	registercvar("qdc_quests", "");
+	registercvar("qdc_marks", "0");
+	registercvar("qt_work", "0");
+	registercvar("qt_event", "0");
 	came_from = cvar("qdc_from") - 1;
 	cvar_set("qdc_from", "0");
 	deeds = cvar("qdc_deeds");
@@ -88,6 +95,8 @@ void worldspawn()
 		cvar_set("qdc_wood", "");
 		cvar_set("qdc_tier", "0");
 		cvar_set("qdc_dry", "0");
+		cvar_set("qdc_quests", "");
+		cvar_set("qdc_marks", "0");
 		Deeds_Set(0);
 	}
 	if (place_num == PLACE_MARROW)
@@ -112,6 +121,7 @@ void worldspawn()
 	if (place_num == PLACE_TOWN)
 		Stash_Spawn();
 	Home_Soon();
+	Thimble_Soon();
 	precache_sound("weapons/ax1.wav");
 	precache_sound("player/axhit1.wav");
 	precache_sound("player/axhit2.wav");
@@ -247,6 +257,7 @@ void StartFrame()
 		Rime_Frame();
 	Wcc_Frame();
 	Archer_Frame();
+	Quests_Frame();
 	Gent_Frame();
 	// Share the team's progress with every player's HUD.
 	entity p;

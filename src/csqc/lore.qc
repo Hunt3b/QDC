@@ -4,7 +4,7 @@
 // Folk_Asks in src/ssqc/town.qc says who they are. An answer should stay under about
 // 330 letters or it runs out of the window.
 // who: FOLK_* (src/ssqc/town.qc), and 10 more for the people of Marrowby,
-// the two on the high ground, 14 for Alatreon, who lives nowhere, and those of Skarhold and Emberley (src/ssqc/folk.qc).
+// the two on the high ground, 14 for Alatreon, who lives nowhere, those of Skarhold and Emberley (src/ssqc/folk.qc) and Lastwater (pans.qc).
 
 string Lore_Name(float who)
 {
@@ -30,6 +30,10 @@ string Lore_Name(float who)
 	case 29: return "Father Odo";
 	case 30: return "Joan, the Smith";
 	case 31: return "Piers, a Squire";
+	case 42: return "Harbourmistress Marl";
+	case 43: return "Tam Oakum, Caulker";
+	case 44: return "Nonna Brack";
+	case 45: return "The Tide-Waiter";
 	}
 	return "";
 }
@@ -59,6 +63,10 @@ string Lore_Face(float who)
 	case 29: return "a19";
 	case 30: return "a20";
 	case 31: return "a21";
+	case 42: return "p32";
+	case 43: return "p33";
+	case 44: return "p34";
+	case 45: return "p35";
 	}
 	return "h1";
 }
@@ -87,6 +95,10 @@ string Lore_Greeting(float who)
 	case 29: return "Sit, sit. There were pews. Forgive me, I am a little out of practice with people who can answer.";        // Father Odo
 	case 30: return "Talk while I work. I'll hear you between.";        // Joan, the Smith
 	case 31: return "I don't know if I'm allowed. I don't know who I'd ask, though. So, yes.";        // Piers, a Squire
+	case 42: return "State your business, your tonnage, and whether you've brought any water. I have to ask. It's on the form.";        // Harbourmistress Marl
+	case 43: return "Talk to this side, I've oakum in the other. What d'you want to know?";        // Tam Oakum
+	case 44: return "Sit down, you're letting the light out. Ask me anything, dear, only not about the boys.";        // Nonna Brack
+	case 45: return "You can wait with me. I don't mind. Ask quietly, or we'll miss it.";        // The Tide-Waiter
 	}
 	return "";
 }
@@ -242,6 +254,27 @@ string Lore_Ask(float who, float i)
 	case 311: return "Are there any secrets in it?";
 	case 312: return "Who is Sir Aldous?";
 	case 313: return "Who is the second chair for?";
+	// Harbourmistress Marl
+	case 420: return "What is this place?";
+	case 421: return "Where did the sea go?";
+	case 422: return "What are the ones who walk about?";
+	case 423: return "You have thirty-nine wrecks on your list?";
+	case 424: return "How would I sink a ship that is walking?";
+	// Tam Oakum
+	case 430: return "What does a caulker do with no sea?";
+	case 431: return "What is wrong with the wrecks?";
+	case 432: return "How do I get something out of a hull?";
+	case 433: return "What is under the salt?";
+	// Nonna Brack
+	case 440: return "Who are the people at the big fish?";
+	case 441: return "What does brine do to you?";
+	case 442: return "What is down the stair?";
+	case 443: return "Is there anybody in this town I shouldn't deal with?";
+	// The Tide-Waiter
+	case 450: return "What are you waiting for?";
+	case 451: return "What do you hear, down there?";
+	case 452: return "Did the men in green come here?";
+	case 453: return "There used to be another moon?";
 	}
 	return "";
 }
@@ -331,6 +364,10 @@ float Lore_After(float who, float i)
 	case 303: return 2;
 	case 311: return 0;
 	case 313: return 0;
+	case 423: return 1;
+	case 424: return 3;
+	case 432: return 1;
+	case 453: return 1;
 	}
 	return -1;
 }
@@ -485,6 +522,27 @@ string Lore_Answer(float who, float i)
 	case 311: return "Everybody had one! Cook kept her brandy behind a wall that sounded hollow. There's walls like that all over, if they're cracked you can hit them, and if they're not there's usually a stone that goes in. And don't stand under the pots by the gates. If you see a lever, that's Cook's as well.";
 	case 312: return "My knight. He's the only one who said no. He said, my lord, I will not wear it unless you tell me who it is for. So my lord told him, in his ear. And Sir Aldous went white, and held his arms out for the straps. If you meet him he'll be the one who doesn't bow. Tell him I polished the other sword.";
 	case 313: return "He practised. I heard him through the door. He'd say, 'It has been a long time, sir,' and stop, and then say it again a bit differently. And once he said, 'I've kept the house just as you left it.' But it's his house. It's been his family's for four hundred years.";
+	// Harbourmistress Marl
+	case 420: return "Lastwater. It was called Firstwater, but we had the sign repainted. That's the harbour wall, that's the quay, and that is ninety miles of salt. There were two hundred boats. The ones that are upside down are houses now, and the ones that aren't, aren't.";
+	case 421: return "Out. In an hour, on a Tuesday, in flat calm, with the bells going under the water as it left. I have the time written down. I sent to Hallowmere to ask what they had been doing that Tuesday, and they wrote back that it had been harvest, and something had opened.";
+	case 422: return "Crews. They went down with it when it was there, and stood up when it wasn't. The salt got into them first. Fire does very little. They crack, though, if you're firm. And don't stand near one that's been cracked: what is in them has been waiting to be let out for a long time.";
+	case 423: return "Forty went aground at the deep end. I walked out and counted. Thirty-nine. I counted again from the other side and there were thirty-nine, and it wasn't the same one missing. Go east until it's pink underfoot, and look at which of them has moved.";
+	case 424: return "You'd take the ship off first. Whatever it is, it isn't made of oak. Break the hull and it will want another, and there are always a few spare lying about out there. If I were somebody who was good at breaking things, I should see to those before she got to them.";
+	// Tam Oakum
+	case 430: return "Same as ever, only slower. A boat that's been dry too long opens up. So does a house. So does a man. I go round and push a bit of rope into whatever's opened. I'm very busy.";
+	case 431: return "Some of 'em are lived in. Not by people. The guns still go off, some nights, and there's nobody left to fire them who's any business having fingers. If one turns its side to you, get out from in front of it, and don't run in a straight line, she leads her shots.";
+	case 432: return "Same way you get a whelk out. Make it not want to be in there. She'll take all the hammering you've got while it's on, and hardly feel it, so don't lose heart. When it goes, it goes all at once, and then you've a minute or two while she's bare and cross. Use it.";
+	case 433: return "More salt. Then brine, black as your hat. Then I don't know. I dropped a line down a crack once with a lead on it. Two hundred fathom, and it stopped, and I went to pull it up, and somebody had tied a knot in it. Good knot, too.";
+	// Nonna Brack
+	case 440: return "Flensers, dear. Whale-men. They'd just made the first cut when the water went, and nobody came to tell them that was the end of the shift. They throw the hook, and they pull. If you're hooked, go towards him, not away. They never expect it.";
+	case 441: return "It gets in and makes itself comfortable. A bit on the boots, you'll be slow. A bit in a cut, you'll be thirsty for a week. When the big one digs, she comes up in a great gout of it, and it lies about after in puddles. Don't stand and admire it.";
+	case 442: return "The Cellarage. We kept the winter fish down there, and the wine, and my husband, for a while, till the ground thawed. Then the shelves started being tidied. We none of us tidied them. We shut the door, and it's been opened since, from the inside, very politely.";
+	case 443: return "Well, there's a man. I've not seen him myself, and that's rather the point, dear. He's particular. He won't come out for anybody who's all their own work. They say if you've enough of other people sewn on you, you'll hear him cough. In any town. I'd sooner you didn't.";
+	// The Tide-Waiter
+	case 450: return "It. It always comes back. It's what it does. My father held this post for thirty years, and he had two a day, regular. I've had the one, going out. But you can't say it isn't coming. You can only say it isn't coming yet.";
+	case 451: return "Walking. Something with too many feet to be in step with itself. And under that, further down, bells, and under that somebody counting, and they've got to a very big number. And then on some nights it all stops at once. That's worst. That's when it's listening to me.";
+	case 452: return "Six of them, with a box on legs. They were ever so excited. They said the water hadn't gone away, it had only gone somewhere, and wasn't that wonderful. Then the box said something, and they stopped saying it was wonderful. They went east. They left me a sandwich.";
+	case 453: return "A little one. Followed the big one about like a dog. You never see it in the paintings, people think the painter put it in by mistake and scraped it off. It went the same night. I expect it followed the water. I expect it's looking up at us now, from wherever that is, waiting for us to come in.";
 	}
 	return "";
 }

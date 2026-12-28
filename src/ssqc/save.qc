@@ -143,7 +143,7 @@ void Save_Write()
 	if (f < 0)
 		return;
 	fputs(f, "QDC save 1\n" SAVE_MARK "\n");
-	fputs(f, sprintf("C|%g|%g|", place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), "|", ftos(deeds), sprintf("|%g|%g\n", tier_num, Dry()));
+	fputs(f, sprintf("C|%g|%g|", delve_on ? ((delve_mouth < 0) ? PLACE_MINE : delve_from) : place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), "|", ftos(deeds), sprintf("|%g|%g|", tier_num, Dry()), strcat(cvar_string("qdc_marks"), "|", cvar_string("qdc_quests"), "\n"));
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class && p.save_id != "")
 			fputs(f, Save_Hero(p));
@@ -287,6 +287,9 @@ void Save_Continue(entity p)
 			Deeds_Set(stof(argv(4)));
 			cvar_set("qdc_tier", ftos(stof(argv(5))));       // (saves from before round 33 have none)
 			Dry_Set(stof(argv(6)));
+			cvar_set("qdc_marks", ftos(stof(argv(7))));      // (nor these before round 41)
+			cvar_set("qdc_quests", argv(8));
+			Quests_Read();
 		}
 	fclose(f);
 	if (to < 0)

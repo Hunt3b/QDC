@@ -161,7 +161,8 @@ def manor(m, x, y):
 
 
 def fell():
-    m = Moor("qdc_fell", FELL, "The Weathering", 104, 124, MOOR, 43)
+    from wider import carve, furnish, more
+    m = Moor("qdc_fell", FELL, "The Weathering", 104 + more("qdc_fell"), 124, MOOR, 43)
     r, D, W = m.rng, m.detail, m.world
 
     # --- where you can walk --------------------------------------------------------------
@@ -183,6 +184,7 @@ def fell():
             m.g[yy][xx] = "y" if xx in (52, 53) else SOLID
     m.set_start(51, 8)
     m.exit = (52, 5)
+    carve(m)
     m.clearings(((52, 104, 17.5), (52, 89, 6.5), (21, 56, 6), (81, 63, 9)), thick=.2, size=12)
     for yy in range(84, 94):                                                    # (nothing opens it again)
         for xx in range(47, 59):
@@ -336,7 +338,8 @@ def fell():
     m.pack(52, 76, 4, (HOOD, 3, 0), (MARINE, 2, 0))
     for x, y in ((81, 20), (16, 18), (11, 80), (90, 82), (25, 92), (82, 98), (92, 33)):
         m.pack(x, y, 3, (HOOD, 2, 0), (HOOD, 2, 1))
-    m.lurkers(15, ((HOOD, 3, 1),), ((HUSK, 4, 1),), ((MARINE, 2, 0),), ((HOOD, 1, 0), (HANGER, 2, 0)))
+    furnish(m)
+    m.lurkers(20, ((HOOD, 3, 1),), ((HUSK, 4, 1),), ((MARINE, 2, 0),), ((HOOD, 1, 0), (HANGER, 2, 0)))
     m.tors()
     m.banks("fel_rock")
     m.thicket()

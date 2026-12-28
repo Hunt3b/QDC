@@ -5,7 +5,7 @@
 // into squares, and only the squares around the hero are drawn.
 
 #define TREE_SQUARE 512
-#define TREE_KINDS 32
+#define TREE_KINDS 64
 #define TREE_FIELDS 6         // kind, size, turn, x, y, z
 
 float tree_n;

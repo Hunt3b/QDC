@@ -154,7 +154,8 @@ def castle(m, x, y):
 
 
 def ash():
-    m = March("qdc_ash", ASH, "The Scorched March", 100, 132, MARCH, 87)
+    from wider import carve, furnish, more
+    m = March("qdc_ash", ASH, "The Scorched March", 100 + more("qdc_ash"), 132, MARCH, 87)
     m.corner = lambda i, j: m.pos(i - .5, j - .5)[:2]
     r, D, W = m.rng, m.detail, m.world
 
@@ -173,6 +174,7 @@ def ash():
     m.cut_disc(METAL, 50, 47, 5.6, .3, (FLOOR, "y"))
     m.set_start(22, 7)
     m.exit = (22, 5)
+    carve(m)
     m.clearings(((22, 6, 8), (50, 47, 24), (50, 100, 24)), thick=.26, size=12)
     for y in range(86, 129):                                                     # room for a castle
         for x in range(22, 79):
@@ -297,7 +299,8 @@ def ash():
     m.pack(22, 83, 4, (WYRMLING, 4, 1), (WYRMLING, 1, 0)); m.pack(80, 84, 4, (WYRMLING, 4, 1), (WYRMLING, 1, 0))
     m.pack(50, 84, 5, (MACER, 4, 1), (MACER, 1, 0), (BULWARK, 1, 0))
     m.pack(40, 104, 5, (MACER, 5, 1), (CENSER, 1, 0)); m.pack(60, 103, 5, (MACER, 4, 1), (BULWARK, 2, 0)); m.pack(50, 110, 4, (MACER, 2, 0), (WYRMLING, 3, 1))
-    m.lurkers(13, ((WYRMLING, 3, 1),), ((HUSK, 4, 1),), ((MACER, 3, 1),), ((HUSK, 3, 1), (WYRMLING, 2, 1)))
+    furnish(m)
+    m.lurkers(18, ((WYRMLING, 3, 1),), ((HUSK, 4, 1),), ((MACER, 3, 1),), ((HUSK, 3, 1), (WYRMLING, 2, 1)))
     m.tors()
     m.banks("ash_floor")
     m.thicket()

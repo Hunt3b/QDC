@@ -87,6 +87,7 @@ void Inv_Keep(float n)
 }
 
 void Stash_Read();              // stash.qc
+void Quests_Read();             // quests.qc
 void Talk_Read();               // talk.qc
 void Ask_Read();                // classask.qc
 void Stash_Remove(float ent);
@@ -132,6 +133,8 @@ void CSQC_Parse_Event()
 		sheet_text = strzone(readstring());
 	else if (type == EVT_TALK)
 		Talk_Read();
+	else if (type == EVT_QUESTS)
+		Quests_Read();
 	else if (type == EVT_ASKCLASS)
 		Ask_Read();
 	else if (type == EVT_SAY)
@@ -160,7 +163,7 @@ void CSQC_Parse_Event()
 	else if (type == EVT_SHOP_BEGIN)
 	{
 		i = readbyte();
-		j = readbyte();
+		shop_who = readbyte();
 		shop_name = readstring();
 		shop_greeting = readstring();
 		if (i && !shop_open)

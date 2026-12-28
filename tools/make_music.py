@@ -1851,10 +1851,125 @@ def boss10():
           ("0--0--0xx0-xx1-x", "0--0--0xx0-xx6-5", "0--0--0xx0-xx1-x", "6-5-6-5-3-1-0-xx"), (ask, told), (low, low), 52, lambda m, d, r: pipes(m, d, r, 1.0), three)
 
 
+# What they sing on the way down: a line, and everybody's answer. Then what the crews sang when there was water.
+DELF_A = (((0, 45, 1), (1, 48, 1), (2, 50, 1.5), (3.5, 48, .5)), ((0, 45, 2), (2, 43, 1), (3, 45, 1)), ((0, 52, 1), (1, 50, 1), (2, 48, 1), (3, 50, 1)), ((0, 45, 4),),
+          ((0, 52, 1), (1, 55, 1), (2, 57, 1.5), (3.5, 55, .5)), ((0, 52, 2), (2, 50, 1), (3, 48, 1)), ((0, 50, 1), (1, 48, 1), (2, 46, 2)), ((0, 45, 4),))
+DELF_B = (((0, 57, 1.5), (1.5, 55, .5), (2, 52, 2)), ((0, 55, 1.5), (1.5, 52, .5), (2, 50, 2)), ((0, 52, 1), (1, 53, 1), (2, 52, 1), (3, 50, 1)), ((0, 48, 2), (2, 50, 2)),
+          ((0, 57, 1.5), (1.5, 58, .5), (2, 57, 2)), ((0, 55, 1), (1, 52, 1), (2, 50, 2)), ((0, 48, 1), (1, 46, 1), (2, 43, 2)), ((0, 45, 4),))
+DELF_U, DELF_V = (33, 31, 36, 33, 33, 36, 34, 33), (33, 36, 29, 31, 33, 31, 34, 33)
+SHAN_A = (((0, 62, 2), (2, 65, 1)), ((0, 69, 2), (2, 67, 1)), ((0, 65, 1), (1, 64, 1), (2, 62, 1)), ((0, 57, 3),), ((0, 62, 2), (2, 65, 1)), ((0, 70, 2), (2, 69, 1)), ((0, 67, 1), (1, 65, 1), (2, 64, 1)), ((0, 62, 3),))
+SHAN_B = (((0, 74, 2), (2, 72, 1)), ((0, 69, 3),), ((0, 70, 2), (2, 67, 1)), ((0, 69, 1), (1, 65, 2)), ((0, 74, 1), (1, 72, 1), (2, 69, 1)), ((0, 70, 2), (2, 69, 1)), ((0, 67, 1), (1, 64, 2)), ((0, 62, 3),))
+SHAN_U, SHAN_V = (38, 41, 38, 33, 38, 34, 36, 38), (38, 41, 43, 41, 38, 34, 36, 38)
+
+
+def mine():
+    """The Long Want: anvils a long way off, and a crew that owes too much to stop singing."""
+    beat = 60 / 72
+    form = [("in", None, DELF_U), ("one", DELF_A, DELF_U), ("all", DELF_A, DELF_U), ("work", None, DELF_V), ("one", DELF_B, DELF_V), ("all", DELF_B, DELF_V), ("work", None, DELF_U)]
+    tr = Track(len(form) * 8 * 4 * beat, 601); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 55, (.5, 1, 1.498), cycles=5, bright=200, drive=1.5), .34, .4)
+    tr.bed(band(tr.noise(), 90, 380) * tr.lfo(8, .2, 1) ** 2, .20, .5)
+    for part, (kind, tune, under) in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 4 * beat
+            at = lambda b: t0 + b * beat
+            tr.add(skin(r, 50, 1.0), at(0), .34 if kind != "in" else .2, -.1, .5)
+            if kind != "one":
+                tr.add(skin(r, 62, .6), at(2), .2, .1, .5)
+            for b in ((1, 3) if kind in ("work", "all") else ((3,) if bar % 2 else ())):       # three hammers, and they don't quite agree
+                for k, pan in enumerate((-.7, .1, .65) if kind == "work" else (.5,)):
+                    tr.add(anvil(r, (390, 440, 520)[k], .5), at(b) + k * .09 + r.normal(0, .012), .055, pan, .85)
+            for b, m, d in (tune[bar] if tune else ()):
+                j = r.normal(0, .014)
+                tr.add(monk(m, d * beat * 1.06, r, "oa"[int(b) % 2]), at(b) + j, .3, -.15, .55)
+                if kind == "all":
+                    tr.add(monk(m - 12, d * beat * 1.06, r, "o"), at(b) + j + .02, .24, .4, .6)
+                    tr.add(monk(m + (7 if d >= 2 else 12), d * beat * 1.06, r, "a"), at(b) + j - .01, .11, -.5, .7)
+                    tr.add(reed(m, d * beat, r, .5), at(b) + j, .07, .3, .5)
+            if kind in ("in", "work"):
+                tr.add(pluck(under[bar] + 12, r, .7), at(0), .22, .25, .6)
+                tr.add(pluck(under[bar] + 19, r, .7), at(1.5), .13, .35, .6)
+                if bar % 4 == 3:
+                    tr.add(monk(under[bar], 4 * beat, r, "u"), at(0), .24, 0, .8)
+    scatter(tr, lambda: scrape(r, r.uniform(4, 7), 130, 80), [L * x for x in (.08, .39, .62, .9)], .07, .9)
+    scatter(tr, lambda: thud(r, 40, 2), [L * x for x in (.17, .52, .81)], .3, .95)                 # somebody is still blasting
+    tr.render("qdc_mine", 4.5, 3200, -17.5, .95, edge=2)
+
+
+def pans():
+    """The Pans: a hauling song, at the pace of people with nothing left to haul."""
+    beat = 60 / 63
+    form = [("in", None, SHAN_U), ("box", SHAN_A, SHAN_U), ("box", SHAN_B, SHAN_V), ("dry", None, SHAN_U), ("both", SHAN_A, SHAN_U), ("both", SHAN_B, SHAN_V), ("dry", None, SHAN_V)]
+    tr = Track(len(form) * 8 * 3 * beat, 607); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 36.71, (1, 1.498, 2.0), cycles=5, bright=210, drive=1.4), .34, .4)
+    tr.bed(band(tr.noise(), 260, 1000) * tr.lfo(9, .1, 1) ** 2, .22, .5)
+    tr.bed(band(tr.noise(), 2500, 7000) * tr.lfo(15, 0, 1) ** 4, .05, .6)                 # sand, on everything
+    for part, (kind, tune, under) in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 3 * beat
+            at = lambda b: t0 + b * beat
+            u = under[bar]
+            if kind in ("box", "both"):
+                tr.add(pluck(u, r, .7), at(0), .28, -.2, .5)
+                tr.add(pluck(u + 12, r, .6), at(1) + r.normal(0, .02), .14, -.3, .5)
+                tr.add(pluck(u + 15 if u in (38, 33) else u + 16, r, .6), at(2) + r.normal(0, .02), .12, -.35, .5)
+                if kind == "both":
+                    tr.add(skin(r, 60, .7), at(0), .22, 0, .5)
+            elif bar % 2 == 0:
+                for up, g, pan in ((0, .2, -.4), (7, .13, .4)):
+                    tr.add(monk(u + up, 6 * beat, r, "u"), at(0), g, pan, .9)
+            for b, m, d in (tune[bar] if tune else ()):
+                j = r.normal(0, .018)
+                tr.add(reed(m, d * beat * 1.04, r, .6, bend=-.5), at(b) + j, .16, .2, .5)
+                tr.add(reed(m - 12, d * beat * 1.04, r, .4), at(b) + j, .09, -.4, .5)
+                if kind == "both":
+                    tr.add(flute(m + 12, d * beat, r, .7 if d >= 2 else 0), at(b) + j, .09, .5, .85)
+    scatter(tr, lambda: whale(r, r.uniform(5, 8)), [L * x for x in (.04, .27, .49, .71, .93)], .10, .97)       # there is nothing out there to sing that
+    scatter(tr, lambda: creak_wood(r), [L * x for x in (.12, .33, .58, .8)], .08, .7)
+    tr.render("qdc_pans", 5.5, 3200, -17.5, .95, edge=2)
+
+
+def creak_wood(r, dur=2.4):
+    """A hull, settling."""
+    n = int(dur * SR); s = np.arange(n) / SR
+    f = 34 + 22 * np.sin(TAU * .35 * s + r.uniform(0, 6)) + 9 * np.sin(TAU * 1.3 * s)
+    v = np.maximum(0, np.sin(TAU * np.cumsum(f) / SR)) ** 24
+    v = peaks(v, ((420, 60, 1), (760, 90, .7), (1350, 160, .4)))
+    return v / np.abs(v).max() * env(n, .2, .8)
+
+
+def boss11():
+    """Hadrak Nine-Debts: the same song, and now he is singing it."""
+    def forge(tr, r, sec, i, at, q):
+        for k in ((4, 12) if sec != "in" else (0, 4, 8, 12)):
+            tr.add(anvil(r, 392, .6), at(k), .11, -.5, .4)
+            tr.add(anvil(r, 523, .4), at(k) + 2 * q, .06, .55, .4)
+        if i % 4 == 0:
+            tr.add(growl(r, 2.6, 56, "o"), at(0), .28, .1, .5)
+    heavy("qdc_boss11", 613, 118, [("in", 4), ("riff", 8), ("tuneA", 8), ("half", 8), ("tuneB", 8), ("riff", 4), ("blast", 8), ("half", 4)], 33,
+          ("0--00-xx3--0-5--", "0--00-xx6-5-3-xx", "0--00-xx3--0-5--", "a---7---5-3-1-xx"), (DELF_A, DELF_B), (DELF_U, DELF_V), 33, lambda m, d, r: monk(m, d, r, "a"), forge)
+
+
+def boss12():
+    """The Meridian: all hands."""
+    four = lambda tune: tuple(tuple((b * 4 / 3, n, d * 4 / 3) for b, n, d in bar) for bar in tune)
+    def sea(tr, r, sec, i, at, q):
+        if i % 8 == 0:
+            tr.add(whale(r, 6), at(0), .22, -.4, .7)
+            tr.add(toll(r, 146.8, 5), at(0), .22, .3, .6)
+        if i % 4 == 2:
+            tr.add(horn(26, 14 * q * 1.6, r), at(0), .22, .5, .6)
+        if sec in ("half", "in"):
+            tr.add(creak_wood(r, 1.6), at(8), .14, (-.6, .6)[i % 2], .4)
+    heavy("qdc_boss12", 617, 126, [("in", 4), ("riff", 8), ("tuneA", 8), ("half", 8), ("tuneB", 8), ("riff", 4), ("blast", 8), ("tuneA", 8), ("half", 4)], 26,
+          ("0-----xx3-2-0-xx", "0-----xx7-6-5-3-", "0-----xx3-2-0-xx", "8---7---5---3-xx"), (four(SHAN_A), four(SHAN_B)), (SHAN_U, SHAN_V), 38, lambda m, d, r: reed(m, d, r, 1.2), sea)
+
+
 if __name__ == "__main__":
     tracks = dict(qdc_title=title, qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
                   qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7,
-                  qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9, qdc_boss10=boss10)
+                  qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9, qdc_boss10=boss10,
+                  qdc_mine=mine, qdc_pans=pans, qdc_boss11=boss11, qdc_boss12=boss12)
     for k, f in tracks.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:
             f()

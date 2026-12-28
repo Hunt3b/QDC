@@ -1272,6 +1272,8 @@ float Grave_Kind()
 	case PLACE_LARDER: return (r < 0.7) ? MON_RIMED : MON_WHELP;
 	case PLACE_UNDER: return (r < 0.6) ? MON_ZOMBIE : MON_MACER;
 	case PLACE_HALLS: return MON_MACER;
+	case PLACE_MINE: return MON_DELVER;
+	case PLACE_SALT: return MON_CURED;
 	}
 	return (r < 0.5) ? MON_ZOMBIE : MON_KNIGHT;
 }

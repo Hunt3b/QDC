@@ -310,6 +310,7 @@ float dmg_explosive;
 .float qdc_elite;            // 1 = bigger, tougher, better loot
 .float qdc_item;             // item pickups: base item
 .float qdc_kind;             // breakables: 0 crate, 1 barrel, 2 cracked wall, 3 urn
+.float qu_tag;               // part of somebody's job, or of something that happens (quests.qc, events.qc)
 .float height;
 .void(entity activator) used;
 .vector safe_org;            // players: last solid ground (hazard pits put you back here)
@@ -557,3 +558,25 @@ float shuffled, shuffle_count;
 #define FOLK_MAID 2
 #define FOLK_MONK 3
 #define FOLK_GUARD 4
+
+// Random dungeons: delve.qc
+float delve_on;              // in one now
+float delve_from;            // the country it is under (PLACE_*)
+float delve_floor, delve_floors;
+float delve_mouth;           // which of the holes, -1: the mine, which is always there
+float delve_mod;             // what is odd about it
+float delve_go;              // the next change of map goes down one, or further down
+string delve_name;
+#define DELVE_CAME 100       // came_from, back up out of one: this and which it was
+#define DELVE_PLAIN 0
+#define DELVE_FULL 1         // more of everybody
+#define DELVE_RICH 2
+#define DELVE_OLD 3          // worse, and better
+#define DELVE_NAMED 4        // somebody in every other room
+#define DELVES 5
+
+.float daze_until, daze_safe;       // heroes: stunned (stomp.qc)
+.float dl_mouth, dl_floors, dl_mod; // a hole in the ground: which, how deep, what is odd (delve.qc)
+.float hz_small;                    // the ones at the bottom of those (horrors.qc)
+.float dk_split;                    // until when it is open
+.float dk_plate;                    // a boss in armour: what part of a blow gets through (combat.qc)

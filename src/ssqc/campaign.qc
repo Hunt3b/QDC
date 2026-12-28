@@ -4,6 +4,7 @@
 // the pits you can fall into.
 
 void Fell_Cleared();            // fell.qc
+float Delve_Onward();           // delve.qc
 
 string Level_Map(float n)
 {
@@ -20,11 +21,13 @@ string Level_Map(float n)
 	if (n == PLACE_ASH) return "qdc_ash";
 	if (n == PLACE_ROOST) return "qdc_roost";
 	if (n == PLACE_ASK) return "qdc_ask";
+	if (n == PLACE_PANS) return "qdc_pans";
 	return "qdc_village";
 }
 
 string Level_Name(float n)
 {
+	if (delve_on && n == place_num) return delve_name;
 	if (n == 1) return "Outpost 9";
 	if (n == 2) return "The Sunken Dungeon";
 	if (n == 3) return "The Flesh Temple";
@@ -46,6 +49,9 @@ string Level_Name(float n)
 	if (n == PLACE_HALLS) return "Vambrace";
 	if (n == PLACE_ROOST) return "The Broken Crown";
 	if (n == PLACE_ASK) return "The Asking";
+	if (n == PLACE_MINE) return "The Long Want";
+	if (n == PLACE_PANS) return "The Pans";
+	if (n == PLACE_SALT) return "The Cellarage";
 	return "Hallowmere";
 }
 
@@ -363,11 +369,12 @@ void Deeds_Set(float d)
 // dead and what has been opened, one character for each, in the order the map
 // has them.
 float wood_n;
+float wood_skip;           // what is put down now is not for remembering (quests.qc)
 string wood_gone;
 
 float Wood_Gone(entity e)
 {
-	if (place_num != PLACE_WOODS && place_num != PLACE_FELL && place_num != PLACE_RIME && place_num != PLACE_ASH)
+	if (!Place_Kept(place_num) || wood_skip)
 		return FALSE;
 	if (!wood_n)
 		wood_gone = strzone(cvar_string("qdc_wood"));
@@ -381,7 +388,7 @@ float Wood_Left(entity e)
 		return e.clickable;
 	if (e.classname == "trap_grave")
 		return !e.trap_state;
-	return e.classname == "monster_waiting" || e.classname == "lair" || (e.classname == "enemy" && e.health > 0);
+	return e.classname == "monster_waiting" || e.classname == "captive" || e.classname == "bowl" || (e.classname == "breakable" && e.health > 0) || e.classname == "lair" || (e.classname == "enemy" && e.health > 0);
 }
 
 string Wood_Remember()
@@ -400,8 +407,10 @@ string Wood_Remember()
 float by_portal;           // they are coming home by one, and land in the square (ways.qc)
 #define FROM_PORTAL 99       // no place has it. (Not -1: that is a fresh start, and world.qc forgets the story then)
 void Nem_Wounds();
+void Prize_Leave();        // quests.qc
 void Level_Change()
 {
+	Prize_Leave();
 	Nem_Wounds();
 	// Monsters are placed before anyone has joined the new level, so leave
 	// word of how hard to make it.
@@ -412,12 +421,18 @@ void Level_Change()
 		n++;
 		r = max(r, p.qdc_runs);
 	}
-	if (place_num == PLACE_WOODS || place_num == PLACE_FELL || place_num == PLACE_RIME || place_num == PLACE_ASH)
-		cvar_set("qdc_wood", (Place_Cave(next_level) && Place_Above(next_level) == place_num) ? Wood_Remember() : "");
-	else if (!Place_Cave(place_num) || next_level != Place_Above(place_num))
-		if (!(level_restart && Place_Cave(place_num)))
+	if (Place_Kept(place_num))
+	{
+		if (!Place_Cave(next_level) || (!delve_go && Place_Above(next_level) != place_num))
+			cvar_set("qdc_delved", "0");
+		cvar_set("qdc_wood", (Place_Cave(next_level) && (delve_go || Place_Above(next_level) == place_num)) ? Wood_Remember() : "");
+	}
+	else if (!Place_Cave(place_num) || next_level != (delve_on ? delve_from : Place_Above(place_num)))
+		if (!Place_Cave(place_num) || !Place_Cave(next_level))
 			cvar_set("qdc_wood", "");
-	cvar_set("qdc_from", ftos((level_restart ? came_from : (by_portal ? FROM_PORTAL : place_num)) + 1));
+	cvar_set("qdc_from", ftos((level_restart ? came_from : ((delve_on && delve_mouth >= 0 && next_level == delve_from) ? DELVE_CAME + delve_mouth : (by_portal ? FROM_PORTAL : place_num))) + 1));
+	if (!delve_go && !level_restart)
+		cvar_set("qdc_delve", "");
 	cvar_set("qdc_party", ftos(n));
 	cvar_set("qdc_run", ftos(r));
 	changelevel(Level_Map(next_level));
@@ -497,7 +512,9 @@ void Exit_Think()
 		return;
 	}
 	float to = level_num + 1;
-	if (Place_Cave(level_num))
+	if (delve_on)
+		to = Delve_Onward();
+	else if (Place_Cave(level_num))
 	{
 		Team_Print(strcat(Level_Name(level_num), "\n\nSecrets ", ftos(secrets_found), strcat(" of ", ftos(secrets_total), Cave_Onward(level_num))));
 		to = Place_Next(level_num);

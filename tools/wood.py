@@ -289,7 +289,8 @@ class Wood(Town):
 
 
 def tithewood():
-    m = Wood("qdc_woods", WOODS, "The Tithewood", 100, 140, WOOD, 19)
+    from wider import carve, furnish, more
+    m = Wood("qdc_woods", WOODS, "The Tithewood", 100 + more("qdc_woods"), 140, WOOD, 19)
     r, D, W = m.rng, m.detail, m.world
 
     # --- where you can walk --------------------------------------------------------
@@ -314,6 +315,7 @@ def tithewood():
     m.trail((50, 135), (50, 128), (45, 118), (54, 108), (50, 98), (39, 90), (42, 79), (52, 69), (61, 58), (54, 47), (48, 38), (48, 27), (48, 15), (50, 4), r=1.1, sway=1.2, ch="y", only=(FLOOR,))
     m.set_start(49, 128)
     m.exit = (50, 6)
+    carve(m)
     m.clearings(((48, 27, 12.6), (50, 6, 6), (50, 135, 5.5), (17, 110, 5), (84, 96, 5), (17, 54, 5), (91, 13, 8), (92, 24, 5)))
     dice = m.rng.getstate()
     stands(m)
@@ -512,7 +514,8 @@ def tithewood():
     m.pack(68, 12, 4, (LAMB, 5, 1))
     for x, y in ((12, 121), (90, 118), (31, 43), (93, 32), (9, 14), (64, 28), (6, 79), (94, 71), (30, 119), (66, 84)):
         m.pack(x, y, 3, (r.choice((LAMB, HANGER)), 2, 0), (LAMB, 2, 1))
-    m.lurkers(12, ((LAMB, 4, 1),), ((LAMB, 3, 1), (HANGER, 1, 0)), ((HUSK, 4, 1),), ((HANGER, 2, 0), (LAMB, 1, 1)), ((WOSE, 1, 0),))
+    furnish(m)
+    m.lurkers(17, ((LAMB, 4, 1),), ((LAMB, 3, 1), (HANGER, 1, 0)), ((HUSK, 4, 1),), ((HANGER, 2, 0), (LAMB, 1, 1)), ((WOSE, 1, 0),))
     m.trunks()
     m.banks()
     m.thicket()

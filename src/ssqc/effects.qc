@@ -92,7 +92,7 @@ void Fx_TickOne(entity e, float hurt)
 	if (!e.flash_until)
 		e.colormod = Fx_Tint(e);
 	if (e.classname == "player")
-		e.qdc_movespeed = e.st_move * (cold ? 0.62 : 1) * ((time < e.haste_until) ? 1 + e.haste_move / 100 : 1) * ((time < e.shroud_until) ? 1.2 : 1);
+		e.qdc_movespeed = (time < e.daze_until) ? 0 : e.st_move * (cold ? 0.62 : 1) * ((time < e.haste_until) ? 1 + e.haste_move / 100 : 1) * ((time < e.shroud_until) ? 1.2 : 1);
 	if (!hurt || e.health <= 0 || !e.takedamage)
 		return;
 	if (burn) Fx_Dot(e, e.fx_burn * 0.5);

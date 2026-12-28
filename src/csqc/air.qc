@@ -39,6 +39,9 @@ void Air_Draw()
 	case PLACE_HALLS: drift = '4 3 8'; c = '1.1 0.6 0.25'; n = 70; break;
 	case PLACE_ASK: drift = '2 -3 15'; c = '0.95 0.72 0.5'; size = 1.2; glow = 0.6; n = 100; break;            // up
 	case PLACE_ROOST: drift = '30 -12 22'; c = '1.3 0.5 0.15'; size = 1.2; glow = 0.8; n = 130; break;
+	case PLACE_MINE: drift = '3 2 -6'; c = '0.95 0.72 0.35'; size = 0.8; n = 70; break;                             // gold, or near enough
+	case PLACE_PANS: drift = '54 12 -4'; c = '0.95 0.86 0.84'; size = 0.9; glow = 0.6; n = 110; break;              // salt
+	case PLACE_SALT: drift = '2 2 -14'; c = '0.9 0.72 0.72'; n = 60; break;
 	case PLACE_MARROW: drift = '-14 4 -14'; c = '0.55 0.6 0.65'; n = 50; break;
 	}
 	makevectors(getproperty(VF_ANGLES));

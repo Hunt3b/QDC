@@ -173,6 +173,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		attacker.health = min(attacker.max_health, attacker.health + drink);
 	if (targ.nm_mods && Named_Guarded(targ))
 		damage = damage * 0.2;
+	if (targ.dk_plate)
+		damage = damage * ((time < targ.dk_split) ? 1.35 : targ.dk_plate);      // see mine.qc and pans.qc
 
 	// Difficulty: scale what monsters and traps do to players.
 	if (targ.classname == "player" && attacker != targ)

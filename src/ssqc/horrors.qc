@@ -490,6 +490,7 @@ void Horror_Call(entity b)
 	}
 }
 
+float Stomp_Turn(entity b, float r, float far, float dmg, float every);
 void Horror_Think()
 {
 	entity p, t, b = self;
@@ -618,6 +619,8 @@ void Horror_Think()
 				Boss_Mark(p.origin - '0 0 20', 90, 0.9, 1);
 			}
 	}
+	if (self.bs_phase >= 2 - self.hz_small && Stomp_Turn(self, self.maxs_x + 100, 620, 16, 15 - self.bs_phase * 2))
+		return;
 	if (time > self.hz_spit)
 	{
 		// Touching it hurts, along its whole length

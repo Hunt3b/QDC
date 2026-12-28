@@ -130,7 +130,8 @@ def tower(m, x, y):
 
 
 def far():
-    m = Bed("qdc_far", FAR, "The Ebb", 104, 118, BED, 31)
+    from wider import carve, furnish, more
+    m = Bed("qdc_far", FAR, "The Ebb", 104 + more("qdc_far"), 118, BED, 31)
     r, D, W = m.rng, m.detail, m.world
 
     # --- where you can walk -------------------------------------------------------------
@@ -165,6 +166,7 @@ def far():
                 m.g[y][cx] = "k" if not (cx in (15, 89) and y % 5 == 0) else HAZARD
     m.set_start(51, 9)
     m.exit = (52, 92)
+    carve(m)
     m.fill_pockets()
     m.arrive(51, 9, HALLOWMERE, 90)
     m.way(52, 5.6, HALLOWMERE, "the air again", 60)
@@ -313,6 +315,7 @@ def far():
     m.pack(51, 76, 4, (HAND, 4, 1), (LURE, 2, 0))
     for x, y in ((12, 16), (6, 57), (7, 78), (13, 94), (81, 11), (96, 25), (98, 59), (95, 92), (30, 8), (33, 54), (72, 53)):
         m.pack(x, y, 3, (r.choice((HAND, LURE, LURE)), 2, 0), (HAND, 2, 1))
+    furnish(m)
     m.banks("far_rock")
     m.thicket()
     return m

@@ -626,7 +626,7 @@ void Skill_Do(entity p, float n);
 void Skill_Cast(entity p, float n)
 {
 	float i = Skill_OnKey(n);
-	if (n < 0 || !Skill_Exists(p.qdc_class, i) || n > 3 || p.deadflag || p.health <= 0 || !p.qdc_class || level_ending)
+	if (n < 0 || !Skill_Exists(p.qdc_class, i) || n > 3 || p.deadflag || p.health <= 0 || !p.qdc_class || level_ending || time < p.daze_until)
 		return;
 	if (!p.sk[i])
 	{

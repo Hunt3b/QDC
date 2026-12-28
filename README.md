@@ -1,8 +1,23 @@
-# QDC: Quake Dungeon Crawler (prototype, round 40)
+# QDC: Quake Dungeon Crawler (prototype, round 41)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 40:**
+**New in round 41:**
+
+- **Ask people if they have any work.** Somebody with something on their mind has a mark over their head. A team can have three jobs at once. They are listed on the left, marked on the map and saved with the campaign. When a job is paid, everybody in the team picks one of three things, and it isn't always a thing.
+- **The country outside Hallowmere is wider**, and what lies about in it changes with every trip. Look into holes. Some of them have a floor, and some of them have another floor.
+- **Losing all lives below ground** starts the same floor again, not the whole way down.
+- **Big things hit the ground harder.** Some of the great ones can knock you off your feet when they come down. A ring runs out from it along the floor: jump over it (**Space**).
+- **Saves from every earlier round go on working.**
+
+Things people have been saying:
+
+- *"They knock, down there. In the mountain. My grandfather said you should never knock back. He also said they were small."*
+- *"The sea went out one summer and didn't come back. It left the salt. Something didn't go with it."*
+- *"I don't mind what anybody sews on. It's only that I shut the door now, when I see one with the full set. Everybody does. Well. There's one gentleman who doesn't."*
+- *"If there are two bowls, mister, that's a question."*
+
+**From round 40:**
 
 - **The portals back to Hallowmere no longer start the campaign over.** In rounds 38 and 39, going home by one forgot the story so far and the Nightmare step. Heroes kept their level and gear. If it happened to you, the campaign from before is still in `qdc\data\qdc_save_old.txt` on the host's computer: close the game and copy that file over `qdc_save.txt`, before you start another new game or go home by one of those portals again.
 

@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from cold import cold_drawn
+from salt import salt_drawn
 
 # name in the wad -> file inside LibreQuake/texture-wads
 # Names starting with * are liquids, +0/+a are the two states of a switch.
@@ -198,6 +199,22 @@ TEXTURES = {
     "ash_road": ("drawn", "ash_road"),
     "ash_grass": ("drawn", "ash_grass"),
     "ash_glass": ("drawn", "ash_glass"),
+    # where the sea was, and the mine (salt.py)
+    "sal_crust": ("drawn", "sal_crust"),
+    "sal_wet": ("drawn", "sal_wet"),
+    "sal_path": ("drawn", "sal_path"),
+    "sal_bank": ("drawn", "sal_bank"),
+    "sal_rock": ("drawn", "sal_rock"),
+    "sal_wall": ("drawn", "sal_wall"),
+    "sal_wall2": ("drawn", "sal_wall2"),
+    "sal_crack": ("drawn", "sal_crack"),
+    "*slime_brine": ("drawn", "sal_brine"),
+    "min_wall": ("drawn", "min_wall"),
+    "min_wall2": ("drawn", "min_wall2"),
+    "min_crack": ("drawn", "min_crack"),
+    "min_floor": ("drawn", "min_floor"),
+    "min_floor2": ("drawn", "min_floor2"),
+    "min_trim": ("drawn", "min_trim"),
     "kep_carpet": ("drawn", "kep_carpet"),
     "*lava_oil": ("drawn", "kep_oil"),
     "kep_wall": "lq_medieval/med_csl_brk8_1c.png",
@@ -718,6 +735,8 @@ def drawn(what):
         return far_drawn(what, out)
     if what[:4] in ("rim_", "ice_", "ash_", "kep_"):
         return cold_drawn(what, out, sys.modules[__name__])
+    if what[:4] in ("sal_", "min_"):
+        return salt_drawn(what, out, sys.modules[__name__])
     if what[:4] in ("fel_", "mew_"):
         return fell_drawn(what, out)
     if what[:4] in ("wod_", "bar_", "gro_", "pit_", "mar_"):
@@ -938,7 +957,7 @@ def drawn(what):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
 
 
-CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall", "pst_wall", "mew_wall", "ice_wall2", "und_wall", "kep_wall")
+CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall", "pst_wall", "mew_wall", "ice_wall2", "und_wall", "kep_wall", "min_wall", "sal_wall")
 
 
 def tinted(img, colour, grey):
@@ -947,7 +966,28 @@ def tinted(img, colour, grey):
     return Image.fromarray(np.clip(a * colour, 0, 255).astype(np.uint8))
 
 
+def add(names):
+    """Drawn here, so LibreQuake isn't needed: put these into the wad that is there already."""
+    path = Path(__file__).parent.parent / "maps/qdc.wad"
+    old = path.read_bytes()
+    count, at = struct.unpack("<4xII", old[:12])
+    pal = np.frombuffer((Path(__file__).parent / "palette.lmp").read_bytes(), np.uint8).reshape(256, 3)
+    lumps = {}
+    for i in range(count):
+        o, size, _, _, _, _, name = struct.unpack("<IIIBBH16s", old[at + i * 32:at + i * 32 + 32])
+        lumps[name.split(b"\0")[0].decode()] = old[o:o + size]
+    for name in names:
+        img, glow = drawn(TEXTURES[name][1])
+        lumps[name] = miptex(name, img, pal, glow=glow)
+        if name in CEILINGS:
+            img.save(Path(__file__).parent.parent / f"qdc/gfx/qdc/ceil{CEILINGS.index(name) + 1}.tga")
+    write(path, list(lumps.items()))
+
+
 def main():
+    if sys.argv[1] == "--add":
+        add(sys.argv[2:])
+        return
     lq_root = Path(sys.argv[1])
     out_path = Path(sys.argv[2])
     pal = load_palette(lq_root)
@@ -968,6 +1008,17 @@ def main():
             img = img.point(lambda v, k=BRIGHTEN[name]: min(255, int(v * k)))
         lumps.append((name, miptex(name, img, pal, glow="_fbr" in str(rel))))
 
+    write(out_path, lumps)
+
+    # The ceilings of the levels and the caves, drawn by src/csqc/ceiling.qc. (The maps
+    # have none, so that you can look into them from above.)
+    for i, name in enumerate(CEILINGS, 1):
+        rel = TEXTURES[name]
+        img = drawn(rel[1])[0] if rel[0] == "drawn" else Image.open(lq_root / "texture-wads" / rel).convert("RGB")
+        img.save(Path(__file__).parent.parent / f"qdc/gfx/qdc/ceil{i}.tga")
+
+
+def write(out_path, lumps):
     body = b""
     directory = b""
     offset = 12
@@ -978,13 +1029,6 @@ def main():
         offset += len(data)
     header = struct.pack("<4sII", b"WAD2", len(lumps), offset)
     out_path.write_bytes(header + body + directory)
-
-    # The ceilings of the levels and the caves, drawn by src/csqc/ceiling.qc. (The maps
-    # have none, so that you can look into them from above.)
-    for i, name in enumerate(CEILINGS, 1):
-        rel = TEXTURES[name]
-        img = drawn(rel[1])[0] if rel[0] == "drawn" else Image.open(lq_root / "texture-wads" / rel).convert("RGB")
-        img.save(Path(__file__).parent.parent / f"qdc/gfx/qdc/ceil{i}.tga")
     print(f"wrote {out_path} with {len(lumps)} textures")
 
 

@@ -352,6 +352,12 @@ void Decor_Named(string what)
 	case "armour": Decor_Is(m, DECOR_FLOOR, 18, 15, FALSE); dk_long = 0; break;
 	case "firebowl": Decor_Is(m, DECOR_FLOOR, 22, 11, FALSE); dk_long = 0; break;
 	case "eggs": Decor_Is(m, DECOR_FLOOR, 32, 20, FALSE); dk_long = 0; break;
+	case "orecart": Decor_Is(m, DECOR_FLOOR, 26, 20, FALSE); dk_long = 28; break;
+	case "pitprop": Decor_Is(m, DECOR_FLOOR, 16, 12, FALSE); break;
+	case "anvil": Decor_Is(m, DECOR_FLOOR, 26, 18, FALSE); break;
+	case "goldpile": Decor_Is(m, DECOR_FLOOR, 26, 0, FALSE); break;
+	case "saltspire": Decor_Is(m, DECOR_FLOOR, 24, 16, FALSE); break;
+	case "fishrack": Decor_Is(m, DECOR_FLOOR, 22, 14, FALSE); dk_long = 36; break;
 	case "icicle": Decor_Is(m, DECOR_HANG, 0, 0, FALSE); break;
 	case "icehung": Decor_Is(m, DECOR_HANG, 0, 0, TRUE); break;
 	case "oilpot": Decor_Is(m, DECOR_HANG, 0, 0, FALSE); break;
@@ -486,6 +492,32 @@ void Decor_Pick(float lv, float r)
 		else if (Decor_Try(8)) Decor_Named("hung");
 		else if (Decor_Try(8)) Decor_Named("bones");
 		else Decor_Named("tomb");
+		return;
+	}
+	if (lv == PLACE_MINE)
+	{
+		if (Decor_Try(20)) Decor_Named("orecart");
+		else if (Decor_Try(17)) Decor_Named("pitprop");
+		else if (Decor_Try(13)) Decor_Named("anvil");
+		else if (Decor_Try(11)) Decor_Named("goldpile");
+		else if (Decor_Try(10)) Decor_Named("firebowl");
+		else if (Decor_Try(9)) Decor_Named("keg");
+		else if (Decor_Try(8)) Decor_Named("bones");
+		else if (Decor_Try(6)) Decor_Named("stalag");
+		else Decor_Named("bunk");
+		return;
+	}
+	if (lv == PLACE_SALT)
+	{
+		if (Decor_Try(20)) Decor_Named("saltspire");
+		else if (Decor_Try(15)) Decor_Named("icebody");
+		else if (Decor_Try(13)) Decor_Named("hooks");
+		else if (Decor_Try(12)) Decor_Named("ribs");
+		else if (Decor_Try(10)) Decor_Named("fishrack");
+		else if (Decor_Try(9)) Decor_Named("bones");
+		else if (Decor_Try(9)) Decor_Named("keg");
+		else if (Decor_Try(6)) Decor_Named("cauldron");
+		else Decor_Named("candles");
 		return;
 	}
 	if (lv == PLACE_HALLS)

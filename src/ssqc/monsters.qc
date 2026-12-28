@@ -47,7 +47,12 @@
 #define MON_BULWARK  31
 #define MON_CENSER   32
 #define MON_WYRMLING 33
-#define MON_COUNT    33
+#define MON_DELVER   34    // these five: deep.qc
+#define MON_POWDER   35
+#define MON_IRONCLAD 36
+#define MON_CURED    37
+#define MON_FLENSER  38
+#define MON_COUNT    38
 .float puff_next;
 float Beast_Leaps(float t);
 float Beast_Slow(float t);
@@ -94,6 +99,7 @@ float Hood_Lost();
 void Hood_Melee(float f);
 entity Boom_Later(vector org, entity by, float dmg, float radius, float delay, float mode);
 .float wood_id;
+void Quest_Monster(entity e);
 float Wood_Gone(entity e);
 void Shuffle_Gone(entity e);
 float Town_Holds(entity e);
@@ -174,6 +180,11 @@ string Mon_Name(float t)
 	case MON_BULWARK: return "Bulwark";
 	case MON_CENSER: return "Ash Censer";
 	case MON_WYRMLING: return "Wyrmling";
+	case MON_DELVER: return "Delver";
+	case MON_POWDER: return "Powderman";
+	case MON_IRONCLAD: return "Ironclad";
+	case MON_CURED: return "Cured One";
+	case MON_FLENSER: return "Flenser";
 	}
 	return "Monster";
 }
@@ -214,6 +225,11 @@ string Mon_Model(float t)
 	case MON_BULWARK: return "progs/qdc_bulwark.mdl";
 	case MON_CENSER: return "progs/qdc_censer.mdl";
 	case MON_WYRMLING: return "progs/qdc_wyrmling.mdl";
+	case MON_DELVER: return "progs/qdc_delver.mdl";
+	case MON_POWDER: return "progs/qdc_powder.mdl";
+	case MON_IRONCLAD: return "progs/qdc_ironclad.mdl";
+	case MON_CURED: return "progs/qdc_cured.mdl";
+	case MON_FLENSER: return "progs/qdc_flenser.mdl";
 	}
 	return "progs/knight.mdl";
 }
@@ -1507,6 +1523,7 @@ void Mon_Place()
 	entity e = Mon_Create((self.qdc_named && !self.qdc_mon) ? Named_Kind(self.qdc_named) : self.qdc_mon, self.origin, self.qdc_elite, FALSE);
 	e.qdc_group = self.qdc_group;
 	e.wood_id = self.wood_id;
+	e.qu_tag = self.qu_tag;
 	if (self.qdc_lesser)
 		Mon_Lesser(e);
 	if (self.qdc_named)
@@ -1516,6 +1533,8 @@ void Mon_Place()
 		named_left -= 1;
 		Named_Make(e, 99);
 	}
+	if (e.qu_tag)
+		Quest_Monster(e);
 	Mut_Make(e, self.qdc_mutant);
 	if (self.qdc_rider)
 	{

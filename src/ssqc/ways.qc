@@ -197,7 +197,7 @@ void Home_Place()
 
 void Home_Soon()
 {
-	if (place_num != PLACE_MARROW && place_num != PLACE_FELL && place_num != PLACE_RIME && place_num != PLACE_ASH)
+	if (place_num != PLACE_MARROW && place_num != PLACE_FELL && place_num != PLACE_RIME && place_num != PLACE_ASH && place_num != PLACE_PANS)
 		return;
 	precache_model("progs/qdc_whorl.mdl");
 	entity e = spawn();

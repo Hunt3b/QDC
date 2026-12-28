@@ -618,6 +618,12 @@ void PlayerPreThink()
 	if (self.button0 && !self.swing_held)
 		self.swing_want = time + 0.6;
 	self.swing_held = self.button0;
+	if (Dazed(self))
+	{
+		Daze_Frame(self);
+		Player_CheckHazard();
+		return;
+	}
 	if ((self.button0 || time < self.swing_want) && time >= self.attack_finished && time >= self.hitstop_until)
 	{
 		self.swing_want = 0;
@@ -744,6 +750,11 @@ void SV_RunClientCommand()
 	self.button0 = input_buttons & 1;
 	self.fire2 = input_buttons & 4;
 	self.first_person = (input_buttons & 8) != 0;
+	if (time < self.daze_until)
+	{
+		input_movevalues = '0 0 0';
+		input_buttons -= input_buttons & 2;
+	}
 	if (self.health > 0)
 		Player_Stamina(input_timelength);
 	float grounded = self.flags & FL_ONGROUND;

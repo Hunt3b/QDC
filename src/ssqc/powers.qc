@@ -321,6 +321,8 @@ void Power_Spikes(entity by, vector dir, float dmg, float n)
 }
 
 // --- a ring rolling outwards ---
+.float pw_stun;               // seconds, for whoever the ring catches: stomp.qc
+void Player_Daze(entity p, float secs);
 void Wave_Think()
 {
 	self.nextthink = time + 0.05;
@@ -334,7 +336,7 @@ void Wave_Think()
 	for (i = 0; i < n; i++)
 	{
 		float a = (i + random()) * 6.283 / n;
-		particle(self.origin + [cos(a) * r, sin(a) * r, -18], '0 0 3', self.mi_cold ? 44 : 234, 7);
+		particle(self.origin + [cos(a) * r, sin(a) * r, -18], '0 0 3', self.pw_stun ? 111 : (self.mi_cold ? 44 : 234), 7);
 	}
 	entity e, nx;
 	string c = self.pw_side ? "enemy" : "player";
@@ -351,6 +353,8 @@ void Wave_Think()
 			continue;
 		e.pw_hit = self.pw_until;
 		Power_HurtOne(e, self.origin, self.mi_damage, 120, 0);
+		if (self.pw_stun)
+			Player_Daze(e, self.pw_stun);
 	}
 }
 

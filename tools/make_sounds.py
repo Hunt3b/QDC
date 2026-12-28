@@ -428,7 +428,30 @@ def country():
     save("oil", room(rng, x, .5, .25))
 
 
+def mine():
+    """Dwarves: broad throats, a long way down, and one of them has a crown."""
+    rng = np.random.default_rng(140)
+    x = beast(rng, .75, [(0, 118), (.25, 150), (.6, 126), (1, 84)], .45, .12, [(0, 420), (.2, 720), (.55, 520), (1, 340)])
+    save("dwarf1", room(rng, x * shape(len(x), .02, .25), .7, .22, 90, 3600))
+    x = beast(rng, .34, [(0, 170), (1, 104)], .6, .2, [(0, 700), (1, 420)])
+    save("dwarf2", room(rng, x * shape(len(x), .01, .2), .5, .18, 100, 3600))
+    x = beast(rng, 1.2, [(0, 150), (.2, 122), (1, 58)], .7, .3, [(0, 680), (.5, 420), (1, 260)])
+    save("dwarf3", room(rng, x * shape(len(x), .02, .7), .9, .25, 80, 3200))
+    x = beast(rng, 2.1, [(0, 72), (.18, 104), (.45, 84), (.6, 98), (1, 50)], .5, .15, [(0, 340), (.2, 640), (.45, 420), (.65, 600), (1, 260)])
+    save("king1", room(rng, np.tanh(x / np.abs(x).max() * 1.6) * shape(len(x), .05, .8), 2.4, .5, 60, 2800))
+    x = beast(rng, .9, [(0, 112), (.3, 128), (1, 58)], .7, .3, [(0, 640), (1, 320)])
+    save("king2", room(rng, x * shape(len(x), .02, .5), 1.4, .4, 60, 2800))
+    x = beast(rng, 2.8, [(0, 100), (.3, 82), (1, 32)], .9, .4, [(0, 600), (.6, 360), (1, 190)])
+    c = modes(rng, creak(rng, ((.0, .5, 9, 24, 14, .8), (.62, .9, 12, 30, 8, 1), (1.7, .4, 16, 9, 6, .6))), tuple((f * .42, g, d * .6) for f, g, d in LID))      # a hull, taking the weight
+    save("creak", room(rng, band(c, 60, 2200), 1.6, .4, 60, 2400))
+    save("king3", room(rng, x * shape(len(x), .04, 1.8), 2.6, .5, 50, 2600))
+
+
 def main():
+    if sys.argv[1:] == ["mine"]:
+        os.makedirs(OUT, exist_ok=True)
+        mine()
+        return
     if sys.argv[1:] == ["country"]:
         os.makedirs(OUT, exist_ok=True)
         country()

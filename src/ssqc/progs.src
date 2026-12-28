@@ -27,6 +27,7 @@
 	classes.qc
 	items.qc
 	monsters.qc
+	deep.qc
 	beasts.qc
 	named.qc
 	legends.qc
@@ -36,6 +37,7 @@
 	skills.qc
 	horrors.qc
 	bellwether.qc
+	stomp.qc
 	props.qc
 	traps.qc
 	decor.qc
@@ -51,6 +53,9 @@
 	generate.qc
 	sconces.qc
 	places.qc
+	mine.qc
+	delve.qc
+
 	sight.qc
 	village.qc
 	folk.qc
@@ -58,13 +63,16 @@
 	marrow.qc
 	rime.qc
 	ash.qc
+	pans.qc
 	runes.qc
 	alatreon.qc
 	wcc.qc
 	ways.qc
 	shuffle.qc
+	events.qc
 	vendor.qc
 	stash.qc
+	quests.qc
 	save.qc
 	title.qc
 	client.qc

@@ -303,6 +303,8 @@ float Set_Home()
 		return SET_KEEPER;
 	if (place_num >= PLACE_FELL)
 		return SET_HARNESS;
+	if (delve_on || place_num >= PLACE_MINE)
+		return 0;
 	return Place_Cave(place_num) ? place_num - PLACE_BARROW + 1 : SET_SHEPHERD;
 }
 

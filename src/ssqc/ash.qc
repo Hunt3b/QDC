@@ -574,7 +574,7 @@ void DR_Think()
 			sound(self, CHAN_WEAPON, "shambler/smack.wav", 1, 0.2);
 			Team_Shake(self.origin, 1200, 0.7);
 			particle(q - '0 0 16', '0 0 5', 100, 200);
-			Bell_Ring(self, q, 24, 900);
+			Stomp(self, q, 24, 900, 1.2);
 			DR_Around(170, 0, 20, 300, FALSE);
 		}
 		if (f > 13 && ph >= 2 && f < 14 + (ph - 1) * 12)

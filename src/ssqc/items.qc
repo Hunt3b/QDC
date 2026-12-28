@@ -2419,11 +2419,17 @@ void SV_ParseClientCommand(string cmd)
 			Goto_Plan();
 			return;
 		}
-		do
+		// or by what it has to do with a job (.qu_tag in quests.qc):  qdc_goto tag 101
+		if (wanted == "tag")
+			g2 = findfloat(world, qu_tag, nth);
+		else
 		{
-			g2 = (substring(wanted, 0, 6) == "progs/") ? find(g2, model, wanted) : find(g2, classname, wanted);
-			nth--;
-		} while (g2 && nth > 0);
+			do
+			{
+				g2 = (substring(wanted, 0, 6) == "progs/") ? find(g2, model, wanted) : find(g2, classname, wanted);
+				nth--;
+			} while (g2 && nth > 0);
+		}
 		if (g2 && g2.trap_plate && argv(5) == "plate")
 			g2 = g2.trap_plate;          // on what sets it off
 		if (g2)
@@ -2484,6 +2490,12 @@ void SV_ParseClientCommand(string cmd)
 	if (c == "qdc_kill" && cvar("sv_cheats"))
 	{
 		entity mv;
+		if (argv(1) == "lock")           // or only the lock on the way out
+		{
+			for (mv = find(world, classname, "exit"); mv; mv = find(mv, classname, "exit"))
+				mv.trap_state = 1;
+			return;
+		}
 		for (mv = findradius(self.origin, 600); mv; mv = mv.chain)
 			if (mv.flags & FL_MONSTER)
 				T_Damage(mv, self, mv.health + 200, normalize(mv.origin - self.origin), 0, 0, 0);

@@ -7,10 +7,10 @@ void Title_World()
 	precache_model("progs/player.mdl");
 	clientstat(STAT_QDC_CLASS, EV_FLOAT, qdc_classstat);
 	clientstat(STAT_QDC_TALK, EV_FLOAT, qdc_talk);           // here: who has arrived, one bit each
-	string cv = "qdc_from qdc_wood qdc_deeds qdc_party qdc_run qdc_saved qdc_tier qdc_takeup";
+	string cv = "qdc_from qdc_wood qdc_deeds qdc_party qdc_run qdc_saved qdc_tier qdc_takeup qdc_dry qdc_marks qdc_quests";
 	float n = tokenize(cv), i;
 	for (i = 0; i < n; i++)
-		registercvar(argv(i), (argv(i) == "qdc_wood") ? "" : ((argv(i) == "qdc_party") ? "1" : "0"));
+		registercvar(argv(i), (argv(i) == "qdc_wood" || argv(i) == "qdc_quests") ? "" : ((argv(i) == "qdc_party") ? "1" : "0"));
 }
 
 void Title_Player()
@@ -69,6 +69,9 @@ void Title_Go(entity p, string what)
 					cvar_set("qdc_run", argv(2));
 					cvar_set("qdc_deeds", ftos(stof(argv(4))));
 					cvar_set("qdc_tier", ftos(stof(argv(5))));
+					cvar_set("qdc_dry", ftos(stof(argv(6))));
+					cvar_set("qdc_marks", ftos(stof(argv(7))));
+					cvar_set("qdc_quests", argv(8));
 				}
 			fclose(f);
 		}

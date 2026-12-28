@@ -113,6 +113,8 @@ float Plan_Try()
 	}
 	float want = 18 + level_deep * 2;
 	if (level_num == 4) want = 21;
+	if (delve_on)
+		want = (delve_mouth < 0) ? 16 : 11 + min(3, delve_floor);
 	want = bound(6, rint(want * autocvar_qdc_rooms), cw * rows - 3);
 
 	gen_start = RndInt(cw);
@@ -162,6 +164,8 @@ float Plan_Try()
 			best = i;
 	}
 	lock_n = (level_num == 1) ? 2 : 3;
+	if (delve_on)
+		lock_n = 1 + (delve_mouth < 0 || delve_floor > 1);
 	if (best < 0 || cell_deep[best] < lock_n + 2)
 		return FALSE;
 	gen_exit = best;
@@ -172,6 +176,8 @@ float Plan_Try()
 	float order = RndInt(6);
 	lock_kind[1] = (order < 2) ? 1 : ((order < 4) ? 3 : 2);
 	lock_kind[2] = (order % 2) ? ((lock_kind[1] == 1) ? 2 : 1) : ((lock_kind[1] == 3) ? 2 : 3);
+	if (lock_n == 1 && Rnd() < 0.4)
+		lock_kind[1] = 3;
 	if (lock_n == 2 && lock_kind[1] != 3 && lock_kind[2] != 3)
 		lock_kind[2] = 3;
 	for (k = 3; k > 0; k--)
@@ -255,7 +261,7 @@ float Plan_Try()
 
 	// Secret rooms in the gaps, behind cracked walls.
 	float hidden = 0;
-	for (tries = 0; tries < 200 && hidden < 2 + (level_num > 2); tries++)
+	for (tries = 0; tries < 200 && hidden < (delve_on ? 1 : 2 + (level_num > 2)); tries++)
 	{
 		c = RndInt(cw * rows);
 		n = Cell_Next(c, RndInt(4));
@@ -325,7 +331,7 @@ float gen_bosskind;
 void Plan_Rooms()
 {
 	float i, r, bossr = -1, plain = 0;
-	gen_bosskind = 1 + RndInt(8);       // horrors.qc
+	gen_bosskind = 1 + RndInt(delve_on ? 7 : 8);       // horrors.qc
 	if (autocvar_qdc_boss)
 		gen_bosskind = autocvar_qdc_boss;
 	for (r = 0; r < kit_n; r++)
@@ -818,6 +824,10 @@ float Pack_Kind(string l)
 	float k = strstrofs("IJRQ", strtoupper(l), 0);
 	if (k >= 0)
 	{
+		if (level_num == PLACE_MINE)
+			return MON_DELVER + k + (k == 3);            // I delver  J powderman  R ironclad  Q flenser
+		if (level_num == PLACE_SALT)
+			return (k == 0) ? MON_CURED : ((k == 1) ? MON_FLENSER : ((k == 2) ? MON_LURE : MON_HAND));
 		if (Place_North(level_num))
 			return MON_WHELP + k;                    // I whelp  J yeti     R bloodmane  Q rimed one
 		return (k == 2) ? MON_WYRMLING : ((k == 3) ? MON_CENSER : MON_MACER + k);     // I macer  J bulwark  R wyrmling  Q censer
@@ -918,6 +928,32 @@ string Pack_Cave()
 		case 6: return "(IJ)(IJ)iii";
 		case 7: return "iiiihhH";
 		default: return "iiiiJHQ*";
+		}
+	else if (level_num == PLACE_MINE)
+		switch (r)
+		{
+		case 0: return "iiiiiiiI*";
+		case 1: return "iiiijjJ";
+		case 2: return "iiiiiRR";
+		case 3: return "jjjjJ*";
+		case 4: return "iiiiiiIIR*";
+		case 5: return "iiiijR";
+		case 6: return "(IJ)iiiii";
+		case 7: return "dddddiiI";
+		default: return "iiiiiiiiiI";
+		}
+	else if (level_num == PLACE_SALT)
+		switch (r)
+		{
+		case 0: return "iiiiiiiI*";
+		case 1: return "iiiijJ";
+		case 2: return "cccccccC*";
+		case 3: return "iiiicccJ";
+		case 4: return "qqqqqR";
+		case 5: return "jjjJ*";
+		case 6: return "iiiiiiJJ";
+		case 7: return "yyyyyyiiI";
+		default: return "zzzziiiiI*";
 		}
 	else if (level_num == PLACE_CHAPEL)
 		switch (r)
@@ -1048,6 +1084,10 @@ string Pack_Pick()
 string Pack_Few()
 {
 	float r = RndInt(6);
+	if (level_num == PLACE_MINE)
+		return (r == 0) ? "iii" : ((r == 1) ? "R" : ((r == 2) ? "ij" : ((r == 3) ? "iiii" : ((r == 4) ? "jj" : "iij"))));
+	if (level_num == PLACE_SALT)
+		return (r == 0) ? "iii" : ((r == 1) ? "ccc" : ((r == 2) ? "j" : ((r == 3) ? "iic" : ((r == 4) ? "qq" : "ij"))));
 	if (level_num == PLACE_COLD || level_num == PLACE_LARDER)
 		return (r == 0) ? "iii" : ((r == 1) ? "J" : ((r == 2) ? "qq" : ((r == 3) ? "iiii" : ((r == 4) ? "qqq" : "iiq"))));
 	if (level_num == PLACE_UNDER || level_num == PLACE_HALLS)
@@ -1731,6 +1771,7 @@ float gen_grenades;        // the launcher that opens secrets has been placed
 
 .float qdc_to;
 void qdc_way();
+void Put_Veins(float c);              // mine.qc
 // The way back from a key to its door: a pair of rifts, shut until the key is
 // taken or the switch is pressed, if it is far enough to be a bore.
 void Put_Rifts(float c)
@@ -1780,7 +1821,7 @@ void Gen_Fill(float c)
 			// Daylight, of a sort: back up to the wood
 			e = spawn();
 			setorigin(e, Grid_Pos(Cell_X(c) * CELL + 7, n) + '108 -4 28');
-			e.qdc_to = Place_Above(level_num);
+			e.qdc_to = delve_on ? delve_from : Place_Above(level_num);
 			e.message = Level_Name(e.qdc_to);
 			e.height = 46;
 			Gen_As(e, qdc_way);
@@ -1907,6 +1948,16 @@ void Gen_Fill(float c)
 		else Put_Prop(c, "urn", BRK_URN);
 	}
 
+	if (delve_mod == DELVE_RICH && !corridor && role != ROLE_START && role != ROLE_BOSS && Rnd() < 0.3)
+	{
+		e = Put_Chest(c, RARITY_ENCHANTED);
+		if (e)
+		{
+			e.ch_gold = 60 + RndInt(60);
+			e.ch_gems = 1;
+			Gen_As(e, qdc_chest);
+		}
+	}
 	// A cave has a good chest by the way out and one in the vault. In the three under the
 	// Tithewood the one in the vault keeps a piece of that cave's set.
 	if (Place_Cave(level_num) && (role == ROLE_EXIT || role == ROLE_VAULT))
@@ -1914,7 +1965,7 @@ void Gen_Fill(float c)
 		e = Put_Chest(c, RARITY_ENCHANTED);
 		if (e)
 		{
-			if (role == ROLE_VAULT && level_num <= PLACE_PITS)
+			if (role == ROLE_VAULT && level_num <= PLACE_PITS && !delve_on)
 				e.ch_set = Set_Home();
 			else
 				e.ch_gear = 1;
@@ -1953,6 +2004,8 @@ void Gen_Fill(float c)
 			Gen_As(e, qdc_chest);
 		}
 	}
+	if (level_num == PLACE_MINE && !corridor && role != ROLE_START)
+		Put_Veins(c);
 	if (!dressed)
 		Put_Decor(c);
 	else if (level_num == 3)
@@ -1972,7 +2025,7 @@ void Gen_Fill(float c)
 	pack_formed = dressed;              // standing in ranks where the plan put them
 	Put_Pack(c, dressed ? Place_Pack(c) : Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
 	pack_formed = FALSE;
-	if (role == ROLE_GUARD || (cell_named[c] <= 0 && Rnd() < 0.08 + level_deep * 0.05 + run_num * 0.08))
+	if (role == ROLE_GUARD || (delve_mod == DELVE_FULL && Rnd() < 0.6) || (cell_named[c] <= 0 && Rnd() < 0.08 + level_deep * 0.05 + run_num * 0.08))
 		Put_Pack(c, Pack_Pick(), (role == ROLE_GUARD) ? 77 : 0);
 }
 
@@ -1996,12 +2049,23 @@ void Gen_Ambush(vector o, float mon, string tn)
 }
 
 void Place_BossHall(vector pit);
+void Place_Forge(vector pit);         // mine.qc
+void qdc_kinglair();
 void Place_Larder(vector pit);
 void Gen_Boss()
 {
 	vector o = Cell_Org(gen_exit + cw);
 	vector pit = o + [16 * QDC_TILE, 17 * QDC_TILE, 0];
 	entity e = spawn();
+	if (delve_on && delve_mouth < 0)
+	{
+		setorigin(e, pit + '0 0 26');
+		e.target = "boss_dead";
+		Gen_As(e, qdc_kinglair);
+		Gen_Gate(pit + [0, 9 * QDC_TILE, 0], "boss_dead");
+		Place_Forge(pit);
+		return;
+	}
 	if (level_num == PLACE_LARDER)
 	{
 		setorigin(e, pit + '0 0 26');
@@ -2029,7 +2093,7 @@ void Gen_Boss()
 	Gen_As(Gen_Piece("pylon", pit + [5 * QDC_TILE, -4 * QDC_TILE, 0]), qdc_pylon);
 	Gen_As(Gen_Piece("pylon", pit + [0, 5 * QDC_TILE, 0]), qdc_pylon);
 
-	if (gen_bosskind == HZ_FURNACE)
+	if (gen_bosskind == HZ_FURNACE && level_num == 4)
 	{
 	Gen_Ambush(pit + [-8 * QDC_TILE, 5 * QDC_TILE, 26], MON_FIEND, "boss_wave1");
 	Gen_Ambush(pit + [8 * QDC_TILE, 5 * QDC_TILE, 26], MON_FIEND, "boss_wave1");
@@ -2073,6 +2137,8 @@ float Gen_NamedFor(float n)
 	if (level_num == PLACE_COLD) return (n % 3 == 0) ? 20 : ((n % 3 == 1) ? 19 : 4);
 	if (level_num == PLACE_LARDER) return (n % 3 == 0) ? 21 : ((n % 3 == 1) ? 19 : 20);
 	if (level_num == PLACE_UNDER) return (n % 3 == 0) ? 23 : ((n % 3 == 1) ? 24 : 4);
+	if (level_num == PLACE_MINE) return 26 + n % 3;
+	if (level_num == PLACE_SALT) return (n % 3 == 0) ? 29 : ((n % 3 == 1) ? 30 : 14);
 	if (level_num == PLACE_HALLS) return (n % 3 == 0) ? 22 : ((n % 3 == 1) ? 24 : 25);
 	if (level_num == 1) return 1 + (n & 1);
 	if (level_num == 2) return 3 + n % 3;
@@ -2116,6 +2182,8 @@ void Plan_Share()
 void Gen_Notes()
 {
 	float first = 0, n = 0, i, tries;
+	if (delve_on)
+		return;
 	if (level_num == PLACE_COLD) { first = 8; n = 3; }
 	if (level_num == PLACE_LARDER) { first = 11; n = 1; }
 	if (level_num == PLACE_UNDER) { first = 12; n = 1; }
@@ -2137,6 +2205,7 @@ void Gen_Notes()
 
 void Gen_Level()
 {
+
 	float i, tries;
 	gen_done = TRUE;
 	Rnd_Seed(autocvar_qdc_seed ? autocvar_qdc_seed * 101 + level_num * 977 + run_num * 13 : floor(random() * 500000));
@@ -2145,8 +2214,8 @@ void Gen_Level()
 	if (!Kit_Load(mapname))
 		return;
 	cw = Place_Cave(level_num) ? 5 : ((level_num == 1 || level_num == 4) ? 6 : 7);
-	ch = (level_num == PLACE_LARDER) ? 6 : Place_Cave(level_num) ? 4 : (level_num == 4) ? 8 : ((level_num == 1) ? 5 : 6);
-	plan_drawn = (autocvar_qdc_rooms == 1 && Plan_Drawn());
+	ch = (Place_Hall(level_num) && level_num != 4) ? 6 : Place_Cave(level_num) ? 4 : (level_num == 4) ? 8 : ((level_num == 1) ? 5 : 6);
+	plan_drawn = (autocvar_qdc_rooms == 1 && !delve_on && Plan_Drawn());
 	for (tries = 0; tries < 400 && !plan_drawn; tries++)
 		if (Plan_Try())
 			break;
@@ -2163,7 +2232,9 @@ void Gen_Level()
 	if (Place_Cave(level_num))
 	{
 		n = 0;                 // whoever the place belongs to is always there
-		left = 2 + min(3, run_num);
+		left = (delve_on ? 1 + (delve_mod == DELVE_NAMED) * 4 : 2) + min(3, run_num);
+		if (delve_on && delve_mouth >= 0)
+			n = RndInt(3);
 	}
 	for (i = 0; i < cw * ch; i++)
 		if ((cell_role[i] == ROLE_GUARD || cell_named[i] == 100) && left > 0)

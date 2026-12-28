@@ -392,7 +392,7 @@ def draw(f, n=SIZE, ss=2):
 
 
 # The names are who_<place><kind>: h Hallowmere, m Marrowby (FOLK_* in defs.qc), v the vendors, f the high ground,
-# n Skarhold, a Emberley
+# n Skarhold, a Emberley, p Lastwater
 WHO = dict(
     h1=Face(hat="straw", hat_col=(134, 102, 56), trim=(70, 40, 26), stubble=.8, old=.6, dirt=.6, nose=1.15, skin=(158, 106, 74), jaw=1.08, seed=3),
     h2=Face(hat="coif", hat_col=(142, 128, 108), trim=(96, 74, 56), locks=.7, hair=(96, 46, 22), jaw=.90, brow=.55, nose=.84, old=.22, gaunt=0, lids=.35, eyes=1.1, frown=-.4, skin=(172, 122, 94), cloth=(56, 62, 74), iris=(64, 92, 70), seed=5, turn=.38),
@@ -429,6 +429,15 @@ WHO = dict(
     a19=Face(crop=True, hair=(60, 50, 42), old=.6, gaunt=.95, eyes=1.12, lids=.12, long=1.1, jaw=.88, frown=-.3, mouth=.2, skin=(156, 120, 98), cloth=(26, 24, 26), iris=(130, 140, 120), dirt=.4, burnt=.25, seed=69, turn=-.26, tilt=.0),
     a20=Face(locks=.2, hair=(38, 26, 18), jaw=1.0, brow=.95, nose=1.0, old=.3, gaunt=.25, frown=.6, lids=.4, skin=(150, 98, 72), cloth=(80, 50, 32), iris=(70, 60, 44), dirt=1, seed=71, turn=.34),
     a21=Face(crop=True, hair=(120, 84, 48), old=.05, gaunt=.4, jaw=.86, brow=.6, nose=.85, eyes=1.2, lids=.15, frown=-.5, skin=(172, 128, 102), cloth=(62, 64, 74), iris=(90, 120, 150), dirt=.5, seed=73, turn=-.42),
+    # Lastwater, where the sea was
+    p32=Face(hat="black", hat_col=(38, 44, 56), trim=(150, 112, 50), locks=.45, hair=(134, 126, 114), old=.75, gaunt=.4, hook=.5, brow=.9, lids=.45, frown=.6, jaw=.98, skin=(164, 116, 90), cloth=(34, 44, 62), iris=(96, 120, 130), dirt=.3, seed=87, turn=-.36),
+    p33=Face(hat="cap", hat_col=(70, 58, 46), beard=(.8, 1.1), hair=(140, 132, 118), old=.85, gaunt=.4, nose=1.25, brow=1.15, lids=.5, mouth=.4, skin=(156, 98, 72), cloth=(66, 60, 50), dirt=1, seed=89, turn=.40),
+    p34=Face(hat="shawl", hat_col=(58, 46, 58), locks=.5, hair=(150, 146, 140), old=1, gaunt=.8, hook=.8, nose=1.15, lids=.5, eyes=1.05, frown=-.4, mouth=.4, jaw=.9, skin=(158, 118, 94), cloth=(52, 40, 48), iris=(110, 124, 110), dirt=.35, seed=91, turn=.30),
+    p35=Face(bald=True, locks=.8, beard=(1.5, .8), hair=(158, 154, 146), old=1, gaunt=1, eyes=1.22, lids=.08, long=1.1, hook=.4, frown=-.6, mouth=.3, skin=(166, 122, 100), cloth=(70, 74, 72), iris=(150, 170, 176), dirt=.6, seed=93, turn=-.28, tilt=.12),
+    v12=Face(hat="coif", hat_col=(140, 130, 112), trim=(90, 100, 104), locks=.6, hair=(120, 78, 42), old=.45, gaunt=0, jaw=1.08, brow=.7, nose=.95, lids=.4, mouth=.5, skin=(176, 120, 92), cloth=(76, 60, 48), dirt=.3, seed=95, turn=.36),
+    v13=Face(crop=True, hair=(70, 60, 48), tache=True, stubble=.9, old=.6, scar=True, gaunt=.6, hook=.5, nose=1.15, lids=.55, mouth=.7, skin=(152, 98, 72), cloth=(48, 56, 60), iris=(90, 110, 100), dirt=.9, seed=97, turn=-.40),
+    v14=Face(hat="hood", hat_col=(30, 22, 36), extra_eyes=True, pale=1, gaunt=1, long=1.16, jaw=.84, nose=.8, brow=.6, eyes=1.1, lids=.1, mouth=1, skin=(150, 126, 118), cloth=(26, 20, 30), trim=(110, 90, 50), glow=(222, 176, 70), old=.6, dirt=.1, seed=99, turn=.30),
+    v15=Face(hat="straw", hat_col=(120, 94, 56), trim=(96, 40, 26), stubble=.6, locks=.3, hair=(120, 66, 30), old=.35, gaunt=.2, eyes=1.14, lids=.1, frown=-.7, mouth=.6, nose=1.05, skin=(176, 118, 86), cloth=(76, 66, 40), dirt=.7, seed=101, turn=-.36),
     # Alatreon, who is wherever he likes
     x22=Face(hat="hood", hat_col=(38, 74, 34), locks=.55, hair=(96, 62, 32), stubble=.55, old=.22, gaunt=.35, jaw=.98, brow=.85, nose=.95, eyes=1.05, lids=.3, frown=-.15, mouth=.75, skin=(172, 122, 92), cloth=(56, 66, 36), trim=(120, 92, 48), iris=(84, 140, 84), dirt=.25, seed=85, turn=.36),
     v7=Face(locks=.6, hair=(28, 24, 24), old=.55, gaunt=.6, burnt=.35, lids=.4, frown=.5, brow=1.0, jaw=.96, skin=(158, 108, 82), cloth=(70, 44, 28), iris=(96, 160, 190), dirt=.8, seed=75, turn=.34),

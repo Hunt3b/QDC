@@ -155,7 +155,8 @@ def camp(m, x, y, what):
 
 
 def rime():
-    m = Hoar("qdc_rime", RIME, "The Hoarfell", 92, 158, HOAR, 71)
+    from wider import carve, furnish, more
+    m = Hoar("qdc_rime", RIME, "The Hoarfell", 92 + more("qdc_rime"), 158, HOAR, 71)
     m.corner = lambda i, j: m.pos(i - .5, j - .5)[:2]
     r, D, W = m.rng, m.detail, m.world
 
@@ -177,6 +178,7 @@ def rime():
     palisade(m, 25, 16, 67, 44, gates, 104)
     m.set_start(45, 7)
     m.exit = (46, 5)
+    carve(m)
     m.clearings(((46, 7, 9), (46, 30, 24), (46, 146, 10), (30, 91, 9)), thick=.34, size=10)
     m.fill_pockets()
     m.arrive(45, 8, HALLOWMERE, 90)
@@ -303,7 +305,8 @@ def rime():
     m.pack(46, 137, 6, (YETI, 2, 0), (BLOODMANE, 1, 0), (WHELP, 3, 1))
     for x, y in ((80, 86), (13, 107), (82, 99), (16, 136), (77, 134), (69, 55)):
         m.pack(x, y, 3, (WHELP, 3, 1), (YETI, 1, 0))
-    m.lurkers(13, ((WHELP, 4, 1),), ((RIMED, 4, 1),), ((WHELP, 3, 1), (YETI, 1, 0)), ((WHELP, 6, 1),))
+    furnish(m)
+    m.lurkers(18, ((WHELP, 4, 1),), ((RIMED, 4, 1),), ((WHELP, 3, 1), (YETI, 1, 0)), ((WHELP, 6, 1),))
     m.tors()
     for _ in range(420):
         x, y = r.uniform(5, m.w - 6), r.uniform(5, m.h - 6)

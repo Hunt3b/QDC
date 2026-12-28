@@ -344,3 +344,47 @@ qdc_rock19
 		endif
 	}
 }
+qdc_ceil22
+{
+	program qdc_ceil
+	{
+		if $qdc_sharp
+			map sharp/ceil13.tga
+		else
+			map gfx/qdc/ceil13.tga
+		endif
+	}
+}
+qdc_rock22
+{
+	program qdc_rock
+	{
+		if $qdc_sharp
+			map sharp/ceil13.tga
+		else
+			map gfx/qdc/ceil13.tga
+		endif
+	}
+}
+qdc_ceil24
+{
+	program qdc_ceil
+	{
+		if $qdc_sharp
+			map sharp/ceil14.tga
+		else
+			map gfx/qdc/ceil14.tga
+		endif
+	}
+}
+qdc_rock24
+{
+	program qdc_rock
+	{
+		if $qdc_sharp
+			map sharp/ceil14.tga
+		else
+			map gfx/qdc/ceil14.tga
+		endif
+	}
+}

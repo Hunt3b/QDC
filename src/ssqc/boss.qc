@@ -18,6 +18,8 @@ var float autocvar_qdc_boss = 0;      // testing: 1-8 picks which boss
 void Evt_Begin(float type);
 void Evt_End(entity p);
 void Horror_Wake(float k);
+void Delve_Sizes(entity b);
+void Delve_Spoils(vector o);
 string Horror_Name(float k);
 void Graft_Boss(vector org, string whose);
 
@@ -307,6 +309,12 @@ void Boss_Die(entity attacker, float overkill, float heavy)
 		}
 	}
 	float i;
+	if (self.hz_small)
+	{
+		Delve_Spoils(self.qdc_pos);
+		Graft_Boss(self.qdc_pos + '0 -60 16', self.netname);
+		return;
+	}
 	for (i = 0; i < 6; i++)
 		Loot_EnemyDrop(self.qdc_pos + [crandom() * 120, crandom() * 60, 16], 1, 0);
 	if (run_num)
@@ -337,6 +345,8 @@ void Boss_Wake(entity activator)
 	}
 	self.flags = FL_MONSTER;
 	self.health = autocvar_qdc_boss_health * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(3);
+	if (delve_on)
+		Delve_Sizes(self);
 	Party_Ready(self);
 	self.max_health = self.health;
 	self.m_heavybody = 0.001;

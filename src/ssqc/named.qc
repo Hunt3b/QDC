@@ -38,6 +38,11 @@ string Named_Name(float n)
 	case 23: return "The Gaoler";
 	case 24: return "Canon Ember";
 	case 25: return "The Fifth Egg";
+	case 26: return "Overseer Brannoch";
+	case 27: return "Short Fuse Orla";
+	case 28: return "The Boiler";
+	case 29: return "Able Seaman Pell";
+	case 30: return "Mother Brack";
 	}
 	tokenize("Gor Mal Vex Skar Ur Thul Rot Zeth Naz Hark Mor Ghul");
 	string a = argv(floor(random() * 12));
@@ -76,6 +81,11 @@ float Named_Kind(float n)
 	case 23: return MON_BULWARK;
 	case 24: return MON_CENSER;
 	case 25: return MON_WYRMLING;
+	case 26: return MON_DELVER;
+	case 27: return MON_POWDER;
+	case 28: return MON_IRONCLAD;
+	case 29: return MON_CURED;
+	case 30: return MON_FLENSER;
 	}
 	return 0;
 }
@@ -109,6 +119,11 @@ float Named_Powers(float n)
 	case 23: return NM_SOUL | NM_VAMP;
 	case 24: return NM_FIRE | NM_SPLIT;
 	case 25: return NM_FIRE | NM_BLINK;
+	case 26: return NM_SWIFT | NM_SUMMON;
+	case 27: return NM_FIRE | NM_BLINK;
+	case 28: return NM_FIRE | NM_STORM;
+	case 29: return NM_COLD | NM_VAMP;
+	case 30: return NM_POIS | NM_SUMMON;
 	}
 	// Two at random
 	float a = pow(2, floor(random() * NM_COUNT)), b = pow(2, floor(random() * NM_COUNT));
@@ -140,6 +155,11 @@ float Named_Follower(float kind)
 	case MON_BULWARK:
 	case MON_CENSER: return MON_MACER;
 	case MON_WYRMLING: return MON_WYRMLING;
+	case MON_POWDER:
+	case MON_IRONCLAD:
+	case MON_DELVER: return MON_DELVER;
+	case MON_FLENSER:
+	case MON_CURED: return MON_CURED;
 	case MON_MARINE: return MON_MARINE;
 	case MON_LURE:
 	case MON_HAND:

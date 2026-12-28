@@ -20,7 +20,12 @@ var float autocvar_qdc_xp = 1; // multiplies the experience monsters give
 .entity shade;                // sets.qc
 
 float tier_num;                // Nightmare: 0 is Normal (rules.qc)
-float Threat() { return Threat_Of(place_num, run_num, tier_num); }
+float Threat()
+{
+	if (delve_on)                 // a little worse than the country round it, and worse again further down
+		return Threat_Of(delve_from, run_num, tier_num) + 0.3 + delve_floor * 0.3 + (delve_mod == DELVE_OLD);
+	return Threat_Of(place_num, run_num, tier_num);
+}
 
 // How special the things you find may be, from 0 (the first level of the first
 // run) to 1 (late in the third). The way down is lined with plain good gear the
@@ -91,11 +96,13 @@ void Xp_Give(entity p, float n)
 }
 
 // Everyone alive learns from every kill, wherever they are.
+void Quest_Kill(entity m);       // quests.qc
 void Xp_Kill(entity m)
 {
 	if (m.xp_done)
 		return;
 	m.xp_done = TRUE;
+	Quest_Kill(m);
 	float v = m.xp_base * (m.qdc_lesser ? 0.45 : 1) * ((m.qdc_elite >= 2) ? 6 : (m.qdc_elite ? 2.5 : 1));
 	if (m.qdc_mutant) v = v * 1.3;
 	v = v * Threat_Xp(Threat(), tier_num);

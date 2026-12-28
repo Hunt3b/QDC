@@ -10,7 +10,7 @@
 #define CELL 16                 // tiles along a cell's side
 #define CELL_UNITS 1024
 #define CELLS_MAX 48
-#define GRID_MAX 12288          // tiles in a level
+#define GRID_MAX 24576          // tiles in a level
 #define KIT_MAX 72              // rooms in a kit
 #define KIT_TILES 18432         // KIT_MAX * 16 * 16
 #define KIT_ROWS 1152           // KIT_MAX * 16

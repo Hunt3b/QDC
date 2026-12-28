@@ -53,6 +53,7 @@ void Bell_Toll(entity e, float att)
 	sound(e, CHAN_VOICE, "qdc/bell.ogg", 1, att);
 }
 
+entity bell_last;
 void Bell_Ring(entity e, vector o, float dmg, float far)
 {
 	entity w = spawn();
@@ -61,6 +62,7 @@ void Bell_Ring(entity e, vector o, float dmg, float far)
 	w.pw_a = 40;
 	w.pw_b = far;
 	w.pw_until = time + random() * 0.01;     // tells one ring from another
+	bell_last = w;
 	w.mi_damage = dmg;
 	w.think = Wave_Think;
 	w.nextthink = time + 0.05;

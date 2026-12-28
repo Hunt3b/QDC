@@ -464,7 +464,7 @@ class Town(Level):
     # What the game needs to deal the monsters, chests and events out afresh on every visit
     # (src/ssqc/shuffle.qc): who belongs together, and open ground to put them on.
     KEEP_OFF = dict(info_player_start=11, qdc_arrive=11, qdc_way=8, qdc_exit=9, qdc_whorl=9, qdc_lair=14, qdc_farlair=14, qdc_felllair=14, qdc_fellgate=9,
-                    qdc_hawkbell=6, qdc_checkpoint=6, qdc_townsfolk=8, qdc_vendor=8, qdc_shrine=5, qdc_sign=3, qdc_meteor=3, qdc_breakable=2, qdc_smoke=3, qdc_drop=8, qdc_note=4, qdc_dragonlair=16)
+                    qdc_hawkbell=6, qdc_checkpoint=6, qdc_townsfolk=8, qdc_vendor=8, qdc_shrine=5, qdc_sign=3, qdc_meteor=3, qdc_breakable=2, qdc_smoke=3, qdc_drop=8, qdc_note=4, qdc_dragonlair=16, qdc_hulklair=17)
 
     def write(self, path, tiles_path):
         if self.pack_n:

@@ -13,6 +13,7 @@
 #define FOLK_PRIEST 19
 #define FOLK_SMITH 20
 #define FOLK_SQUIRE 21
+#define FOLK_TIDE 35            // (Lastwater: pans.qc)
 #define FOLK_ARCHER 22          // (in no town: alatreon.qc)
 
 string North_Name(float k)
@@ -273,6 +274,10 @@ string Folk_Model(float k)
 	case FOLK_PRIEST: return "progs/qdc_monk.mdl";
 	case FOLK_SMITH: return "progs/qdc_joan.mdl";
 	case FOLK_SQUIRE: return "progs/qdc_guard.mdl";
+	case 32: return "progs/qdc_jarl.mdl";              // Lastwater: pans.qc
+	case 33: return "progs/qdc_joan.mdl";
+	case 34: return "progs/qdc_maid.mdl";
+	case 35: return "progs/qdc_elder.mdl";
 	}
 	if (place_num == PLACE_RIME)
 		return (k == FOLK_MAID) ? "progs/qdc_jarl.mdl" : "progs/qdc_viking.mdl";
@@ -290,6 +295,10 @@ vector Folk_Cloth(float k)
 	case FOLK_SHEPHERD: return '0.75 0.7 0.65';
 	case FOLK_PRIEST: return '0.55 0.55 0.6';
 	case FOLK_SQUIRE: return '0.95 1 1.15';
+	case 32: return '0.7 0.85 1.15';
+	case 33: return '1.1 0.9 0.7';
+	case 34: return '0.8 0.75 0.85';
+	case 35: return '0.95 0.8 0.8';
 	}
 	return '1 1 1';
 }

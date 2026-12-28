@@ -134,6 +134,8 @@ float Class_CardClick()
 
 string Level_Title(float n)
 {
+	string dv = serverkey("qdc_hole");          // a hole with a name of its own (src/ssqc/delve.qc)
+	if (dv != "" && Place_Random(n)) return dv;
 	if (n == 1) return "Outpost 9";
 	if (n == 2) return "The Sunken Dungeon";
 	if (n == 3) return "The Flesh Temple";
@@ -154,6 +156,9 @@ string Level_Title(float n)
 	if (n == PLACE_HALLS) return "Vambrace";
 	if (n == PLACE_ROOST) return "The Broken Crown";
 	if (n == PLACE_ASK) return "The Asking";
+	if (n == PLACE_MINE) return "The Long Want";
+	if (n == PLACE_PANS) return "The Pans";
+	if (n == PLACE_SALT) return "The Cellarage";
 	return "The Hollow Star";
 }
 
@@ -520,6 +525,7 @@ void Hud_Draw(float w, float h)
 
 	// Loot labels and class names over the statues.
 	Labels_Draw(u);
+	Quest_Marks_Draw(w, h, u);
 	Carcass_Hud(w, h, u);
 	Signs_Hud(w, h, u);
 	Down_Hud(w, h, u);
@@ -584,6 +590,7 @@ void Hud_Draw(float w, float h)
 	}
 
 	float below = Team_Draw(w, h, u, (lv ? 42 + row : 12) * u) + row * u;
+	below += Quests_Draw(u, (lv ? 42 : 12) * u + below);
 	Feed_Draw(h, u);
 	if (autocvar_qdc_help && !inv_open && !set_open && !shop_open)
 	{
@@ -615,6 +622,8 @@ void Hud_Draw(float w, float h)
 	Set_Draw(w, h, u);
 	Sheet_Draw(w, h, u);
 
+	if (health > 0 && getstatf(STAT_QDC_CLASS) && !getstatf(STAT_QDC_MOVESPEED))
+		Text_Title([w / 2 - Title_Width("STUNNED", 13 * u) / 2, h / 2 - 74 * u, 0], "STUNNED", 13 * u, '1 0.85 0.3', 0.75 + 0.25 * sin(time * 14));
 	if (health <= 0 && Down_Find(player_localentnum) >= 0)
 		Text_Title([w / 2 - Title_Width("YOU ARE DOWN", 18 * u) / 2, h / 2 - 96 * u, 0], "YOU ARE DOWN", 18 * u, '1 0.5 0.2', 1);
 	else if (health <= 0)

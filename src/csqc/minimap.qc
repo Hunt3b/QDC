@@ -169,7 +169,7 @@ void Plan_Update()
 // kept in a file until somebody starts a new campaign: one letter for every
 // six tiles.
 float seen_changed, seen_save;
-#define SEEN_PLACES "qdc_village qdc_woods qdc_marrow qdc_far qdc_fell qdc_rime qdc_ash qdc_roost"
+#define SEEN_PLACES "qdc_village qdc_woods qdc_marrow qdc_far qdc_fell qdc_rime qdc_ash qdc_roost qdc_pans"
 
 float Map_Kept() { return strstrofs(strcat(" ", SEEN_PLACES, " "), strcat(" ", mapname, " ")) >= 0; }
 
@@ -528,6 +528,8 @@ vector Map_Hazard()
 	if (!Place_Random(lv) || lv == PLACE_CHAPEL || lv == PLACE_COLD) return '0.2 0.35 0.55';
 	if (lv == PLACE_PITS || lv == 4) return '0.9 0.35 0.08';
 	if (lv == PLACE_UNDER || lv == PLACE_HALLS) return '0.8 0.55 0.12';
+	if (lv == PLACE_MINE) return '0.9 0.35 0.08';
+	if (lv == PLACE_SALT || lv == PLACE_PANS) return '0.6 0.22 0.24';
 	return (lv == 3 || lv == PLACE_LARDER) ? '0.65 0.08 0.08' : '0.2 0.5 0.15';
 }
 
@@ -574,6 +576,7 @@ void Map_Symbols(float u, float a, float grow)
 	}
 }
 
+void Quest_Marks_Map(float px, float py, float a, float grow);      // below
 // Friends, in the colour of their class, then us. One who is off the edge
 // is shown on it, so you know which way to go.
 void Map_Heroes(float px, float py, float a, float grow)
@@ -597,6 +600,7 @@ void Map_Heroes(float px, float py, float a, float grow)
 			Map_Fill(fx - 0.7 * grow, fy - 0.7 * grow, 1.4 * grow, 1.4 * grow, '0 0 0', min(1, a * 1.6));
 		Map_Fill(fx - 0.5 * grow, fy - 0.5 * grow, grow, grow, e.hv_class ? Class_Color(e.hv_class) * 1.25 : '0.4 1 0.4', min(1, a * 1.8) * (out ? 0.6 + 0.3 * sin(time * 5) : 1));
 	}
+	Quest_Marks_Map(px, py, a, grow);
 	if (cam_first)
 	{
 		// The map doesn't turn with you, so show which way you look.
@@ -606,6 +610,34 @@ void Map_Heroes(float px, float py, float a, float grow)
 	}
 	Map_Fill(px - 0.65 * grow, py - 0.65 * grow, 1.3 * grow, 1.3 * grow, '0 0 0', min(1, a * 1.6));
 	Map_Fill(px - 0.45 * grow, py - 0.45 * grow, 0.9 * grow, 0.9 * grow, '1 1 1', min(1, a * 1.8));
+}
+
+// Where a job wants you, and who has one or owes you for one (quests.qc). Off the edge it
+// is shown on it, like a friend.
+void Quest_Marks_Map(float px, float py, float a, float grow)
+{
+	float i, halfx = mm_size_x * 0.5 / mm_cell - 1.4, halfy = mm_size_y * 0.5 / mm_cell - 1.4;
+	for (i = 0; i < qm_n; i++)
+	{
+		vector o = Quest_MarkOrg(i), col = Quest_MarkColor(qm_t[i]);
+		float fx = (o_x - mm_ox) / QDC_TILE, fy = (o_y - mm_oy) / QDC_TILE;
+		float far = max(fabs(fx - px) / halfx, fabs(fy - py) / halfy);
+		if (far > 1)
+		{
+			if (qm_t[i] == QM_WORK)
+				continue;                 // (they aren't going anywhere)
+			fx = px + (fx - px) / far;
+			fy = py + (fy - py) / far;
+		}
+		float r = (qm_t[i] == QM_GOAL) ? 0.95 : 0.7;
+		// A diamond: three strips are enough at this size
+		Map_Fill(fx - r * grow, fy - r * 0.45 * grow, 2 * r * grow, r * 0.9 * grow, '0 0 0', min(1, a * 1.6));
+		Map_Fill(fx - r * 0.45 * grow, fy - r * grow, r * 0.9 * grow, 2 * r * grow, '0 0 0', min(1, a * 1.6));
+		r = r - 0.18;
+		col = col * (0.85 + 0.15 * sin(time * 5));
+		Map_Fill(fx - r * grow, fy - r * 0.4 * grow, 2 * r * grow, r * 0.8 * grow, col, min(1, a * 1.8));
+		Map_Fill(fx - r * 0.4 * grow, fy - r * grow, r * 0.8 * grow, 2 * r * grow, col, min(1, a * 1.8));
+	}
 }
 
 // The big one, over everything
