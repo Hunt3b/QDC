@@ -3,7 +3,7 @@
 // says where the scenery is; which pieces shine, and how, is decided here.
 // Only the nearest few are lit, because a level has dozens of them.
 
-#define GLOW_KINDS 25
+#define GLOW_KINDS 29
 var float autocvar_qdc_glow = 8;      // lit at the same time (fewer is faster)
 #define GLOW_SEEN 160        // pieces known in this level
 
@@ -55,6 +55,10 @@ void Glow_Setup()
 	Glow_Is(20, "kneeler", 130, 34, 1, '1 0.6 0.28');
 	for (float i = 1; i <= 3; i++)          // what fell from the sky
 		Glow_Is(21 + i, strcat("meteor", ftos(i)), 330, 58, 0, '1 0.36 0.2');
+	Glow_Is(25, "firebowl", 340, 66, 1, '1 0.58 0.22');
+	Glow_Is(26, "campfire", 200, 22, 0.6, '1 0.42 0.14');
+	Glow_Is(27, "beacon", 190, 86, 0.9, '1 0.16 0.08');
+	Glow_Is(28, "eggs", 200, 26, 0.5, '1 0.48 0.14');
 	Glow_Is(21, "sconce", 290, 20, 1, '1 0.56 0.22');
 }
 

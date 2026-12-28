@@ -114,14 +114,26 @@
 #define PLACE_FELL 11        // north of the graves (src/ssqc/fell.qc)
 #define PLACE_POST 12
 #define PLACE_MEWS 13
-#define PLACE_LAST 13
+#define PLACE_RIME 14        // the Hoarfell, across the fields (src/ssqc/rime.qc)
+#define PLACE_COLD 15        // the cave in it,
+#define PLACE_LARDER 16      // and what is under that
+#define PLACE_ASH 17         // the burnt country (src/ssqc/ash.qc)
+#define PLACE_UNDER 18
+#define PLACE_HALLS 19
+#define PLACE_ROOST 20
+#define PLACE_LAST 20
 #define PLACE_TITLE 90       // the title screen (src/ssqc/title.qc, src/csqc/title.qc): nobody plays here
 // Dug out of the rock or under a roof: made of rooms, with solid tops between them
-#define PLACE_ROOMS(l) (((l) >= 1 && (l) <= PLACE_PITS) || (l) == PLACE_POST || (l) == PLACE_MEWS)
-#define Place_Random(n) (((n) >= 1 && (n) <= 7) || ((n) >= PLACE_POST && (n) <= PLACE_LAST))       // built out of rooms, new every time
-#define Place_Cave(n) (((n) >= 5 && (n) <= 7) || ((n) >= PLACE_POST && (n) <= PLACE_LAST))
-#define Place_Above(n) (((n) >= PLACE_POST) ? PLACE_FELL : PLACE_WOODS)      // where a cave comes out
-#define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR || (n) == PLACE_FELL)
+#define PLACE_ROOMS(l) Place_Random(l)
+#define Place_Random(n) (((n) >= 1 && (n) <= 7) || Place_Deep(n))       // built out of rooms, new every time
+#define Place_Deep(n) ((n) == PLACE_POST || (n) == PLACE_MEWS || (n) == PLACE_COLD || (n) == PLACE_LARDER || (n) == PLACE_UNDER || (n) == PLACE_HALLS)
+#define Place_Cave(n) (((n) >= 5 && (n) <= 7) || Place_Deep(n))
+#define Place_Hall(n) ((n) == 4 || (n) == PLACE_LARDER)       // ends in a hall two rooms wide, with something in it
+#define Place_Above(n) (((n) >= PLACE_ASH) ? PLACE_ASH : (((n) >= PLACE_RIME) ? PLACE_RIME : (((n) >= PLACE_POST) ? PLACE_FELL : PLACE_WOODS)))      // where a cave comes out
+#define Place_Next(n) (((n) == PLACE_COLD || (n) == PLACE_UNDER || (n) == PLACE_HALLS) ? (n) + 1 : Place_Above(n))      // and where its far end leads
+#define Place_North(n) ((n) >= PLACE_RIME && (n) <= PLACE_LARDER)
+#define Place_Burnt(n) ((n) >= PLACE_ASH && (n) <= PLACE_ROOST)
+#define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR || (n) == PLACE_FELL || (n) == PLACE_RIME || (n) == PLACE_ASH || (n) == PLACE_ROOST)
 
 // Round 22: what is helping a hero just now. Each is the time it ends.
 #define STAT_QDC_CRY        87  // War Cry

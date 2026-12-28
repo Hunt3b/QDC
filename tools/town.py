@@ -464,7 +464,7 @@ class Town(Level):
     # What the game needs to deal the monsters, chests and events out afresh on every visit
     # (src/ssqc/shuffle.qc): who belongs together, and open ground to put them on.
     KEEP_OFF = dict(info_player_start=11, qdc_arrive=11, qdc_way=8, qdc_exit=9, qdc_whorl=9, qdc_lair=14, qdc_farlair=14, qdc_felllair=14, qdc_fellgate=9,
-                    qdc_hawkbell=6, qdc_checkpoint=6, qdc_townsfolk=8, qdc_vendor=8, qdc_shrine=5, qdc_sign=3, qdc_meteor=3, qdc_breakable=2, qdc_smoke=3)
+                    qdc_hawkbell=6, qdc_checkpoint=6, qdc_townsfolk=8, qdc_vendor=8, qdc_shrine=5, qdc_sign=3, qdc_meteor=3, qdc_breakable=2, qdc_smoke=3, qdc_drop=8, qdc_note=4, qdc_dragonlair=16)
 
     def write(self, path, tiles_path):
         if self.pack_n:
@@ -474,7 +474,7 @@ class Town(Level):
     def write_spots(self, path):
         tile = lambda o: ((o[0] - self.ox) / TILE - .5, (o[1] - self.oy) / TILE - .5)
         keep = [(*tile(o), self.KEEP_OFF[c]) for c, o, _ in self.ents if c in self.KEEP_OFF]
-        towns = [(*tile(o), *(float(v) / TILE for v in k["qdc_size"].split()[:2])) for c, o, k in self.ents if c == "qdc_town"]
+        towns = [(*tile(o), *(float(v) / TILE for v in k["qdc_size"].split()[:2])) for c, o, k in self.ents if c in ("qdc_town", "qdc_haven")]
         seen = self.reach(set(), jump=False)
         open_at = lambda x, y: (x, y) in seen and self.at(x, y) not in (HAZARD, WATER)
         spots = []
@@ -498,7 +498,7 @@ class Town(Level):
             elif n and n != last:
                 last, where[n] = n, o[:2]
             packs.append(n)
-        out = [f"{len(spots)}", " ".join(map(str, packs))] + ["{:g} {:g}".format(*self.pos(*s)[:2]) for s in spots]
+        out = [f"{len(spots)}", " ".join(map(str, packs))] + ["{:g} {:g}".format(*self.pos(*s)[:2]) + (f" {self.height(*s):g}" if self.height(*s) else "") for s in spots]
         open(path, "w").write("\n".join(out) + "\n")
         print(f"  {len(spots)} spots for {self.pack_n} packs, {packs.count(0)} monsters stay put")
 
@@ -1129,6 +1129,8 @@ def outer_ring(m):
     lamps(m)
     from fell import gate
     gate(m)
+    from rime import drove
+    drove(m)
 
 
 

@@ -19,9 +19,10 @@
 float open_n;
 float open_px[SPOT_MAX];
 float open_py[SPOT_MAX];
+float open_pz[SPOT_MAX];     // how high the ground is there
 float open_used[SPOT_MAX];
 
-vector Spot_At(float i) { return [open_px[i], open_py[i], 26]; }
+vector Spot_At(float i) { return [open_px[i], open_py[i], open_pz[i] + 26]; }
 
 // Nothing else is dealt out within r of here
 void Spot_Take(vector o, float r)
@@ -196,6 +197,7 @@ void Shuffle_Go()
 		tokenize(fgets(f));
 		open_px[i] = stof(argv(0));
 		open_py[i] = stof(argv(1));
+		open_pz[i] = stof(argv(2));
 	}
 	fclose(f);
 

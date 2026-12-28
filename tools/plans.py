@@ -253,6 +253,76 @@ P. H.=H. D. K1
    |     |
 B2-c.-LS-c.1RV
 """),
+# the mountain
+"qdc_c7": (5, """
+v?%M.=M2 TE+QG
+   |        2
+c.-C.-cN-F.=F.
+|     |  |
+A.=A. c.-Q1 v?
+|     |     %
+LS-B.=B.-c.1RV
+""", """
+QG+TE A.=A.-c.
+2     |     |
+F.=F.-cN v? A1
+|     |  %  |
+M.-c.-C.=C2 c.
+      |     |
+RV1c.-B.-c.-LS
+"""),
+"qdc_c8": (5, """
+v?%H. NX3c.-N3
+   "        |
+c.-H.-P.=P. D2
+|     1     |
+D.=D1 cN-S.=S.
+|           2
+LS-c.-H.-c. RV
+""", """
+   v?%c. NX
+      |  3
+P.=P. cN-S.=S.
+|     2
+N.=N3 H.=H. c.
+|     |     |
+D2-c.1H.-LS-D1
+"""),
+# the castle
+"qdc_c10": (5, """
+v?%C.=C2 SE+QG
+   |        2
+C.-c.-cN-T.=T.
+|     |  |
+C.=C. K.-c. v?
+      |     %
+LS-c.-H1-O.1RV
+""", """
+QG+SE T.=T2 v?
+2     |     %
+O.=O.-cN-c.-C.
+|     |  |
+K. C.=C. H.1RV
+   |     |
+c.-c.-LS-c.-K1
+"""),
+"qdc_c11": (5, """
+QG+EE L.-LV v?
+2     |     %
+G.=G.-cN-B.=B.
+   |     |
+A1-c.-D.=D. K2
+   |  |     |
+RV1c. GS-c.-c.
+""", """
+A.-A1 v?%B.=B.
+|        |
+c.-D.=D.-cN-K.
+|  |     |  |
+G. c.-GS c. L2
+"        1
+G.2QG+EE RV
+"""),
 }
 
 # letter: name, rooms it may use, packs, what stands in it.
@@ -386,6 +456,52 @@ PLACES = {
 "T": ("The Glove on the Table", "altar throne", "", "north:altar mid:perch sides:candles"),
 "v": ("Where He Keeps the Eyes", "cells hall", "", "north:shelf mid:block sides:candles"),
 },
+"qdc_c7": {
+"L": ("Out of the Wind", "hall commons", "iiJ", "flank:beacon stack:crate north:icespire"),
+"B": ("The Breathing Room", "islands gorge pool", "iiiiiiI*;iiiJJ;qqqqqJ", "sides:icespire hang:icicle mid:icebody"),
+"A": ("Accommodation Block A", "blocks commons quarry", "qqqqqqQ*;iiiiiQQ;(QJ)iiii", "rows:bunk north:fallen flank:worklamp stack:crate"),
+"C": ("Camp Three", "commons hall blocks", "qqqqqQQ;qqqqqqqQ*;iiiiiiJ", "mid:campfire quad:worklamp sides:fallen north:console stack:crate"),
+"M": ("The Mess Tent", "commons hall", "iiiiiiiI*;qqqqQQ;iiiiJJ", "rows:mess north:drums flank:worklamp hang:icicle"),
+"F": ("Where the Floor Went", "causeway span gorge", "iiiiJJ*;qqqqqQJ;iiiiiiiR", "sides:icespire north:icebody hang:icicle flank:beacon"),
+"Q": ("The Cook's Door", "quarry arenapit terrace", "iiiiiJJR;qqqqqQQRJ", "sides:antlers north:nest hang:icehung flank:icespire"),
+"R": ("The Quartermaster's Cage", "blocks split terrace", "qqqqqQQ*;iiiiRR", "north:rack sides:drums stack:crate mid:icebody"),
+"T": ("The Chimney Down", "cloister hall terrace", "", "north:icespire flank:antlers sides:icebody mid:beacon"),
+"v": ("Somebody Dug This by Hand", "-rcave hall", "", "north:fallen sides:candles"),
+},
+"qdc_c8": {
+"L": ("The Drop", "hall nooks", "iiJ", "sides:bones north:icebody hang:icicle"),
+"H": ("The Hanging Room", "gorge river hall", "iiiiiJJ*;jjjjR;iiiiiiiR*", "hang:icehung sides:hooks north:pile"),
+"N": ("The Nest", "arenapit pool perches", "iiiiiiiiI*;iiiiiJJ;iiiiiiR", "quad:nest north:nest sides:bones"),
+"P": ("The Plaything Room", "maze ziggurat nooks", "qqqqqqQQ*;iiiiJJ;(QR)qqqq", "sides:fallen north:servers mid:icebody quad:drums"),
+"D": ("Den", "nooks crypt cells", "jjjJJ*;iiiiRJ;iiiiiiiJ", "mid:nest sides:pile north:antlers"),
+"S": ("The Shrine of Antlers", "altar throne ziggurat", "iiiiiRR*;jjjjJR;qqqqqQR", "sides:antlers north:runestone ring:candles floor:sigil"),
+"R": ("What It Kept", "altar throne", "jjjJJR*;iiiiiRR", "north:rack sides:fallen quad:icebody"),
+"v": ("The One Who Held His Breath", "-rcave cells", "", "north:icebody sides:candles"),
+},
+"qdc_c10": {
+"L": ("The Postern", "hall keep", "iiI", "flank:firebowl north:armour stack:barrel"),
+"C": ("The Cells", "cells wards crypt", "zzzzzzZZ*;iiiiiII;zzzzzzQ*", "sides:stocks north:skin hang:gibbet flank:firebowl"),
+"T": ("The Torture Chamber", "nooks keep wards", "iiiiQQ;zzzzzzQ*;iiiiiiiQ", "mid:racked sides:maiden north:wheel hang:hung flank:firebowl"),
+"K": ("The Kennels", "keep crypt cells", "dddddddRR;rrrrR*;dddddRQ", "sides:bones north:hooks flank:block stack:barrel"),
+"H": ("The Oil Store", "trenches catwalk canal", "iiiiiiI*;iiiiJQ;zzzzzzII", "hang:oilpot sides:drums stack:barrel flank:firebowl"),
+"O": ("The Oubliette", "well flooded maze", "zzzzzzzZ*;rrrrRR;iiiiiQJ", "sides:skulls north:racked hang:gibbet"),
+"R": ("What the Gaoler Kept", "crypt wards", "iiiiQQ*;zzzzzJJ", "north:maiden sides:skin quad:firebowl"),
+"Q": ("The Gaoler's Table", "keep hall", "iiiiiIIJQQ;iiiiJJJQQ", "rows:mess north:wheel flank:firebowl"),
+"S": ("The Turning Stair", "well hall", "", "flank:armour quad:firebowl north:banner"),
+"v": ("Somebody Nearly Got Out", "-rcave cells", "", "north:fallen sides:candles"),
+},
+"qdc_c11": {
+"G": ("The Great Hall", "commons nave", "iiiiiiII;iiiiiIJ*;iiiiiHH", "rows:mess north:tapestry flank:firebowl"),
+"B": ("The Barbican", "gantry towers perches", "iiiiiiIJJ;iiiiiiiJ*;iiiiRR", "hang:oilpot flank:armour sides:rack stack:barrel"),
+"A": ("The Armoury", "wards hall colonnade", "iiiiiiJJ*;iiiiiiiIJ;(IJ)iiii", "sides:armour north:rack rows:armour stack:crate flank:firebowl"),
+"D": ("The Long Gallery", "colonnade nave cloister", "ssssssS*;iiiiiHJ;iiiiiQQ", "sides:armour north:tapestry flank:firebowl"),
+"K": ("The Kitchens", "keep trenches commons", "iiiiiiI*;rrrrRR;iiiiiQI", "north:cauldron sides:hooks hang:oilpot flank:block"),
+"L": ("The Library Nobody Reads", "commons altar", "iiiiiQQ*;ssssssQ;iiiiHQ", "north:shelf rows:shelf flank:candles"),
+"R": ("The Reliquary", "altar cloister", "iiiiQQ*;iiiHHJ", "north:altar sides:tapestry ring:candles"),
+"Q": ("The Throne Room", "throne", "iiiiiiIIJJHH;iiiiiIJJJQQ", "mid:throne sides:armour north:tapestry flank:firebowl"),
+"E": ("The Stair to the Crown", "throne towers", "", "flank:statue north:banner quad:firebowl"),
+"v": ("Where the Family Hid", "hall cells", "", "north:tapestry sides:candles mid:eggs"),
+},
 }
 
 
@@ -416,7 +532,8 @@ def check(name, n, w, text, places):
         assert p == "c" or p in places, (name, n, "no such place", p, c, rows)
         at.setdefault(role, []).append(c)
     assert len(at["S"]) == 1, (name, n, "start")
-    end = at["X" if name == "qdc_e4" else "E"]
+    hall = name in ("qdc_e4", "qdc_c8")
+    end = at["X" if hall else "E"]
     assert len(end) == 1
     start, end = at["S"][0], end[0]
     for (a, b), l in links.items():
@@ -447,8 +564,8 @@ def check(name, n, w, text, places):
     assert end not in reach(keys - {locks}), (name, n, "the last lock can be walked round")
     for k in range(1, locks + 1):
         assert reach(keys - {k}) != reach(keys), (name, n, "lock does nothing", k)
-    if name == "qdc_e4":
-        assert end[1] == h - 1 == 5 and 1 <= end[0] <= 4, (name, n, "boss")
+    if hall:
+        assert end[1] == h - 1 and 1 <= end[0] <= w - 2, (name, n, "boss")
     else:
         assert any("G" in (cells[a][1], cells[b][1]) and end in (a, b) and l == "+" for (a, b), l in links.items())
     print(f"{name} plan {n + 1}: {len(cells)} rooms, {locks} locks")

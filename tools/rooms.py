@@ -1366,13 +1366,14 @@ def make_kit(name, number, title, theme):
         print(f"    {key}: {shape}")
         kit.room(key, r)
         n += 1
-    for name, rows, sides in passages.everything(number):
+    for name, rows, sides in passages.everything(theme.get("shapes", number)):
         check(name, rows, sides)
         kit.room(name, rows, str(sides))
     kit.sides()
     kit.plugs()
     kit.props()
-    if number == 4:
-        kit.room("boss", parse(BOSS), "boss")
+    if number == 4 or theme.get("hall"):
+        if number == 4:
+            kit.room("boss", parse(BOSS), "boss")
         kit.room("boss2", parse(BOSS2), "boss")
     return kit

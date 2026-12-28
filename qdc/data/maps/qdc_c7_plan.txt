@@ -1,0 +1,26 @@
+place|L|Out of the Wind|hall commons|iiJ|flank:beacon stack:crate north:icespire
+place|B|The Breathing Room|islands gorge pool|iiiiiiI*;iiiJJ;qqqqqJ|sides:icespire hang:icicle mid:icebody
+place|A|Accommodation Block A|blocks commons quarry|qqqqqqQ*;iiiiiQQ;(QJ)iiii|rows:bunk north:fallen flank:worklamp stack:crate
+place|C|Camp Three|commons hall blocks|qqqqqQQ;qqqqqqqQ*;iiiiiiJ|mid:campfire quad:worklamp sides:fallen north:console stack:crate
+place|M|The Mess Tent|commons hall|iiiiiiiI*;qqqqQQ;iiiiJJ|rows:mess north:drums flank:worklamp hang:icicle
+place|F|Where the Floor Went|causeway span gorge|iiiiJJ*;qqqqqQJ;iiiiiiiR|sides:icespire north:icebody hang:icicle flank:beacon
+place|Q|The Cook's Door|quarry arenapit terrace|iiiiiJJR;qqqqqQQRJ|sides:antlers north:nest hang:icehung flank:icespire
+place|R|The Quartermaster's Cage|blocks split terrace|qqqqqQQ*;iiiiRR|north:rack sides:drums stack:crate mid:icebody
+place|T|The Chimney Down|cloister hall terrace||north:icespire flank:antlers sides:icebody mid:beacon
+place|v|Somebody Dug This by Hand|-rcave hall||north:fallen sides:candles
+plan 5 4 2
+:v?%M.=M2 TE+QG 
+:   |        2  
+:c.-C.-cN-F.=F. 
+:|     |  |     
+:A.=A. c.-Q1 v? 
+:|     |     %  
+:LS-B.=B.-c.1RV 
+plan 5 4 2
+:QG+TE A.=A.-c. 
+:2     |     |  
+:F.=F.-cN v? A1 
+:|     |  %  |  
+:M.-c.-C.=C2 c. 
+:      |     |  
+:RV1c.-B.-c.-LS 

@@ -103,7 +103,7 @@ void Link_Set(float a, float b, float v)
 // --- the plan ----------------------------------------------------------------
 float Plan_Try()
 {
-	float i, c, d, n, rows = (level_num == 4) ? ch - 2 : ch;
+	float i, c, d, n, rows = Place_Hall(level_num) ? ch - 2 : ch;
 	for (i = 0; i < cw * ch; i++)
 	{
 		cell_used[i] = cell_deep[i] = cell_region[i] = cell_kids[i] = cell_role[i] = cell_lock[i] = cell_named[i] = cell_place[i] = 0;
@@ -156,7 +156,7 @@ float Plan_Try()
 	{
 		if (!cell_used[i] || cell_kids[i] || i == gen_start)
 			continue;
-		if (level_num == 4 && (Cell_Y(i) != rows - 1 || Cell_X(i) > cw - 2))
+		if (Place_Hall(level_num) && (Cell_Y(i) != rows - 1 || Cell_X(i) > cw - 2))
 			continue;
 		if (best < 0 || cell_deep[i] > cell_deep[best])
 			best = i;
@@ -165,7 +165,7 @@ float Plan_Try()
 	if (best < 0 || cell_deep[best] < lock_n + 2)
 		return FALSE;
 	gen_exit = best;
-	cell_role[best] = (level_num == 4) ? ROLE_PLAIN : ROLE_EXIT;
+	cell_role[best] = Place_Hall(level_num) ? ROLE_PLAIN : ROLE_EXIT;
 
 	// Locks on the way there, spread out. The last door is sealed by a fight.
 	float dist = cell_deep[best], k, far = 0;
@@ -187,7 +187,7 @@ float Plan_Try()
 		cell_lock[c] = k;
 		Link_Set(c, cell_from[c], LINK_DOOR);
 	}
-	float seal = (level_num != 4 && Link_Get(best, cell_from[best]) == LINK_WAY);
+	float seal = (!Place_Hall(level_num) && Link_Get(best, cell_from[best]) == LINK_WAY);
 
 	// Regions: count the locks back to the start.
 	for (i = 0; i < cw * rows; i++)
@@ -275,7 +275,7 @@ float Plan_Try()
 		if (cell_used[i] && !cell_kids[i] && cell_role[i] == ROLE_PLAIN && i != gen_exit)
 			cell_role[i] = ROLE_VAULT;
 
-	if (level_num == 4)
+	if (Place_Hall(level_num))
 	{
 		c = gen_exit + cw;
 		cell_role[c] = cell_role[c + 1] = cell_role[c + cw] = cell_role[c + cw + 1] = ROLE_BOSS;
@@ -394,7 +394,7 @@ void Plan_Rooms()
 		if (cell_n[i] == LINK_OPEN && (odd || kit_mask[cell_room[i + cw]]))
 			cell_n[i] = LINK_WAY;
 	}
-	if (level_num == 4)
+	if (Place_Hall(level_num))
 	{
 		i = gen_exit + cw;
 		cell_room[i] = bossr;
@@ -1758,7 +1758,7 @@ void Gen_Fill(float c)
 	}
 	Put_Rifts(c);
 	// A brazier past every lock
-	if (cell_lock[c] || (level_num == 4 && c == gen_exit))
+	if (cell_lock[c] || (Place_Hall(level_num) && c == gen_exit))
 	{
 		if (Gen_Spot(c, SPOT_WALL))
 		{
@@ -2019,7 +2019,7 @@ void Gen_Level()
 	if (!Kit_Load(mapname))
 		return;
 	cw = Place_Cave(level_num) ? 5 : ((level_num == 1 || level_num == 4) ? 6 : 7);
-	ch = Place_Cave(level_num) ? 4 : (level_num == 4) ? 8 : ((level_num == 1) ? 5 : 6);
+	ch = (level_num == PLACE_LARDER) ? 6 : Place_Cave(level_num) ? 4 : (level_num == 4) ? 8 : ((level_num == 1) ? 5 : 6);
 	plan_drawn = (autocvar_qdc_rooms == 1 && Plan_Drawn());
 	for (tries = 0; tries < 400 && !plan_drawn; tries++)
 		if (Plan_Try())
@@ -2086,7 +2086,7 @@ void Gen_Level()
 			Gen_As(e, qdc_cover);
 		}
 	}
-	if (level_num == 4)
+	if (Place_Hall(level_num))
 		Gen_Boss();
 
 	// Everyone who joins gets the plan, for their minimap and mouse.

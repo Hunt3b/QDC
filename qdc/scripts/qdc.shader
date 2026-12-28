@@ -255,3 +255,92 @@ qdc_scene
 		nodepthtest
 	}
 }
+
+qdc_ceil15
+{
+	program qdc_ceil
+	{
+		if $qdc_sharp
+			map sharp/ceil10.tga
+		else
+			map gfx/qdc/ceil10.tga
+		endif
+	}
+}
+qdc_rock15
+{
+	program qdc_rock
+	{
+		if $qdc_sharp
+			map sharp/ceil10.tga
+		else
+			map gfx/qdc/ceil10.tga
+		endif
+	}
+}
+qdc_ceil16
+{
+	program qdc_ceil
+	{
+		if $qdc_sharp
+			map sharp/ceil10.tga
+		else
+			map gfx/qdc/ceil10.tga
+		endif
+	}
+}
+qdc_rock16
+{
+	program qdc_rock
+	{
+		if $qdc_sharp
+			map sharp/ceil10.tga
+		else
+			map gfx/qdc/ceil10.tga
+		endif
+	}
+}
+qdc_ceil18
+{
+	program qdc_ceil
+	{
+		if $qdc_sharp
+			map sharp/ceil11.tga
+		else
+			map gfx/qdc/ceil11.tga
+		endif
+	}
+}
+qdc_rock18
+{
+	program qdc_rock
+	{
+		if $qdc_sharp
+			map sharp/ceil11.tga
+		else
+			map gfx/qdc/ceil11.tga
+		endif
+	}
+}
+qdc_ceil19
+{
+	program qdc_ceil
+	{
+		if $qdc_sharp
+			map sharp/ceil12.tga
+		else
+			map gfx/qdc/ceil12.tga
+		endif
+	}
+}
+qdc_rock19
+{
+	program qdc_rock
+	{
+		if $qdc_sharp
+			map sharp/ceil12.tga
+		else
+			map gfx/qdc/ceil12.tga
+		endif
+	}
+}

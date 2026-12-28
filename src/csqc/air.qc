@@ -31,6 +31,13 @@ void Air_Draw()
 	case PLACE_FELL: drift = '62 -14 -10'; c = '0.7 0.62 0.5'; size = 0.9; glow = 0.55; n = 90; break;             // the wind never stops
 	case PLACE_POST: drift = '3 4 3'; c = '0.5 0.75 0.45'; n = 60; break;
 	case PLACE_MEWS: drift = '5 3 -9'; c = '0.85 0.78 0.62'; size = 1.1; break;                                   // down, and dust
+	case PLACE_RIME: drift = '46 -22 -58'; c = '0.8 0.86 0.95'; size = 1.5; glow = 0.9; n = 130; break;            // snow
+	case PLACE_COLD: drift = '8 -5 -16'; c = '0.6 0.8 0.95'; size = 1; break;
+	case PLACE_LARDER: drift = '3 2 -9'; c = '0.8 0.5 0.5'; n = 60; break;
+	case PLACE_ASH: drift = '20 -9 -15'; c = '0.62 0.55 0.5'; size = 1.3; glow = 0.7; n = 110; break;                // ash
+	case PLACE_UNDER: drift = '2 3 -4'; c = '0.8 0.55 0.3'; n = 60; break;
+	case PLACE_HALLS: drift = '4 3 8'; c = '1.1 0.6 0.25'; n = 70; break;
+	case PLACE_ROOST: drift = '30 -12 22'; c = '1.3 0.5 0.15'; size = 1.2; glow = 0.8; n = 130; break;
 	case PLACE_MARROW: drift = '-14 4 -14'; c = '0.55 0.6 0.65'; n = 50; break;
 	}
 	makevectors(getproperty(VF_ANGLES));

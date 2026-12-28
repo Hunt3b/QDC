@@ -146,6 +146,13 @@ string Level_Title(float n)
 	if (n == PLACE_FELL) return "The Weathering";
 	if (n == PLACE_POST) return "Listening Post 4";
 	if (n == PLACE_MEWS) return "The Mews";
+	if (n == PLACE_RIME) return "The Hoarfell";
+	if (n == PLACE_COLD) return "The Long Cold";
+	if (n == PLACE_LARDER) return "The Red Larder";
+	if (n == PLACE_ASH) return "The Scorched March";
+	if (n == PLACE_UNDER) return "Below Vambrace";
+	if (n == PLACE_HALLS) return "Vambrace";
+	if (n == PLACE_ROOST) return "The Broken Crown";
 	return "The Hollow Star";
 }
 

@@ -18,6 +18,8 @@ from rooms import make_kit
 from town import town
 from far import far
 from fell import fell
+from rime import rime
+from ash import ash, roost
 from wood import marrowby, tithewood
 
 VILLAGE = dict(
@@ -96,6 +98,38 @@ MEWS = dict(
     decor=dict(tex="dun_books", w=112, d=22, h=112, at=(4.5, 7, 9, 11.5)),
     rooms=("nave", "hall", "cells", "colonnade", "cloister", "altar", "throne", "nooks", "maze", "crypt", "keep", "arena"))
 
+# In the Hoarfell (see rime.py): ice first, and stone further down
+COLD = dict(
+    deck=("vil_beam", "vil_beam"), caves=0.8, wall_mix=0.4, rough="ice_wall",
+    floor="ice_floor", floor2="ice_floor2", metal="rim_rock", side="ice_wall", wall="ice_wall", wall2="rim_rock",
+    trim="ice_wall2", pillar="ice_wall2", door="dun_door", door_x="dun_doorx", cracked="ice_crack", raised="ice_floor2",
+    crate=[("tec_crate", "tec_cratet"), ("crate_a", "crate_c")], hazard="*slime_melt", hazard_light=170, hazard_color="0.4 0.7 1",
+    torch_color="1 0.6 0.28", torch=300, ambient=300, ambient_color="0.55 0.74 1", minlight=20, patch=0.34,
+    rooms=("hall", "islands", "causeway", "gorge", "quarry", "terrace", "span", "pool", "cloister", "blocks", "split", "arenapit", "commons"))
+LARDER = dict(
+    deck=("vil_beam", "vil_beam"), caves=0.85, wall_mix=0.42, rough="ice_wall2", hall=True, shapes=17,
+    floor="ice_floor2", floor2="ice_red", metal="ice_red", side="ice_wall2", wall="ice_wall2", wall2="ice_melt",
+    trim="rim_rock", pillar="rim_rock", door="dun_door", door_x="dun_doorx", cracked="ice_crack", raised="rim_rock",
+    crate=[("tec_crate", "tec_cratet"), ("crate_a", "crate_c")], hazard="*slime_blood", hazard_light=190, hazard_color="1 0.16 0.12",
+    torch_color="1 0.5 0.28", torch=290, ambient=250, ambient_color="0.78 0.62 0.74", minlight=16, patch=0.46,
+    rooms=("hall", "nooks", "crypt", "pool", "river", "arenapit", "gorge", "altar", "cells", "ziggurat", "perches", "throne", "maze"))
+# Castle Vambrace, from underneath and from inside (see ash.py)
+UNDER = dict(
+    deck=("vil_beam", "vil_beam"), caves=0.2, wall_mix=0.32,
+    floor="und_floor", floor2="und_floor2", metal="und_floor2", side="und_wall", wall="und_wall", wall2="und_wall2",
+    trim="vil_castle", pillar="vil_castle", door="dun_door", door_x="dun_doorx", cracked="und_crack", raised="vil_slab",
+    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_oil", hazard_light=230, hazard_color="1 0.6 0.2",
+    torch_color="1 0.6 0.24", torch=350, ambient=250, ambient_color="0.62 0.74 0.7", minlight=16, patch=0.3,
+    rooms=("cells", "crypt", "wards", "maze", "nooks", "canal", "trenches", "keep", "flooded", "hall", "well", "spine", "catwalk"))
+HALLS = dict(
+    deck=("vil_beam", "vil_beam"), wall_mix=0.28,
+    floor="kep_floor", floor2="kep_floor2", metal="kep_carpet", side="kep_wall", wall="kep_wall", wall2="kep_wall2",
+    trim="kep_trim", pillar="kep_pillar", door="kep_door", door_x="kep_doorx", cracked="kep_crack", raised="kep_floor2",
+    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_oil", hazard_light=250, hazard_color="1 0.6 0.2",
+    torch_color="1 0.62 0.26", torch=380, ambient=290, ambient_color="0.72 0.68 0.8", minlight=18, patch=0.26,
+    decor=dict(tex="dun_books", w=112, d=22, h=112, at=(4.5, 7, 9, 11.5)),
+    rooms=("hall", "commons", "nave", "throne", "colonnade", "cloister", "towers", "keep", "altar", "gantry", "perches", "arena", "wards", "terrace"))
+
 
 # ---------------------------------------------------------------------------
 def stall(m, x, y, kind, cloth, light):
@@ -118,7 +152,8 @@ def stall(m, x, y, kind, cloth, light):
 KITS = (("qdc_e1", 1, "Outpost 9", BASE), ("qdc_e2", 2, "The Sunken Dungeon", DUNGEON),
         ("qdc_e3", 3, "The Flesh Temple", FLESH), ("qdc_e4", 4, "The Hollow Star", VOID),
         ("qdc_c1", 5, "The Bell Barrow", BARROW), ("qdc_c2", 6, "The Drowned Chapel", CHAPEL), ("qdc_c3", 7, "The Charcoal Pits", PITS),
-        ("qdc_c4", 12, "Listening Post 4", POST), ("qdc_c5", 13, "The Mews", MEWS))
+        ("qdc_c4", 12, "Listening Post 4", POST), ("qdc_c5", 13, "The Mews", MEWS),
+        ("qdc_c7", 15, "The Long Cold", COLD), ("qdc_c8", 16, "The Red Larder", LARDER), ("qdc_c10", 18, "Below Vambrace", UNDER), ("qdc_c11", 19, "Vambrace", HALLS))
 
 
 def main():
@@ -131,7 +166,7 @@ def main():
         m.check()
         m.build()
         m.write(os.path.join(root, "maps", m.name + ".map"), os.path.join(data, m.name + ".txt"))
-    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall)), ("qdc_far", far), ("qdc_fell", fell)):
+    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall)), ("qdc_far", far), ("qdc_fell", fell), ("qdc_rime", rime), ("qdc_ash", ash), ("qdc_roost", roost)):
         if want(name):
             m = make()
             m.check()

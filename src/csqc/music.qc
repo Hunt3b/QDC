@@ -11,12 +11,36 @@ float music_fade;           // 1 = full volume
 float music_since;          // when the wanted track last changed
 string music_want;
 
+string Music_Boss(float lv)
+{
+	if (lv == 4) return "qdc_boss4";
+	if (lv == PLACE_WOODS) return "qdc_boss5";
+	if (lv == PLACE_FAR) return "qdc_boss6";
+	if (lv == PLACE_FELL) return "qdc_boss7";
+	if (lv == PLACE_LARDER) return "qdc_boss8";
+	if (lv == PLACE_ROOST) return "qdc_boss9";
+	return "qdc_boss";
+}
+
+string Music_Place(float lv)
+{
+	if (lv == 0) return (getstatf(STAT_QDC_INVILLAGE) == 2) ? "qdc_wilds" : "qdc_village";
+	if (Place_North(lv)) return "qdc_rime";
+	if (lv == PLACE_UNDER || lv == PLACE_HALLS) return "qdc_vambrace";
+	if (Place_Burnt(lv)) return "qdc_ash";
+	if (lv >= PLACE_FELL) return "qdc_fell";
+	if (lv == PLACE_WOODS) return "qdc_woods";
+	if (lv == PLACE_FAR) return "qdc_far";
+	if (lv == PLACE_MARROW) return "qdc_marrow";
+	return Place_Cave(lv) ? "qdc_caves" : strcat("qdc_e", ftos(lv));
+}
+
 void Music_Update()
 {
 	if (!getstatf(STAT_QDC_MAXHP))
 		return;             // stats haven't arrived yet
 	float lv = getstatf(STAT_QDC_LEVEL), isboss = (getstatf(STAT_QDC_BOSSHP) > 0);
-	string want = isboss ? ((lv == 4) ? "qdc_boss4" : ((lv == PLACE_WOODS) ? "qdc_boss5" : ((lv == PLACE_FAR) ? "qdc_boss6" : ((lv == PLACE_FELL) ? "qdc_boss7" : "qdc_boss")))) : ((lv >= PLACE_FELL) ? "qdc_fell" : (Place_Cave(lv) ? "qdc_caves" : ((lv == PLACE_WOODS) ? "qdc_woods" : (lv == PLACE_FAR) ? "qdc_far" : ((lv == PLACE_MARROW) ? "qdc_marrow" : (lv ? strcat("qdc_e", ftos(lv)) : ((getstatf(STAT_QDC_INVILLAGE) == 2) ? "qdc_wilds" : "qdc_village"))))));
+	string want = isboss ? Music_Boss(lv) : Music_Place(lv);
 	if (want != music_want)
 	{
 		music_want = strzone(want);

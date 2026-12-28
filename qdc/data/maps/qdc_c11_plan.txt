@@ -1,0 +1,26 @@
+place|G|The Great Hall|commons nave|iiiiiiII;iiiiiIJ*;iiiiiHH|rows:mess north:tapestry flank:firebowl
+place|B|The Barbican|gantry towers perches|iiiiiiIJJ;iiiiiiiJ*;iiiiRR|hang:oilpot flank:armour sides:rack stack:barrel
+place|A|The Armoury|wards hall colonnade|iiiiiiJJ*;iiiiiiiIJ;(IJ)iiii|sides:armour north:rack rows:armour stack:crate flank:firebowl
+place|D|The Long Gallery|colonnade nave cloister|ssssssS*;iiiiiHJ;iiiiiQQ|sides:armour north:tapestry flank:firebowl
+place|K|The Kitchens|keep trenches commons|iiiiiiI*;rrrrRR;iiiiiQI|north:cauldron sides:hooks hang:oilpot flank:block
+place|L|The Library Nobody Reads|commons altar|iiiiiQQ*;ssssssQ;iiiiHQ|north:shelf rows:shelf flank:candles
+place|R|The Reliquary|altar cloister|iiiiQQ*;iiiHHJ|north:altar sides:tapestry ring:candles
+place|Q|The Throne Room|throne|iiiiiiIIJJHH;iiiiiIJJJQQ|mid:throne sides:armour north:tapestry flank:firebowl
+place|E|The Stair to the Crown|throne towers||flank:statue north:banner quad:firebowl
+place|v|Where the Family Hid|hall cells||north:tapestry sides:candles mid:eggs
+plan 5 4 2
+:QG+EE L.-LV v? 
+:2     |     %  
+:G.=G.-cN-B.=B. 
+:   |     |     
+:A1-c.-D.=D. K2 
+:   |  |     |  
+:RV1c. GS-c.-c. 
+plan 5 4 2
+:A.-A1 v?%B.=B. 
+:|        |     
+:c.-D.=D.-cN-K. 
+:|  |     |  |  
+:G. c.-GS c. L2 
+:"        1     
+:G.2QG+EE RV    

@@ -200,7 +200,7 @@ void qdc_chest()
 		Shuffle_Gone(self);
 		return;
 	}
-	setmodel(self, strcat("progs/qdc_chest", ftos(Place_Cave(level_num) ? 2 : (level_num ? level_num : 2)), ".mdl"));
+	setmodel(self, strcat("progs/qdc_chest", ftos((level_num == PLACE_LARDER) ? 3 : (Place_Cave(level_num) ? 2 : (level_num ? level_num : 2))), ".mdl"));
 	self.scale = (self.ch_rarity >= RARITY_ACCURSED) ? 1.7 : 1.35;      // the good ones are big
 	float w = 15 * self.scale;
 	setsize(self, [-w, -w, 0], [w, w, 26 * self.scale]);
@@ -311,6 +311,24 @@ void Decor_Named(string what)
 	case "stalag": Decor_Is(m, DECOR_FLOOR, 22, 16, FALSE); break;
 	case "fungus": Decor_Is(m, DECOR_FLOOR, 22, 0, FALSE); break;
 	case "bones": Decor_Is(m, DECOR_FLOOR, 14, 0, FALSE); break;
+	case "icespire": Decor_Is(m, DECOR_FLOOR, 22, 15, FALSE); dk_long = 0; break;
+	case "icebody": Decor_Is(m, DECOR_FLOOR, 24, 17, FALSE); dk_long = 0; break;
+	case "runestone": Decor_Is(m, DECOR_FLOOR, 20, 17, FALSE); dk_long = 0; break;
+	case "campfire": Decor_Is(m, DECOR_FLOOR, 30, 20, FALSE); dk_long = 0; break;
+	case "antlers": Decor_Is(m, DECOR_FLOOR, 22, 10, FALSE); dk_long = 0; break;
+	case "beacon": Decor_Is(m, DECOR_FLOOR, 24, 14, FALSE); dk_long = 0; break;
+	case "nest": Decor_Is(m, DECOR_FLOOR, 32, 0, TRUE); dk_long = 0; break;
+	case "throne": Decor_Is(m, DECOR_FLOOR, 32, 34, FALSE); dk_long = 56; break;
+	case "maiden": Decor_Is(m, DECOR_FLOOR, 26, 18, TRUE); dk_long = 0; break;
+	case "wheel": Decor_Is(m, DECOR_FLOOR, 30, 24, TRUE); dk_long = 0; break;
+	case "racked": Decor_Is(m, DECOR_FLOOR, 30, 24, TRUE); dk_long = 14; break;
+	case "armour": Decor_Is(m, DECOR_FLOOR, 18, 15, FALSE); dk_long = 0; break;
+	case "firebowl": Decor_Is(m, DECOR_FLOOR, 22, 11, FALSE); dk_long = 0; break;
+	case "eggs": Decor_Is(m, DECOR_FLOOR, 32, 20, FALSE); dk_long = 0; break;
+	case "icicle": Decor_Is(m, DECOR_HANG, 0, 0, FALSE); break;
+	case "icehung": Decor_Is(m, DECOR_HANG, 0, 0, TRUE); break;
+	case "oilpot": Decor_Is(m, DECOR_HANG, 0, 0, FALSE); break;
+	case "tapestry": Decor_Is(m, DECOR_WALL, 0, 0, FALSE); dk_long = 56; break;
 	case "wicker": Decor_Is(m, DECOR_FLOOR, 24, 14, FALSE); break;
 	case "deadfall": Decor_Is(m, DECOR_FLOOR, 30, 22, FALSE); break;
 	case "roast": Decor_Is(m, DECOR_FLOOR, 24, 22, FALSE); dk_long = 38; break;
@@ -415,6 +433,47 @@ void Decor_Pick(float lv, float r)
 		else Decor_Named("skin");
 		return;
 	}
+	if (lv == PLACE_COLD || lv == PLACE_LARDER)
+	{
+		float deep = (lv == PLACE_LARDER);
+		if (Decor_Try(20)) Decor_Named("icespire");
+		else if (Decor_Try(17)) Decor_Named("icicle");
+		else if (Decor_Try(11)) Decor_Named("icebody");
+		else if (Decor_Try(10)) Decor_Named(deep ? "icehung" : "fallen");
+		else if (Decor_Try(10)) Decor_Named(deep ? "nest" : "beacon");
+		else if (Decor_Try(9)) Decor_Named(deep ? "pile" : "drums");
+		else if (Decor_Try(8)) Decor_Named(deep ? "hooks" : "worklamp");
+		else if (Decor_Try(7)) Decor_Named("bones");
+		else Decor_Named(deep ? "antlers" : "campfire");
+		return;
+	}
+	if (lv == PLACE_UNDER)
+	{
+		if (Decor_Try(14)) Decor_Named("firebowl");
+		else if (Decor_Try(12)) Decor_Named("stocks");
+		else if (Decor_Try(12)) Decor_Named("gibbet");
+		else if (Decor_Try(11)) Decor_Named("maiden");
+		else if (Decor_Try(10)) Decor_Named("skulls");
+		else if (Decor_Try(9)) Decor_Named("racked");
+		else if (Decor_Try(9)) Decor_Named("wheel");
+		else if (Decor_Try(8)) Decor_Named("hung");
+		else if (Decor_Try(8)) Decor_Named("bones");
+		else Decor_Named("tomb");
+		return;
+	}
+	if (lv == PLACE_HALLS)
+	{
+		if (Decor_Try(20)) Decor_Named("armour");
+		else if (Decor_Try(19)) Decor_Named("firebowl");
+		else if (Decor_Try(15)) Decor_Named("banner");
+		else if (Decor_Try(11)) Decor_Named("tapestry");
+		else if (Decor_Try(9)) Decor_Named("statue");
+		else if (Decor_Try(8)) Decor_Named("candles");
+		else if (Decor_Try(7)) Decor_Named("impaled");
+		else if (Decor_Try(6)) Decor_Named("rack");
+		else Decor_Named("tomb");
+		return;
+	}
 	if (lv == 1)
 	{
 		// half of it carried down here, half of it here already
@@ -495,7 +554,7 @@ float Decor_Shines(string mdl)
 	case "qdc_sigil": case "qdc_servers": case "qdc_idol": case "qdc_statue":
 	case "qdc_heart": case "qdc_reactor": case "qdc_slab": case "qdc_watcher":
 	case "qdc_monolith": case "qdc_lonedoor": case "qdc_orrery": case "qdc_obelisk":
-	case "qdc_roast": case "qdc_cauldron": case "qdc_feast": case "qdc_totem": case "qdc_kneeler":
+	case "qdc_roast": case "qdc_cauldron": case "qdc_feast": case "qdc_campfire": case "qdc_firebowl": case "qdc_beacon": case "qdc_eggs": case "qdc_totem": case "qdc_kneeler":
 		return TRUE;
 	}
 	return FALSE;

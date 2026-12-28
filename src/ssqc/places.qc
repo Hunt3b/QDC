@@ -42,7 +42,7 @@ float Plan_Drawn()
 	cw = stof(argv(1));
 	float rows = stof(argv(2));
 	lock_n = stof(argv(3));
-	ch = rows + ((level_num == 4) ? 2 : 0);
+	ch = rows + (Place_Hall(level_num) ? 2 : 0);
 	for (i = 0; i < rows * 2 - 1; i++)
 		plan_row[i] = strzone(fgets(f));
 	fclose(f);
@@ -115,7 +115,7 @@ float Plan_Drawn()
 	lock_kind[2] = 1 + (order + ((order < 3) ? 1 : 2)) % 3;
 	lock_kind[3] = 6 - lock_kind[1] - lock_kind[2];
 
-	if (level_num == 4)
+	if (Place_Hall(level_num))
 	{
 		c = gen_exit + cw;
 		cell_role[c] = cell_role[c + 1] = cell_role[c + cw] = cell_role[c + cw + 1] = ROLE_BOSS;

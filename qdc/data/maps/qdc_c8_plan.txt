@@ -1,0 +1,24 @@
+place|L|The Drop|hall nooks|iiJ|sides:bones north:icebody hang:icicle
+place|H|The Hanging Room|gorge river hall|iiiiiJJ*;jjjjR;iiiiiiiR*|hang:icehung sides:hooks north:pile
+place|N|The Nest|arenapit pool perches|iiiiiiiiI*;iiiiiJJ;iiiiiiR|quad:nest north:nest sides:bones
+place|P|The Plaything Room|maze ziggurat nooks|qqqqqqQQ*;iiiiJJ;(QR)qqqq|sides:fallen north:servers mid:icebody quad:drums
+place|D|Den|nooks crypt cells|jjjJJ*;iiiiRJ;iiiiiiiJ|mid:nest sides:pile north:antlers
+place|S|The Shrine of Antlers|altar throne ziggurat|iiiiiRR*;jjjjJR;qqqqqQR|sides:antlers north:runestone ring:candles floor:sigil
+place|R|What It Kept|altar throne|jjjJJR*;iiiiiRR|north:rack sides:fallen quad:icebody
+place|v|The One Who Held His Breath|-rcave cells||north:icebody sides:candles
+plan 5 4 3
+:v?%H. NX3c.-N3 
+:   "        |  
+:c.-H.-P.=P. D2 
+:|     1     |  
+:D.=D1 cN-S.=S. 
+:|           2  
+:LS-c.-H.-c. RV 
+plan 5 4 3
+:   v?%c. NX    
+:      |  3     
+:P.=P. cN-S.=S. 
+:|     2        
+:N.=N3 H.=H. c. 
+:|     |     |  
+:D2-c.1H.-LS-D1 

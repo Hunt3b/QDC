@@ -525,9 +525,10 @@ void Map_Update()
 vector Map_Hazard()
 {
 	float lv = getstatf(STAT_QDC_LEVEL);
-	if (!Place_Random(lv) || lv == PLACE_CHAPEL) return '0.2 0.35 0.55';
+	if (!Place_Random(lv) || lv == PLACE_CHAPEL || lv == PLACE_COLD) return '0.2 0.35 0.55';
 	if (lv == PLACE_PITS || lv == 4) return '0.9 0.35 0.08';
-	return (lv == 3) ? '0.65 0.08 0.08' : '0.2 0.5 0.15';
+	if (lv == PLACE_UNDER || lv == PLACE_HALLS) return '0.8 0.55 0.12';
+	return (lv == 3 || lv == PLACE_LARDER) ? '0.65 0.08 0.08' : '0.2 0.5 0.15';
 }
 
 // A lock on the map, in the colour of what opens it

@@ -1,0 +1,26 @@
+place|L|The Postern|hall keep|iiI|flank:firebowl north:armour stack:barrel
+place|C|The Cells|cells wards crypt|zzzzzzZZ*;iiiiiII;zzzzzzQ*|sides:stocks north:skin hang:gibbet flank:firebowl
+place|T|The Torture Chamber|nooks keep wards|iiiiQQ;zzzzzzQ*;iiiiiiiQ|mid:racked sides:maiden north:wheel hang:hung flank:firebowl
+place|K|The Kennels|keep crypt cells|dddddddRR;rrrrR*;dddddRQ|sides:bones north:hooks flank:block stack:barrel
+place|H|The Oil Store|trenches catwalk canal|iiiiiiI*;iiiiJQ;zzzzzzII|hang:oilpot sides:drums stack:barrel flank:firebowl
+place|O|The Oubliette|well flooded maze|zzzzzzzZ*;rrrrRR;iiiiiQJ|sides:skulls north:racked hang:gibbet
+place|R|What the Gaoler Kept|crypt wards|iiiiQQ*;zzzzzJJ|north:maiden sides:skin quad:firebowl
+place|Q|The Gaoler's Table|keep hall|iiiiiIIJQQ;iiiiJJJQQ|rows:mess north:wheel flank:firebowl
+place|S|The Turning Stair|well hall||flank:armour quad:firebowl north:banner
+place|v|Somebody Nearly Got Out|-rcave cells||north:fallen sides:candles
+plan 5 4 2
+:v?%C.=C2 SE+QG 
+:   |        2  
+:C.-c.-cN-T.=T. 
+:|     |  |     
+:C.=C. K.-c. v? 
+:      |     %  
+:LS-c.-H1-O.1RV 
+plan 5 4 2
+:QG+SE T.=T2 v? 
+:2     |     %  
+:O.=O.-cN-c.-C. 
+:|     |  |     
+:K. C.=C. H.1RV 
+:   |     |     
+:c.-c.-LS-c.-K1 

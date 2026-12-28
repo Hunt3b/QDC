@@ -1,6 +1,70 @@
 // Made by tools/sharpen_textures.py: finer walls and floors while qdc_sharp is on.
 // (sharp/none.tga is not there, on purpose: that takes the depth away again.)
 
+ash_field
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ash_field.tga
+		normalmap sharp/ash_field_norm.tga
+	else
+		diffusemap sharp/old/ash_field.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+ash_floor
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ash_floor.tga
+		normalmap sharp/ash_floor_norm.tga
+	else
+		diffusemap sharp/old/ash_floor.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+ash_glass
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ash_glass.tga
+		normalmap sharp/ash_glass_norm.tga
+	else
+		diffusemap sharp/old/ash_glass.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+ash_grass
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ash_grass.tga
+		normalmap sharp/ash_grass_norm.tga
+	else
+		diffusemap sharp/old/ash_grass.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
 bar_crack
 {
 	surfaceparm noshadows
@@ -722,6 +786,278 @@ gro_wall2
 	}
 }
 
+ice_crack
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ice_crack.tga
+		normalmap sharp/ice_crack_norm.tga
+	else
+		diffusemap sharp/old/ice_crack.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+ice_floor
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ice_floor.tga
+		normalmap sharp/ice_floor_norm.tga
+	else
+		diffusemap sharp/old/ice_floor.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+ice_floor2
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ice_floor2.tga
+		normalmap sharp/ice_floor2_norm.tga
+	else
+		diffusemap sharp/old/ice_floor2.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+ice_red
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ice_red.tga
+		normalmap sharp/ice_red_norm.tga
+	else
+		diffusemap sharp/old/ice_red.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+ice_wall
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ice_wall.tga
+		normalmap sharp/ice_wall_norm.tga
+	else
+		diffusemap sharp/old/ice_wall.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+ice_wall2
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ice_wall2.tga
+		normalmap sharp/ice_wall2_norm.tga
+	else
+		diffusemap sharp/old/ice_wall2.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_carpet
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_carpet.tga
+		normalmap sharp/kep_carpet_norm.tga
+	else
+		diffusemap sharp/old/kep_carpet.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_crack
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_crack.tga
+		normalmap sharp/kep_crack_norm.tga
+	else
+		diffusemap sharp/old/kep_crack.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_door
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_door.tga
+		normalmap sharp/kep_door_norm.tga
+	else
+		diffusemap sharp/old/kep_door.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_doorx
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_doorx.tga
+		normalmap sharp/kep_doorx_norm.tga
+	else
+		diffusemap sharp/old/kep_doorx.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_floor
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_floor.tga
+		normalmap sharp/kep_floor_norm.tga
+	else
+		diffusemap sharp/old/kep_floor.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_floor2
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_floor2.tga
+		normalmap sharp/kep_floor2_norm.tga
+	else
+		diffusemap sharp/old/kep_floor2.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_glass
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_glass.tga
+		normalmap sharp/kep_glass_norm.tga
+	else
+		diffusemap sharp/old/kep_glass.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_pillar
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_pillar.tga
+		normalmap sharp/kep_pillar_norm.tga
+	else
+		diffusemap sharp/old/kep_pillar.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_trim
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_trim.tga
+		normalmap sharp/kep_trim_norm.tga
+	else
+		diffusemap sharp/old/kep_trim.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_wall
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_wall.tga
+		normalmap sharp/kep_wall_norm.tga
+	else
+		diffusemap sharp/old/kep_wall.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+kep_wall2
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/kep_wall2.tga
+		normalmap sharp/kep_wall2_norm.tga
+	else
+		diffusemap sharp/old/kep_wall2.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
 mar_board
 {
 	surfaceparm noshadows
@@ -1158,6 +1494,134 @@ qdc_urn
 	}
 }
 
+rim_carve
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/rim_carve.tga
+		normalmap sharp/rim_carve_norm.tga
+	else
+		diffusemap sharp/old/rim_carve.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+rim_log
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/rim_log.tga
+		normalmap sharp/rim_log_norm.tga
+	else
+		diffusemap sharp/old/rim_log.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+rim_path
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/rim_path.tga
+		normalmap sharp/rim_path_norm.tga
+	else
+		diffusemap sharp/old/rim_path.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+rim_red
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/rim_red.tga
+		normalmap sharp/rim_red_norm.tga
+	else
+		diffusemap sharp/old/rim_red.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+rim_rock
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/rim_rock.tga
+		normalmap sharp/rim_rock_norm.tga
+	else
+		diffusemap sharp/old/rim_rock.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+rim_roof
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/rim_roof.tga
+		normalmap sharp/rim_roof_norm.tga
+	else
+		diffusemap sharp/old/rim_roof.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+rim_snow
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/rim_snow.tga
+		normalmap sharp/rim_snow_norm.tga
+	else
+		diffusemap sharp/old/rim_snow.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+rim_snow2
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/rim_snow2.tga
+		normalmap sharp/rim_snow2_norm.tga
+	else
+		diffusemap sharp/old/rim_snow2.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
 tec_comp
 {
 	surfaceparm noshadows
@@ -1423,6 +1887,86 @@ tec_wall2
 		normalmap sharp/tec_wall2_norm.tga
 	else
 		diffusemap sharp/old/tec_wall2.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+und_crack
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/und_crack.tga
+		normalmap sharp/und_crack_norm.tga
+	else
+		diffusemap sharp/old/und_crack.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+und_floor
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/und_floor.tga
+		normalmap sharp/und_floor_norm.tga
+	else
+		diffusemap sharp/old/und_floor.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+und_floor2
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/und_floor2.tga
+		normalmap sharp/und_floor2_norm.tga
+	else
+		diffusemap sharp/old/und_floor2.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+und_wall
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/und_wall.tga
+		normalmap sharp/und_wall_norm.tga
+	else
+		diffusemap sharp/old/und_wall.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
+und_wall2
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/und_wall2.tga
+		normalmap sharp/und_wall2_norm.tga
+	else
+		diffusemap sharp/old/und_wall2.tga
 		normalmap sharp/none.tga
 	endif
 	program defaultwall

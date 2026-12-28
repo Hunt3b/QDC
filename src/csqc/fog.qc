@@ -43,6 +43,23 @@ void Fog_Place(float lv)
 		return;
 	case PLACE_POST: fog_dense = 0.25; fog_col = '0.06 0.09 0.06'; mist_dense = 0.12; mist_col = '0.24 0.3 0.24'; return;
 	case PLACE_MEWS: fog_dense = 0.25; fog_col = '0.1 0.075 0.05'; mist_dense = 0.16; mist_col = '0.34 0.28 0.2'; return;
+	case PLACE_RIME:
+		fog_dense = 0.42 + 0.8 * fog_dread;
+		fog_col = '0.36 0.41 0.48';
+		mist_dense = 0.24 + 0.5 * fog_dread;
+		mist_col = '0.66 0.72 0.8';
+		return;
+	case PLACE_COLD: fog_dense = 0.3; fog_col = '0.07 0.1 0.14'; mist_dense = 0.26; mist_col = '0.42 0.52 0.62'; return;
+	case PLACE_LARDER: fog_dense = 0.34; fog_col = '0.09 0.045 0.055'; mist_dense = 0.24; mist_col = '0.42 0.24 0.26'; return;
+	case PLACE_ASH:
+		fog_dense = 0.4 + 0.8 * fog_dread;
+		fog_col = '0.24 0.17 0.13';
+		mist_dense = 0.24 + 0.5 * fog_dread;
+		mist_col = '0.42 0.34 0.29';
+		return;
+	case PLACE_UNDER: fog_dense = 0.3; fog_col = '0.05 0.06 0.05'; mist_dense = 0.26; mist_col = '0.24 0.27 0.23'; return;
+	case PLACE_HALLS: fog_dense = 0.2; fog_col = '0.09 0.065 0.045'; mist_dense = 0.12; mist_col = '0.3 0.26 0.22'; return;
+	case PLACE_ROOST: fog_dense = 0.36; fog_col = '0.3 0.15 0.08'; mist_dense = 0.2; mist_col = '0.42 0.27 0.2'; return;
 	case PLACE_MARROW: fog_dense = 0.42; fog_col = '0.2 0.25 0.31'; mist_dense = 0.26; mist_col = '0.4 0.47 0.54'; return;
 	}
 }
