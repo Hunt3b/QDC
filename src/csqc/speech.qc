@@ -6,9 +6,6 @@
 vector say_org[SAY_MAX];
 float say_until[SAY_MAX], say_from[SAY_MAX];
 string say_who[SAY_MAX], say_text[SAY_MAX], say_face[SAY_MAX];
-float Talk_Near();
-vector Talk_Org();
-string Lore_Ask(float who, float i);
 
 void Frame_Draw(vector p, vector s, float u, float a)
 {
@@ -78,7 +75,7 @@ void Say_Read()
 
 void Say_Draw(float w, float h, float u)
 {
-	float i, k, n, fs = 7.6 * u, wide, lines;
+	float i, k, n, fs = 6.8 * u, wide, lines;
 	string ln[7];
 	for (i = 0; i < SAY_MAX; i++)
 	{
@@ -86,9 +83,6 @@ void Say_Draw(float w, float h, float u)
 			continue;
 		vector p = project(say_org[i] + '0 0 62');
 		if (p_z < 0 || p_x < -0.2 * w || p_x > 1.2 * w || p_y < -0.3 * h || p_y > h)
-			continue;
-		float asks = (Talk_Near() && vlen(Talk_Org() - say_org[i]) < 60);     // there is more to be had from them
-		if (talk_open && asks)
 			continue;
 		// Break it into lines
 		n = tokenizebyseparator(say_text[i], " ");
@@ -98,7 +92,7 @@ void Say_Draw(float w, float h, float u)
 		for (k = 0; k < n; k++)
 		{
 			tr = (cur == "") ? argv(k) : strcat(cur, " ", argv(k));
-			if (Text_Width(tr, FALSE, [fs, fs, 0]) > 180 * u && lines < 6)
+			if (Text_Width(tr, FALSE, [fs, fs, 0]) > 160 * u && lines < 6)
 			{
 				ln[lines] = cur;
 				lines++;
@@ -112,16 +106,11 @@ void Say_Draw(float w, float h, float u)
 		lines++;
 		wide = max(wide, Text_Width(cur, FALSE, [fs, fs, 0]));
 		float a = bound(0, min((time - say_from[i]) * 5, (say_until[i] - time) * 3), 1);
-		string more = strcat(Key_For(ACT_ASK), " or click: ask them something");
-		float pic = (say_face[i] != "") ? 40 * u : 0;
-		if (asks)
-			wide = max(wide, Text_Width(more, FALSE, [6 * u, 6 * u, 0]));
-		float bw = wide + 12 * u + (pic ? pic + 7 * u : 0), bh = max((lines + 1) * 9 * u + 8 * u + asks * 9 * u, pic + 10 * u);
+		float pic = (say_face[i] != "") ? 32 * u : 0;
+		float bw = wide + 12 * u + (pic ? pic + 7 * u : 0), bh = max((lines + 1) * 9 * u + 8 * u, pic + 10 * u);
 		vector tl = [bound(4 * u, p_x - bw / 2, w - bw - 4 * u), max(((getstatf(STAT_QDC_BOSSHP) > 0) ? 88 : ((getstatf(STAT_QDC_TGTHP) > 0) ? 58 : 40)) * u, p_y - bh), 0];
 		drawfill(tl, [bw, bh, 0], '0.05 0.035 0.03', a * 0.82, 0);
 		Frame_Draw(tl, [bw, bh, 0], u, a);
-		if (asks)
-			Text_Draw(tl + [bw - 6 * u - Text_Width(more, FALSE, [6 * u, 6 * u, 0]), bh - 9.5 * u, 0], more, [6 * u, 6 * u, 0], '0.95 0.5 0.3', a, 0);
 		if (pic)
 		{
 			Face_Draw(tl + [5 * u, 5 * u, 0], say_face[i], pic, u, a);

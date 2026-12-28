@@ -1266,6 +1266,10 @@ void Inv_Unsent(entity p)
 
 // Send this player's inventory to their screen (only when it changes): which things are in
 // it, and those of them that are new or different.
+// Not all of a big pack at once: what waits to be sent to a player far away has only so
+// much room (about 19000 letters), and one who fills it is thrown out of the game.
+#define INV_ATONCE 5000
+.float inv_more;                 // there is more of it to send
 entity worth_at;                 // the last thing on the floor whose worth was worked out again
 float worth_more;
 void Inv_Send(entity p)
@@ -1275,7 +1279,8 @@ void Inv_Send(entity p)
 	worth_more = TRUE;
 	worth_at = world;
 	entity e, nx;
-	float count = 0;
+	float count = 0, sent = 0;
+	p.inv_more = FALSE;
 	// What has left the pack is forgotten there, so if it comes back it has to be sent again
 	for (e = findentity(world, sent_to, p); e; e = nx)
 	{
@@ -1315,8 +1320,14 @@ void Inv_Send(entity p)
 		if (e.owner != p)
 			continue;
 		s = e.it_equip ? "" : Inv_Compare(p, e);
+		if (sent > INV_ATONCE)
+		{
+			p.inv_more = TRUE;           // the rest when this much has arrived
+			return;
+		}
 		if (Inv_Sent(p, e, s))
 			continue;
+		sent += strlen(e.netname) + strlen(e.it_desc) + strlen(s) + 20;
 		Evt_Begin(EVT_INV_ITEM);
 		WriteShort(MSG_MULTICAST, num_for_edict(e));
 		WriteByte(MSG_MULTICAST, e.it_base);
@@ -1540,6 +1551,8 @@ void Loot_Touch()
 
 // The player clicked some loot and is on their way to it (see PlayerPreThink).
 void Chest_Open(entity c);          // decor.qc
+void Folk_Address(entity p, entity f, float more);      // town.qc
+void Folk_Command(entity p, float n);
 void Player_CheckPick()
 {
 	entity l = self.pick_target;
@@ -1551,6 +1564,15 @@ void Player_CheckPick()
 		{
 			self.pick_target = world;
 			Chest_Open(l);
+		}
+		return;
+	}
+	if (l.classname == "townsfolk" && time <= self.pick_until)
+	{
+		if (FlatDist(self.origin, l.origin) < (self.first_person ? 130 : 76))
+		{
+			self.pick_target = world;
+			Folk_Address(self, l, FALSE);
 		}
 		return;
 	}
@@ -2113,21 +2135,15 @@ void Class_Arm(entity p)
 		Inv_Give(p, Item_Create(Class_Starter(p.qdc_class), RARITY_COMMON), TRUE);
 }
 
-// Starting weapon for each class, already in hand.
+void Class_Aside(entity p, float was, float now);     // wardrobe.qc
+void Class_Ask(entity p, float c);
+
+// Starting weapon for each class, already in hand. Not for one who has a weapon.
 void Class_GiveStarter(entity p)
 {
-	// Changing class swaps the starter weapon.
-	entity old = Inv_Equipped(p, SLOT_WEAPON);
-	if (old)
-	{
-		if (Item_ForClass(old.it_base) == p.qdc_class)
-			return;
-		remove(old);
-	}
+	if (Inv_Equipped(p, SLOT_WEAPON))
+		return;
 	float b = Class_Starter(p.qdc_class);
-	entity oh = Inv_Equipped(p, SLOT_OFF);
-	if (oh)
-		remove(oh);
 	entity it = Item_Create(b, RARITY_COMMON);
 	vector st = Item_BaseStats(b);
 	it.it_ipow = 0;
@@ -2135,7 +2151,7 @@ void Class_GiveStarter(entity p)
 	it.it_sock = 1;     // and one socket, so the first gem has a home
 	Item_BuildText(it, "", "");
 	Inv_Give(p, it, TRUE);
-	if (p.qdc_class != CLASS_HEXBLADE)
+	if (p.qdc_class != CLASS_HEXBLADE || Inv_Equipped(p, SLOT_OFF))
 		return;
 	// The Hexblade starts with a blade in each hand.
 	it = Item_Create(b, RARITY_COMMON);
@@ -2148,26 +2164,26 @@ void Class_GiveStarter(entity p)
 
 void Player_SetClass(entity p, float c)
 {
+	float was = p.qdc_class;
 	if (c < CLASS_WARDEN || c > CLASS_STALKER)
 		return;
-	if (p.in_dungeon && p.qdc_class)
+	if (p.in_dungeon && was)
 	{
 		sprint(p, "You can only change class in the village\n");
 		return;
 	}
-	if (p.qdc_class == c)
+	if (was == c)
 		return;
 	p.qdc_class = c;
 	p.qdc_classstat = c;
 	Class_ApplyLook(p);
-	Skill_Reset(p);
+	Class_Aside(p, was, c);
 	Class_GiveStarter(p);
-	Player_RecalcStats(p);
-	p.health = p.max_health;
-	Inv_Send(p);
+	p.health = 9999;
+	Inv_Changed(p);              // (brings the health down to what they have)
 	sound(p, CHAN_AUTO, "items/protect.wav", 1, ATTN_NORM);
 	particle(p.origin, '0 0 4', 15, 80);
-	centerprint(p, strcat("You are a ", Class_Name(c), (place_num != PLACE_TOWN) ? "" : "\nStep into the gate to begin"));
+	centerprint(p, strcat("You are a ", Class_Name(c), (place_num != PLACE_TOWN) ? "" : (was ? strcat("\nWhat the ", Class_Name(was), " held is kept for them") : "\nStep into the gate to begin")));
 }
 
 void Shop_Buy(entity p, float n);
@@ -2176,6 +2192,7 @@ void Stash_Put(entity p, entity it, float gx, float gy);     // stash.qc
 void Stash_Take(entity p, entity it);
 void Skill_Cast(entity p, float n);
 void Save_Hello(entity p, string id);
+void Save_Write();
 void Rule_Set(entity p, string what, float v);        // rules.qc
 void Save_Continue(entity p);
 
@@ -2236,9 +2253,9 @@ void SV_ParseClientCommand(string cmd)
 	{
 		entity l = edict_num(stof(argv(1)));
 		entity had = self.pick_target;
-		if (stof(argv(1)) && self.health > 0 && l.classname != "loot" && l.classname != "chest")
+		if (stof(argv(1)) && self.health > 0 && l.classname != "loot" && l.classname != "chest" && l.classname != "townsfolk")
 			centerprint(self, "Somebody else has that already");
-		self.pick_target = (l && (l.classname == "loot" || (l.classname == "chest" && l.clickable)) && self.health > 0) ? l : world;
+		self.pick_target = (l && (l.classname == "loot" || l.classname == "townsfolk" || (l.classname == "chest" && l.clickable)) && self.health > 0) ? l : world;
 		self.pick_until = time + 12;
 		if (self.pick_target != had)
 			self.pick_still = 0;         // (clicking the same thing again is no fresh start)
@@ -2270,7 +2287,7 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_talk")
 	{
-		self.qdc_asking = (stof(argv(1)) && self.qdc_talk);
+		Folk_Command(self, stof(argv(1)));
 		return;
 	}
 	if (c == "qdc_buy" || c == "qdc_sell")
@@ -2279,6 +2296,12 @@ void SV_ParseClientCommand(string cmd)
 			Shop_Buy(self, stof(argv(1)));
 		else
 			Shop_Sell(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_savenow")              // the host is about to leave (src/menu)
+	{
+		if (self == edict_num(1))
+			Save_Write();
 		return;
 	}
 	if (c == "qdc_hello")
@@ -2296,7 +2319,10 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_class")
 	{
-		Player_SetClass(self, stof(argv(1)));
+		if (self.qdc_class && argv(2) != "yes")
+			Class_Ask(self, stof(argv(1)));
+		else
+			Player_SetClass(self, stof(argv(1)));
 		return;
 	}
 	if (c == "qdc_carve")

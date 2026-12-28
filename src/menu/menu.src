@@ -1,0 +1,16 @@
+// What is on the screen when no game is: while joining, while loading, and after a
+// connection is lost. Also the little menu on Escape during a game.
+// Compile from this folder with:   fteqcc64 menu.src
+// Output goes to ../../qdc/menu.dat
+
+#define MENU
+#pragma target fte
+#pragma flag enable lo
+#pragma progs_dat "../../qdc/menu.dat"
+
+#includelist
+	../shared/fteextensions.qc
+	../csqc/fontdata.qc
+	../csqc/text.qc
+	menu.qc
+#endlist

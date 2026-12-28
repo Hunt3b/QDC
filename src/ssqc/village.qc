@@ -4,7 +4,7 @@
 
 // ---------------------------------------------------------------------------
 // Class shrines. Each shows a statue of its class (drawn by the client code)
-// and makes you that class when you step onto it.
+// and makes you that class when you step onto it. Somebody who has one is asked first.
 // ---------------------------------------------------------------------------
 
 float Shrine_Send(entity to, float sendflags)
@@ -17,6 +17,7 @@ float Shrine_Send(entity to, float sendflags)
 	return TRUE;
 }
 
+.entity shrine_at;            // the one that has asked them already
 void Shrine_Think()
 {
 	self.nextthink = time + 0.15;
@@ -28,11 +29,24 @@ void Shrine_Think()
 	if (self.qdc_class == CLASS_STALKER) col = 56;      // green
 	particle(self.origin + [crandom() * 24, crandom() * 24, -20], '0 0 3', col, 3);
 
-	entity e = findradius(self.origin, 40);
+	entity e = findradius(self.origin, 90);
 	while (e)
 	{
 		if (e.classname == "player" && e.health > 0 && e.qdc_class != self.qdc_class && !level_ending)
-			Player_SetClass(e, self.qdc_class);
+		{
+			if (vlen(e.origin - self.origin) > 40)
+			{
+				if (vlen(e.origin - self.origin) > 60 && e.shrine_at == self)
+					e.shrine_at = world;         // stepped off: it may ask again
+			}
+			else if (!e.qdc_class)
+				Player_SetClass(e, self.qdc_class);
+			else if (e.shrine_at != self)
+			{
+				e.shrine_at = self;
+				Class_Ask(e, self.qdc_class);
+			}
+		}
 		e = e.chain;
 	}
 }

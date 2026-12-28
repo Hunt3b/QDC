@@ -12,7 +12,7 @@
 #define BEAST_TIME 12
 #define BEAST_REST 70
 
-.float gr_next, gr_pod, gr_hear, gr_sense, gr_spine, gr_rose, gr_ward;
+.float gr_next, gr_pod, gr_hear, gr_sense, gr_spine, gr_rose;
 
 float Sight_At(float x, float y);
 float In_Town(vector o);
@@ -341,7 +341,7 @@ void Graft_Attach(entity p, float k, float grade, string whose)
 	float n = Graft_Count(p);
 	if (n == 1) note = strcat(note, "\n\nPeople will stare");
 	if (n == CORRUPT_PRICE) note = strcat(note, "\n\nNo trader will give you an honest price now");
-	if (n == CORRUPT_BEAST) note = strcat(note, "\n\nThe wards of the town will burn you\nPress $carve$ to let it out");
+	if (n == CORRUPT_BEAST) note = strcat(note, "\n\nPress $carve$ to let it out");
 	centerprint(p, strcat(whose, "'s ", Part_Name(k), "\nis part of you now", note));
 }
 
@@ -710,32 +710,6 @@ void Graft_Frame(entity p)
 		p.gr_sense = time + 0.12;
 		if (level_num && clienttype(p) == CLIENTTYPE_REAL)
 			Graft_Sense(p);
-	}
-
-	// The town's wards know what you are.
-	if (!level_num && Graft_Count(p) >= CORRUPT_BEAST && time > p.gr_ward)
-	{
-		p.gr_ward = time + 2.4;
-		if (!In_Town(p.origin))
-			return;
-		t = world;
-		g = 1400;
-		for (e = find(world, classname, "ward"); e; e = find(e, classname, "ward"))
-			if (vlen(e.origin - p.origin) < g)
-			{
-				g = vlen(e.origin - p.origin);
-				t = e;
-			}
-		if (!t)
-			return;
-		te_lightning2(t, t.origin, p.origin + '0 0 10');
-		sound(p, CHAN_BODY, "weapons/lstart.wav", 0.8, ATTN_NORM);
-		particle(p.origin, '0 0 2', 41, 40);
-		p.last_hurt = time;
-		if (p.health > p.max_health * 0.3)
-			p.health = max(p.max_health * 0.3, p.health - p.max_health * 0.06);
-		p.qdc_hitcount += 1;
-		p.qdc_hitpow = 0.4;
 	}
 }
 

@@ -111,6 +111,7 @@ void worldspawn()
 
 	if (place_num == PLACE_TOWN)
 		Stash_Spawn();
+	Home_Soon();
 	precache_sound("weapons/ax1.wav");
 	precache_sound("player/axhit1.wav");
 	precache_sound("player/axhit2.wav");

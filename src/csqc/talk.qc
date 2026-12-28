@@ -1,20 +1,25 @@
 // talk.qc
-// Asking people things. Some of the townsfolk know more than they shout across the
-// square: stand by one of them and press X, or click on them. What they know is in
-// lore.qc; the server only says who is near enough (STAT_QDC_TALK), and keeps them
-// standing still meanwhile.
+// Talking to people. Nobody speaks until they are spoken to: click on somebody (your hero
+// walks up to them), or stand by them and press X. Some only say a line, over their heads
+// (speech.qc). Those who know more get this window. What they can be asked is in lore.qc;
+// what is on their mind today comes from the server (Folk_Address in ssqc/town.qc), which
+// also keeps them standing still meanwhile.
 
-float talk_who;              // whom the window is about: FOLK_*, and 10 more in Marrowby
-float talk_said;             // which answer is showing, -1 = the greeting
-float talk_since;
-float talk_hover;            // the question under the cursor, 99 = goodbye, -1 = none
+#define TALK_WHO 64          // how many different people there is room for
+#define TALK_BYE 99
+#define TALK_ELSE 98
+float talk_who;              // whom the window is about: Folk_Who in ssqc/town.qc
+float talk_said;             // which answer is showing, -1 = the greeting, TALK_ELSE = what is on their mind
+string talk_words;           // which is this
+float talk_since, talk_began;
+float talk_hover;            // the question under the cursor, or TALK_BYE or TALK_ELSE, -1 = none
 float talk_top;              // where the window begins
 float talk_n, talk_ask[9];   // the questions on show
-float talk_asked[32];        // what has been asked of whom, a bit for each question
+float talk_asked[TALK_WHO];  // what has been asked of whom, a bit for each question
+float talk_met[TALK_WHO];    // we have spoken to them before
 vector talk_pos, talk_size;
 
-float Talk_Near() { return getstatf(STAT_QDC_TALK) % 32; }
-vector Talk_Org() { return (vector)getentity(floor(getstatf(STAT_QDC_TALK) / 32), GE_ORIGIN); }
+float Talk_Near() { return getstatf(STAT_QDC_TALK) % 64; }
 
 void Talk_Close()
 {
@@ -24,17 +29,22 @@ void Talk_Close()
 	localcmd("cmd qdc_talk 0\n");
 }
 
-float Talk_Open()
+// They answer. A stranger says hello first; after that they say what is on their mind.
+void Talk_Read()
 {
-	if (talk_open || !Talk_Near() || inv_open || set_open || sk_open || sheet_open || shop_open)
-		return FALSE;
+	float who = readbyte() % TALK_WHO, more = readbyte();
+	talk_words = strzone(readstring());
+	if (more && (!talk_open || who != talk_who))
+		return;
+	if (!talk_open || who != talk_who)
+		talk_began = time;
 	talk_open = TRUE;
-	talk_who = Talk_Near();
-	talk_said = -1;
+	inv_open = set_open = sk_open = sheet_open = FALSE;
+	talk_who = who;
+	talk_said = (more || talk_met[who]) ? TALK_ELSE : -1;
+	talk_met[who] = TRUE;
 	talk_since = time;
 	has_dest = FALSE;
-	localcmd("cmd qdc_talk 1\n");
-	return TRUE;
 }
 
 void Talk_Pick(float i)
@@ -55,7 +65,7 @@ float Talk_Key(float k, float act)
 		if (talk_open)
 			Talk_Close();
 		else
-			Talk_Open();
+			localcmd("cmd qdc_talk 1\n");
 		return TRUE;
 	}
 	if (!talk_open)
@@ -77,34 +87,27 @@ float Talk_Key(float k, float act)
 
 float Talk_Click(float button)
 {
-	if (talk_open)
+	if (!talk_open)
+		return FALSE;            // (a click on somebody is a click on the world: input.qc)
+	if (!Inv_CursorIn(talk_pos, talk_size))
 	{
-		if (!Inv_CursorIn(talk_pos, talk_size))
-		{
-			Talk_Close();
-			return FALSE;
-		}
-		if (button == 1 && talk_hover == 99)
-			Talk_Close();
-		else if (button == 1)
-			Talk_Pick(talk_hover);
-		return TRUE;
+		Talk_Close();
+		return FALSE;
 	}
-	if (button != 1 || !Talk_Near() || cam_look)
-		return FALSE;
-	// On the person themselves
-	vector p = project(Talk_Org() + '0 0 6');
-	float r = screen_size_y / 400 * 24;
-	if (p_z < 0 || fabs(cursor_pos_x - p_x) > r || fabs(cursor_pos_y - p_y) > r * 1.5)
-		return FALSE;
-	return Talk_Open();
+	if (button == 1 && talk_hover == TALK_BYE)
+		Talk_Close();
+	else if (button == 1 && talk_hover == TALK_ELSE)
+		localcmd("cmd qdc_talk 2\n");
+	else if (button == 1)
+		Talk_Pick(talk_hover);
+	return TRUE;
 }
 
 void Talk_Draw(float w, float h, float u)
 {
 	float i, all;
 	talk_top = h;
-	if (talk_open && (Talk_Near() != talk_who || inv_open || set_open || sk_open || sheet_open || shop_open))
+	if (talk_open && ((Talk_Near() != talk_who && time > talk_began + 1) || inv_open || set_open || sk_open || sheet_open))
 		Talk_Close();                // one of you walked off
 	if (!talk_open)
 		return;
@@ -118,40 +121,50 @@ void Talk_Draw(float w, float h, float u)
 			talk_ask[talk_n++] = i;
 	}
 
-	float face = 74 * u, wide = 360 * u, fs = 7 * u, row = 10.2 * u;
-	float high = face + 26 * u + (talk_n + 1) * row;
+	float face = 42 * u, wide = 262 * u, fs = 6.2 * u, row = 8.8 * u, textw = wide - face - 24 * u;
+	string s;
+	if (talk_said == TALK_ELSE)
+		s = talk_words;
+	else
+		s = (talk_said < 0) ? Lore_Greeting(talk_who) : Lore_Answer(talk_who, talk_said);
+	// As high as what is said needs it (written once where nobody sees it, to measure it)
+	float body = max(face, 14 * u + Hud_Wrap('-9000 0 0', s, fs, textw, '1 1 1'));
+	float high = body + 17 * u + (talk_n + 2) * row;
 	talk_size = [wide, high, 0];
 	talk_pos = [(w - wide) / 2, h - high - 52 * u, 0];
 	talk_top = talk_pos_y;
-	drawfill(talk_pos + [4 * u, 5 * u, 0], talk_size, '0 0 0', 0.45, 0);
+	drawfill(talk_pos + [3 * u, 4 * u, 0], talk_size, '0 0 0', 0.45, 0);
 	drawfill(talk_pos, talk_size, '0.055 0.038 0.032', 0.95, 0);
 	Frame_Draw(talk_pos, talk_size, u, 1);
-	vector p = talk_pos + [8 * u, 8 * u, 0];
+	vector p = talk_pos + [7 * u, 7 * u, 0];
 	Face_Draw(p, Lore_Face(talk_who), face, u, 1);
-	p_x += face + 11 * u;
-	Inv_Text(p, Lore_Name(talk_who), 8.6 * u, '1 0.75 0.35');
-	drawfill(p + [0, 11.5 * u, 0], [wide - face - 27 * u, max(1, 0.6 * u), 0], '0.42 0.3 0.18', 0.9, 0);
-	string s = (talk_said < 0) ? Lore_Greeting(talk_who) : Lore_Answer(talk_who, talk_said);
+	p_x += face + 9 * u;
+	Inv_Text(p, Lore_Name(talk_who), 7.4 * u, '1 0.75 0.35');
+	drawfill(p + [0, 10 * u, 0], [textw, max(1, 0.6 * u), 0], '0.42 0.3 0.18', 0.9, 0);
 	// The words come as they are spoken
-	Hud_Wrap(p + [0, 15.5 * u, 0], substring(s, 0, (time - talk_since) * 70 + 1), fs, wide - face - 29 * u, '0.9 0.83 0.7');
+	Hud_Wrap(p + [0, 13.5 * u, 0], substring(s, 0, (time - talk_since) * 70 + 1), fs, textw, '0.9 0.83 0.7');
 
-	p = talk_pos + [8 * u, face + 15 * u, 0];
-	drawfill(p - [0, 3.5 * u, 0], [wide - 16 * u, max(1, 0.6 * u), 0], '0.42 0.3 0.18', 0.6, 0);
+	p = talk_pos + [7 * u, body + 12.5 * u, 0];
+	drawfill(p - [0, 2.6 * u, 0], [wide - 14 * u, max(1, 0.6 * u), 0], '0.42 0.3 0.18', 0.6, 0);
 	talk_hover = -1;
-	for (i = 0; i <= talk_n; i++)
+	for (i = 0; i < talk_n + 2; i++)
 	{
-		float over = Inv_CursorIn(p, [wide - 16 * u, row, 0]);
+		float over = Inv_CursorIn(p, [wide - 14 * u, row, 0]);
 		if (over)
 		{
-			talk_hover = (i == talk_n) ? 99 : i;
-			drawfill(p, [wide - 16 * u, row, 0], '0.55 0.1 0.05', 0.45, 0);
+			talk_hover = (i < talk_n) ? i : ((i == talk_n) ? TALK_ELSE : TALK_BYE);
+			drawfill(p, [wide - 14 * u, row, 0], '0.55 0.1 0.05', 0.45, 0);
 		}
 		vector c = '0.88 0.72 0.45';
 		if (i < talk_n && (talk_asked[talk_who] & pow(2, talk_ask[i])))
 			c = '0.56 0.48 0.38';               // you know that already
 		if (over)
 			c = '1 0.92 0.75';
-		Inv_Text(p + [4 * u, 2 * u, 0], (i == talk_n) ? strcat(Key_For(ACT_ASK), ". Goodbye.") : strcat(ftos(i + 1), ". ", Lore_Ask(talk_who, talk_ask[i])), fs, c);
+		if (i < talk_n)
+			s = strcat(ftos(i + 1), ". ", Lore_Ask(talk_who, talk_ask[i]));
+		else
+			s = (i == talk_n) ? "What else is on your mind?" : strcat(Key_For(ACT_ASK), ". Goodbye.");
+		Inv_Text(p + [4 * u, 1.4 * u, 0], s, fs, c);
 		p_y += row;
 	}
 }

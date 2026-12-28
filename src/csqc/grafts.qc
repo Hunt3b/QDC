@@ -286,7 +286,7 @@ void Carcass_Card(entity e, float w, float h, float u)
 	float k = e.ca_part, g = e.ca_grade, s = Part_Place(k), wide = 176 * u, y = 0, old = My_Part(s), i;
 	vector p, sz;
 	string gift = Part_Text(k, g), price = Part_Price(k);
-	string more = strcat("Costs ", ftos(GRAFT_COST), "% of your health", (My_Count() == CORRUPT_BEAST - 1 && !old) ? ". After this one the town's wards will burn you" : "");
+	string more = strcat("Costs ", ftos(GRAFT_COST), "% of your health");
 	// Measure by writing it off the screen first
 	vector off = '-9999 -9999 0';
 	float tx = 46 * u, tw = wide - 52 * u;

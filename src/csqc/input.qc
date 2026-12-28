@@ -7,6 +7,7 @@
 //   Left click on the ground   walk there (hold to keep walking toward the cursor)
 //   Left click on an enemy     walk up to it and swing (hold to keep swinging)
 //   Left click on a chest      walk up to it and open it
+//   Left click on a person     walk up to them and talk
 //   Ctrl + left click          swing where you stand, toward the cursor
 //   Shift                      sprint while held
 //   Right click                fire your gun: the one you found, or the old shotgun
@@ -25,7 +26,7 @@
 //   H (hold)                   the same, but sew it into the weapon in your hand
 //   K                          the skill tree
 //   C                          the character screen: you, and all your numbers
-//   X                          ask the person next to you something (or click on them)
+//   X                          ask the person next to you something (or click on them, from anywhere)
 //   1-4 (before picking a class)  choose a class
 //   V                          first person on or off
 //
@@ -47,6 +48,7 @@ var float autocvar_qdc_run = 0;      // 1 = always sprint, and Shift walks
 float picking;              // on our way to loot we clicked
 float pick_time;            // when that was
 float lock_open;            // what we walk up to is a chest: open it, don't hit it
+float open_reach;           // how near to go: people are spoken to from a little further off
 float press_open;           // this press of the button opened one, until it is let go
 
 float pending_until;        // how long to hold the attack button for that swing
@@ -97,7 +99,7 @@ float Input_Key(float k)
 	float act = Key_Act(k), cl = getstatf(STAT_QDC_CLASS);
 	if (Set_Key(k))
 		return TRUE;
-	if (Sheet_Key(k, act) || Talk_Key(k, act))
+	if (Ask_Key(k) || Sheet_Key(k, act) || Talk_Key(k, act))
 		return TRUE;
 	if (k == K_ESCAPE && (set_open || inv_open || sk_open))
 	{
@@ -221,7 +223,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				return TRUE;
 			if (Set_Click(b))
 				return TRUE;
-			if (Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
+			if (Ask_Click() || Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
 			if (b == 2)
 				return Input_Key(scanx);
@@ -302,11 +304,13 @@ float Input_Speed()
 	return speed;
 }
 
-// Ask for this chest to be opened: the server does it as soon as we stand next to it.
+// Ask for this chest to be opened, or for a word with this person: the server does it as
+// soon as we stand next to them.
 void Input_Open(float chest)
 {
 	localcmd(strcat("cmd qdc_pick ", ftos(chest), "\n"));
 	picking = press_open = TRUE;
+	open_reach = (getstatf(STAT_QDC_HOVEROPEN) == 2) ? 62 : 44;
 }
 
 // First person: Quake's own controls, at the hero's speed.
@@ -455,7 +459,7 @@ void Input_Frame()
 		float dist = vlen(to) - getstatf(STAT_QDC_LOCKRAD);
 		float range = getstatf(STAT_QDC_RANGE);
 		if (lock_open)
-			range = 44;
+			range = open_reach;
 		float ready = (dist <= range);
 		if (ready && !lock_open && getstatf(STAT_QDC_RANGED) && !Input_ClearShot(tpos))
 			ready = FALSE;

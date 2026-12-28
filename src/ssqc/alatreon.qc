@@ -4,12 +4,12 @@
 // them back. He shoots at what comes near, gives away what he has "found", and can
 // be asked things (14 in src/csqc/lore.qc). The model is tools/make_folk.py.
 
-var float autocvar_qdc_alatreon = 0.45;     // how often he is about, from 0 to 1 (2: always, and already standing somewhere)
+var float autocvar_qdc_alatreon = 0.1;     // how often he is about, from 0 to 1 (2: always, and already standing somewhere)
 
 #define AR_SIGHT 620
 #define AR_FULL 44          // the bow is drawn
 .float ar_f;               // where he is in taking an arrow out, drawing it, and putting it back
-.float ar_gift, ar_bad;
+.float ar_met, ar_bad;
 
 string Archer_Line(float n)
 {
@@ -131,6 +131,23 @@ void Archer_Turn(vector to)
 	changeyaw();
 }
 
+// Somebody spoke to him. The second thing he says to anybody comes with a present.
+string Archer_Next(entity p)
+{
+	string s = Archer_Line(self.fk_say);
+	self.fk_say += 1;
+	self.ar_met += 1;
+	if (self.ar_met == 2)
+	{
+		s = Archer_Gift(floor(random() * 4));
+		if (random() < 0.5)
+			Loot_Spawn(LOOT_POTION, self.origin + FlatDir(self.origin, p.origin) * 40, 1);
+		else
+			Loot_Spawn(LOOT_GOLD, self.origin + FlatDir(self.origin, p.origin) * 40, 40 + floor(random() * 50));
+	}
+	return s;
+}
+
 void Archer_Think()
 {
 	self.nextthink = time + 0.1;
@@ -150,24 +167,6 @@ void Archer_Think()
 		self.ar_bad += 1;
 		self.fk_next = time + 9 + random() * 5;
 		Say_At(self, "Alatreon", b, 2.4 + strlen(b) * 0.045);
-	}
-	if (!foe && p && time > self.fk_next)
-	{
-		string s = Archer_Line(self.fk_say);
-		self.fk_say += 1;
-		if (!self.ar_gift && self.fk_say > 1)
-		{
-			self.ar_gift = TRUE;
-			s = Archer_Gift(floor(random() * 4));
-			if (random() < 0.5)
-				Loot_Spawn(LOOT_POTION, self.origin + FlatDir(self.origin, p.origin) * 40, 1);
-			else
-				Loot_Spawn(LOOT_GOLD, self.origin + FlatDir(self.origin, p.origin) * 40, 40 + floor(random() * 50));
-		}
-		float secs = 2.4 + strlen(s) * 0.045;
-		self.fk_until = time + secs;
-		self.fk_next = self.fk_until + 5 + random() * 4;
-		Say_At(self, "Alatreon", s, secs);
 	}
 	// Out, onto the string, back, and then either away with it or home again
 	if (foe)

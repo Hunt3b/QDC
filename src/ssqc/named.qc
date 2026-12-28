@@ -384,6 +384,7 @@ void Named_Die()
 // The name and health bar at the top of the screen: whatever is under your
 // cursor, else the nearest named monster that is after someone.
 // ---------------------------------------------------------------------------
+string Folk_Name(float k);          // town.qc
 void Player_UpdateTarget()
 {
 	if (time < self.tgt_time)
@@ -392,7 +393,7 @@ void Player_UpdateTarget()
 	entity t = self.cursor_trace_ent, e;
 	if (!t || t.classname != "enemy" || t.health <= 0)
 		t = self.qdc_hover ? edict_num(self.qdc_hover) : world;
-	if (t && ((t.classname != "enemy" && t.classname != "chest") || t.health <= 0 || !t.clickable))
+	if (t && ((t.classname != "enemy" && t.classname != "chest") || t.health <= 0 || !t.clickable) && t.classname != "townsfolk")
 		t = world;
 	if (!t)
 	{
@@ -406,7 +407,7 @@ void Player_UpdateTarget()
 	}
 	if (t == boss)
 		t = world;          // the boss has a bar of its own
-	self.qdc_tgthp = t ? bound(0.001, t.health / t.max_health, 1) : 0;
+	self.qdc_tgthp = t ? ((t.classname == "townsfolk") ? 1 : bound(0.001, t.health / t.max_health, 1)) : 0;
 	if (t == self.tgt_last)
 		return;
 	self.tgt_last = t;
@@ -417,6 +418,11 @@ void Player_UpdateTarget()
 	if (t.qdc_elite == 1) n = strcat("Elite ", n);
 	if (t.qdc_lesser) n = strcat("Lesser ", n);
 	if (t.nm_boss) s = strcat("Follower of ", t.nm_boss.netname);
+	if (t.classname == "townsfolk")
+	{
+		n = Folk_Name(t.qdc_kind);
+		s = "Click to talk";
+	}
 	Evt_Begin(EVT_TARGET);
 	WriteString(MSG_MULTICAST, n);
 	WriteString(MSG_MULTICAST, s);

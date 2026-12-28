@@ -23,5 +23,5 @@ if exist "%~1\qdc_settings.txt" call :copy "%~1" "%KEEP%"
 exit /b 0
 
 :copy
-for %%f in (settings save save_old nemesis seen_qdc_village seen_qdc_woods seen_qdc_marrow seen_qdc_far) do if exist "%~1\qdc_%%f.txt" xcopy /D /Y /Q "%~1\qdc_%%f.txt" "%~2" >nul 2>nul
+for %%f in (settings save save_old nemesis seen_qdc_village seen_qdc_woods seen_qdc_marrow seen_qdc_far seen_qdc_fell seen_qdc_rime seen_qdc_ash seen_qdc_roost) do if exist "%~1\qdc_%%f.txt" xcopy /D /Y /Q "%~1\qdc_%%f.txt" "%~2" >nul 2>nul
 exit /b 0
