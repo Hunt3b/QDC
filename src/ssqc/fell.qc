@@ -992,7 +992,7 @@ void FLair_Think()
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
 	e.clickable = TRUE;
-	e.health = AG_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	e.health = AG_HEALTH * 0.75 * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);     // (he is out of reach half the time)
 	Party_Ready(e);
 	e.max_health = e.health;
 	if (self.health)
