@@ -1,8 +1,12 @@
-# QDC: Quake Dungeon Crawler (prototype, round 39)
+# QDC: Quake Dungeon Crawler (prototype, round 40)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 39:**
+**New in round 40:**
+
+- **The portals back to Hallowmere no longer start the campaign over.** In rounds 38 and 39, going home by one forgot the story so far and the Nightmare step. Heroes kept their level and gear. If it happened to you, the campaign from before is still in `qdc\data\qdc_save_old.txt` on the host's computer: close the game and copy that file over `qdc_save.txt`, before you start another new game or go home by one of those portals again.
+
+**From round 39:**
 
 - **Your saved heroes come along.** They keep their level, skills and things. What they wear is brought down to the new limits below, so expect to hit less hard and heal less. The game first copies the old save to `qdc\data\qdc_save_before39.txt` and never touches that copy again.
 - **It is a good deal harder.** Monsters and bosses last longer and hit harder from the first level on, and more so with every hero in the team. For an easier game, turn `qdc_enemy_health` and `qdc_enemy_damage` down (below).

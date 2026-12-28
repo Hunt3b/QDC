@@ -398,6 +398,7 @@ string Wood_Remember()
 }
 
 float by_portal;           // they are coming home by one, and land in the square (ways.qc)
+#define FROM_PORTAL 99       // no place has it. (Not -1: that is a fresh start, and world.qc forgets the story then)
 void Nem_Wounds();
 void Level_Change()
 {
@@ -416,7 +417,7 @@ void Level_Change()
 	else if (!Place_Cave(place_num) || next_level != Place_Above(place_num))
 		if (!(level_restart && Place_Cave(place_num)))
 			cvar_set("qdc_wood", "");
-	cvar_set("qdc_from", ftos((level_restart ? came_from : (by_portal ? -1 : place_num)) + 1));
+	cvar_set("qdc_from", ftos((level_restart ? came_from : (by_portal ? FROM_PORTAL : place_num)) + 1));
 	cvar_set("qdc_party", ftos(n));
 	cvar_set("qdc_run", ftos(r));
 	changelevel(Level_Map(next_level));
