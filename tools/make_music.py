@@ -21,6 +21,11 @@ past the end wraps round to the beginning.
   qdc_far       somewhere else
   qdc_marrow    Marrowby: the same tune again, as people who have to live there play it
   qdc_boss5     the Bellwether: a march in six for bells, a gurdy and guitars
+  qdc_rime      the Hoarfell: a drum, a bowed box, and men who sing from under the floor
+  qdc_vambrace  an organ, a lute and a bass that only goes down
+  qdc_ash       the same dance, further down the hill, with players missing
+  qdc_boss8     the Hoar-Father: the mountain's tune with drums and guitars
+  qdc_boss9     the dragon: the castle's dance with the organ and everything else
   qdc_boss4     the end of the last level: death metal and thrash, guitars first
 """
 import math
@@ -1600,9 +1605,231 @@ def boss7():
     tr.render("qdc_boss7", 1.9, 3800, -14.5, .85, sub=-3, edge=3)
 
 
+# What they sing in Skarhold with the door shut: eight bars of four, (beat, note, beats)
+SKAR_A = (((0, 57, 2), (2, 60, 1), (3, 62, 1)), ((0, 64, 3), (3, 62, 1)), ((0, 60, 1.5), (1.5, 62, .5), (2, 60, 1), (3, 57, 1)), ((0, 55, 4),),
+          ((0, 57, 2), (2, 60, 1), (3, 64, 1)), ((0, 67, 2), (2, 65, 1), (3, 64, 1)), ((0, 62, 1.5), (1.5, 60, .5), (2, 58, 1), (3, 55, 1)), ((0, 57, 4),))
+SKAR_B = (((0, 69, 2), (2, 67, 1), (3, 64, 1)), ((0, 65, 3), (3, 64, 1)), ((0, 64, 1), (1, 62, 1), (2, 60, 2)), ((0, 62, 4),),
+          ((0, 69, 1.5), (1.5, 72, .5), (2, 71, 1), (3, 67, 1)), ((0, 65, 2), (2, 64, 2)), ((0, 62, 1), (1, 60, 1), (2, 58, 2)), ((0, 57, 4),))
+SKAR_U = (33, 33, 41, 43, 33, 36, 34, 33)
+SKAR_V = (33, 41, 36, 38, 33, 41, 34, 33)
+# The hall at Vambrace, when there were dances in it: a bass that only ever goes down
+VAMB_U = (50, 49, 48, 47, 46, 45, 46, 45)
+VAMB_A = (((0, 74, 2), (2, 77, 1)), ((0, 76, 2), (2, 73, 1)), ((0, 72, 1.5), (1.5, 74, .5), (2, 75, 1)), ((0, 74, 2), (2, 71, 1)),
+          ((0, 70, 1), (1, 72, 1), (2, 74, 1)), ((0, 73, 1.5), (1.5, 74, .5), (2, 76, 1)), ((0, 77, 1), (1, 74, 1), (2, 70, 1)), ((0, 73, 3),))
+VAMB_B = (((0, 81, 1.5), (1.5, 79, .5), (2, 77, 1)), ((0, 76, 1), (1, 77, 1), (2, 79, 1)), ((0, 75, 2), (2, 72, 1)), ((0, 74, 1), (1, 71, 1), (2, 67, 1)),
+          ((0, 70, 1.5), (1.5, 74, .5), (2, 77, 1)), ((0, 76, 1), (1, 73, 1), (2, 69, 1)), ((0, 70, 1), (1, 69, 1), (2, 67, 1)), ((0, 69, 3),))
+
+
+def pipes(midi, dur, r, full=1.0):
+    """An organ with some of its pipes out for repair."""
+    n = int(dur * SR); s = np.arange(n) / SR
+    f = 440 * 2 ** ((midi - 69) / 12)
+    v = np.zeros(n)
+    for k, a in ((.5, .5), (1, 1), (2, .7), (3, .28), (4, .4 * full), (6, .16 * full), (8, .2 * full)):
+        w = f * k * (1 + r.normal(0, .0009))
+        if w < 9000:
+            v += a * (np.sin(TAU * w * s + r.uniform(0, 6)) + .25 * np.sin(2 * TAU * w * s))
+    v += band(r.normal(0, 1, n), 500, 3000) * .05
+    v *= 1 + .03 * np.sin(TAU * 5.6 * s)
+    return v / np.abs(v).max() * env(n, .06, min(.6, dur * .4))
+
+
+def horn(midi, dur, r):
+    """A goat's horn, from the other side of the valley."""
+    n = int(dur * SR); s = np.arange(n) / SR
+    f = 440 * 2 ** ((midi - 69 - 1.2 * np.exp(-s * 7) - .7 * np.clip(s / dur * 4 - 3, 0, 1)) / 12)
+    v = saw(f) + .5 * saw(f * 1.003)
+    v = peaks(v, ((280, 110, 1), (640, 160, .7), (1200, 260, .25))) + band(r.normal(0, 1, n), 300, 1800) * .05
+    return v / np.abs(v).max() * env(n, .16, min(.8, dur * .4))
+
+
+def rime():
+    """The mountain: a drum, a bowed box, and men who sing from under the floor."""
+    beat = 60 / 66
+    form = [("in", None, SKAR_U), ("bowed", SKAR_A, SKAR_U), ("bowed", SKAR_B, SKAR_V), ("throat", None, SKAR_U), ("both", SKAR_A, SKAR_U), ("both", SKAR_B, SKAR_V), ("wind", None, SKAR_V)]
+    tr = Track(len(form) * 8 * 4 * beat, 521); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 55, (1, 1.498, 2.0), cycles=5, bright=230, drive=1.5), .34, .4)
+    tr.bed(band(tr.noise(), 220, 800) * tr.lfo(9, .1, 1) ** 2, .24, .5)
+    tr.bed(band(tr.noise(), 900, 2200) * tr.lfo(14, 0, 1) ** 4, .08, .6)
+    for part, (kind, tune, under) in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 4 * beat
+            at = lambda b: t0 + b * beat
+            if kind != "wind" and (kind != "in" or bar >= 4):
+                tr.add(skin(r, 52, 1.1), at(0), .40, -.1, .5)
+                tr.add(skin(r, 58, .8), at(2.5 if bar % 2 else 2), .24, .15, .5)
+                if kind in ("both", "throat"):
+                    for b in (1, 3, 3.5):
+                        tr.add(skin(r, 96, .3, .12), at(b), .13, .3, .45)
+            for b, m, d in (tune[bar] if tune else ()):
+                j = r.normal(0, .016)
+                tr.add(reed(m, d * beat * 1.05, r, .7, bend=-1), at(b) + j, .20, -.2, .5)
+                tr.add(reed(m - 12, d * beat * 1.05, r, .4), at(b) + j, .10, -.5, .5)
+                if kind == "both":
+                    tr.add(flute(m + 12, d * beat, r, .9 if d >= 3 else 0), at(b) + j, .10, .45, .85)
+            if kind in ("throat", "both", "wind"):
+                for up, g, pan in ((0, .34, -.3), (12, .16, .3), (19, .07, 0)):
+                    tr.add(monk(under[bar] + up, 4 * beat * 1.1, r, "uo"[bar % 2]), at(0), g * (1 if kind != "both" else .6), pan, .8)
+            elif under and bar % 2 == 0:
+                tr.add(pluck(under[bar] + 12, r, .7), at(0), .24, .3, .6)
+                tr.add(pluck(under[bar] + 19, r, .7), at(1), .14, .4, .6)
+    for x, m in ((.02, 45), (.31, 52), (.46, 45), (.86, 48)):
+        tr.add(horn(m, 5, r), L * x, .15, r.uniform(-.8, .8), .95)
+    tr.render("qdc_rime", 5.0, 3200, -17.5, .95, edge=2)
+
+
+def vambrace():
+    """A castle with nobody left to wind the clocks."""
+    beat = 60 / 58
+    form = [("in", None), ("lute", VAMB_A), ("organ", VAMB_B), ("choir", None), ("organ", VAMB_A), ("late", VAMB_B), ("choir", None)]
+    tr = Track(len(form) * 8 * 3 * beat, 541); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 36.71, (1, 1.498, 2.0, 2.119), cycles=5, bright=220, drive=1.5), .40, .4)
+    tr.bed(band(tr.noise(), 120, 420) * tr.lfo(7, .1, 1) ** 2, .20, .5)
+    for part, (kind, tune) in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 3 * beat
+            at = lambda b: t0 + b * beat
+            u = VAMB_U[bar]
+            tr.add(pipes(u - 12, 3 * beat * 1.05, r, .15), at(0), .24 if kind != "in" else .15, 0, .7)
+            if kind in ("lute", "late"):
+                for b, up in ((0, 0), (1, 7), (2, 12)):
+                    tr.add(pluck(u + up - (0 if up else 0), r, .8), at(b) + r.normal(0, .015), .22, -.3, .6)
+            for b, m, d in (tune[bar] if tune else ()):
+                j = r.normal(0, .016)
+                if kind == "organ":
+                    tr.add(pipes(m, d * beat * 1.02, r, .8), at(b) + j, .13, .2, .8)
+                    tr.add(pipes(m - 12, d * beat * 1.02, r, .3), at(b) + j, .09, -.2, .8)
+                else:
+                    tr.add(pluck(m, r, 1.0), at(b) + j, .26, .25, .6)
+                    if kind == "late":                                         # and again, in the next room
+                        tr.add(pluck(m - 1 if (bar + b) % 3 == 2 else m, r, .5), at(b + 1.5) + j, .12, .8, .95)
+            if kind in ("choir", "late"):
+                for up, g, pan in ((0, .24, -.4), (7, .16, .4), (15 if bar % 2 else 12, .08, 0)):
+                    tr.add(monk(u + up, 3 * beat * 1.12, r, "oa"[bar % 2]), at(0), g * (1 if kind == "choir" else .5), pan, .9)
+            if kind == "choir" and bar % 2 == 0:
+                tr.add(thud(r, 44, 1.6), at(0), .5, 0, .8)
+    scatter(tr, lambda: metal(r, r.uniform(210, 330), 3, .6), [L * x for x in (.05, .22, .37, .51, .74, .91)], .06, .9)
+    scatter(tr, lambda: scrape(r, r.uniform(4, 7), 140, 90), [L * x for x in (.12, .45, .66)], .08, .9)
+    for x in (.0, .286, .43, .857):
+        tr.add(toll(r, 73.4, 10), L * x, .20, r.uniform(-.5, .5), .9)
+    tr.render("qdc_vambrace", 6.0, 3000, -17.5, 1.0, sub=-1, edge=2)
+
+
+def ash():
+    """What's left of a harvest dance, played by what's left of the band."""
+    beat = 60 / 60
+    form = [("in", None), ("lute", VAMB_A), ("both", VAMB_A), ("hollow", None), ("lute", VAMB_B), ("both", VAMB_B), ("hollow", None)]
+    tr = Track(len(form) * 8 * 3 * beat, 557); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 43.65, (1, 1.498, 2.0), cycles=5, bright=200, drive=1.4), .32, .4)
+    tr.bed(band(tr.noise(), 150, 600) * tr.lfo(11, .1, 1) ** 2, .22, .5)
+    for _ in range(int(L * 2.2)):                                                # it is still burning, somewhere
+        tr.add(band(r.normal(0, 1, 900), 1500, 8000) * np.exp(-np.arange(900) / 130), r.uniform(0, L), r.uniform(.02, .07), r.uniform(-.9, .9), .35)
+    low = lambda m: m - 9                                                        # the same dance as in the castle, further down the hill
+    for part, (kind, tune) in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 3 * beat
+            at = lambda b: t0 + b * beat
+            u = low(VAMB_U[bar])
+            if kind != "hollow":
+                tr.add(pluck(u, r, .7), at(0), .30, -.2, .5)
+                if kind != "in":
+                    tr.add(pluck(u + 12, r, .6), at(1) + r.normal(0, .02), .15, -.35, .5)
+                    tr.add(pluck(u + 7, r, .6), at(2) + r.normal(0, .02), .15, -.3, .5)
+            elif bar % 2 == 0:
+                for up, g, pan in ((0, .22, -.4), (7, .15, .4)):
+                    tr.add(monk(u + 12 + up, 6 * beat, r, "u"), at(0), g, pan, .9)
+            for b, m, d in (tune[bar] if tune else ()):
+                j = r.normal(0, .02)
+                if (part * 5 + bar * 3 + int(b)) % 11 == 7:                       # somebody isn't there to play that one
+                    continue
+                tr.add(pluck(low(m), r, .9), at(b) + j, .28, .2, .5)
+                if kind == "both":
+                    tr.add(reed(low(m), d * beat, r, .6), at(b) + j, .11, -.4, .6)
+    for x in (.14, .43, .71, .95):                                               # and that is what they stop playing for
+        tr.add(horn(27, 7, r) + .5 * band(r.normal(0, 1, int(7 * SR)), 60, 300) * env(int(7 * SR), 1, 4), L * x, .16, r.uniform(-.8, .8), .98)
+    tr.render("qdc_ash", 5.5, 3000, -17.5, .95, edge=2)
+
+
+def heavy(name, seed, bpm, form, tuning, riff, tunes, unders, base, lead, extra, steps=16):
+    """A boss: what the country's own tune turns into when it stands up."""
+    q = 60 / bpm / 4
+    plan = [(sec, i) for sec, n in form for i in range(n)]
+    tr = Track(len(plan) * steps * q, seed); r = tr.rng
+    tr.bed(drone(tr, 440 * 2 ** ((tuning - 69) / 12), (1, 1.498, 2, 2.119), bright=380, drive=3), .14, .25)
+    for bar, (sec, i) in enumerate(plan):
+        t0 = bar * steps * q
+        at = lambda k: t0 + k * q
+        which = 1 if sec == "tuneB" else 0
+        u = unders[which][i % 8]
+        root = (u - base) % 12
+        pat = {"in": "0" + "-" * (steps - 1), "riff": riff[i % 4], "half": "0-------0-----xx"[:steps], "blast": "0x" * (steps // 2)}.get(sec, "0-xx0-xx0-xx0-xx"[:steps])
+        for k, c in enumerate(pat):
+            if c == "-":
+                continue
+            ring = 1
+            while k + ring < steps and pat[k + ring] == "-":
+                ring += 1
+            m, mute = tuning + (0 if c == "x" else int(c, 16)) + (root if sec not in ("riff", "in") else 0), c == "x"
+            ln = q * (1.3 if mute else ring * .98)
+            for sd, pan in ((1, -.75), (2, .75)):
+                tr.add(guitar(m, ln, sd, mute), at(k) + (sd - 1) * .008, .44, pan, .07)
+            tr.add(synth(m - 12 if m > 34 else m, ln, bright=400, bite=1200, drive=4, snap=8), at(k), .24, 0, .05)
+        if sec in ("tuneA", "tuneB", "blast"):
+            for b, n, d in tunes[which][i % 8]:
+                for pan, sd in ((-.3, 5), (.35, 6)):
+                    tr.add(guitar(n, d * 4 * q, sd, fifth=False), at(b * 4), .13, pan, .35)
+                tr.add(lead(n, d * 4 * q, r), at(b * 4), .14, .1, .4)
+        if sec in ("half", "blast"):
+            for up, g, pan in ((0, .34, -.5), (7, .24, .5), (12, .16, 0)):
+                tr.add(monk(u + up, steps * q * 1.06, r, "ao"[i % 2]), at(0), g * (1 if sec == "half" else .6), pan, .6)
+        kicks = {"in": (0,), "half": (0, steps // 2, steps - 2), "blast": tuple(range(0, steps, 2))}.get(sec, tuple(range(0, steps, 2)) if i % 4 == 3 else (0, 3, 6, 8, 11, 14))
+        for k in kicks:
+            tr.add(kick(r, 46, .4, 1.4, 2.6), at(k), .58, 0, .1)
+        if sec != "in":
+            for k in ((8,) if sec == "half" else (4, 12)):
+                tr.add(snare(r, 168, .33, 2.6), at(k), .44, 0, .28)
+            for k in range(0, steps, 4 if sec == "half" else 2):
+                tr.add(tick(r, .07, 5000, 12000), at(k), .11, .35, .15)
+        if i == 0 and sec != "in":
+            tr.add(band(r.normal(0, 1, SR * 2), 2500, 12000) * np.exp(-np.arange(SR * 2) / SR * 2.2), at(0), .22, .4, .35)
+        extra(tr, r, sec, i, at, q)
+    tr.render(name, 1.9, 3800, -14.5, .85, sub=-3, edge=3)
+
+
+def boss8():
+    """The Hoar-Father: the drums came up the mountain first."""
+    def drums(tr, r, sec, i, at, q):
+        for k, f, g in ((0, 48, .5), (3, 60, .25), (6, 60, .3), (8, 48, .45), (11, 60, .25), (13, 70, .22), (14, 70, .26)):
+            if sec in ("in", "half") or k in (0, 8):
+                tr.add(skin(r, f, .8), at(k), g, (-.5, .5)[k % 2], .4)
+        if i % 4 == 0:
+            tr.add(horn(33 if i % 8 == 0 else 34, 16 * q * 1.6, r), at(0), .22, (-.5, .5)[i // 4 % 2], .6)
+        if sec == "half" and i % 4 == 3:
+            tr.add(growl(r, 2.2, 60), at(4), .28, 0, .5)
+    heavy("qdc_boss8", 563, 104, [("in", 4), ("half", 4), ("riff", 8), ("tuneA", 8), ("half", 8), ("tuneB", 8), ("riff", 4), ("blast", 8)], 33,
+          ("0--x0-xx3--x1-xx", "0--x0-xx6-5-3-1-", "0--x0-xx3--x1-xx", "a---8---3-1-0-xx"), (SKAR_A, SKAR_B), (SKAR_U, SKAR_V), 33, lambda m, d, r: reed(m, d, r, 1.2), drums)
+
+
+def boss9():
+    """The dragon. They used to waltz to this."""
+    four = lambda tune: tuple(tuple((b * 4 / 3, n, d * 4 / 3) for b, n, d in bar) for bar in tune)      # three into four, by force
+    def hall(tr, r, sec, i, at, q):
+        if sec in ("tuneA", "tuneB", "blast", "half"):
+            u = VAMB_U[i % 8]
+            for up, g in ((-12, .16), (0, .10), (7, .07)):
+                tr.add(pipes(u + up, 16 * q * 1.02, r, .7), at(0), g, 0, .5)
+        if i % 8 == 0:
+            tr.add(toll(r, 73.4, 7), at(0), .30, -.3, .6)
+        if sec in ("riff", "in") and i % 4 == 0:
+            tr.add(growl(r, 2.8, 52, "a"), at(0), .30, .2, .6)
+    heavy("qdc_boss9", 569, 156, [("in", 4), ("riff", 8), ("tuneA", 8), ("tuneB", 8), ("half", 8), ("riff", 8), ("blast", 8), ("tuneB", 8), ("half", 8), ("blast", 8)], 26,
+          ("0-xx0-xx0-xx3-1-", "0-xx0-xx6-5-3-1-", "0-xx0-xx0-xx3-1-", "8---7---6---1-xx"), (four(VAMB_A), four(VAMB_B)), (VAMB_U, VAMB_U), 50, lambda m, d, r: pipes(m, d, r, 1.0), hall)
+
+
 if __name__ == "__main__":
     tracks = dict(qdc_title=title, qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
-                  qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7)
+                  qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7,
+                  qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9)
     for k, f in tracks.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:
             f()
