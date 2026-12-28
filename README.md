@@ -6,6 +6,15 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 - **See who has joined.** **Host co-op** on the title screen lists everybody who is connected, by room name or by address, and who is still loading. Your friends see the same list while they wait.
 - **Joining at the title screen is quick.** Friends no longer fetch a file from the host that they already have, which could leave them on the red loading screen.
+- **The chest in the town no longer ends the game.** Opening it with something in it could throw everybody out. A full pack or chest is also sent to friends far away in parts.
+- **No more changing class by accident.** The game asks first. Each class keeps its own weapons and skills: change back and they are in your hands again. Armour and rings stay on.
+- **People talk when you click them**, like opening a chest, and not when you only walk past. The window is smaller. **X** talks to whoever is beside you.
+- **A portal back to Hallowmere** in every other town.
+- **Back to the title screen.** When a room can't be found, or the host has gone, you are back on the title screen, which says why and keeps the name you typed.
+- **Esc** opens a small menu: settings, leave to the title screen, quit.
+- **Borderless** full screen: settings (**O**), Graphics, Screen.
+- **The big map (M) remembers the newer country** too.
+- **The wards of the town leave players alone**, whatever you have sewn on.
 
 **From round 37:**
 
@@ -61,7 +70,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 **From round 17:**
 
 - **Grafting.** Named monsters show a part that isn't theirs, and so does the boss when it dies. Kill one, stand by the opened body and hold **G** to cut the part out and sew it on. There are twelve: three arms, three pairs of eyes, three hearts and three things for your back. Each gives you something, takes something, and costs 8% of your health.
-- **It changes how you're treated.** With one or two parts the townsfolk stare. With three the vendors charge 40% more. With four the wards of the town burn you, and **G** lets the beast out for 12 seconds.
+- **It changes how you're treated.** With one or two parts the townsfolk stare. With three the vendors charge 40% more. With four, **G** lets the beast out for 12 seconds.
 - **A nemesis.** A monster that kills you gets a name, tears off one of your grafts (or takes your weapon if you wear none), uses it, and leaves. It comes back on a later level or a later run, stronger, changed by how you last fought it, and talking about it. Kill it and what it took is yours again, better than it was. In co-op it can wear parts from several of you.
 - **It remembers.** The nemesis is kept in `qdc\data\qdc_nemesis.txt` on the computer that hosts, so it is still out there after the game has been closed. Only killing it ends it (or deleting that file).
 - **Stamina.** Running empties the bar above your life, quickly with monsters after you and slowly without. Run it dry and you walk until a third is back. Running is free inside the town.
@@ -155,7 +164,8 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | V | First person on or off |
 | Left click on a loot label | Walk over and pick it up. Gold, ammo and medkits are picked up just by walking over them |
 | Alt (hold) | Show the names of everything on the floor |
-| X | Ask somebody in town something, when they offer it. Or click on them |
+| Left click on somebody in a town | Walk over and talk to them |
+| X | Talk to whoever is beside you, or say goodbye |
 | Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
 | E, R, F, T (or 2, 3, 4, 5) | Your four abilities, once learned |
@@ -166,6 +176,7 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | O | Settings, in groups: camera, map, text and bars, graphics, play and sound, team and difficulty, keys |
 | W A S D | Walk directly (optional) |
 | F1 | Hide or show the help text |
+| Esc | Menu: settings, leave to the title screen, quit |
 | ~ | Open the console |
 
 In the inventory: left click an item to equip it (or take it off), right click
@@ -265,9 +276,9 @@ an ability does.
 
 ## Hallowmere and the country around it
 
-Stop beside somebody and they talk. Elder Maren, by the portal, tells the story
-from the start. When it says "X or click: ask them something", press **X** or click on
-them, then click a question or press its number. **Esc**, **X** or walking away ends it.
+Click on somebody to talk to them, or press **X** beside them. Elder Maren, by the portal, tells the story
+from the start. Click a question or press its number, or ask what else is on their mind. **Esc**, **X** or walking away ends it.
+Stepping onto another class's shrine asks whether you want to change. Every class keeps its own weapons and skills.
 
 You are safe inside the walls: the wards on the gates strike down anything that
 follows you in. Outside, every direction is different: farms to the south, marsh
@@ -292,6 +303,7 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
   - **Hob Tarrow, the Tanner**: armour, gloves and boots.
   - **Mother Sexton**: rings, amulets, runes, and one piece of a set, for a great deal of gold.
   - **Pike, the Eel-wife**: medkits, ammunition and parcels nobody has claimed.
+- A portal in the middle of the town goes straight back to Hallowmere. The other towns have one as well.
 - The carter stands in Hallowmere's square, near the hay cart.
 
 ## Loot
@@ -563,7 +575,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `traps.qc`: every trap, with its damage at the top.
   - `generate.qc`: puts each random level together: the route, locks, packs, traps, chests, scenery.
   - `powers.qc`: the strange attacks, launcher twists and riders.
-  - `save.qc`: the saved game. `grafts.qc`: what the parts do. `nemesis.qc`: the one that remembers.
+  - `save.qc`: the saved game. `wardrobe.qc`: what each class keeps. `grafts.qc`: what the parts do. `nemesis.qc`: the one that remembers.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
   - `sconces.qc`: finds walls for the torches.
   - `village.qc`, `combat.qc`, `gore.qc`: what they say.
@@ -573,6 +585,7 @@ The game is written in QuakeC, Quake's own scripting language.
   `fire.qc` (the torches), `notices.qc` (the red announcements), `speech.qc` (what people say, and their faces),
   `text.qc` (the letters), `keys.qc` (which key does what), `signs.qc` (rings, healing, monsters behind walls), `worth.qc` (better or worse),
   `talk.qc` (the window for asking questions). `lore.qc` holds every question and answer: change the words there.
+- `src\menu\` is what you see while no game is on: joining, loading, and the menu on Esc.
 - `src\shared\threat.qc` says how much stronger monsters get from place to place, run to run and with Nightmare. `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
   skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you. `qdc\glsl\qdc_scene.glsl` goes over the finished picture.
