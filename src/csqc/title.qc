@@ -15,10 +15,12 @@
 
 #define TI_FLIES 34
 #define TI_TREES 11
-vector ti_tree[TI_TREES] = {'345 330 0', '-420 330 0', '640 420 0', '112 640 0', '860 330 0', '-640 120 0', '-130 760 0', '980 720 0', '330 900 0', '-560 700 0', '740 260 0'};
+vector ti_tree[TI_TREES] = {'520 390 0', '-420 330 0', '905 470 0', '112 640 0', '860 330 0', '-640 120 0', '-130 760 0', '980 720 0', '150 900 0', '-560 700 0', '740 260 0'};
 vector ti_treeis[TI_TREES] = {'1 1 40', '2 1.05 200', '2 1.1 130', '1 1.15 280', '1 1.2 10', '1 1.1 90', '2 1.0 330', '2 1.25 60', '1 1.3 170', '2 1.1 250', '1 0.8 300'};     // which, how big, turned how far
 
-entity ti_ent;
+entity ti_ent, ti_dragon;
+vector ti_fires[2];
+float ti_firesat[2];
 void Title_Thing(string mdl, vector o, float yaw, float sc, float t, float n, vector tint)
 {
 	entity e = ti_ent;
@@ -93,6 +95,11 @@ vector ti_eyesat;
 float ti_eyesfor;
 vector ti_swim, ti_swimto;      // something under the surface, going from one to the other
 float ti_swims;
+float ti_way;                   // which way the dragon goes this time
+#define TI_FALLS 2
+float ti_fall[TI_FALLS];        // when each of these comes down
+vector ti_fallto[TI_FALLS];     // and where, on the edge of the world
+float ti_felt[TI_FALLS];        // it has been heard
 float ti_gone;                  // when something was chosen
 float ti_hush;                  // it has been heard, this time
 float ti_loud;                  // how far the music has come up
@@ -113,7 +120,10 @@ void Title_Init()
 	precache_sound("title/rock2.ogg");
 	precache_sound("title/owl.ogg");
 	precache_sound("title/night.ogg");
-	precache_sound("qdc/deep.ogg");
+	precache_sound("qdc/roar.ogg");
+	precache_sound("qdc/wing.ogg");
+	precache_sound("ambience/thunder1.wav");
+	precache_model("progs/qdc_dragon.mdl");
 }
 
 void Title_Ring(vector o, float what)
@@ -141,6 +151,114 @@ void Title_Wing(vector o, vector size, float beat, float which, float back, floa
 	R_EndPolygon();
 }
 
+// Something has come over from the castle country, and it is having a look round. The
+// model from the game, a long way off and against the light: nothing but its shape.
+vector Title_DragonAt(float way, float k)
+{
+	if (way == 1)                                                // round and round, over the far shore
+		return [390 + 150 * cos(k * 0.36 + 0.3), 1150 + 150 * sin(k * 0.36 + 0.3), 160 + 24 * sin(k * 0.31)];
+	if (way == 2)                                                // from behind the house, up and to the right
+		return [120 + k * 58, 1180 - k * 14, 118 + k * 7];
+	return TI_MOON + [(5.5 - k) * 74 - 60, -260, -52 + 10 * sin(k * 0.7) + (k - 6.5) * 3];      // across the moon
+}
+
+void Title_Dragon()
+{
+	float k = ti_bed ? cltime - ti_over_moon : 0;
+	if (k <= 0 || k > 17)
+		return;
+	vector o = Title_DragonAt(ti_way, k), to = Title_DragonAt(ti_way, k + 0.1) - o;
+	entity e = ti_dragon;
+	if (!e)
+		e = ti_dragon = spawn();
+	setmodel(e, "progs/qdc_dragon.mdl");
+	e.origin = o;
+	e.scale = 0.5;
+	// it beats a while, and then it sails
+	float beat = cltime * 9 * ((k % 5.4 > 3.9) ? 0 : 1) + ((k % 5.4 > 3.9) ? 4 : 0);
+	e.frame = 56 + floor(beat % 12);
+	e.frame2 = 56 + floor((beat + 1) % 12);
+	e.lerpfrac = beat - floor(beat);
+	vector a = vectoangles(to);
+	e.angles = [0, a_y, (ti_way == 1) ? -24 : 7 * sin(k * 0.8)];
+	e.colormod = '0.02 0.03 0.05';
+	e.abslight = 0.03;
+	e.drawflags = 7;
+	addentity(e);
+}
+
+// The stars that fall: a line across the sky, and then a flash behind the trees
+vector Title_FallAt(float i)
+{
+	return [i ? 430 + random() * 260 : 330 + random() * 160, 1300, 34 + random() * 22];
+}
+
+#define TI_FALLTIME 1.7
+void Title_Falls()
+{
+	float i, k, a, j;
+	vector to, o, back;
+	if (!ti_bed)
+		return;
+	for (i = 0; i < TI_FALLS; i++)
+	{
+		k = cltime - ti_fall[i];
+		if (k <= 0)
+			continue;
+		to = ti_fallto[i];
+		back = normalize([(i ? -0.62 : 0.7), 0, 1]);                 // where it came from
+		if (k < TI_FALLTIME)
+		{
+			o = to + back * 560 * (1 - k / TI_FALLTIME);
+			a = min(1, k * 2);
+			for (j = 0; j < 16; j++)                                 // its tail, thinner and redder
+				Title_Halo(o + back * j * j * 0.62, 10 - j * 0.5, [1, 0.62 - j * 0.03, 0.3 - j * 0.018], a * (0.5 - j * 0.03));
+			Title_Halo(o, 7, '1 0.95 0.8', a);
+			Title_Halo(o, 42, '1 0.5 0.18', a * 0.55);
+			continue;
+		}
+		k -= TI_FALLTIME;
+		if (!ti_felt[i])
+		{
+			ti_felt[i] = 1;
+			ti_fires[i] = to;
+			ti_firesat[i] = cltime;
+		}
+		if (ti_felt[i] == 1 && k > 1.1)                              // it is that far away
+		{
+			ti_felt[i] = 2;
+			localsound("ambience/thunder1.wav", CHAN_AUTO, 0.26);
+		}
+		if (k > 3)
+		{
+			ti_fall[i] = cltime + 9 + random() * 20;
+			ti_fallto[i] = Title_FallAt(i);
+			ti_felt[i] = 0;
+		}
+	}
+	// where they came down it goes on burning for a while
+	for (i = 0; i < TI_FALLS; i++)
+	{
+		k = cltime - ti_firesat[i];
+		if (!ti_firesat[i] || k > 14)
+			continue;
+		to = ti_fires[i];
+		a = pow(max(0, 1 - k / 0.9), 2);                             // the flash
+		if (k > 0.12 && k < 0.2)
+			a = a * 0.45;
+		if (a > 0)
+		{
+			Title_Halo(to, 620, '0.9 0.62 0.42', a * 0.7);
+			Title_Halo(to + '0 0 6', 170, '1 0.9 0.72', a);
+			dynamiclight_add([to_x * 0.5, 480, 330], 1100, '1.5 1.0 0.62' * a);
+			dynamiclight_add([to_x * 0.3 + 60, -200, 260], 620, '0.75 0.5 0.32' * a);
+		}
+		a = (1 - k / 14) * (0.8 + 0.2 * sin(cltime * 9 + i));
+		Title_Halo(to - '0 0 8', 74, '1 0.4 0.1', a * 0.5);
+		Title_Halo(to + [0, 0, 30 + k * 4], 60 + k * 5, '0.34 0.22 0.16', a * 0.24);
+	}
+}
+
 void Title_Life()
 {
 	float t = cltime, i, k, a;
@@ -154,7 +272,11 @@ void Title_Life()
 		ti_eyes = t + 14;
 		ti_bats = t + 17;
 		ti_swims = t + 34;
-		ti_over_moon = t + 62;
+		ti_over_moon = t + 7;
+		ti_fall[0] = t + 4;
+		ti_fall[1] = t + 19;
+		for (i = 0; i < TI_FALLS; i++)
+			ti_fallto[i] = Title_FallAt(i);
 		ti_strokes = floor(t / 1.5);
 		ti_rocks = floor(t / TI_ROCK * 2);
 	}
@@ -291,16 +413,17 @@ void Title_Life()
 			Title_Wing(o, '15 0 15', a * 13 + i, 0, FALSE, 1);
 		}
 	k = t - ti_over_moon;
-	if (k > 12)
-		ti_over_moon = t + 110 + random() * 110;
+	if (k > 17)
+	{
+		ti_over_moon = t + 16 + random() * 16;
+		ti_way = (ti_way + 1) % 3;
+	}
 	else if (k > 0)
 	{
-		o = TI_MOON + [(6 - k) * 88, 0, 2 + 8 * sin(k * 0.7) + (k - 6) * 3];
-		Title_Wing(o, '74 0 74', k * 3.1, 1, FALSE, min(1, k) * min(1, 12 - k));
 		if (k < 5 && !ti_hush)
 		{
 			ti_hush = TRUE;
-			localsound("qdc/deep.ogg", CHAN_AUTO, 0.28);
+			localsound((ti_way == 1) ? "qdc/roar.ogg" : "qdc/wing.ogg", CHAN_AUTO, (ti_way == 1) ? 0.16 : 0.22);
 		}
 		ti_frogs = max(ti_frogs, t + 5);
 		ti_owls = max(ti_owls, t + 9);
@@ -358,6 +481,8 @@ void Title_Scene(float w, float h)
 		Title_Thing((q_x == 1) ? "title/cypress1.iqm" : "title/cypress2.iqm", ti_tree[i], q_z, q_y, t / 9 + i * 0.37, 48, '0.8 0.95 1.1');
 	}
 
+	Title_Falls();
+	Title_Dragon();
 	Title_Mist(7, 0.5, 0);
 	Title_Mist(19, 0.4, 1);
 	Title_Halo(TI_LAMP + '0 -5 7', 11 * flick, '1 0.72 0.34', 0.6);

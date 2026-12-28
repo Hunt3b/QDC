@@ -135,18 +135,18 @@ def joss(m):
     belt(m, 4.8); m.tube([(2.6, 0, 21.8, 2.0), (3.0, .2, 20.4, 1.9), (3.6, .4, 18.4, .3)], "chest", "felt", 8, flat=.7, up=(1, 0, 0))
     m.box((3.0, 1.7, -8.6), (3.5, 4.6, -5.2), "legl", "vest")            # patches on his knees
     # --- the chair, built round someone sitting in it -------------------------------
-    seat = FLOOR + 13.4
+    seat = FLOOR + 9.6                        # low, so that his thighs lie on it and his knees are clear of the front
     c = "chair"
     for y in (8.2, -8.2):
-        arc = [(2 + 62 * math.sin(a), y, FLOOR + 62.9 - 62 * math.cos(a), .95) for a in np.radians(np.linspace(-19, 17, 11))]
+        arc = [(2 + 62 * math.sin(a), y, FLOOR + 62.9 - 62 * math.cos(a), .95) for a in np.radians(np.linspace(-19, 13, 11))]
         m.tube(arc, c, "cane", 7)
-        m.tube([(9.4, y, FLOOR + 1.2, .9), (9.0, y, seat, 1.0), (8.8, y, seat + 9.6, .85)], c, "cane", 7)                   # front leg, up to the arm
+        m.tube([(6.6, y, FLOOR + 1.0, .9), (6.2, y, seat, 1.0), (6.0, y, seat + 9.6, .85)], c, "cane", 7)                   # front leg, up to the arm
         m.tube([(-7.0, y, FLOOR + 1.4, .9), (-7.2, y, seat, 1.0), (-10.2, y * .98, seat + 20, .95), (-13.2, y * .96, seat + 37, .85), (-13.6, y * .96, seat + 39.4, 1.2), (-13.8, y * .96, seat + 41, .3)], c, "cane", 7)
         m.tube([(-9.2, y, seat + 9.4, .8), (0, y * 1.06, seat + 10.0, 1.1), (9.4, y * 1.08, seat + 10.0, 1.35), (11.4, y * 1.08, seat + 9.2, .9)], c, "cane", 7, flat=.6)
-        m.tube([(9.2, y, FLOOR + 6.4, .55), (-7.0, y, FLOOR + 6.4, .55)], c, "cane", 6)
-    for x, z in ((9.2, FLOOR + 7.4), (-7.0, FLOOR + 7.4), (9.0, seat - .2), (-7.2, seat - .2)):
+        m.tube([(6.4, y, FLOOR + 5.4, .55), (-7.0, y, FLOOR + 5.4, .55)], c, "cane", 6)
+    for x, z in ((5.6, FLOOR + 5.0), (-7.0, FLOOR + 5.0), (5.4, seat - .6), (-7.2, seat - .2)):
         m.tube([(x, -8.2, z, .7), (x, 8.2, z, .7)], c, "cane", 6)
-    m.box((-7.6, -8.0, seat - .8), (9.2, 8.0, seat + .5), c, "rush")
+    m.box((-7.6, -8.0, seat - 1.0), (6.2, 8.0, seat + .1), c, "rush")
     for z in (14, 20.4, 27, 33.6):                                         # slats, bent to a back
         x = -9.0 - (z - 14) * .165
         m.tube([(x, -7.8, seat + z, 1.6), (x - 1.5, 0, seat + z + .7, 1.9), (x, 7.8, seat + z, 1.6)], c, "cane", 6, flat=.3, up=(1, 0, 0))
@@ -154,13 +154,14 @@ def joss(m):
     def frame(t):
         tip = 6.5 * W(t) - 5.5
         f = {"chair": (0, tip, 0, math.radians(tip) * 62, 0, 0)}
-        low = seat + 3.6 + 1.0                                                # his hips on the rushes
+        low = seat + 3.5 + 1.0                                                # his hips on the rushes
         f["hips"] = (0, 0, 0, -1.2, 0, low)
         R, piv = rot(0, tip, 0), m.bones["chair"][1]
-        for s, x in (("l", 11.4), ("r", 14.6)):
+        for s, x in (("l", 13.6), ("r", 16.4)):
             a = m.bones["leg" + s][1] + np.array((-1.2, 0, low))
             hip = R @ (a - piv) + piv + np.array((math.radians(tip) * 62, 0, 0))
             sit(m, f, s, (hip[0], hip[2]), (x, FLOOR), tip)
+            f["leg" + s] = (1.5 if s == "l" else -1.5, *f["leg" + s][1:])        # between the rockers
         lean = -9 + 1.4 * W(t, 1, .1)
         drop = np.array((1.2, 0, -low))                                       # (reach() doesn't know that the hips have moved)
         tap = .5 * max(0, W(t, 4)) * (t > .5)
