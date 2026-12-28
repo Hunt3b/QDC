@@ -331,8 +331,8 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
 
 - **Legendary** (orange): one of a kind, with a power that changes how you play.
   For example, *Gravemaker* makes whatever it kills explode, and *Last Breath*
-  cheats death once every two minutes. They are rare, and there are none in the four levels
-  on your first way down. A boss is the best place to look. The longer you go without one,
+  cheats death once every two minutes. They are rare. On your first way down the only one
+  is at the very end. After that a boss is the best place to look. The longer you go without one,
   the better the odds get.
 - **Fire** burns over time, **frost** slows and then freezes solid, and
   **poison** eats away slowly and weakens. Monsters can do the same to you.
