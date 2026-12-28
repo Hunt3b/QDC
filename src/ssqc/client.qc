@@ -129,6 +129,7 @@ void ClientKill()
 // Testing: plays three whole runs on paper. Rolls the loot each place gives, wears
 // whatever is better, sets the gems, and prints how long monsters take to
 // kill. A line a place, easy to average over many tries (impulse 31 to 34).
+#define REPORT_FINDS 14       // about what a hero alone finds in one place
 float Balance_Worth(entity p)
 {
 	Player_RecalcStats(p);
@@ -174,10 +175,10 @@ void Balance_Report(entity p)
 		float t = Threat();
 		item_power = Threat_Loot(t);
 		finds = plain = 0;
-		for (k = 0; k < 45; k++)
+		for (k = 0; k < REPORT_FINDS; k++)
 		{
 			score = random();
-			it = (score < 0.015 && Rare_May()) ? Leg_Random() : Item_Create(Item_RandomBase(), (score < 0.03 + t * 0.02) ? RARITY_ACCURSED : ((score < 0.5) ? RARITY_ENCHANTED : RARITY_COMMON));
+			it = (score < 0.004 && Rare_May()) ? Leg_Random() : Item_Create(Item_RandomBase(), (score < 0.03 + t * 0.012) ? RARITY_ACCURSED : ((score < 0.5) ? RARITY_ENCHANTED : RARITY_COMMON));
 			float forc = Item_ForClass(it.it_base);
 			if (it.it_kind == SLOT_FOUND || it.it_kind == SLOT_GEM || (forc && forc != p.qdc_class))
 			{
@@ -210,7 +211,7 @@ void Balance_Report(entity p)
 			}
 		}
 		float bare = Balance_Worth(p), bd = Player_Dps(p);
-		ngems = 3;
+		ngems = 1 + (random() < 0.5);
 		for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 			while (e.owner == p && e.it_equip && ngems > 0 && Item_GemCount(e) < e.it_sock)
 			{
@@ -373,7 +374,7 @@ void ImpulseCommands()
 		ge.m_next = time + 99;
 		ge.m_speed = 0;
 	}
-	else if (self.impulse >= 171 && self.impulse <= 171 + LEG_COUNT)
+	else if (self.impulse >= 171 && self.impulse <= 170 + LEG_COUNT)
 	{
 		// Testing: wear one particular legendary (170 + its number in legends.qc).
 		entity li = Leg_Create(self.impulse - 170);
@@ -384,10 +385,10 @@ void ImpulseCommands()
 		Inv_Changed(self);
 		self.qdc_rockets = 60;
 	}
-	else if (self.impulse >= 211 && self.impulse <= 222)
+	else if (self.impulse >= 231 && self.impulse <= 242)
 	{
-		// Testing: a rider. 210 + the mount's number; the rider is any other.
-		entity mt = Mon_Create(self.impulse - 210, self.origin + '0 130 10', 0, TRUE);
+		// Testing: a rider. 230 + the mount's number; the rider is any other.
+		entity mt = Mon_Create(self.impulse - 230, self.origin + '0 130 10', 0, TRUE);
 		Mount_Up(Mon_Create(1 + floor(random() * 3), self.origin + '0 130 90', 0, FALSE), mt);
 	}
 	else if (self.impulse >= 100 && self.impulse <= 100 + MON_COUNT)

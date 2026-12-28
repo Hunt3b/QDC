@@ -310,8 +310,12 @@ void Boss_Die(entity attacker, float overkill, float heavy)
 	for (i = 0; i < 6; i++)
 		Loot_EnemyDrop(self.qdc_pos + [crandom() * 120, crandom() * 60, 16], 1, 0);
 	if (run_num)
-		Epic_Drop(self.qdc_pos + '0 40 16', 0.3);
-	Loot_Drop(Leg_Random(), self.qdc_pos + '0 0 16');        // always: the campaign is won
+		Epic_Drop(self.qdc_pos + '0 40 16', 0.1);
+	// The first time the campaign is won there is always a legendary
+	if (run_num)
+		Boss_Prize(self.qdc_pos + '0 0 16', FALSE);
+	else
+		Loot_Drop(Leg_Random(), self.qdc_pos + '0 0 16');
 	Loot_Drop(Gem_Random(0.6), self.qdc_pos + '0 0 16');
 	Graft_Boss(self.qdc_pos + '0 -60 16', self.netname);
 }
@@ -332,7 +336,7 @@ void Boss_Wake(entity activator)
 		self.solid = SOLID_SLIDEBOX;
 	}
 	self.flags = FL_MONSTER;
-	self.health = autocvar_qdc_boss_health * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(3);
+	self.health = autocvar_qdc_boss_health * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(3);
 	Party_Ready(self);
 	self.max_health = self.health;
 	self.m_heavybody = 0.001;

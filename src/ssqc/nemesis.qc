@@ -662,7 +662,7 @@ void Nem_GiveWeapon(float i, vector org)
 	w.it_ipow = w.it_rmul = 0;       // sharper than any roll
 	w.it_dmg = ceil(w.it_dmg * (1.15 + 0.08 * min(6, better)));
 	w.af_dmg += 4 + 2 * min(6, better);
-	w.af_leech += 1;
+	w.af_leech += 0.5;
 	if (w.it_rarity < RARITY_ACCURSED)
 		w.it_rarity += 1;
 	w.it_sock = min(3, w.it_sock + 1);
@@ -696,7 +696,7 @@ void Nem_Dies(entity e, entity killer)
 		else
 			Carcass_Make(at, nem_part[i], nem_grade[i] + 1 + min(4, nem_kills), nem_who[i]);
 	}
-	Epic_Drop(o + '0 0 16', 0.12);
+	Epic_Drop(o + '0 0 16', 0.04);
 	Team_Print(strcat(nem_name, " is dead\n\n", nem_n ? "What it took is yours again, and better" : "It won't be back"));
 	sound(e, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
 	nem_on = nem_n = nem_hurt = nem_due = nem_leave = nem_told = 0;

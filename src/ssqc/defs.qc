@@ -370,6 +370,19 @@ float dmg_dot;               // this damage is a burn or poison ticking, not a b
 #define LP_TRIPLE  1024      // launchers fire three at once
 #define LP_SKIN    2048      // grafts cost no health
 #define LP_FLAY    4096      // parts you cut out are two grades better
+// From here on they change a blow as it lands (Leg_Strikes asks for LP_GLASS or more)
+#define LP_GLASS   8192      // you deal more and take more
+#define LP_COIN    16384     // gold for your life
+#define LP_SLAM    32768     // landing shakes the ground
+#define LP_PATIENT 65536     // the longer you wait, the harder you hit
+#define LP_STILL   131072    // near death, everything else stops
+#define LP_REAP    262144    // the nearly dead die
+#define LP_COUNT   524288    // the seventh blow
+#define LP_QUIET   1048576   // lightning that finds you three times
+#define LP_BITE    2097152   // every bolt in the same body goes deeper
+#define LP_REFUND  4194304   // a shot that kills comes back
+#define LP_GHOST   8388608   // the dead go after the living
+#define GLASS_MORE 1.3
 .float st_leg;
 .float leg_ready;            // storm: next strike
 .float leg_revive;           // cheat death works again at this time

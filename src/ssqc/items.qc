@@ -16,44 +16,13 @@ entity Set_Create(float l);
 
 // Melee heroes can hold a one-handed weapon in each hand, or one big one.
 
-// Base items
-#define ITEM_CLEAVER   1
-#define ITEM_LONGSWORD 2
-#define ITEM_WARAXE    3
-#define ITEM_MACE      4
-#define ITEM_STAFF     5
-#define ITEM_BOLTCASTER 6
-#define ITEM_HELM      7
-#define ITEM_HAUBERK   8
-#define ITEM_GAUNTLETS 9
-#define ITEM_GREAVES   10
-#define ITEM_RING      11
-#define ITEM_AMULET    12
-#define ITEM_HELLBLADE 13
-#define ITEM_STORMROD  14
-#define ITEM_REPEATER  15
-#define ITEM_GRENADES  16
-#define ITEM_NAILGUN   17
-#define ITEM_ROCKETS   18
-// Gems, in the same order as Gem_Text below
-#define ITEM_RUBY      19
-#define ITEM_SAPPHIRE  20
-#define ITEM_EMERALD   21
-#define ITEM_TOPAZ     22
-#define ITEM_AMETHYST  23
-#define ITEM_DIAMOND   24
-#define ITEM_BELT      25
-#define ITEM_COUNT     25
-// (26 is the shotgun everybody has, 30 to 35 are what shops sell)
-#define ITEM_RUNEAXE   40        // these are only found in the north: runes.qc
-#define ITEM_RUNESWORD 41
-#define ITEM_RUNESTAFF 42
-#define ITEM_WHALEBOW  43
-#define ITEM_TALISMAN  44
-#define ITEM_PELT      45
-#define IS_GEM(b)      ((b) >= ITEM_RUBY && (b) <= ITEM_DIAMOND)
+// (what each base item is: itemids.qc)
 
 #define POT_MAX 6          // medkits you can carry with nothing to hang them on
+
+#define CURSE_HEALTH 12
+#define CURSE_MOVE 6
+#define CURSE_ARMOUR 1
 
 // Affixes
 #define AFX_DMG   1
@@ -91,6 +60,7 @@ entity Set_Find(float s);
 void Set_Announce(entity it);
 void Set_Drop(vector org, float s);
 float Set_Here();
+float Set_Home();
 void Set_Kill(entity p);
 void Set_Frame();
 .float ch_set, light_time2, set_burn;
@@ -101,6 +71,7 @@ float Leg_Bits(float l);
 entity Leg_Create(float l);
 entity Leg_Random();
 entity Leg_May();
+void Loot_Piece(vector org, float rank);
 void Item_BuildText(entity it, string prefix, string suffix);
 
 entity Inv_Equipped(entity p, float slot);
@@ -323,6 +294,11 @@ float Affix_Fits(float kind, float a)
 // that is written on it, so a new weapon is always worth picking up.
 float Iron(float ipow) { return ipow * (1 + (ipow - 1) * 0.43); }
 
+// How heavy a weapon is before anything is written on it. Plain iron is as good as a
+// purple thing's, and has the most room for gems; a blue one is lighter than either.
+#define FORGE_WIDE 0.16
+float Forge_Low(float rarity) { return (rarity == RARITY_ENCHANTED) ? 0.86 : 1; }
+
 // Roll an affix and add it to the item. mult scales the roll (Accursed = 1.5).
 .entity trap_plate;
 void Power_Cast(entity by, float p, vector at, float dmg);
@@ -342,7 +318,7 @@ void Item_AddAffix(entity it, float a, float mult)
 	if (a == AFX_SPD)   it.af_spd   += max(1, rint((4 + r * 6) * pc));
 	if (a == AFX_ARMOR) it.af_armor += rint((1 + r * 2) * mult);
 	if (a == AFX_HP)    it.af_hp    += rint((8 + r * 17) * mult);
-	if (a == AFX_LEECH) it.af_leech += max(1, rint((1 + r * 2) * pc));
+	if (a == AFX_LEECH) it.af_leech += max(0.5, rint((0.5 + r) * pc * 2) / 2);        // in halves
 	if (a == AFX_MOVE)  it.af_move  += rint((4 + r * 6) * pc);
 	if (a == AFX_CRIT)  it.af_crit  += max(1, rint((2 + r * 3) * pc));
 	if (a == AFX_EXPLODE) it.af_explode += rint((14 + r * 14) * mult);
@@ -351,7 +327,7 @@ void Item_AddAffix(entity it, float a, float mult)
 	if (a == AFX_GRAFT) it.af_graft += 1;
 	if (a == AFX_STAM)  it.af_stam  += rint((10 + r * 14) * pc);
 	if (a == AFX_THORN) it.af_thorn += rint((6 + r * 8) * mult);
-	if (a == AFX_FEAST) it.af_feast += max(1, rint((1 + r * 2) * mult));
+	if (a == AFX_FEAST) it.af_feast += max(1, rint((0.5 + r * 1.3) * mult));
 	if (a == AFX_RFIRE) it.af_rfire += max(1, rint((8 + r * 10) * pc));
 	if (a == AFX_RCOLD) it.af_rcold += max(1, rint((8 + r * 10) * pc));
 	if (a == AFX_RPOIS) it.af_rpois += max(1, rint((8 + r * 10) * pc));
@@ -381,7 +357,7 @@ float Gem_Value(float g, float q, float weapon)
 		if (g == ITEM_SAPPHIRE) v = '2 5 10';
 		if (g == ITEM_EMERALD) v = '3 6 13';
 		if (g == ITEM_TOPAZ) v = '5 9 14';
-		if (g == ITEM_AMETHYST) v = '1 2 3';
+		if (g == ITEM_AMETHYST) v = '0.5 1 1.5';
 		if (g == ITEM_DIAMOND) v = '8 14 22';
 	}
 	else
@@ -394,7 +370,7 @@ float Gem_Value(float g, float q, float weapon)
 		if (g == ITEM_DIAMOND) v = '2 4 6';
 	}
 	if (q >= 4)
-		return ceil(v_z * 1.5);
+		return (weapon && g == ITEM_AMETHYST) ? 2 : ceil(v_z * 1.5);
 	return (q <= 1) ? v_x : ((q == 2) ? v_y : v_z);
 }
 
@@ -503,6 +479,15 @@ string Rng(entity it, float a, float lo, float hi, float flat)
 	return m ? Rng_Text(max(1, lo * m), max(1, hi * m)) : "";
 }
 
+// Life steal comes in halves.
+string Rng_Half(entity it, float a, float lo, float hi)
+{
+	float m = it.it_rmul * Affix_Fits(it.it_kind, a) * (1 + (it.it_ipow - 1) * 0.4);
+	lo = max(0.5, rint(lo * m * 2) / 2);
+	hi = max(0.5, rint(hi * m * 2) / 2);
+	return (!m || lo == hi) ? "" : strcat(" [", ftos(lo), " - ", ftos(hi), "]");
+}
+
 float Base_Damage(float b)
 {
 	vector v = Item_BaseStats(b);
@@ -525,7 +510,7 @@ void Item_Describe(entity it)
 	}
 	if (it.it_kind == SLOT_WEAPON)
 	{
-		d = strcat("Damage ", ftos(it.it_dmg), it.it_ipow ? Rng_Text(Base_Damage(it.it_base) * (it.it_rarity ? 0.88 : 0.95) * Iron(it.it_ipow), Base_Damage(it.it_base) * (it.it_rarity ? 1.08 : 1.2) * Iron(it.it_ipow)) : "", "\n");
+		d = strcat("Damage ", ftos(it.it_dmg), it.it_ipow ? Rng_Text(Base_Damage(it.it_base) * Forge_Low(it.it_rarity) * Iron(it.it_ipow), Base_Damage(it.it_base) * (Forge_Low(it.it_rarity) + FORGE_WIDE) * Iron(it.it_ipow)) : "", "\n");
 		if (it.it_spd) d = strcat(d, "Speed ", Signed(it.it_spd), "%\n");
 		d = strcat(d, "Reach ", ftos(it.it_reach), "\n");
 	}
@@ -546,12 +531,12 @@ void Item_Describe(entity it)
 	if (it.af_spd)   d = strcat(d, Signed(it.af_spd), "% attack speed", Rng(it, AFX_SPD, 4, 10, FALSE), "\n");
 	if (it.af_armor) d = strcat(d, Signed(it.af_armor), " armour", Rng(it, AFX_ARMOR, 1, 3, TRUE), "\n");
 	if (it.af_hp)    d = strcat(d, Signed(it.af_hp), " health", Rng(it, AFX_HP, 8, 25, TRUE), "\n");
-	if (it.af_leech) d = strcat(d, Signed(it.af_leech), "% life steal", Rng(it, AFX_LEECH, 1, 3, FALSE), "\n");
+	if (it.af_leech) d = strcat(d, Signed(it.af_leech), "% life steal", Rng_Half(it, AFX_LEECH, 0.5, 1.5), "\n");
 	if (it.af_move)  d = strcat(d, Signed(it.af_move), "% move speed", Rng(it, AFX_MOVE, 4, 10, FALSE), "\n");
 	if (it.af_crit)  d = strcat(d, Signed(it.af_crit), "% critical chance", Rng(it, AFX_CRIT, 2, 5, FALSE), "\n");
 	if (it.af_stam)  d = strcat(d, Signed(it.af_stam), "% stamina", Rng(it, AFX_STAM, 10, 24, FALSE), "\n");
 	if (it.af_thorn) d = strcat(d, "+Whatever strikes you up close takes ", ftos(it.af_thorn), " damage", Rng(it, AFX_THORN, 6, 14, TRUE), "\n");
-	if (it.af_feast) d = strcat(d, Signed(it.af_feast), " health for every kill", Rng(it, AFX_FEAST, 1, 3, TRUE), "\n");
+	if (it.af_feast) d = strcat(d, Signed(it.af_feast), " health for every kill", Rng(it, AFX_FEAST, 0.5, 1.8, TRUE), "\n");
 	if (it.af_rfire) d = strcat(d, Signed(it.af_rfire), "% fire resistance", Rng(it, AFX_RFIRE, 8, 18, FALSE), "\n");
 	if (it.af_rcold) d = strcat(d, Signed(it.af_rcold), "% cold resistance", Rng(it, AFX_RCOLD, 8, 18, FALSE), "\n");
 	if (it.af_rpois) d = strcat(d, Signed(it.af_rpois), "% poison resistance", Rng(it, AFX_RPOIS, 8, 18, FALSE), "\n");
@@ -565,7 +550,7 @@ void Item_Describe(entity it)
 	if (it.it_leg && Leg_Bits(it.it_leg)) d = strcat(d, "*", Leg_Power(it.it_leg), "\n");
 	if (it.it_rune)  d = strcat(d, "*", Rune_Text(it.it_rune), "\n");
 	if (it.af_pow)   d = strcat(d, "*", Power_Text(it.af_pow, it.it_kind == SLOT_FOUND), "\n");
-	if (it.it_curse) d = strcat(d, "Curse: ", (it.it_curse == 1) ? "-25 health" : ((it.it_curse == 2) ? "-12% move speed" : "-2 armour"), "\n");
+	if (it.it_curse) d = strcat(d, "Curse: ", (it.it_curse == 1) ? strcat("-", ftos(CURSE_HEALTH), " health") : ((it.it_curse == 2) ? strcat("-", ftos(CURSE_MOVE), "% move speed") : strcat("-", ftos(CURSE_ARMOUR), " armour")), "\n");
 
 	for (i = 0; i < it.it_sock; i++)
 	{
@@ -610,7 +595,7 @@ float Item_RandomBase()
 		return (r == 6) ? ITEM_BELT : ITEM_HELM + r;     // armour, ring, amulet, belt
 	}
 	float cls = 1 + floor(random() * 4);
-	if (random() < 0.85)
+	if (random() < 0.96)
 	{
 		entity p;
 		float n = 0;
@@ -684,9 +669,7 @@ entity Item_Create(float base, float rarity)
 		it.it_rarity = rarity = min(rarity, RARITY_ACCURSED);
 	}
 	else if (it.it_kind == SLOT_WEAPON)
-		// Plain iron with nothing written on it is the heaviest, and has the
-		// most room for gems.
-		it.it_dmg = rint(it.it_dmg * (rarity ? 0.88 + random() * 0.2 : 0.95 + random() * 0.25) * Iron(item_power));
+		it.it_dmg = rint(it.it_dmg * (Forge_Low(rarity) + random() * FORGE_WIDE) * Iron(item_power));
 	else if (it.it_dmg && random() < 0.3)
 		it.it_dmg = it.it_dmg + 1;
 
@@ -701,12 +684,14 @@ entity Item_Create(float base, float rarity)
 	else if (rarity == RARITY_ACCURSED)
 	{
 		n = ((random() < 0.5) ? 3 : 4) + (run_num > 0);
-		mult = 1.5;
+		mult = 1.65;
 	}
 	if (two)
 		mult = mult * 1.35;       // it has to make up for the empty other hand
 	float rich = Riches();        // growth.qc
-	mult = mult * (0.5 + 0.5 * rich);
+	// The first levels hold back what is written on things, but hardly on purple ones:
+	// those have a curse to pay for from the start.
+	mult = mult * ((rarity == RARITY_ACCURSED) ? 0.72 + 0.28 * rich : 0.5 + 0.5 * rich);
 	if (it.it_kind != SLOT_FOUND)
 		it.it_rmul = mult;
 
@@ -774,6 +759,12 @@ entity Item_Create(float base, float rarity)
 			i--;        // don't roll the same affix twice: roll again
 			continue;
 		}
+		// Whatever else a purple thing has, two of its bonuses make a fighter of you
+		if (rarity == RARITY_ACCURSED && i < 2 && (a > AFX_COUNT || a == AFX_MOVE))
+		{
+			i--;
+			continue;
+		}
 		used = used | bit;
 		Item_AddAffix(it, a, mult);
 		if (prefix == "" && Affix_Prefix(a) != "") prefix = Affix_Prefix(a);
@@ -794,7 +785,7 @@ entity Item_Create(float base, float rarity)
 		else if (rarity == RARITY_ENCHANTED)
 			it.it_sock = (r < 0.18) ? 2 : ((r < 0.6) ? 1 : 0);
 		else
-			it.it_sock = (r < 0.35) ? 1 : 0;
+			it.it_sock = (r < 0.2) ? 2 : ((r < 0.65) ? 1 : 0);
 	}
 	Item_BuildText(it, prefix, suffix);
 	return it;
@@ -1032,9 +1023,9 @@ void Player_RecalcStats(entity p)
 			scold += e.af_cold;
 			spois += e.af_pois;
 		}
-		if (e.it_curse == 1) shp -= 25;
-		if (e.it_curse == 2) smove -= 12;
-		if (e.it_curse == 3) sarm -= 2;
+		if (e.it_curse == 1) shp -= CURSE_HEALTH;
+		if (e.it_curse == 2) smove -= CURSE_MOVE;
+		if (e.it_curse == 3) sarm -= CURSE_ARMOUR;
 		if (e.af_pow && e.it_kind == SLOT_WEAPON) p.st_pow = e.af_pow;
 		else if (e.af_pow && e.it_kind != SLOT_FOUND) p.st_pow2 = e.af_pow;
 		if (e.it_rune) p.st_rune = p.st_rune | RUNE_BIT(e.it_rune);
@@ -1078,7 +1069,7 @@ void Player_RecalcStats(entity p)
 
 	// Each level of the hero is worth a little too.
 	float grown = max(0, p.xp_level - 1);
-	float hand = Class_Damage(c) * (1 + Soft(sdmg, 110) / 100) * (1 + grown * 0.03) * (1 + kdmg / 100);
+	float hand = Class_Damage(c) * (1 + Soft(sdmg, 90) / 100) * (1 + grown * 0.03) * (1 + kdmg / 100);
 	p.st_dmg = wdmg * hand;
 	p.st_offdmg = p.st_offbase = 0;
 	if (off)
@@ -1089,7 +1080,7 @@ void Player_RecalcStats(entity p)
 		p.st_offbase = off.it_base;
 		wspd = (wspd + off.it_spd) * 0.5 + 12;
 	}
-	p.st_swingtime = max(0.18, autocvar_qdc_swing_time * Class_SwingTime(c) / (1 + wspd / 100) / (1 + Soft(sspd, 50) / 100) / (1 + kspd / 100));
+	p.st_swingtime = max(0.18, autocvar_qdc_swing_time * Class_SwingTime(c) / (1 + wspd / 100) / (1 + Soft(sspd, 42) / 100) / (1 + kspd / 100));
 	p.st_reach = wreach;
 	p.st_explode = sexp;
 	p.st_chain = schain;
@@ -1099,8 +1090,8 @@ void Player_RecalcStats(entity p)
 	// reach, so an attack started there always connects.
 	p.qdc_range = p.qdc_rangedstat ? wreach : wreach - 14;
 	p.st_armor = max(0, Class_Armor(c) + sarm + karm);
-	p.st_leech = max(0, Class_Leech(c) + Soft(sleech, 7) + kleech);
-	p.st_crit = autocvar_qdc_crit_chance + (Class_Crit(c) + Soft(scrit, 35) + kcrit) / 100;
+	p.st_leech = max(0, Class_Leech(c) + Soft(sleech, 4) + kleech);
+	p.st_crit = autocvar_qdc_crit_chance + (Class_Crit(c) + Soft(scrit, 30) + kcrit) / 100;
 	p.st_move = max(40, autocvar_qdc_movespeed * Class_Move(c) * (1 + (Soft(smove, 45) + kmove) / 100));
 
 	p.max_health = rint(Class_Health(c) + shp + khp + grown * 6);
@@ -1153,6 +1144,13 @@ string Cmp_Line(string what, float d, string unit)
 	if (!d)
 		return "";
 	return strcat((d > 0) ? "^+" : "", ftos(d), strcat(unit, " ", what, "\n"));
+}
+
+// The same for what is small enough that tenths of a percent matter
+string Cmp_Tenth(string what, float d)
+{
+	d = rint(d * 10) / 10;
+	return d ? sprintf("%s%.1f%% %s\n", (d > 0) ? "^+" : "", d, what) : "";
 }
 
 // Is it worth wearing? The answer in one word, for the picture beside its name, and how
@@ -1218,7 +1216,7 @@ string Inv_Compare(entity p, entity it)
 	Player_RecalcStats(p);
 	s = strcat(s, Cmp_Line("damage a second", Player_Dps(p) - dps, ""));
 	s = strcat(s, Cmp_Line("health", p.max_health - mh, ""), Cmp_Line("armour", p.st_armor - ar, ""));
-	s = strcat(s, Cmp_Line("life steal", p.st_leech - le, "%"), Cmp_Line("critical chance", (p.st_crit - cr) * 100, "%"));
+	s = strcat(s, Cmp_Tenth("life steal", p.st_leech - le), Cmp_Line("critical chance", (p.st_crit - cr) * 100, "%"));
 	s = strcat(s, Cmp_Line("move speed", (p.st_move / mv - 1) * 100, "%"), Cmp_Line("grades on every graft", p.gr_plus - gp, ""));
 	s = strcat(s, Cmp_Line("fire resistance", p.st_rfire - rf, "%"), Cmp_Line("cold resistance", p.st_rcold - rc, "%"));
 	s = strcat(s, Cmp_Line("poison resistance", p.st_rpois - rp, "%"), Cmp_Line("lightning resistance", p.st_rstorm - rs, "%"));
@@ -1301,7 +1299,7 @@ void Inv_Send(entity p)
 	s = strcat(s, "Armour ", ftos(p.st_armor));
 	s = strcat(s, " (", ftos(rint(100 - 2000 / (20 + p.st_armor))), "%)");
 	s = strcat(s, "   Health ", ftos(p.max_health), "   Speed ", ftos(rint(p.st_move)), "\n");
-	s = strcat(s, "Life steal ", ftos(rint(p.st_leech)), "%   Crit ", ftos(rint(p.st_crit * 100)), "%\n");
+	s = strcat(s, "Life steal ", sprintf("%.1f", p.st_leech), "%   Crit ", ftos(rint(p.st_crit * 100)), "%\n");
 	s = strcat(s, sprintf("Resist: fire %g  cold %g  poison %g  lightning %g", p.st_rfire, p.st_rcold, p.st_rpois, p.st_rstorm));
 
 	Evt_Begin(EVT_INV_BEGIN);
@@ -1812,80 +1810,73 @@ entity Item_Lucky(float rarity)
 
 void Loot_Item(vector org, float rarity)
 {
-	// The second time down, plain things are mostly left behind.
-	if (rarity == RARITY_COMMON && run_num && random() < 0.75)
+	// The second time down, plain things are often left behind.
+	if (rarity == RARITY_COMMON && run_num && random() < 0.5)
 		rarity = RARITY_ENCHANTED;
 	Loot_Drop((rarity >= RARITY_LEGENDARY) ? Leg_May() : Item_Lucky(rarity), org);
+	Dry_Set(Dry() + 1);         // (a legendary has set it back to nothing: Legend_Roll)
 }
 
-// Roll what an enemy drops when it dies. Tougher ones drop more.
+// One piece of what somebody of this rank leaves
+void Loot_Piece(vector org, float rank)
+{
+	Loot_Item(org, Legend_Roll(Bounty_Legend(rank)) ? RARITY_LEGENDARY : Bounty_Rarity(rank));
+}
+
+// What a boss leaves besides: at least something purple.
+void Boss_Prize(vector org, float first)
+{
+	Loot_Item(org, Legend_Roll(first ? BOSS_LEGEND_FIRST : BOSS_LEGEND_AGAIN) ? RARITY_LEGENDARY : RARITY_ACCURSED);
+}
+
+void Boss_SetPiece(vector org, float s, float first)
+{
+	if (Set_Roll(first ? BOSS_SET_FIRST : BOSS_SET_AGAIN))
+		Set_Drop(org, s);
+}
+
+void Loot_Ammo(vector org)
+{
+	float k = Ammo_Kind();
+	Loot_Spawn(k, org, (k == LOOT_NAILS) ? PACK_NAILS : PACK_ROCKETS);
+}
+
+// Roll what an enemy drops when it dies. The chances are in bounty.qc.
 //   rank: -1 a lesser one, 0 ordinary, 1 elite, 2 named
 void Loot_EnemyDrop(vector org, float rank, float mon)
 {
-	float r = random(), i;
+	float i;
 #define JITTER [crandom() * 28, crandom() * 28, 8]
-	float coins = (5 + floor(random() * 16)) * (1 + run_num * 0.35);
-	if (rank < 0)
-	{
-		// They come in numbers, so each one carries little.
-		if (random() < 0.28) Loot_Spawn(LOOT_GOLD, org + JITTER, ceil(coins * 0.6));
-		if (r < 0.035 * Party_Loot()) Loot_Spawn(LOOT_POTION, org + JITTER, 1);
-		else if (r < 0.06 * Party_Loot()) Loot_Spawn(LOOT_NAILS, org + JITTER, 20);
-		else if (r < 0.10 * Party_Loot()) Loot_Item(org, (random() < 0.3) ? RARITY_ENCHANTED : RARITY_COMMON);
-		else if (r < 0.118 * Party_Loot()) Loot_Drop(Gem_Random(-0.3), org);
-		return;
-	}
-	if (random() < 0.45 || rank)
-		Loot_Spawn(LOOT_GOLD, org + JITTER, ceil(coins * ((rank == 2) ? 9 : (rank ? 4 : 1))));
-	if (random() < 0.09 * Party_Loot() || rank)
+	float coins = (5 + floor(random() * 16)) * (1 + run_num * 0.35) * GOLD_SHARE;
+	if (random() < By(rank, 0.28, 0.45, 1, 1))
+		Loot_Spawn(LOOT_GOLD, org + JITTER, ceil(coins * By(rank, 0.6, 1, 4, 9)));
+	float team = (rank > 0) ? 1 : Party_Loot();
+	if (random() < Bounty_Medkit(rank) * team)
 		Loot_Spawn(LOOT_POTION, org + JITTER, 1);
-	if (r < 0.05)
-		Loot_Spawn(LOOT_ROCKETS, org + JITTER, 2);
-	else if (r < 0.12)
-		Loot_Spawn(LOOT_NAILS, org + JITTER, 25);
-
+	if (random() < Bounty_Ammo(rank) * team)
+		Loot_Ammo(org + JITTER);
 	Rune_May(org, rank);
-	if (rank == 2)
-	{
-		// Named monsters are what you came for.
-		float gifts = 3 + Party_Bonus(1);
-		for (i = 0; i < gifts; i++)
-			Loot_Item(org, (random() < 0.1 + 0.5 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
-		Loot_Drop(Gem_Random(0.3), org);
-		if (random() < 0.5) Loot_Drop(Gem_Random(0.1), org);
-		if (random() < 0.16) Loot_Item(org, RARITY_LEGENDARY);
-		if (Place_Cave(place_num) && random() < 0.4) Set_Drop(org, Set_Here());
-		return;
-	}
-	if (rank)
-	{
-		Loot_Item(org, (random() < 0.03) ? RARITY_LEGENDARY : ((random() < 0.04 + 0.45 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED));
-		for (i = Party_Bonus(0.5); i > 0; i--)
-			Loot_Item(org, RARITY_ENCHANTED);
-		if ((Place_Cave(place_num) || Place_Wild(place_num)) && random() < 0.09) Set_Drop(org, Set_Here());
-		if (random() < 0.5) Loot_Drop(Gem_Random(0), org);
-		return;
-	}
-	if (random() < 0.13 * Party_Loot())
-	{
-		float th = min(14, Threat());
-		r = random();
-		Loot_Item(org, (r < 0.012 + th * 0.002) ? RARITY_LEGENDARY : ((r < 0.012 + th * 0.018) ? RARITY_ACCURSED : ((r < 0.26 + th * 0.045) ? RARITY_ENCHANTED : RARITY_COMMON)));
-	}
-	if (random() < 0.045 * Party_Loot())
-		Loot_Drop(Gem_Random(-0.1), org);
+	if (random() < Bounty_Gear(rank) * team)
+		Loot_Piece(org, rank);
+	// The big ones have something for the others as well, if they are lucky
+	if (rank > 0)
+		for (i = Party_Bonus(((rank == 2) ? 0.45 : 0.15) * autocvar_qdc_loot); i > 0; i--)
+			Loot_Piece(org, rank);
+	if (Set_Roll(Bounty_Set(rank)))
+		Set_Drop(org, Set_Here());
+	if (random() < Bounty_Rune(rank) * team)
+		Loot_Drop(Gem_Random((rank == 2) ? 0.3 : ((rank == 1) ? 0 : ((rank < 0) ? -0.3 : -0.1))), org);
 }
 
 // Crates and urns.
 void Loot_CrateDrop(vector org)
 {
 	float r = random();
-	if (r < 0.28) Loot_Spawn(LOOT_GOLD, org, 4 + floor(random() * 14));
-	else if (r < 0.36) Loot_Spawn(LOOT_POTION, org, 1);
-	else if (r < 0.42) Loot_Spawn(LOOT_ROCKETS, org, 2);
-	else if (r < 0.52) Loot_Spawn(LOOT_NAILS, org, 20);
-	else if (r < 0.55) Loot_Item(org, (random() < 0.3) ? RARITY_ENCHANTED : RARITY_COMMON);
-	else if (r < 0.57) Loot_Drop(Gem_Random(-0.1), org);
+	if (r < 0.24) Loot_Spawn(LOOT_GOLD, org, ceil((4 + floor(random() * 14)) * GOLD_SHARE));
+	else if (r < 0.27) Loot_Spawn(LOOT_POTION, org, 1);
+	else if (r < 0.36) Loot_Ammo(org);
+	else if (r < 0.37) Loot_Item(org, (random() < 0.3) ? RARITY_ENCHANTED : RARITY_COMMON);
+	else if (r < 0.38) Loot_Drop(Gem_Random(-0.1), org);
 }
 
 // ---------------------------------------------------------------------------

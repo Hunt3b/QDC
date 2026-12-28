@@ -3,7 +3,7 @@
 // its own that changes how you play. The boss always drops one; named
 // monsters often do.
 
-#define LEG_COUNT 38         // and one more that isn't lying about anywhere
+#define LEG_COUNT 50         // number 39 isn't lying about anywhere
 
 string Leg_Name(float l)
 {
@@ -50,6 +50,17 @@ string Leg_Name(float l)
 	case 37: return "The Pallbearers' Strap";
 	case 38: return "Cartridge Saint";
 	case 39: return "The Creance";
+	case 40: return "The Glass Saint";
+	case 41: return "The Ferryman's Purse";
+	case 42: return "The Long Way Down";
+	case 43: return "The Patient Hands";
+	case 44: return "The Stopped Watch";
+	case 45: return "Kingsfall";
+	case 46: return "Red Arithmetic";
+	case 47: return "The Hush";
+	case 48: return "Once Bitten";
+	case 49: return "The Endless Argument";
+	case 50: return "What Follows";
 	}
 	return "Relic";
 }
@@ -91,6 +102,17 @@ float Leg_Base(float l)
 	case 33: return ITEM_NAILGUN;
 	case 34: return ITEM_BOLTCASTER;
 	case 35: case 36: case 37: case 38: case 39: return ITEM_BELT;
+	case 40: return ITEM_RING;
+	case 41: return ITEM_BELT;
+	case 42: return ITEM_GREAVES;
+	case 43: return ITEM_GAUNTLETS;
+	case 44: return ITEM_AMULET;
+	case 45: return ITEM_MACE;
+	case 46: return ITEM_LONGSWORD;
+	case 47: return ITEM_STAFF;
+	case 48: return ITEM_REPEATER;
+	case 49: return ITEM_ROCKETS;
+	case 50: return ITEM_HELM;
 	}
 	return ITEM_GRENADES;
 }
@@ -127,6 +149,17 @@ float Leg_Bits(float l)
 	case 36: return LP_SKULLS;
 	case 37: return LP_THORNS;
 	case 39: return LP_ECHO;
+	case 40: return LP_GLASS;
+	case 41: return LP_COIN;
+	case 42: return LP_SLAM;
+	case 43: return LP_PATIENT;
+	case 44: return LP_STILL;
+	case 45: return LP_REAP;
+	case 46: return LP_COUNT;
+	case 47: return LP_QUIET;
+	case 48: return LP_BITE;
+	case 49: return LP_REFUND;
+	case 50: return LP_GHOST;
 	}
 	return 0;
 }
@@ -168,10 +201,22 @@ string Leg_Power(float l)
 	case LP_PIERCE: return "Your bolts fly through three more bodies";
 	case LP_SKIN: return "Your grafts cost you no health";
 	case LP_FLAY: return "Parts you cut out are two grades better";
+	case LP_GLASS: return "You deal 30% more damage, and take 30% more";
+	case LP_COIN: return "A blow that would kill you costs you 400 gold instead. The price doubles every time, until you leave the place";
+	case LP_SLAM: return "When you land from a jump the ground breaks: 130% of your damage all round, and they stagger";
+	case LP_PATIENT: return "Every second you hold back makes your next attack a third stronger, up to three times as strong";
+	case LP_STILL: return "Below a third of your health, everything near you stops for 4 seconds. Once a minute";
+	case LP_REAP: return "Whatever you leave with less than a sixth of its health dies. Bosses don't";
+	case LP_COUNT: return "Every seventh blow that lands strikes four times as hard";
+	case LP_QUIET: return "Whatever your lightning finds three times stands silent for a moment";
+	case LP_BITE: return "Every bolt in the same body goes in a tenth deeper than the last, up to twice as deep";
+	case LP_REFUND: return "A kill gives you a rocket back";
+	case LP_GHOST: return "Every fourth thing you kill gets up again as a ghost and goes for the next";
 	}
 	return "Fires three at once";
 }
 
+#define LEG_MORE 1.25
 entity Leg_Create(float l)
 {
 	entity it = Item_Create(Leg_Base(l), RARITY_COMMON);
@@ -184,14 +229,14 @@ entity Leg_Create(float l)
 	it.af_fire = it.af_cold = it.af_pois = 0;
 	it.af_graft = it.af_stam = it.af_thorn = it.af_feast = 0;
 	it.af_rfire = it.af_rcold = it.af_rpois = it.af_rstorm = it.af_rall = 0;
-	it.it_dmg = rint(st_x * ((it.it_kind == SLOT_WEAPON) ? 1.15 : 1) * ((it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) ? Iron(item_power) : item_power));
+	it.it_dmg = rint(st_x * ((it.it_kind == SLOT_WEAPON) ? 1.25 : 1) * ((it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) ? Iron(item_power) : item_power));
 	if (Item_CanSocket(it))
 		it.it_sock = 2;
 	switch (l)
 	{
 	case 1: it.af_dmg = 18; it.af_hp = 20; break;
 	case 2: it.af_dmg = 14; it.af_cold = 6; it.af_armor = 3; break;
-	case 3: it.af_spd = 10; it.af_leech = 4; it.af_crit = 4; break;
+	case 3: it.af_spd = 10; it.af_leech = 2; it.af_crit = 4; break;
 	case 4: it.af_dmg = 14; it.af_fire = 6; break;
 	case 5: it.af_pois = 8; it.af_chain = 2; break;
 	case 6: it.af_spd = 13; it.af_chain = 2; it.af_crit = 4; break;
@@ -199,14 +244,14 @@ entity Leg_Create(float l)
 	case 8: it.af_split = 1; it.af_cold = 4; it.af_crit = 4; break;
 	case 9: it.it_dmg += 2; it.af_hp = 28; it.af_crit = 3; break;
 	case 10: it.it_dmg += 4; it.af_hp = 48; break;
-	case 11: it.it_dmg += 2; it.af_dmg = 11; it.af_leech = 1; break;
+	case 11: it.it_dmg += 2; it.af_dmg = 11; it.af_leech = 0.5; break;
 	case 12: it.it_dmg += 1; it.af_move = 11; it.af_fire = 3; break;
 	case 13: it.af_crit = 7; it.af_dmg = 7; break;
 	case 14: it.af_hp = 40; it.af_armor = 3; break;
 	case 15: it.af_fire = 8; break;
 	case 16: it.af_pois = 10; break;
 	case 17: it.af_dmg = 11; it.af_fire = 4; it.af_chain = 1; break;
-	case 18: it.af_dmg = 16; it.af_leech = 2; break;
+	case 18: it.af_dmg = 16; it.af_leech = 1; break;
 	case 19: it.af_spd = 8; it.af_dmg = 11; it.af_crit = 3; break;
 	case 20: it.af_hp = 24; it.af_dmg = 9; break;
 	case 21: it.af_spd = 8; it.af_split = 1; break;
@@ -216,23 +261,41 @@ entity Leg_Create(float l)
 	case 26: it.it_dmg += 1; it.af_graft = 2; it.af_crit = 4; it.af_hp = 15; break;
 	case 27: it.it_dmg += 3; it.af_graft = 1; it.af_hp = 20; break;
 	case 28: it.it_dmg += 1; it.af_graft = 1; it.af_crit = 5; break;
-	case 29: it.af_dmg = 12; it.af_feast = 7; it.af_leech = 2; break;
-	case 30: it.af_dmg = 10; it.af_spd = 7; it.af_feast = 3; break;
+	case 29: it.af_dmg = 12; it.af_feast = 4; it.af_leech = 1; break;
+	case 30: it.af_dmg = 10; it.af_spd = 7; it.af_feast = 2; break;
 	case 31: it.it_dmg += 1; it.af_stam = 60; it.af_move = 8; break;
 	case 32: it.af_thorn = 22; it.af_armor = 3; it.af_hp = 18; break;
 	case 33: it.af_cold = 6; break;
 	case 34: it.af_split = 1; it.af_pois = 6; it.af_dmg = 8; break;
 	case 35: it.it_dmg += 1; it.af_hp = 30; it.af_stam = 30; break;
-	case 36: it.it_dmg += 1; it.af_feast = 5; it.af_graft = 1; break;
+	case 36: it.it_dmg += 1; it.af_feast = 3; it.af_graft = 1; break;
 	case 37: it.it_dmg += 3; it.af_hp = 36; it.af_thorn = 16; break;
-	case 39: it.it_dmg += 2; it.af_hp = 40; it.af_move = 8; it.af_crit = 5; it.af_feast = 5; break;
+	case 39: it.it_dmg += 2; it.af_hp = 40; it.af_move = 8; it.af_crit = 5; it.af_feast = 3; break;
 	case 38: it.af_move = 6; it.af_stam = 35; it.af_hp = 16; break;
+	case 40: it.af_crit = 8; it.af_dmg = 8; break;
+	case 41: it.it_dmg += 1; it.af_hp = 34; it.af_move = 6; break;
+	case 42: it.it_dmg += 2; it.af_move = 10; it.af_hp = 22; break;
+	case 43: it.it_dmg += 2; it.af_dmg = 12; it.af_crit = 5; break;
+	case 44: it.af_hp = 38; it.af_spd = 7; break;
+	case 45: it.af_dmg = 18; it.af_hp = 26; break;
+	case 46: it.af_spd = 10; it.af_dmg = 10; it.af_crit = 5; break;
+	case 47: it.af_dmg = 10; it.af_chain = 2; it.af_hp = 20; break;
+	case 48: it.af_spd = 10; it.af_dmg = 8; it.af_crit = 5; break;
+	case 49: it.af_fire = 6; break;
+	case 50: it.it_dmg += 2; it.af_hp = 32; it.af_dmg = 8; break;
 	}
+	// So that something this rare is still worth wearing at the far end of the world
+	float pc = LEG_MORE * (1 + (item_power - 1) * 0.4);
+	it.af_dmg = rint(it.af_dmg * pc);
+	it.af_spd = rint(it.af_spd * pc);
+	it.af_crit = rint(it.af_crit * pc);
+	it.af_move = rint(it.af_move * (1 + (item_power - 1) * 0.4));
+	it.af_armor = rint(it.af_armor * item_power);
 	// The flat ones grow with the loot, like everyone else's.
 	it.af_fire = rint(it.af_fire * item_power);
 	it.af_cold = rint(it.af_cold * item_power);
 	it.af_pois = rint(it.af_pois * item_power);
-	it.af_hp = rint(it.af_hp * item_power);
+	it.af_hp = rint(it.af_hp * item_power * LEG_MORE);
 	it.af_thorn = rint(it.af_thorn * item_power);
 	it.af_feast = rint(it.af_feast * item_power);
 	Item_BuildText(it, "", "");
@@ -253,6 +316,8 @@ entity Leg_Random()
 	for (i = 0; i < 40; i++)
 	{
 		l = 1 + floor(random() * LEG_COUNT);
+		if (l == 39)
+			continue;
 		float ok = TRUE, c = Item_ForClass(Leg_Base(l));
 		if (c)
 		{
@@ -271,6 +336,96 @@ entity Leg_Random()
 // ---------------------------------------------------------------------------
 // What the powers do
 // ---------------------------------------------------------------------------
+float Skill_Blast(entity p, vector o, float r, float dmg, float knock, float stun);     // skills.qc
+void Skill_Ring(vector o, float r, float col, float n);
+entity Leg_Nearest(vector org, float range);
+.float leg_count, leg_ghosts, leg_fares, leg_air, leg_slam, leg_still, leg_refund;
+.float bit_n, bit_until, hush_n;     // monsters: bolts in it, and how often lightning found it
+.entity bit_by;
+
+// What a blow becomes on its way to a monster
+float Leg_Strikes(entity e, entity p, float damage)
+{
+	if (p.st_leg & LP_GLASS)
+		damage = damage * GLASS_MORE;
+	if (p.st_leg & LP_COUNT)
+	{
+		p.leg_count += 1;
+		if (p.leg_count >= 7)
+		{
+			p.leg_count = 0;
+			damage = damage * 4;
+			sound(e, CHAN_AUTO, "weapons/tink1.wav", 1, ATTN_NORM);
+			particle(e.origin + '0 0 10', '0 0 2', 73, 50);
+		}
+	}
+	if (p.st_leg & LP_BITE)
+	{
+		if (time > e.bit_until || e.bit_by != p)
+			e.bit_n = 0;
+		e.bit_by = p;
+		e.bit_until = time + 4;
+		damage = damage * (1 + 0.1 * e.bit_n);
+		e.bit_n = min(10, e.bit_n + 1);
+	}
+	if (p.st_leg & LP_QUIET)
+	{
+		e.hush_n += 1;
+		if (e.hush_n >= 3)
+		{
+			e.hush_n = 0;
+			if (e != boss)
+				e.stun_until = max(e.stun_until, time + (e.qdc_elite ? 0.4 : 1));
+			particle(e.origin + '0 0 20', '0 0 1', 145, 20);
+		}
+	}
+	if ((p.st_leg & LP_REAP) && e != boss && !e.nemesis && e.max_health && e.health - damage < e.max_health / 6)
+	{
+		damage = max(damage, e.health * 4);         // whatever armour it has
+		particle(e.origin + '0 0 20', '0 0 3', 73, 40);
+	}
+	return damage;
+}
+
+// The Ferryman's Purse: somebody is dead unless they can pay.
+void Leg_Fare(entity p)
+{
+	float price = 400 * pow(2, p.leg_fares);
+	if (p.qdc_gold < price)
+		return;
+	p.leg_fares += 1;
+	p.qdc_gold -= price;
+	p.health = ceil(p.max_health * 0.35);
+	p.protect_until = time + 1.5;
+	centerprint(p, strcat("You pay ", ftos(price), " gold\n\nThe next time it is ", ftos(price * 2)));
+	sound(p, CHAN_AUTO, "qdc/coins.ogg", 1, ATTN_NORM);
+	Glory(p.origin, 45);
+}
+
+// What waiting has made of the attack that starts now (Player_StartSwing)
+float Leg_Patience(entity p, float since)
+{
+	return (p.st_leg & LP_PATIENT) ? bound(1, 1 + (time - since) / 3, 3) : 1;
+}
+
+void Leg_Ghost(entity p, vector o)
+{
+	entity to = Leg_Nearest(o + '0 0 10', 480);
+	if (!to)
+		return;
+	entity m = Missile_Fire(p, o + '0 0 20', FlatDir(o, to.origin) * 300, "progs/qdc_shade.mdl", 10 + p.st_dmg * 1.6);
+	m.scale = 0.7;
+	m.alpha = 0.6;
+	m.effects = EF_FULLBRIGHT;
+	m.mi_home = 0.45;
+	m.count = 145;
+	m.enemy = to;
+	m.attack_finished = time + 3.5;
+	m.think = Missile_Home;
+	m.nextthink = time + 0.15;
+	sound(p, CHAN_AUTO, "wizard/wsight.wav", 0.5, ATTN_NORM);
+}
+
 
 // Something this player just hit or killed counts towards their powers.
 void Leg_Kill(entity p, entity victim)
@@ -291,6 +446,20 @@ void Leg_Kill(entity p, entity victim)
 	{
 		p.stamina = p.stam_max;
 		p.winded = FALSE;
+	}
+	if ((p.st_leg & LP_REFUND) && time > p.leg_refund)
+	{
+		p.leg_refund = time + 0.05;          // one for a shot, however many it kills
+		p.qdc_rockets = min(30, p.qdc_rockets + 1);
+	}
+	if (p.st_leg & LP_GHOST)
+	{
+		p.leg_ghosts += 1;
+		if (p.leg_ghosts >= 4)
+		{
+			p.leg_ghosts = 0;
+			Leg_Ghost(p, victim.origin);
+		}
 	}
 	if (p.st_leg & LP_CORPSE)
 		Boom_Later(victim.origin, p, 15 + p.st_dmg * 0.5, 120, 0.15, FALSE);
@@ -363,6 +532,37 @@ void Leg_Heavy(entity p, vector dir)
 // Every frame, for powers that work by themselves.
 void Leg_Frame()
 {
+	if (self.st_leg & LP_SLAM)
+	{
+		// Up long enough to have jumped, and down again
+		if (!(self.flags & FL_ONGROUND))
+			self.leg_air = self.leg_air ? self.leg_air : time;
+		else
+		{
+			if (self.leg_air && time > self.leg_air + 0.3 && time > self.leg_slam)
+			{
+				self.leg_slam = time + 1.2;
+				Skill_Ring(self.origin, 150, 15, 22);
+				te_explosion(self.origin - '0 0 20');
+				sound(self, CHAN_AUTO, "weapons/r_exp3.wav", 0.7, ATTN_NORM);
+				Skill_Blast(self, self.origin, 150, self.st_dmg * 1.3, 240, 0.8);
+			}
+			self.leg_air = 0;
+		}
+	}
+	if ((self.st_leg & LP_STILL) && self.health > 0 && self.health < self.max_health / 3 && time > self.leg_still)
+	{
+		entity f, n;
+		self.leg_still = time + 60;
+		sound(self, CHAN_AUTO, "qdc/bell.ogg", 0.8, ATTN_NORM);
+		Skill_Ring(self.origin, 340, 254, 34);
+		for (f = findradius(self.origin, 340); f; f = n)
+		{
+			n = f.chain;
+			if (f.classname == "enemy" && f.health > 0 && f != boss)
+				f.stun_until = max(f.stun_until, time + (f.qdc_elite ? 2 : 4));
+		}
+	}
 	if ((self.st_leg & LP_STORM) && time > self.leg_ready)
 	{
 		entity t = Leg_Nearest(self.origin + '0 0 10', 280);

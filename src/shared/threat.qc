@@ -3,6 +3,15 @@
 // level after it, four more for every time the campaign was beaten, and one for every
 // step of Nightmare. The server makes monsters by it (ssqc/growth.qc); the settings
 // screen says with it what a step would mean.
+//
+// Out in the open, and in the caves there, the team's own level counts as well. Every
+// zone has the least it will ever be, and rises with whoever comes to it, so that nobody
+// outgrows it. The four levels under the town stay what they are.
+
+float team_level;             // the heroes' levels, averaged. 0 = nobody has said
+
+// What the four levels ask of heroes of this level, near enough
+float Threat_Level(float l) { return max(0, (l - 6) * 0.6); }
 
 float Threat_Of(float place, float run, float tier)
 {
@@ -27,10 +36,15 @@ float Threat_Of(float place, float run, float tier)
 		t = 3.2 + (place - PLACE_POST) * 0.4;
 	else if (place)
 		t = 2.3 + (place - PLACE_BARROW) * 0.5;
-	return t + run * 4 + tier;
+	float least = t + run * 4;
+	if (place > 4 && place != PLACE_MARROW)
+		least = max(least, Threat_Level(team_level) + (t - 1.8) * 0.5);     // the far ones stay the worst
+	return least + tier;
 }
 
-float Threat_Health(float t) { return 1.4 + 0.62 * t + 0.045 * t * t; }
-float Threat_Damage(float t) { return 0.9 * (1 + 0.25 * t); }
-// What a kill teaches: harder places more, and Nightmare a good deal more
-float Threat_Xp(float t, float tier) { return (1 + 0.16 * t) * (1 + 0.15 * tier); }
+float Threat_Health(float t) { return 1.7 + 0.95 * t + 0.06 * t * t; }
+float Threat_Damage(float t) { return 1.0 * (1 + 0.3 * t); }
+#define BOSS_TOUGH 0.9        // bosses: they have plenty already
+// What a kill teaches: harder places more. Nightmare is for the fight and what it leaves
+// behind, not for levels: a step is worth 3%, and no more than ten of them count.
+float Threat_Xp(float t, float tier) { return (1 + 0.11 * (t - tier)) * (1 + 0.03 * min(tier, 10)); }

@@ -1098,7 +1098,7 @@ void HF_Pain(entity attacker, float damage)
 }
 
 // Everything it called goes with it, and what it was worth is on the floor.
-void Lair_Spoils(entity attacker, vector o, float n)
+void Lair_Spoils(entity attacker, vector o, float n, float first)
 {
 	entity e, nx;
 	float i;
@@ -1118,8 +1118,7 @@ void Lair_Spoils(entity attacker, vector o, float n)
 	}
 	for (i = 0; i < n; i++)
 		Loot_EnemyDrop(o + [crandom() * 90, crandom() * 90, 10], 1, 0);
-	Loot_Item(o + '40 0 16', RARITY_LEGENDARY);
-	Loot_Item(o + '40 40 16', RARITY_LEGENDARY);
+	Boss_Prize(o + '40 0 16', first);
 	Loot_Drop(Gem_Random(0.7), o + '0 30 16');
 }
 
@@ -1144,10 +1143,10 @@ void HF_Die(entity attacker, float overkill, float heavy)
 	self.effects = 0;
 	self.nextthink = time + 0.1;
 	sound(self, CHAN_VOICE, "qdc/yetidie.ogg", 1, 0);
-	Lair_Spoils(attacker, o, 6);
-	Rune_Drop(o + '-40 20 16', 3);
+	Lair_Spoils(attacker, o, 6, !(deeds & DEED_FATHER));
+	Rune_Drop(o + '-40 20 16', 1);
 	Letter_Drop(o + '0 -90 16', 0);
-	Epic_Drop(o + '0 -50 16', (deeds & DEED_FATHER) ? 0.4 : 1);
+	Epic_Drop(o + '0 -50 16', (deeds & DEED_FATHER) ? 0.15 : 0.5);
 	Graft_Boss(o + '-60 -40 16', "The Hoar-Father");
 	Team_Print((deeds & DEED_FATHER) ? "The Hoar-Father is dead\n\nagain. There was another one waiting" : "The Hoar-Father is dead\n\nThe strap on its leg has a ring on it, and\nthe ring has a name on it, and somebody\nhas gone to the trouble of filing it off");
 	Deeds_Set(deeds | DEED_FATHER);
@@ -1174,7 +1173,7 @@ void HLair_Think()
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
 	e.clickable = TRUE;
-	e.health = HF_HEALTH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	e.health = HF_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
 	Party_Ready(e);
 	e.max_health = e.health;
 	if (self.health)

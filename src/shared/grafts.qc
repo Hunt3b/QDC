@@ -203,11 +203,11 @@ float Flesh_Num(float k, float g)
 	{
 	case PT_STITCHED: return 5 + 2 * g;
 	case PT_HUNTER: return 8 + 4 * g;
-	case PT_HEART: return 1 + g;
+	case PT_HEART: return 0.5 + 0.5 * g;
 	case PT_FURNACE: return 4 + 3 * g;
 	case PT_HOUND: return 6 + 3 * g;
 	case PT_WINGS: return 5 + 2 * g;
-	case PT_TENTACLE: return 4 + 3 * g;
+	case PT_TENTACLE: return 3 + 1.5 * g;
 	case PT_WIDOW: return 5 + 3 * g;
 	case PT_CELL: return 18 + 14 * g;
 	case PT_SHELL: return 3 + 2 * g;

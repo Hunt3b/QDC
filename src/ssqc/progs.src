@@ -20,6 +20,8 @@
 	gore.qc
 	effects.qc
 	party.qc
+	itemids.qc
+	bounty.qc
 	combat.qc
 	missiles.qc
 	classes.qc

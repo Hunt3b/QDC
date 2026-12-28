@@ -22,6 +22,56 @@ var float autocvar_qdc_save = 1;          // 0 = never write one
 .float save_told;
 float save_next;
 
+// Round 39 brings old gear down to its own numbers, so the file as it was before that is
+// put aside once, and never written over: qdc_save_before39.txt (or _2 and so on). A file
+// that has been through this says so in a line of its own. FALSE if it couldn't be done:
+// then nothing may be written over it.
+#define SAVE_MARK "B|39"
+#define SAVE_BEFORE "qdc_save_before39"
+float save_safe;
+float Save_Backup()
+{
+	float f, i;
+	string s, all = "", name;
+	if (save_safe)
+		return TRUE;
+	f = fopen(SAVE_FILE, FILE_READ);
+	if (f >= 0)
+	{
+		while ((s = fgets(f)))
+		{
+			if (s == SAVE_MARK)
+				save_safe = TRUE;
+			all = strcat(all, s, "\n");
+		}
+		fclose(f);
+	}
+	if (save_safe || all == "")
+		return save_safe = TRUE;
+	for (i = 1; i < 10; i++)
+	{
+		name = strcat(SAVE_BEFORE, (i > 1) ? strcat("_", ftos(i)) : "", ".txt");
+		f = fopen(name, FILE_READ);
+		if (f >= 0)
+		{
+			fclose(f);
+			continue;
+		}
+		f = fopen(name, FILE_WRITE);
+		if (f < 0)
+			return FALSE;
+		fputs(f, all);
+		fclose(f);
+		f = fopen(name, FILE_READ);         // is it really there?
+		if (f < 0)
+			return FALSE;
+		s = fgets(f);
+		fclose(f);
+		return save_safe = (s != "");
+	}
+	return FALSE;
+}
+
 // The campaign being played is the one in the file (set for as long as the game runs).
 float Save_Live() { return cvar("qdc_saved"); }
 
@@ -51,7 +101,7 @@ void Save_Write()
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class && p.save_id != "")
 			any = TRUE;
-	if (!any)
+	if (!any || !Save_Backup())
 		return;
 	f = fopen(SAVE_FILE, FILE_READ);
 	if (f >= 0)
@@ -92,8 +142,8 @@ void Save_Write()
 	f = fopen(SAVE_FILE, FILE_WRITE);
 	if (f < 0)
 		return;
-	fputs(f, "QDC save 1\n");
-	fputs(f, sprintf("C|%g|%g|", place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), "|", ftos(deeds), sprintf("|%g\n", tier_num));
+	fputs(f, "QDC save 1\n" SAVE_MARK "\n");
+	fputs(f, sprintf("C|%g|%g|", place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), "|", ftos(deeds), sprintf("|%g|%g\n", tier_num, Dry()));
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class && p.save_id != "")
 			fputs(f, Save_Hero(p));
@@ -235,6 +285,7 @@ void Save_Continue(entity p)
 			to = bound(0, stof(argv(1)), PLACE_LAST);
 			Deeds_Set(stof(argv(4)));
 			cvar_set("qdc_tier", ftos(stof(argv(5))));       // (saves from before round 33 have none)
+			Dry_Set(stof(argv(6)));
 		}
 	fclose(f);
 	if (to < 0)

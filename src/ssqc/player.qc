@@ -48,6 +48,7 @@ vector Player_AimDir()
 }
 
 void Shroud_End(entity p);          // skills.qc
+.float patience;               // The Patient Hands: what waiting made of this attack
 void Player_StartSwing()
 {
 	self.ambush = 0;
@@ -58,6 +59,7 @@ void Player_StartSwing()
 	float heavy = (self.combo == 2);
 	self.combo = heavy ? 0 : self.combo + 1;
 	self.qdc_combo = self.combo;
+	self.patience = Leg_Patience(self, max(self.last_swing, self.attack_finished));
 	self.last_swing = time;
 
 	self.swing_heavy = heavy;
@@ -108,6 +110,8 @@ float Player_RollDamage(float heavy, float heavymult)
 	float dmg = heavy ? base * heavymult * (0.85 + random() * 0.3) : base * (0.8 + random() * 0.4);
 	if (self.ambush)
 		dmg = dmg * self.ambush;
+	if (self.patience > 1)
+		dmg = dmg * self.patience;
 	last_crit = (random() < self.st_crit);
 	return last_crit ? dmg * 1.75 : dmg;
 }

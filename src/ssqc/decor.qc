@@ -21,10 +21,19 @@ string Chest_Say(string s, string more)
 	return (s == "") ? more : strcat(s, "\n", more);
 }
 
+// How many of these n are really in there
+float Chest_Keep(float n, float chance)
+{
+	float i, k = 0;
+	for (i = 0; i < n; i++)
+		k += (random() < chance);
+	return k;
+}
+
 void Chest_Give()
 {
 	entity p;
-	float left = self.ch_potions, got;
+	float left = self.ch_potions, got, i;
 	vector org = self.origin;
 	makevectors([0, self.angles_y, 0]);
 	vector fwd = v_forward, side = v_right;
@@ -67,9 +76,20 @@ void Chest_Give()
 	}
 
 	// The rest fans out in front. A bigger team finds more in the good ones.
-	if (self.ch_gear)
-		self.ch_gear += Party_Bonus((self.ch_rarity > RARITY_COMMON) ? 1 : 0.5);
-	float n = self.ch_gear + self.ch_gems + (self.ch_item != 0) + (self.ch_set != 0), i;
+	float good = (self.ch_rarity >= RARITY_ACCURSED), was = self.ch_gear, sure = level_num ? 1 : CHEST_OPEN;
+	if (good && !level_num && random() > CHEST_OPEN_PURPLE)
+		self.ch_rarity = RARITY_ENCHANTED;	if (was)
+	{
+		was += Party_Bonus(good ? 0.5 : 0.3);
+		self.ch_gear = 0;
+		for (i = 0; i < was; i++)
+			self.ch_gear += ((!i && good && random() < sure) || random() < ((self.ch_rarity > RARITY_COMMON) ? CHEST_GEAR_GOOD : CHEST_GEAR) * autocvar_qdc_loot);
+	}
+	self.ch_gems = Chest_Keep(self.ch_gems, CHEST_RUNE * autocvar_qdc_loot);
+	// The first launcher is always there: some walls won't open without one
+	if (level_num != 1 || run_num)
+		self.ch_item = self.ch_item * Chest_Keep(1, CHEST_LAUNCHER);
+	float n = self.ch_gear + self.ch_gems + (self.ch_item != 0) + (self.ch_set != 0);
 	for (i = 0; i < n; i++)
 	{
 		vector o = org + fwd * (50 + 8 * (i & 1)) + side * ((i - (n - 1) / 2) * 34) + '0 0 10';
@@ -80,12 +100,15 @@ void Chest_Give()
 		if (i < self.ch_gear)
 		{
 			float r = random(), th = min(14, Threat()), rar = RARITY_COMMON;
-			if (r < 0.004 + th * 0.001) rar = RARITY_LEGENDARY;
-			else if (r < 0.02 + th * 0.016) rar = RARITY_ACCURSED;
-			else if (r < 0.42 + th * 0.035) rar = RARITY_ENCHANTED;
+			if (r < 0.015 + th * 0.01) rar = RARITY_ACCURSED;
+			else if (r < 0.38 + th * 0.03) rar = RARITY_ENCHANTED;
 			if (i == 0)
-				rar = max(rar, self.ch_rarity);
-			it = (rar >= RARITY_LEGENDARY) ? Leg_May() : Item_Create(Item_RandomBase(), rar);
+				rar = max(rar, min(self.ch_rarity, RARITY_ACCURSED));
+			// A chest that is marked as the best there is has the best odds, and no more than that
+			if (Legend_Roll((i == 0 && good) ? ((self.ch_rarity >= RARITY_LEGENDARY) ? 0.08 : 0.015) : 0.002))
+				rar = RARITY_LEGENDARY;
+			it = (rar >= RARITY_LEGENDARY) ? Leg_May() : Item_Lucky(rar);
+			Dry_Set(Dry() + 1);
 		}
 		else if (i < self.ch_gear + self.ch_gems)
 			it = Gem_Random(0.15);
@@ -200,6 +223,10 @@ void qdc_chest()
 		Shuffle_Gone(self);
 		return;
 	}
+	self.ch_potions = Chest_Keep(self.ch_potions, CHEST_MEDKIT);
+	if (random() > CHEST_NAILS)
+		self.ch_nails = 0;
+	self.ch_gold = max(5, ceil(self.ch_gold * GOLD_SHARE));       // never quite empty
 	setmodel(self, strcat("progs/qdc_chest", ftos((level_num == PLACE_LARDER) ? 3 : (Place_Cave(level_num) ? 2 : (level_num ? level_num : 2))), ".mdl"));
 	self.scale = (self.ch_rarity >= RARITY_ACCURSED) ? 1.7 : 1.35;      // the good ones are big
 	float w = 15 * self.scale;

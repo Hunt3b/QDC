@@ -58,7 +58,7 @@ float Class_Move(float c)
 }
 
 float Class_Armor(float c)  { return (c == CLASS_WARDEN) ? 3 : ((c == CLASS_HEXBLADE) ? 2 : 0); }
-float Class_Leech(float c)  { return (c == CLASS_HEXBLADE) ? 6 : 0; }
+float Class_Leech(float c)  { return (c == CLASS_HEXBLADE) ? 3 : 0; }
 float Class_Crit(float c)   { return (c == CLASS_STALKER) ? 10 : 0; }
 
 // The bodies, weapons and animation are all drawn by each player's own game

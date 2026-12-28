@@ -121,13 +121,13 @@ float Skill_Num(float c, float i, float r)
 		switch ((i - 9) * 10 + c)
 		{
 		case 1: return 12 + 5 * r;     // % less damage taken
-		case 11: return 0.5 + 0.5 * r; // % of full health a second
+		case 11: return 0.3 + 0.3 * r; // % of full health a second
 		case 21: return 20 + 15 * r;   // % of your damage
 		case 2: return 10 + 5 * r;     // % attack speed
-		case 12: return r;             // % life steal
+		case 12: return 0.6 * r;       // % life steal
 		case 22: return 0.4 * r;       // seconds
-		case 3: return 3 + r;          // % of full health a second
-		case 13: return 1.5 * r;       // % of the damage dealt
+		case 3: return 2.5 + 0.5 * r;  // % of full health a second
+		case 13: return 0.8 * r;       // % of the damage dealt
 		case 23: return 7 * r;         // % less damage taken
 		case 4: return 2.5 + 0.7 * r;  // seconds
 		case 14: return 30 + 20 * r;   // % more damage, once
@@ -141,7 +141,7 @@ float Skill_Num(float c, float i, float r)
 	case 13: return 5 * r;
 	case 14: return 2 * r;
 	case 15: return 12 * r;
-	case 16: return 0.5 * r;          // % of health per monster struck
+	case 16: return 0.2 * r;          // % of health per monster struck
 	case 17: return 2 + r;            // lines of spikes
 	case 18: return 6 * r;            // % more damage taken
 	case 20: return 70 + 28 * r;
@@ -149,7 +149,7 @@ float Skill_Num(float c, float i, float r)
 	case 22: return 80 + 34 * r;
 	case 23: return 3 * r;
 	case 24: return 4 * r;
-	case 25: return r;
+	case 25: return 0.5 * r;
 	case 26: return 20 * r;           // % of your damage as bleeding
 	case 27: return r;
 	case 28: return 12 * r;
@@ -206,7 +206,7 @@ string Skill_Text(float c, float i)
 	case 18: return "Monsters that hear your War Cry take #% more damage from everyone.";
 	case 20: return "Cut through everything between you and the cursor for #% damage. Nothing can touch you on the way.";
 	case 21: return "Four burning swords circle you for 8 seconds. Each strike deals #% damage.";
-	case 22: return "A ring of blood bursts from you for #% damage. Every monster it hits heals you 3%.";
+	case 22: return "A ring of blood bursts from you for #% damage. Every monster it hits heals you 1.5%.";
 	case 23: return "+#% critical chance";
 	case 24: return "+#% attack speed";
 	case 25: return "+#% life steal and 5 health for each point";

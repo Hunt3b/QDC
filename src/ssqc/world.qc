@@ -67,6 +67,7 @@ void worldspawn()
 	registercvar("qdc_wood", "");
 	registercvar("qdc_trip", "0");
 	registercvar("qdc_deeds", "0");
+	registercvar("qdc_dry", "0");
 	came_from = cvar("qdc_from") - 1;
 	cvar_set("qdc_from", "0");
 	deeds = cvar("qdc_deeds");
@@ -86,6 +87,7 @@ void worldspawn()
 		cvar_set("qdc_saved", "0");
 		cvar_set("qdc_wood", "");
 		cvar_set("qdc_tier", "0");
+		cvar_set("qdc_dry", "0");
 		Deeds_Set(0);
 	}
 	if (place_num == PLACE_MARROW)

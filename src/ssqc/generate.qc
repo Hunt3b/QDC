@@ -1907,13 +1907,17 @@ void Gen_Fill(float c)
 		else Put_Prop(c, "urn", BRK_URN);
 	}
 
-	// A cave keeps two pieces of its set: one by the way out, one in the vault.
+	// A cave has a good chest by the way out and one in the vault. In the three under the
+	// Tithewood the one in the vault keeps a piece of that cave's set.
 	if (Place_Cave(level_num) && (role == ROLE_EXIT || role == ROLE_VAULT))
 	{
 		e = Put_Chest(c, RARITY_ENCHANTED);
 		if (e)
 		{
-			e.ch_set = Set_Here();
+			if (role == ROLE_VAULT && level_num <= PLACE_PITS)
+				e.ch_set = Set_Home();
+			else
+				e.ch_gear = 1;
 			e.ch_gold = 60;
 			e.ch_gems = 1;
 			Gen_As(e, qdc_chest);

@@ -96,7 +96,7 @@ string Set_Text(float s, float n)
 	case 13: return strcat("Whatever strikes you takes ", ftos(rint(30 * k)), " damage");
 	case 14: return "Three barrow-lights circle you and burn what they touch";
 	case 22: return strcat("+", ftos(rint(5 * k)), " cold damage, slows and freezes, 30% cold resistance");
-	case 23: return "+4% life steal, +40% stamina";
+	case 23: return "+2% life steal, +40% stamina";
 	case 24: return "Every five seconds a black tide goes out from you";
 	case 32: return strcat("+", ftos(rint(5 * k)), " fire damage, burns, 30% fire resistance");
 	case 33: return "+8% attack speed, +6% move speed";
@@ -114,10 +114,10 @@ string Set_Text(float s, float n)
 	case 83: return "+9% attack speed, +6% critical chance";
 	case 84: return "Below half your health you are alight: 30% more damage, and what is near you burns. Medkits give you half";
 	case 92: return "+7% critical chance, 10% to all resistances";
-	case 93: return "+16% damage, +3% life steal";
+	case 93: return "+16% damage, +1.5% life steal";
 	case 94: return "Half of every wound is written down and paid over five seconds, and each kill strikes out a third of what you owe. A fifth of your health is the deposit";
 	case 42: return "+8% damage, +4% critical chance, 20% lightning resistance";
-	case 43: return strcat("+", ftos(rint(5 * k)), " health for every kill");
+	case 43: return strcat("+", ftos(rint(3 * k)), " health for every kill");
 	}
 	return "Every twelfth kill tolls the bell, and all who hear it stand still";
 }
@@ -144,7 +144,7 @@ entity Set_Create(float l)
 	case 112: it.af_dmg = 7; it.af_armor = 1; break;
 	case 113: it.af_dmg = 5; it.af_hp = 18; break;
 	case 120: it.af_hp = 20; it.af_stam = 25; break;
-	case 121: it.af_hp = 28; it.af_leech = 2; break;
+	case 121: it.af_hp = 28; it.af_leech = 1; break;
 	case 122: it.af_move = 7; it.af_stam = 20; break;
 	case 123: it.af_cold = 4; it.af_dmg = 5; break;
 	case 130: it.af_hp = 18; it.af_dmg = 5; break;
@@ -173,7 +173,7 @@ entity Set_Create(float l)
 	case 183: it.af_fire = 5; it.af_crit = 5; break;
 	case 190: it.af_crit = 6; it.af_hp = 24; break;
 	case 191: it.af_hp = 38; it.af_armor = 3; break;
-	case 192: it.af_dmg = 8; it.af_leech = 2; break;
+	case 192: it.af_dmg = 8; it.af_leech = 1; break;
 	case 193: it.af_stam = 30; it.af_feast = 5; it.af_hp = 26; break;
 	}
 	it.af_fire = rint(it.af_fire * item_power);
@@ -246,14 +246,14 @@ void Set_Stats(entity p)
 			switch (s)
 			{
 			case SET_BARROW: sthorn += rint(30 * k); break;
-			case SET_DROWNED: sleech += 4; sstam += 40; break;
+			case SET_DROWNED: sleech += 2; sstam += 40; break;
 			case SET_BURNER: sspd += 8; smove += 6; break;
-			case SET_SHEPHERD: sfeast += rint(5 * k); break;
+			case SET_SHEPHERD: sfeast += rint(3 * k); break;
 			case SET_KEEPER: sdmg += 9; sarm += 5; break;
 			case SET_HARNESS: sdmg += 10; sstam += 30; break;
 			case SET_PARTY: sarm += 6; sstam += 40; break;
 			case SET_HOUSE: sspd += 9; scrit += 6; break;
-			case SET_ACCOUNT: sdmg += 16; sleech += 3; break;
+			case SET_ACCOUNT: sdmg += 16; sleech += 1.5; break;
 			}
 		if (n >= 4)
 			p.st_set = p.st_set | pow(2, s);
@@ -281,8 +281,8 @@ void Set_Reword(entity p)
 	}
 }
 
-// A piece of this set that nobody here has yet. When they have them all, a
-// legendary instead.
+// A piece of this set that nobody here has yet. When they have them all, something
+// purple instead.
 entity Set_Find(float s)
 {
 	float i, n = 0, pick = 0;
@@ -293,22 +293,30 @@ entity Set_Find(float s)
 			if (random() * n < 1)
 				pick = 100 + s * 10 + i;
 		}
-	return pick ? Set_Create(pick) : Leg_Random();
+	return pick ? Set_Create(pick) : Item_Create(Item_RandomBase(), RARITY_ACCURSED);
 }
 
-// The set that is kept in this place
-float Set_Here()
+// The set that belongs to this place
+float Set_Home()
 {
-	// One in a while, one of the epic ones. (Nobody has beaten anything yet? Not even then.)
-	if (Rare_May() && random() < 0.06)
-		return Epic_Here();
-	if (place_num >= PLACE_RIME)
-		return 1 + floor(random() * SETS);
 	if (place_num == PLACE_FAR)
 		return SET_KEEPER;
 	if (place_num >= PLACE_FELL)
 		return SET_HARNESS;
 	return Place_Cave(place_num) ? place_num - PLACE_BARROW + 1 : SET_SHEPHERD;
+}
+
+// Whose piece it is, when something here has one
+float Set_Here()
+{
+	// One in a while, one of the epic ones. (Nobody has beaten anything yet? Not even then.)
+	if (Rare_May() && random() < 0.05)
+		return Epic_Here();
+	// Only the forest and its three caves, the Ebb and the Weathering have a set of their
+	// own. Everywhere else, and a third of the time there too, it is a piece of any.
+	if ((level_num && !Place_Cave(place_num)) || place_num >= PLACE_POST || random() < 0.33)
+		return 1 + floor(random() * SETS);
+	return Set_Home();
 }
 
 void Set_Announce(entity it)

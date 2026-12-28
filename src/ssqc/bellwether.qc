@@ -433,8 +433,8 @@ void BW_Die(entity attacker, float overkill, float heavy)
 	}
 	for (i = 0; i < 5; i++)
 		Loot_EnemyDrop(o + [crandom() * 90, crandom() * 90, 10], 1, 0);
-	Set_Drop(o + '0 -50 16', SET_SHEPHERD);
-	Loot_Item(o + '40 0 16', RARITY_LEGENDARY);
+	Boss_SetPiece(o + '0 -50 16', SET_SHEPHERD, !(deeds & DEED_BELL));
+	Boss_Prize(o + '40 0 16', !(deeds & DEED_BELL));
 	Loot_Drop(Gem_Random(0.6), o + '0 30 16');
 	Graft_Boss(o + '-60 -40 16', "The Bellwether");
 	Team_Print((deeds & DEED_BELL) ? "The Bellwether is dead\n\nagain" : "The Bellwether is dead\n\nThe road south is open. For once\nthere is no bell anywhere.");
@@ -465,7 +465,7 @@ void Lair_Think()
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
 	e.clickable = TRUE;
-	e.health = BW_HEALTH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	e.health = BW_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
 	Party_Ready(e);
 	e.max_health = e.health;
 	if (self.health)

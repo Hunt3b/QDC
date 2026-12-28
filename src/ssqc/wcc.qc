@@ -996,9 +996,8 @@ void AN_Die(entity attacker, float overkill, float heavy)
 	Askstones_Out();
 	sound(self, CHAN_VOICE, "qdc/deep.ogg", 1, ATTN_NONE);
 	sound(self, CHAN_BODY, "qdc/roar.ogg", 1, ATTN_NONE);
-	Lair_Spoils(attacker, o, 10);
-	Loot_Item(o + '-40 40 16', RARITY_LEGENDARY);
-	Set_Drop(o + '0 -50 16', SET_PARTY + floor(random() * 2.99));
+	Lair_Spoils(attacker, o, 10, !(deeds & DEED_ANSWER));
+	Boss_SetPiece(o + '0 -50 16', SET_PARTY + floor(random() * 2.99), !(deeds & DEED_ANSWER));
 	if (!(deeds & DEED_ANSWER))
 		Set_Drop(o + '-30 -50 16', SET_ACCOUNT);
 	Graft_Boss(o + '-60 -40 16', "What Answers");
@@ -1024,7 +1023,7 @@ void ALair_Think()
 	e.flags = FL_MONSTER;
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
-	e.health = AN_HEALTH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	e.health = AN_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
 	Party_Ready(e);
 	e.max_health = e.health;
 	if (self.health)

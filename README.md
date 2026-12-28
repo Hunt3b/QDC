@@ -1,8 +1,23 @@
-# QDC: Quake Dungeon Crawler (prototype, round 38)
+# QDC: Quake Dungeon Crawler (prototype, round 39)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 38:**
+**New in round 39:**
+
+- **Your saved heroes come along.** They keep their level, skills and things. What they wear is brought down to the new limits below, so expect to hit less hard and heal less. The game first copies the old save to `qdc\data\qdc_save_before39.txt` and never touches that copy again.
+- **It is a good deal harder.** Monsters and bosses last longer and hit harder from the first level on, and more so with every hero in the team. For an easier game, turn `qdc_enemy_health` and `qdc_enemy_damage` down (below).
+- **The country grows with you.** Everything out of doors, and the caves there, rises with the team's level. Each place has the least it will ever be. The four levels under the town stay as they are.
+- **About a third of the loot, and more of it for you.** Fewer pieces drop, and they fit the classes that are playing more often. Purple is now really better than blue from the same place. Less gold, too.
+- **Legendaries are rare.** A long time without one makes the next more likely.
+- **Sets turn up less often**, and in more places than before.
+- **Fewer medkits, more rockets.** Rockets and grenades now come at a rate that fits the launchers you find, and what the team carries counts.
+- **Life steal is weaker**, on gear and in skills, and all of it together gives back no more than 4% of your health in a second.
+- **Damage, speed and critical chance from many items** add up to a little less than before.
+- **Nightmare is for the fight, not for levels.** Each step gives 3% more experience, up to ten steps.
+- **The character screen (C)** shows what your armour stops in the place where you are, and life steal to a tenth.
+- Old Charcoal Joss swears that some of what is lying about down there wasn't there last week. A saint who can't stand to be touched. A purse that isn't quite empty. A watch nobody has dared to wind.
+
+**From round 38:**
 
 - **See who has joined.** **Host co-op** on the title screen lists everybody who is connected, by room name or by address, and who is still loading. Your friends see the same list while they wait.
 - **Joining at the title screen is quick.** Friends no longer fetch a file from the host that they already have, which could leave them on the red loading screen.
@@ -229,7 +244,7 @@ Then step into the portal in the middle of the square.
 | Class | Weapons | How it plays | Health | Extra |
 |---|---|---|---|---|
 | Warden | Great axe, cleaver, mace | Slow swings that hit a wide arc | 200 | 3 armour, slightly slower walk |
-| Hexblade | Two longswords, or a Hellblade | Quick swings, one from each hand | 150 | Heals 6% of damage dealt, 2 armour |
+| Hexblade | Two longswords, or a Hellblade | Quick swings, one from each hand | 150 | Heals 3% of damage dealt, 2 armour |
 | Voidcaller | Rune Staff, Storm Rod | Lightning that jumps between enemies | 110 | Mid range |
 | Stalker | Bolt Caster, Repeater | Iron crossbow bolts | 120 | Long range, +10% crit, faster walk |
 
@@ -316,7 +331,9 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
 
 - **Legendary** (orange): one of a kind, with a power that changes how you play.
   For example, *Gravemaker* makes whatever it kills explode, and *Last Breath*
-  cheats death once every two minutes. The boss always drops one.
+  cheats death once every two minutes. They are rare, and there are none in the four levels
+  on your first way down. A boss is the best place to look. The longer you go without one,
+  the better the odds get.
 - **Fire** burns over time, **frost** slows and then freezes solid, and
   **poison** eats away slowly and weakens. Monsters can do the same to you.
 - **Resistances** take a share off damage of one kind, up to 75%. *Of the Salamander*
@@ -348,7 +365,7 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
 
 ### Item sets
 
-Set items have green names. Hover over one to see all four pieces, which of them you wear, and what
+Set items have green names. They are rare. Hover over one to see all four pieces, which of them you wear, and what
 two, three and four of them do.
 
 | Set | Where | With all four |
@@ -358,9 +375,9 @@ two, three and four of them do.
 | The Charcoal Burner's Best | The Charcoal Pits | You smoulder: whatever comes close catches fire |
 | The Shepherd's Keeping | The Tithewood and the Bellwether | Every twelfth kill tolls the bell, and all who hear it stand still |
 
-A cave always holds two pieces of its set, in **reliquaries**: one near the way out and one in a locked vault.
-Its named monsters may carry more. You are never given a piece somebody in the team already has, so a second visit
-finishes most sets.
+Each of the three caves keeps one piece of its set in a **reliquary**, in a locked vault. Bosses and named monsters
+may carry more, and now and then a piece of any set turns up somewhere else altogether. You are never given a piece
+somebody in the team already has.
 
 ## Named monsters
 
@@ -484,16 +501,18 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_fog` | 1 | Fog, 0 to 1 (settings screen) |
 | `qdc_auto` | 1 | 0 = never turn effects, shadows, relief and glow down when the game runs slowly |
 | `qdc_team` | 1 | 0 = no health bars for the other heroes |
+| `qdc_loot` | 1 | How much gear and how many runes there are to find (3 = about what it was before round 39) |
+| `qdc_rare` | 1 | How often legendaries and pieces of sets turn up |
 | `qdc_luck` | 1 | How much the loot leans toward things better than yours (0 = plain chance) |
 | `qdc_save` | 1 | 0 = never save the game (set by whoever hosts) |
 | `qdc_insane` | 1 | 0 = no visions on level 4 (also on the settings screen) |
 | `qdc_mouselock` | 1 | 0 = the mouse can leave the window (also on the settings screen) |
 | `qdc_cursor` | 1 | Size of the axe pointer (also on the settings screen) |
 | `qdc_hud` | 0.78 | Size of the status bar (also on the settings screen) |
-| `qdc_party_health` / `qdc_party_boss` | 0.45 / 0.65 | Extra health for monsters / the boss, for each hero after the first |
-| `qdc_party_damage` | 0.1 | How much harder everything hits, for each hero after the first |
+| `qdc_party_health` / `qdc_party_boss` | 0.6 / 0.7 | Extra health for monsters / the boss, for each hero after the first |
+| `qdc_party_damage` | 0.15 | How much harder everything hits, for each hero after the first |
 | `qdc_party_pack` | 0.22 | Chance that a small monster brings a friend, for each hero after the first |
-| `qdc_party_loot` | 0.45 | More loot, for each hero after the first |
+| `qdc_party_loot` | 0.4 | More loot, for each hero after the first |
 | `qdc_music` | 0.7 | Music volume, 0 to 1 (also on the settings screen) |
 | `qdc_hitstop` / `qdc_hitstop_heavy` | 0.06 / 0.14 | Freeze on hit, in seconds |
 | `qdc_gib_overkill` / `qdc_gib_count` | 30 / 12 | How easily bodies burst, and into how many pieces |
@@ -507,7 +526,7 @@ spawn one of each monster, `impulse 121` to `impulse 132` named ones and `133` a
 `impulse 25` takes you to the town with the vendors open.
 `impulse 26` gives you a level, `impulse 28` (on level 4) goes straight to the boss.
 `impulse 17` kills everything near you, `impulse 141` to `160` bring a monster with each
-strange attack, `impulse 171` to `204` put on each legendary, and `impulse 211` to `222`
+strange attack, `impulse 171` to `220` put on each legendary, and `impulse 231` to `242`
 bring a rider on each kind of mount.
 `map qdc_woods`, `map qdc_marrow` and `map qdc_c1` to `qdc_c3` go straight to the new places, and with `sv_cheats 1`
 `cmd qdc_set 1` to `4` puts on a whole set.
@@ -533,7 +552,7 @@ health. If nobody comes, or everybody is down, the level begins again.
 
 **The game grows with the team.** For each hero after the first:
 
-- monsters have 45% more health and bosses 65% more, and everything hits 10% harder;
+- monsters have 60% more health and bosses 70% more, and everything hits 15% harder;
 - packs have more of the small ones, and the team starts with one more life;
 - chests, named monsters and ordinary ones drop more. Gold goes to everyone nearby.
 

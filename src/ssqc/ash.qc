@@ -795,9 +795,8 @@ void DR_Die(entity attacker, float overkill, float heavy)
 	self.dr_parts = world;
 	setorigin(self, [o_x, o_y, self.bw_lair.origin_z]);
 	sound(self, CHAN_VOICE, "qdc/roar.ogg", 1, 0);
-	Lair_Spoils(attacker, o, 8);
-	Epic_Drop(o + '0 -50 16', (deeds & DEED_WYRM) ? 0.5 : 1);
-	Epic_Drop(o + '-30 -50 16', 0.15);
+	Lair_Spoils(attacker, o, 8, !(deeds & DEED_WYRM));
+	Epic_Drop(o + '0 -50 16', (deeds & DEED_WYRM) ? 0.15 : 0.5);
 	Letter_Drop([o_x, o_y - 150, self.bw_lair.origin_z], 1);
 	Graft_Boss(o + '-60 -40 16', "The Dragon of Vambrace");
 }
@@ -822,7 +821,7 @@ void DLair_Think()
 	e.flags = FL_MONSTER;
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
-	e.health = DR_HEALTH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	e.health = DR_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
 	Party_Ready(e);
 	e.max_health = e.health;
 	if (self.health)

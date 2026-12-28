@@ -29,7 +29,9 @@ float Threat() { return Threat_Of(place_num, run_num, tier_num); }
 float Off_Road() { return Place_Wild(place_num) || Place_Cave(place_num); }
 float Riches() { return bound(0, (Threat() + Off_Road() * 0.6) / 8, 1); }
 float Rare_May() { return run_num > 0 || Off_Road(); }      // legendaries at all
-float Threat_Loot(float t) { return 1 + 0.10 * t + 0.045 * max(0, t - 3); }      // a little faster once the campaign is beaten
+float Threat_Loot(float t) { return 1 + 0.08 * t + 0.015 * max(0, t - 3); }      // a little faster once the campaign is beaten
+// The same before round 39, turned about: what a thing's old strength says of where it came from
+float Threat_Loot_Was(float k) { return max(0, (k <= 1.3) ? (k - 1) / 0.1 : 3 + (k - 1.3) / 0.145); }
 
 // Percent bonuses from many items add up to less and less: x is what is
 // written on the items, cap is what you could never quite reach.

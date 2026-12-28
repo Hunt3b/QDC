@@ -299,6 +299,7 @@ float Tier_More(float t, float what)
 	float place = getstatf(STAT_QDC_LEVEL), run = getstatf(STAT_QDC_RUN), a, b;
 	if (!place)
 		place = 1;                 // in the town: as it will be below
+	team_level = getstatf(STAT_QDC_LVL);      // near enough: the others are not far off
 	a = Threat_Of(place, run, 0);
 	b = Threat_Of(place, run, t);
 	if (what == 1) return rint(100 * Threat_Health(b) / Threat_Health(a) - 100);
@@ -322,7 +323,7 @@ void Set_Team(vector o, float wide, float u)
 	if (Set_Button(p + [100 * u, 0, 0], ">", u, host && t < TIER_MAX) && t < TIER_MAX)
 		rule_hover = 2;
 	y = 18 * u;
-	string s = "Monsters everywhere, not only below the portal, get tougher and hit harder with every step. They also teach you more and leave better things behind. It counts at once, and is kept with your saved game.";
+	string s = "Monsters everywhere, not only below the portal, get tougher and hit harder with every step. They leave better things behind, and teach you only a little more. It counts at once, and is kept with your saved game.";
 	y += Hud_Wrap(o + [0, y, 0], s, 6.4 * u, wide, '0.8 0.74 0.64');
 	if (t)
 		y += 3 * u + Hud_Wrap(o + [0, y + 3 * u, 0], sprintf("Now: about %d%% more health, %d%% harder blows, %d%% more experience than Normal", Tier_More(t, 1), Tier_More(t, 2), Tier_More(t, 3)), 6.4 * u, wide, '1 0.6 0.4');

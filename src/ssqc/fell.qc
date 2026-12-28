@@ -320,7 +320,7 @@ void Fell_Frame()
 			Deeds_Set(deeds | DEED_HAGGARD);
 			e = Leg_Create(39);
 			Loot_Drop(e, haggard_at + '0 0 16');
-			Loot_Item(haggard_at + '40 0 16', RARITY_LEGENDARY);
+			Loot_Item(haggard_at + '40 0 16', RARITY_ACCURSED);
 			Loot_Drop(Gem_Random(0.6), haggard_at + '-40 0 16');
 			Team_Print("The haggard is dead\n\nThere is a line round her, wound and wound.\nThe other end of it was never tied to anything.");
 		}
@@ -964,10 +964,8 @@ void AG_Die(entity attacker, float overkill, float heavy)
 	}
 	for (i = 0; i < 6; i++)
 		Loot_EnemyDrop(o + [crandom() * 90, crandom() * 90, 10], 1, 0);
-	Set_Drop(o + '0 -50 16', SET_HARNESS);
-	Set_Drop(o + '-40 -20 16', SET_HARNESS);
-	Loot_Item(o + '40 0 16', RARITY_LEGENDARY);
-	Loot_Item(o + '40 40 16', RARITY_LEGENDARY);
+	Boss_SetPiece(o + '0 -50 16', SET_HARNESS, !(deeds & DEED_VAIL));
+	Boss_Prize(o + '40 0 16', !(deeds & DEED_VAIL));
 	Loot_Drop(Gem_Random(0.6), o + '0 30 16');
 	Graft_Boss(o + '-60 -40 16', "The Austringer");
 	Deeds_Set(deeds | DEED_VAIL);
@@ -994,7 +992,7 @@ void FLair_Think()
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
 	e.clickable = TRUE;
-	e.health = AG_HEALTH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	e.health = AG_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
 	Party_Ready(e);
 	e.max_health = e.health;
 	if (self.health)

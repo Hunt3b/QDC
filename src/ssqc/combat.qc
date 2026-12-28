@@ -14,16 +14,36 @@ float Nem_Deals(entity e, float damage);
 float Has_Part(entity p, float k);
 .float st_set;               // sets this hero wears all of, 1 bit each (sets.qc)
 void Leg_Kill(entity p, entity victim);
+float Leg_Strikes(entity e, entity p, float damage);      // legends.qc
+void Leg_Fare(entity p);
 
-// Life steal. However hard you hit, one blow gives back no more than a
-// twentieth of your health.
+// This much armour stops half of a blow here
+float Armour_Half() { return 20 + 3 * Threat(); }
+
+// Life steal, and everything else that turns blows into health. However hard and however
+// often you hit, all of it together gives back no more than this share of your health in
+// a second. What isn't used is saved up for one second and no longer.
+#define LEECH_SECOND 0.04
+.float leech_left, leech_time;
+void Leech_Heal(entity p, float n)
+{
+	float most = p.max_health * LEECH_SECOND;
+	p.leech_left = min(most, p.leech_left + (time - p.leech_time) * most);
+	p.leech_time = time;
+	if (p.health <= 0 || p.health >= p.max_health)
+		return;
+	n = min(n, p.leech_left);
+	p.leech_left -= n;
+	Hero_Heal(p, n);
+}
+
 void Leech(entity p, float dealt)
 {
 	float k = p.st_leech;
 	if (p.haste_kind == HASTE_BLOOD && time < p.haste_until)
 		k += Sk(p, 10);          // Red Thirst
 	if (k > 0 && p.health > 0)
-		Hero_Heal(p, min(dealt * k / 100, p.max_health * 0.05));
+		Leech_Heal(p, dealt * k / 100);
 }
 
 // Lifeline: some of what a Voidcaller does to monsters goes to whoever needs
@@ -41,7 +61,7 @@ void Lifeline(entity p, float dealt)
 		}
 	if (!best)
 		return;
-	Hero_Heal(best, min(dealt * Sk(p, 10) / 100, best.max_health * 0.04));
+	Leech_Heal(best, dealt * Sk(p, 10) / 100);
 	if (time > p.line_next)
 	{
 		p.line_next = time + 0.35;
@@ -167,6 +187,10 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 
 	if (attacker.classname == "player" && targ.classname == "enemy" && (attacker.st_rune || attacker.st_set))
 		damage = Rune_Strikes(targ, attacker, damage, heavy);
+	if (attacker.classname == "player" && targ.classname == "enemy" && attacker.st_leg >= LP_GLASS)
+		damage = Leg_Strikes(targ, attacker, damage);
+	if (targ.classname == "player" && (targ.st_leg & LP_GLASS) && attacker != targ)
+		damage = damage * GLASS_MORE;
 	if (targ.classname == "player" && attacker != targ && (targ.st_rune || targ.st_set))
 	{
 		damage = Rune_Takes(targ, attacker, damage);
@@ -185,9 +209,10 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	if (Beast_Shield(targ, attacker, heavy))
 		damage = damage * 0.12;
 
-	// Armour blocks a share of every hit: 5 blocks 20%, 10 blocks 33%, 20 blocks 50%.
+	// Armour blocks a share of every hit. On the first level 5 blocks 20%, 10 blocks 33%
+	// and 20 blocks 50%. Deeper down it takes more to block as much.
 	if (targ.st_armor > 0)
-		damage = max(1, damage * (20 + 3 * Threat()) / (20 + 3 * Threat() + targ.st_armor));
+		damage = max(1, damage * Armour_Half() / (Armour_Half() + targ.st_armor));
 
 	// Crates, barrels and walls: no blood, no knockback.
 	if (targ.qdc_solidprop)
@@ -225,6 +250,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		sound(targ, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NORM);
 		Glory(targ.origin, 45);
 	}
+	if (targ.health <= 0 && (targ.st_leg & LP_COIN) && targ.classname == "player")
+		Leg_Fare(targ);
 	if (targ.health <= 0)
 		Graft_Rise(targ);
 	if (targ.health > 0 && (fire || cold || pois))

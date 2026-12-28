@@ -68,7 +68,7 @@ void Graft_Stats(entity p, float bothhands)
 	{
 		p.st_dmg = p.st_dmg * 1.6;
 		p.st_offdmg = p.st_offdmg * 1.6;
-		p.st_leech += 6;
+		p.st_leech += 3;
 		p.st_move = p.st_move * 1.25;
 		p.st_swingtime = p.st_swingtime * 0.85;
 	}

@@ -25,8 +25,8 @@ void Sheet_Send(entity p)
 	s = strcat(s, Sheet_Line("Extra jumps", p.st_chain, ""), Sheet_Line("Extra bolts", p.st_split, ""));
 
 	s = strcat(s, "#STAYING ALIVE\n", strcat("Health|", ftos(max(0, rint(p.health))), " of ", ftos(p.max_health)), "\n");
-	s = strcat(s, "Armour|", ftos(rint(p.st_armor)), strcat("  (", ftos(rint(100 - 2000 / (20 + p.st_armor))), "%)\n"));
-	s = strcat(s, Sheet_Line("Life steal", p.st_leech, "%"), Sheet_Line("Health a kill", p.st_feast, ""));
+	s = strcat(s, "Armour|", ftos(rint(p.st_armor)), strcat("  (", ftos(rint(100 * p.st_armor / (Armour_Half() + p.st_armor))), "%)\n"));
+	s = strcat(s, p.st_leech ? sprintf("Life steal|%.1f%%\nAt most a second|%.0f\n", p.st_leech, p.max_health * LEECH_SECOND) : "", Sheet_Line("Health a kill", p.st_feast, ""));
 	s = strcat(s, Sheet_Line("Strikes back", p.st_thorn, ""));
 	s = strcat(s, sprintf("Sprints for|%.1f s\n", p.stam_max), Sheet_Line("Speed", p.st_move, ""));
 	n = Graft_Count(p);

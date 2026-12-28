@@ -67,7 +67,7 @@ string Item_Save(entity e)
 	s = strcat(s, Bar(e.af_pow, e.af_graft, e.af_stam), Bar(e.af_thorn, e.af_feast, e.it_flesh));
 	s = strcat(s, Bar(e.it_fgrade, e.it_ipow, e.it_rmul));
 	s = strcat(s, Bar(e.af_rfire, e.af_rcold, e.af_rpois), Bar(e.af_rstorm, e.af_rall, e.it_rune));
-	return strcat(s, "31|", e.netname);        // which round's rules it was made by
+	return strcat(s, "39|", e.netname);        // which round's rules it was made by
 }
 
 // Things found before round 22 had far more fire, frost and percentages on
@@ -92,6 +92,54 @@ void Item_Tame(entity e)
 	e.af_explode = ceil(e.af_explode * 0.5 * k);
 	e.af_chain = ceil(e.af_chain * 0.6 * k);
 	e.af_split = ceil(e.af_split * 0.5 * k);
+}
+
+// Things from before round 39 were stronger: weapons grew faster with where they came
+// from, and life steal was worth twice what it is. They keep their names, their runes and
+// everything they do, and their numbers come down to what the same place gives now.
+float Iron_From(float x)          // Iron (items.qc) turned about
+{
+	return (sqrt(0.3249 + 1.72 * max(1, x)) - 0.57) / 0.86;
+}
+float Settle_Ratio(float have, float plain) { return (have && plain) ? have / plain : 0; }
+void Item_Settle(entity e)
+{
+	if (e.it_kind == SLOT_GEM)
+		return;
+	float was = e.it_ipow, now, k, pc, held = item_power;
+	float weapon = (e.it_kind == SLOT_WEAPON || e.it_kind == SLOT_FOUND);
+	if (!was && weapon)
+		was = Iron_From(e.it_dmg / max(1, Base_Damage(e.it_base) * ((e.it_kind == SLOT_WEAPON && e.it_leg) ? 1.15 : 1)));
+	if (!was && e.it_leg)
+	{
+		// Its bonuses are fixed: what they were multiplied by says where it was found
+		item_power = 1;
+		entity m = (e.it_leg > 100) ? Set_Create(e.it_leg) : Leg_Create(e.it_leg);
+		item_power = held;
+		was = max(Settle_Ratio(e.af_hp * ((e.it_leg > 100) ? 1 : LEG_MORE), m.af_hp), Settle_Ratio(e.af_fire, m.af_fire), Settle_Ratio(e.af_cold, m.af_cold), Settle_Ratio(e.af_thorn, m.af_thorn));
+		remove(m);
+	}
+	was = bound(1, was ? was : 1.3, 4);
+	now = Threat_Loot(Threat_Loot_Was(was));
+	k = now / was;
+	pc = (1 + (now - 1) * 0.4) / (1 + (was - 1) * 0.4);
+	if (weapon)
+		e.it_dmg = rint(e.it_dmg * Iron(now) / Iron(was));
+	if (e.it_ipow)
+		e.it_ipow = now;
+	e.af_fire = ceil(e.af_fire * k);
+	e.af_cold = ceil(e.af_cold * k);
+	e.af_pois = ceil(e.af_pois * k);
+	e.af_hp = ceil(e.af_hp * k);
+	e.af_armor = ceil(e.af_armor * k);
+	e.af_thorn = ceil(e.af_thorn * k);
+	e.af_explode = ceil(e.af_explode * k);
+	e.af_feast = ceil(e.af_feast * k * 0.6);
+	e.af_dmg = ceil(e.af_dmg * pc);
+	e.af_spd = ceil(e.af_spd * pc);
+	e.af_crit = ceil(e.af_crit * pc);
+	e.af_move = ceil(e.af_move * pc);
+	e.af_leech = ceil(e.af_leech * pc) / 2;
 }
 
 entity Item_Load(entity p, string s)
@@ -153,7 +201,7 @@ entity Item_Load(entity p, string s)
 		e.af_rall = stof(argv(40));
 		e.it_rune = stof(argv(41));
 	}
-	float old = (n < 38);
+	float old = (n < 38), before = (n < 44 || stof(argv(n - 2)) < 39);
 	e.netname = argv(n - 1);           // older ones have fewer numbers
 	e.it_kind = Item_BaseKind(e.it_base);
 	vector sz = Item_BaseSize(e.it_base);
@@ -161,6 +209,8 @@ entity Item_Load(entity p, string s)
 	e.it_h = sz_y;
 	if (old)
 		Item_Tame(e);
+	if (before)
+		Item_Settle(e);
 	Item_Describe(e);
 	return e;
 }

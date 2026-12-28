@@ -683,9 +683,8 @@ void KP_Die(entity attacker, float overkill, float heavy)
 	}
 	for (i = 0; i < 5; i++)
 		Loot_EnemyDrop(o + [crandom() * 90, crandom() * 90, 10], 1, 0);
-	Set_Drop(o + '0 -50 16', SET_KEEPER);
-	Set_Drop(o + '-40 -20 16', SET_KEEPER);
-	Loot_Item(o + '40 0 16', RARITY_LEGENDARY);
+	Boss_SetPiece(o + '0 -50 16', SET_KEEPER, !(deeds & DEED_KEEPER));
+	Boss_Prize(o + '40 0 16', !(deeds & DEED_KEEPER));
 	Loot_Drop(Gem_Random(0.6), o + '0 30 16');
 	Graft_Boss(o + '-60 -40 16', "The Keeper");
 	Letter_Drop(o + '0 -90 16', 2);
@@ -718,7 +717,7 @@ void KLair_Think()
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
 	e.clickable = TRUE;
-	e.health = KP_HEALTH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	e.health = KP_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
 	Party_Ready(e);
 	e.max_health = e.health;
 	if (self.health)

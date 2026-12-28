@@ -104,13 +104,13 @@ void Rune_Drop(vector o, float n)
 {
 	float i;
 	for (i = 0; i < n; i++)
-		Loot_Drop(Rune_Create(Rune_Base(), (random() < 0.4 + 0.3 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED), o + [crandom() * 40, crandom() * 30, 0]);
+		Loot_Drop(Rune_Create(Rune_Base(), (random() < 0.25 + 0.3 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED), o + [crandom() * 40, crandom() * 30, 0]);
 }
 
 // Something has died there. rank: as Loot_EnemyDrop
 void Rune_May(vector o, float rank)
 {
-	if (Rune_Here() && random() < ((rank == 2) ? 0.6 : (rank ? 0.12 : 0.012 * Party_Loot())))
+	if (Rune_Here() && random() < By(rank, 0.004 * Party_Loot(), 0.004 * Party_Loot(), 0.04, 0.2) * autocvar_qdc_loot)
 		Rune_Drop(o, 1);
 }
 
@@ -128,7 +128,7 @@ float Epic_Here()
 
 void Epic_Drop(vector o, float chance)
 {
-	if (random() < chance)
+	if (random() < chance * autocvar_qdc_rare)
 		Set_Drop(o, Epic_Here());
 }
 
@@ -212,7 +212,7 @@ float Rune_Strikes(entity e, entity p, float damage, float heavy)
 	if ((p.st_rune & RUNE_BIT(RUNE_FEHU)) && p.health < p.max_health * 0.34 && p.health > 0 && time > p.rune_fehu)
 	{
 		p.rune_fehu = time + 0.35;             // however fast the blows come
-		Hero_Heal(p, min(damage * 0.1, p.max_health * 0.035));
+		Leech_Heal(p, damage * 0.1);
 	}
 	if (rune_busy)
 		return damage;

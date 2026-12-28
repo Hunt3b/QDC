@@ -122,7 +122,7 @@ void Vendor_Stock()
 			r = random();
 			do
 			{
-				it = Item_Create(Item_RandomBase(), (r < 0.04 + 0.45 * Riches()) ? RARITY_ACCURSED : ((i % 4 == 0) ? RARITY_COMMON : RARITY_ENCHANTED));
+				it = Item_Create(Item_RandomBase(), (r < 0.03 + 0.25 * Riches()) ? RARITY_ACCURSED : ((i % 4 == 0) ? RARITY_COMMON : RARITY_ENCHANTED));
 				// First four shelves are weapons, the rest armour.
 				if ((i < 4) == (it.it_kind == SLOT_WEAPON) && it.it_kind != SLOT_RING && it.it_kind != SLOT_AMULET)
 					break;
@@ -130,7 +130,7 @@ void Vendor_Stock()
 			} while (1);
 			Shop_Add(it, Item_Value(it));
 		}
-		if (run_num && random() < 0.5)
+		if (run_num && random() < 0.08)
 		{
 			it = Leg_Random();
 			Shop_Add(it, Item_Value(it));
@@ -161,11 +161,11 @@ void Vendor_Stock()
 	}
 	else if (self.qdc_kind == 5)
 	{
-		it = Set_Find(1 + floor(random() * SETS));
+		it = (random() < 0.3) ? Set_Find(1 + floor(random() * SETS)) : Item_Create(ITEM_RING, RARITY_ACCURSED);
 		Shop_Add(it, Item_Value(it));
 		for (i = 0; i < 5; i++)
 		{
-			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 4 - 2 * Riches()) ? RARITY_ENCHANTED : RARITY_ACCURSED);
+			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (i < 4.5 - Riches()) ? RARITY_ENCHANTED : RARITY_ACCURSED);
 			Shop_Add(it, Item_Value(it));
 		}
 		for (i = 0; i < 2; i++)
@@ -206,7 +206,7 @@ void Vendor_Stock()
 	}
 	else if (self.qdc_kind == 10)
 	{
-		it = Set_Find(1 + floor(random() * SETS));
+		it = (random() < 0.3) ? Set_Find(1 + floor(random() * SETS)) : Item_Create(ITEM_RING, RARITY_ACCURSED);
 		Shop_Add(it, Item_Value(it));
 		for (i = 0; i < 8; i++)
 		{
@@ -349,7 +349,7 @@ void Shop_Buy(entity p, float n)
 	else if (k == SHOP_MYSTERY)
 	{
 		float r = random();
-		entity it = (r < 0.07) ? Leg_May() : ((r < 0.25) ? Gem_Random(0.4) : Item_Create(Item_RandomBase(), (r < 0.3 + 0.3 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED));
+		entity it = (r < 0.012 && Rare_May()) ? Leg_Random() : ((r < 0.25) ? Gem_Random(0.4) : Item_Create(Item_RandomBase(), (r < 0.3 + 0.3 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED));
 		if (!Inv_Give(p, it, FALSE))
 		{
 			remove(it);

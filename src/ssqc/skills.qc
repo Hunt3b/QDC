@@ -575,7 +575,7 @@ void Skill_Frame(entity p)
 				sound(p, CHAN_AUTO, "player/axhit1.wav", 0.8, ATTN_NORM);
 				Leech(p, dmg * n);
 				if (p.sk[6])
-					Hero_Heal(p, p.max_health * Sk(p, 6) / 100 * n);
+					Leech_Heal(p, p.max_health * Sk(p, 6) / 100 * n);
 			}
 		}
 	}
@@ -749,7 +749,7 @@ void Skill_Do(entity p, float n)
 				Patch_Leave(p, p.origin + [cos(i * 0.785) * 120, sin(i * 0.785) * 120, 0], Sk(p, 8) / 0.5, 0, 4);
 		}
 		k = Skill_Blast(p, p.origin, 240, dmg, 200, 0);
-		Hero_Heal(p, p.max_health * 0.03 * min(k, 12));
+		Hero_Heal(p, p.max_health * 0.015 * min(k, 10));
 		break;
 
 	case 30:     // Frost Nova

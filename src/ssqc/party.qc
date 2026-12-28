@@ -7,11 +7,11 @@
 //                   joins or leaves, the ones already standing change too.
 //   Rewards         more equipment and medkits, so there is some for everyone
 
-var float autocvar_qdc_party_health = 0.45;       // for each hero after the first
-var float autocvar_qdc_party_boss = 0.65;
-var float autocvar_qdc_party_damage = 0.1;
+var float autocvar_qdc_party_health = 0.6;       // for each hero after the first
+var float autocvar_qdc_party_boss = 0.7;
+var float autocvar_qdc_party_damage = 0.15;
 var float autocvar_qdc_party_pack = 0.22;         // chance of one more, for each small monster
-var float autocvar_qdc_party_loot = 0.45;
+var float autocvar_qdc_party_loot = 0.4;
 
 float party_now;         // heroes in the level at the moment
 .float party_was;        // how many this monster was last made ready for
@@ -57,14 +57,38 @@ void Party_Adjust(entity e)
 	e.party_was = x + 1;
 }
 
+// How far along the team is, for the country outside (Threat_Of). It is settled when they
+// arrive, and again when somebody comes or goes, not with every level they gain there.
+void Team_Level()
+{
+	entity p;
+	float n = 0, sum = 0;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.qdc_class)
+		{
+			n++;
+			sum += max(1, p.xp_level);
+		}
+	sum = n ? rint(sum / n) : team_level;
+	if (sum == team_level)
+		return;
+	team_level = sum;
+	item_power = Threat_Loot(Threat());
+}
+
 void Team_Print(string s);
-float party_told;
+float party_told, party_classed;
 void Party_Count()
 {
 	entity p;
 	float n = 0;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		n++;
+	if (n != party_classed || time < 20)
+	{
+		party_classed = n;
+		Team_Level();
+	}
 	party_now = n;
 	if (!level_num || time < 20)
 	{
