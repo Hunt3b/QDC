@@ -13,6 +13,7 @@
 #define FOLK_PRIEST 19
 #define FOLK_SMITH 20
 #define FOLK_SQUIRE 21
+#define FOLK_ARCHER 22          // (in no town: alatreon.qc)
 
 string North_Name(float k)
 {

@@ -240,6 +240,7 @@ void StartFrame()
 	if (place_num == PLACE_RIME)
 		Rime_Frame();
 	Wcc_Frame();
+	Archer_Frame();
 	Gent_Frame();
 	// Share the team's progress with every player's HUD.
 	entity p;

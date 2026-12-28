@@ -4,7 +4,7 @@
 // Folk_Asks in src/ssqc/town.qc says who they are. An answer should stay under about
 // 330 letters or it runs out of the window.
 // who: FOLK_* (src/ssqc/town.qc), and 10 more for the people of Marrowby,
-// the two on the high ground, and those of Skarhold and Emberley (src/ssqc/folk.qc).
+// the two on the high ground, 14 for Alatreon, who lives nowhere, and those of Skarhold and Emberley (src/ssqc/folk.qc).
 
 string Lore_Name(float who)
 {
@@ -17,6 +17,7 @@ string Lore_Name(float who)
 	case 18: return "Widow Annis";
 	case 17: return "Old Charcoal Joss";
 	case 13: return "The Tallyman";
+	case 14: return "Alatreon";
 	case 20: return "Sergeant Ondry Kesh";
 	case 21: return "Perrin";
 	case 22: return "Hild Nine-Finger";
@@ -45,6 +46,7 @@ string Lore_Face(float who)
 	case 18: return "m8";
 	case 17: return "m7";
 	case 13: return "m3";
+	case 14: return "x22";
 	case 20: return "f10";
 	case 21: return "f11";
 	case 22: return "n12";
@@ -65,6 +67,7 @@ string Lore_Greeting(float who)
 {
 	switch (who)
 	{
+	case 14: return "Ask away! I promise to answer honestly, or at least well.";        // Alatreon
 	case 5: return "Ask, then. I am old, and most of what I know is no use to anybody, but you are welcome to it.";        // Elder Maren
 	case 3: return "Peace on you. Speak quietly. It is not asleep so much as not looking.";        // Brother of the Lamp
 	case 4: return "Gate's quiet. Ask away. Keeps me from counting the noises.";        // Watchman
@@ -197,6 +200,12 @@ string Lore_Ask(float who, float i)
 	case 253: return "He was sorry?";
 	case 254: return "What is in the bottom cave?";
 	// Private Dahl
+	case 140: return "Who are you?";
+	case 141: return "What are you doing out here?";
+	case 142: return "Do you ever put the bow down?";
+	case 143: return "Whose side are you on?";
+	case 144: return "Have you ever been arrested?";
+	case 145: return "Would you travel with us?";
 	case 260: return "Who are you?";
 	case 261: return "What were you sent to do?";
 	case 262: return "Who was whistling?";
@@ -304,6 +313,8 @@ float Lore_After(float who, float i)
 	case 261: return 0;
 	case 262: return 1;
 	case 264: return 3;
+	case 144: return 3;
+	case 145: return 0;
 	case 265: return 2;
 	case 271: return 0;
 	case 273: return 2;
@@ -432,6 +443,12 @@ string Lore_Answer(float who, float i)
 	case 253: return "He made a noise like a dog that's broken a cup. I've hunted all my life. There's beasts that kill to eat, and there's beasts that are bad. He's neither. Somebody taught him a game when he was small, and went away, and he's been playing it on his own ever since, and it needs two.";
 	case 254: return "A larder. That's what I'd call it. All hung up neat, every one of them, and none of it eaten. I've seen a jackdaw keep buttons that way. He's saving them. I think he's got it in his head that somebody's coming back, and will want to see how many he's got.";
 	// Private Dahl
+	case 140: return "Alatreon. Ranger, archer, friend to most animals and some people. The hood is for the rain. And the wanted posters. Mostly the rain.";
+	case 141: return "Walking. I pick a direction in the morning, and if I meet something dreadful I shoot it, and if I meet someone hungry I give them somebody else's lunch. It isn't a plan, but it has never once let anybody down except the people with the lunch.";
+	case 142: return "I did, in the spring. For an hour. A thing with nine legs came out of a hedge and I had to hit it with a cheese. So now I keep one on the string. Out, nock, draw, breathe, ease, back. It's very restful. You should see me at weddings.";
+	case 143: return "Yours, by the look of what's chasing you. I don't do banners. Good is simple enough: you see somebody under a thing, and you get the thing off them. It's only when you write it down that it goes bad.";
+	case 144: return "Four times! Twice for letting other people's prisoners out, once for letting myself out, and once for a goose. I maintain that the goose came with me of its own free will.";
+	case 145: return "You're kind to ask, but I'd be gone by breakfast, and I'd have given away your boots. No, I'll turn up. Some field or other, when you've stopped expecting it. If an arrow goes past your ear and hits something behind you, that's me saying hello.";
 	case 260: return "Imre Dahl, Private, Winter Party, attached to Fourth Survey. I carried the relay. There's fourteen of us. I say 'there's'. Hild says I can say 'there's' for as long as I like.";
 	case 261: return "Third Survey went through a door after a man in a grey coat, and stopped answering. Then a signal came up on this mountain, on their channel, dead regular. We were sent to find it, put a base beside it and wait. Marsh worked out what it was at Camp Two. It's a whistle. It's somebody whistling, very slowly.";
 	case 262: return "That's just it. It came from inside the cave, and there was nobody in the cave. There was a hole at the back no wider than my hand, and it came up out of that. And when the beast heard it he'd go and lie down with his nose against the hole, and be good. He'd be so good. For hours.";

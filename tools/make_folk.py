@@ -484,5 +484,143 @@ def qdc_joan(m):
     person_anims(m, 7, hold=((6, 0, 0), (-20, 0, 0)))
 
 
+# Where an archer's hands are, worked out backwards from where they ought to be
+def reach(side, to, grip=None, pole=(0, 0, -1)):
+    """Turns for one arm (upper, fore), so that the hand is at `to`, in the chest's own space.
+    grip: which way the fore arm's front should face, for what is held in the hand."""
+    a, e, h = (np.array(v, float) for v in ((0, side * 7.5, 18), (0, side * 9, 9), (1.7, side * 9.2, -1.2)))
+    to = np.array(to, float)
+    l1, l2 = np.linalg.norm(e - a), np.linalg.norm(h - e)
+    d = to - a
+    n = min(np.linalg.norm(d), (l1 + l2) * .995)
+    d = d / np.linalg.norm(d)
+    out = np.array(pole, float) - d * np.dot(pole, d)
+    out /= np.linalg.norm(out)
+    k = (l1 * l1 - l2 * l2 + n * n) / (2 * n)
+    bend = a + d * k + out * math.sqrt(max(0, l1 * l1 - k * k))
+
+    def frame(x, y):
+        x = x / np.linalg.norm(x)
+        y = y - x * np.dot(x, y)
+        y = y / np.linalg.norm(y)
+        return np.stack([x, y, np.cross(x, y)], 1)
+    front = np.array((1.0, 0, 0))
+    up = frame(bend - a, np.array(grip if grip else out)) @ frame(e - a, front).T
+    fore = frame(a + d * n - bend, np.array(grip if grip else out)) @ frame(h - e, front).T
+    return up, up.T @ fore
+
+
+@model
+def qdc_archer(m):
+    """Alatreon. The only person in the realm who is enjoying himself.
+
+    Frames: 0-7 standing with an arrow on the string, 8-15 walking, 16-23 talking, 24-44 an
+    arrow out of the quiver, onto the string, and drawn; 45-47 the string let go."""
+    common(m, 121, ["#0a0d07", "#1e2a14", "#38491f", "#52652e"], ["#0c0906", "#2a1e13", "#4a3622", "#654c32"], blood=0, mud=.35)
+    m.mat("cloak", "cloth", ["#071006", "#153016", "#245226", "#3a7436"], 122, fine_paint=filth(122, 0, .35)); m.mat("hair", "bark", ["#120a05", "#3a2412", "#64401f", "#855a30"], 128)
+    m.mat("yew", "bark", ["#160c05", "#4a2c12", "#80521f", "#ab7a38"], 129); m.mat("gold", "worn", ["#150d05", "#4a2f10", "#8a6124", "#c39a4c"], 130); m.mat("line", "plain", ["#8a8068", "#c8bd9c"], 131)
+    m.mat("feather", "plain", ["#8c8a78", "#d8d4bc", "#f0ecd8"], 132); m.mat("tip", "worn", ["#2a2a2c", "#77787c", "#b8babd"], 133)
+    person(m, "top", "legs", .95)
+    head(m, 123, .3, .35, "#64401f", .95)
+    locks(m, 7, "hair", 8, 4, 1.4, .95)
+    hood(m, "cloak", cut=2.4)
+    # the cloak, open in front, and a leaf to hold it shut
+    for y in (1, -1):
+        m.tube([(-1.6, y * 2.4, 20.6, 2.1), (-.6, y * 6.2, 19.4, 2.7), (.2, y * 8.0, 16.2, 2.6)], "chest", "cloak", 9)
+    cloth(m, [(-1.6, 8.0, 19), (-5.0, 3.6, 20), (-5.0, -3.6, 20), (-1.6, -8.0, 19)], 37, "chest", "cloak", 6, 15, 7)
+    m.ball((4.4, 0, 19.0), (.7, 1.5, 1.2), "chest", "gold", 5, 8)
+    m.tube([(0, 0, 2, 4.9), (.1, 0, 7, 5.3), (.3, 0, 13, 6.1), (0, 0, 16.6, 6.0)], "chest", "strap", 14, flat=.73, up=(1, 0, 0), cap=(False, False))
+    cloth(m, [(3.2, 4.4, 1.6), (3.9, 0, 1.6), (3.2, -4.4, 1.6)], 10, "hips", "top", 8, 13, 4); cloth(m, [(-3.2, -4.4, 1.6), (-3.8, 0, 1.6), (-3.2, 4.4, 1.6)], 10, "hips", "top", 9, 13, 4)
+    belt(m, 5.3, buckle="gold"); pouch(m, 5.0, 1.2)
+    m.tube([(4.6, 4.8, 5, .6), (5.0, 0, 11, .6), (2.6, -5.0, 18.6, .6), (-3.6, -5.2, 19, .6)], "chest", "strap", 5)
+    for s, y in (("l", 1), ("r", -1)):
+        m.tube([(.4, y * 8.7, 7.4, 2.1), (1.4, y * 8.8, 1.2, 1.7)], "fore" + s, "strap", 9, cap=(False, False))
+    # a quiver over the right shoulder
+    lo, hi = np.array((-6.4, -2.2, 6.0)), np.array((-7.4, -7.2, 23.0))
+    m.tube([(*lo, 1.7), (*(lo * .5 + hi * .5), 2.0), (*hi, 2.3)], "chest", "strap", 9); m.tube([(*(hi - (hi - lo) * .06), 2.5), (*hi, 2.5)], "chest", "gold", 9)
+    for i in range(5):
+        o = np.array((math.cos(i * 1.257), math.sin(i * 1.257), 0)) * 1.1
+        e = hi + o + (hi - lo) / 17.7 * (4.6 + i % 3)
+        m.tube([(*(hi + o), .22), (*e, .22)], "chest", "yew", 4)
+        for k in range(2):
+            q = np.array((.9 * math.cos(k * 1.57 + i), .9 * math.sin(k * 1.57 + i), 0))
+            m.tube([(*(e - (hi - lo) / 17.7 * 3.4), .2), (*(e - (hi - lo) / 17.7 * 1.8 + q * .3), .75), (*e, .2)], "chest", "feather", 4, flat=.4)
+    # the bow, held in the left hand, across it
+    c = np.array((1.9, 8.8, -2.0))
+    limb = lambda s: [(c[0] + s * x, c[1], c[2] + z, r) for x, z, r in ((0, 0, .95), (3, -.3, .9), (8, .8, .8), (13, 3.4, .62), (16.6, 6.4, .5), (18.6, 6.6, .3))]
+    for s in (1, -1):
+        m.tube(limb(s), "forel", "yew", 6)
+        m.tube([(c[0] + s * 16.0, c[1], c[2] + 5.8, .75), (c[0] + s * 17.0, c[1], c[2] + 6.6, .75)], "forel", "gold", 6)
+        b = m.bone("cord" + ("u" if s > 0 else "d"), "forel", (c[0] + s * 17, c[1], c[2] + 6.5))
+        m.tube([(c[0] + s * 17, c[1], c[2] + 6.5, .16), (c[0] - s * 1.5, c[1], c[2] + 6.5, .16)], b, "line", 3)
+    m.tube([(c[0] - 2.2, c[1], c[2], 1.15), (c[0] + 2.2, c[1], c[2], 1.15)], "forel", "strap", 7)
+    # one arrow, with its nock where its bone is
+    m.bone("arrow", "chest", (0, 0, 0))
+    m.tube([(0, 0, 0, .3), (20, 0, 0, .3)], "arrow", "yew", 5); m.tube([(19.6, 0, 0, .75), (20.4, 0, 0, .7), (23, 0, 0, .05)], "arrow", "tip", 4, flat=.4)
+    for k in range(3):
+        y, z = math.cos(k * 2.094), math.sin(k * 2.094)
+        m.tube([(1, y * .3, z * .3, .2), (2.4, y * .95, z * .95, .55), (5, y * .3, z * .3, .15)], "arrow", "feather", 4)
+
+    side = 48
+    w = lambda t, k=1, p=0: math.sin((t * k + p) * math.tau)
+    mix = lambda a, b, k: np.array(a, float) * (1 - k) + np.array(b, float) * k
+    soft = lambda k: k * k * (3 - 2 * k)
+
+    def bow(f, drop, pull, held=1.0, hand_at=None, face=side):
+        """drop: how far the bow points at the ground; pull: how far back the string hand is;
+        held: 0 the arrow is still in the quiver, 1 it is on the string."""
+        a = math.radians(face)
+        u = np.array((math.cos(a) * math.cos(drop), math.sin(a) * math.cos(drop), -math.sin(drop)))
+        up = np.array((math.cos(a) * math.sin(drop), math.sin(a) * math.sin(drop), math.cos(drop)))
+        left = np.array((14.9, 15.9, 21.4)) if face == side else np.array((17.0, 6.0, 20.0))
+        left = left + np.array((-1.5, -1.5, -12)) * math.sin(drop) * 1.3
+        nock = left - u * pull
+        f["arml"], f["forel"] = reach(1, left, tuple(up), (0, .5, -1))
+        q = np.array((-7.6, -7.6, 26.4))
+        r = nock if hand_at is None else hand_at
+        f["armr"], f["forer"] = reach(-1, r - u * .4, None, (-.6, -1, .1) if held > .5 else (.3, -1, .5))
+        k = math.degrees(math.atan2(pull - 6.5, 17))
+        f["cordu"], f["cordd"] = (0, -k, 0), (0, k, 0)
+        n = mix(q, nock, held)
+        f["arrow"] = (0, (1 - held) * 73 + held * math.degrees(drop), held * face + (1 - held) * 78, *n)
+        return f
+
+    def legs(f, t):
+        f.update(legl=(0, -28 * w(t), 0), legr=(0, 28 * w(t), 0), shinl=(0, max(0, 36 * w(t, 1, .28)), 0), shinr=(0, max(0, 36 * w(t, 1, .78)), 0), root=(0, 0, 0, 0, 0, abs(w(t)) * .9))
+        return f
+    stance = dict(legl=(0, -12, 14), legr=(0, 12, -20), shinr=(0, 8, 0))
+    m.anim("stand", 8, lambda t: bow(dict(stance, chest=(0, 1 + w(t), -side + 6), head=(0, 0, side - 6 + 12 * w(t))), .75 + .03 * w(t), 9))
+    m.anim("walk", 8, lambda t: legs(bow(dict(chest=(0, 4, -side + 10 + 4 * w(t)), head=(0, -3, side - 10)), .8, 9), t))
+
+    def talk(t):
+        f = bow(dict(chest=(0, 1.5 * w(t), 5 * w(t)), head=(4 * w(t, 2), 4 * w(t, 2), 8 * w(t))), .9, 6.5, 0, np.array((9 + 3 * w(t, 2), -9 - 4 * w(t), 16 + 4 * w(t, 1, .3))), 0)
+        f["arml"], f["forel"] = reach(1, (7, 13, 3), (.25, 0, 1), (-1, .3, 0))
+        return f
+    m.anim("talk", 8, talk)
+
+    def draw(t):
+        i = t * 21
+        f = dict(stance, chest=(0, 1, -side), head=(0, 0, side))
+        q = np.array((-7.6, -8.0, 27.0))
+        a = math.radians(side)
+        nock = np.array((14.9, 15.9, 21.4)) - np.array((math.cos(a), math.sin(a), 0)) * 7
+        if i < 5:
+            return bow(f, 0, 6.5, 0, mix(nock, q, soft(i / 4)))
+        if i < 11:
+            k = soft((i - 4) / 6)
+            return bow(f, 0, 6.5 + .5 * k, k, mix(q, nock, k) + np.array((3, -5, 4)) * math.sin(math.pi * k))
+        k = soft(min(1, (i - 10) / 6))
+        return bow(f, 0, 7 + 13 * k + (.15 * w(i, .5) if i > 16 else 0))
+    m.anim("draw", 21, draw)
+
+    def loose(t):
+        i = round(t * 3)
+        f = dict(stance, chest=(0, 1 - i, -side - 3 + i), head=(0, 0, side + 2))
+        a = math.radians(side)
+        return bow(f, 0, 6.5 + (1.5, -.8, 0)[i], 0, np.array((14.9, 15.9, 21.4)) - np.array((math.cos(a), math.sin(a), 0)) * (22 + i))
+    m.anim("loose", 3, loose)
+    m.show = [0, 10, 18, 28, 31, 34, 42, 46]
+
+
 if __name__ == "__main__":
     mm.main()

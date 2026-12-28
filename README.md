@@ -7,6 +7,8 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **The Hoarfell and the other new country are slightly harder**, a clear step above the older late places. They suit heroes of about level 13 to 15 at the foot of the mountain, and get more dangerous from there.
 - **What you find there gets better to match**, a little with every place, on the ground and in the shops.
 
+- **Alatreon**, a ranger in a green hood, turns up now and then somewhere in the open country, for choice when you are in the middle of something. He belongs to no town, he is never without an arrow on the string, and he can be asked things (**X**). `set qdc_alatreon 1` in the console has him about on every visit, 0 never.
+
 **From round 36:**
 
 - **A title screen.** The Q and the letters, rusted nearly through, over a porch in the Tithewood at night: Old Charcoal Joss in his rocking chair, a ranger beside him sharpening an axe, and things in the sky. Start, continue, join, settings and quit are in the lower right corner. The ranger, like your heroes, comes from your own copy of Quake.
@@ -551,7 +553,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `rules.qc`: the host's rules, being down and getting up, and the signs for healing and danger.
   - `party.qc`: how the game grows with the number of players.
   - `growth.qc`: how fast monsters, loot and heroes grow. `skills.qc`: the abilities.
-  - `town.qc`: the townsfolk and everything they say, the wards, the falling stars. `marrow.qc`: the rumours, and everyone in Marrowby.
+  - `town.qc`: the townsfolk and everything they say, the wards, the falling stars. `marrow.qc`: the rumours, and everyone in Marrowby. `alatreon.qc`: Alatreon.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
   - `props.qc`: crates, barrels, cracked walls, doors, lifts, switches, keys. `decor.qc`: chests and scenery.
   - `traps.qc`: every trap, with its damage at the top.

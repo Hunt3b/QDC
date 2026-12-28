@@ -429,6 +429,8 @@ WHO = dict(
     a19=Face(crop=True, hair=(60, 50, 42), old=.6, gaunt=.95, eyes=1.12, lids=.12, long=1.1, jaw=.88, frown=-.3, mouth=.2, skin=(156, 120, 98), cloth=(26, 24, 26), iris=(130, 140, 120), dirt=.4, burnt=.25, seed=69, turn=-.26, tilt=.0),
     a20=Face(locks=.2, hair=(38, 26, 18), jaw=1.0, brow=.95, nose=1.0, old=.3, gaunt=.25, frown=.6, lids=.4, skin=(150, 98, 72), cloth=(80, 50, 32), iris=(70, 60, 44), dirt=1, seed=71, turn=.34),
     a21=Face(crop=True, hair=(120, 84, 48), old=.05, gaunt=.4, jaw=.86, brow=.6, nose=.85, eyes=1.2, lids=.15, frown=-.5, skin=(172, 128, 102), cloth=(62, 64, 74), iris=(90, 120, 150), dirt=.5, seed=73, turn=-.42),
+    # Alatreon, who is wherever he likes
+    x22=Face(hat="hood", hat_col=(38, 74, 34), locks=.55, hair=(96, 62, 32), stubble=.55, old=.22, gaunt=.35, jaw=.98, brow=.85, nose=.95, eyes=1.05, lids=.3, frown=-.15, mouth=.75, skin=(172, 122, 92), cloth=(56, 66, 36), trim=(120, 92, 48), iris=(84, 140, 84), dirt=.25, seed=85, turn=.36),
     v7=Face(locks=.6, hair=(28, 24, 24), old=.55, gaunt=.6, burnt=.35, lids=.4, frown=.5, brow=1.0, jaw=.96, skin=(158, 108, 82), cloth=(70, 44, 28), iris=(96, 160, 190), dirt=.8, seed=75, turn=.34),
     v9=Face(hat="cap", hat_col=(110, 104, 94), beard=(1.3, 1.25), hair=(84, 70, 54), old=.55, gaunt=0, jaw=1.2, brow=1.2, nose=1.25, mouth=.6, lids=.5, skin=(170, 108, 80), cloth=(78, 66, 54), dirt=.6, seed=77, turn=-.38),
     v10=Face(hat="shawl", hat_col=(48, 34, 30), locks=.4, hair=(90, 70, 50), old=.7, gaunt=.5, frown=-.2, lids=.5, mouth=.2, jaw=.95, skin=(154, 106, 80), cloth=(66, 40, 34), dirt=1, seed=79, turn=.38),

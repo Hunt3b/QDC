@@ -95,6 +95,7 @@ void Wcc_Precache()
 	precache_model("progs/qdc_letterc.mdl");
 	for (i = 1; i <= 4; i++)
 		precache_model(strcat("progs/qdc_scrawl", ftos(i), ".mdl"));
+	precache_model("progs/qdc_archer.mdl");
 	precache_model("progs/qdc_sticks1.mdl");
 	precache_model("progs/qdc_sticks2.mdl");
 	precache_sound("qdc/beam.ogg");

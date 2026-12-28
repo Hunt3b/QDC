@@ -411,6 +411,7 @@ float Folk_Face(float k)
 // And the letter before it: whose people they are
 string Folk_Town(float k)
 {
+	if (k == FOLK_ARCHER) return "x";
 	if (place_num == PLACE_MARROW) return "m";
 	if (place_num == PLACE_FELL) return "f";
 	if (place_num == PLACE_RIME) return "n";
@@ -420,6 +421,8 @@ string Folk_Town(float k)
 // Some of them can be asked things (src/csqc/lore.qc)
 float Folk_Asks(float k)
 {
+	if (k == FOLK_ARCHER)
+		return TRUE;
 	if (place_num == PLACE_FELL)
 		return TRUE;
 	if (place_num >= PLACE_RIME)
@@ -434,6 +437,8 @@ float Folk_Listen()
 {
 	entity p;
 	float busy = FALSE, me = num_for_edict(self) * 32 + self.qdc_kind + ((place_num == PLACE_TOWN) ? 0 : 10);
+	if (self.qdc_kind == FOLK_ARCHER)
+		me = num_for_edict(self) * 32 + 14;           // (only 32 of them fit; 14 was nobody)
 	float near = (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) ? 190 : 110;      // as near as they start talking (Folk_Think)
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
