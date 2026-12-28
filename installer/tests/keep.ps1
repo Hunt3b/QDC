@@ -53,6 +53,8 @@ Put $kept "qdc_hero1.txt" "level 9" $new
 Run-Keep
 Is "the newer hero wins the other way round too" (Text $data "qdc_hero1.txt") "level 9"
 
+# keep.bat looks two folders up, so this one mustn't have the folders above as neighbours.
+$root = Join-Path $root "alone\alone"
 Start-Case "firsttime"
 $other = Join-Path $root "firsttime\QDC-round41\QDC\qdc\data"
 foreach ($n in "settings", "hero1", "old_heroes") { Put $other "qdc_$n.txt" "old $n" $old }
