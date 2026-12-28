@@ -102,6 +102,7 @@ string Lore_Ask(float who, float i)
 	case 55: return "Can it be killed?";
 	case 56: return "Why do you stay?";
 	case 57: return "Who chained the gate behind the old graves?";
+	case 58: return "What are the three letters?";
 	// Brother of the Lamp
 	case 30: return "What is your order?";
 	case 31: return "What are the wards on the walls?";
@@ -109,6 +110,7 @@ string Lore_Ask(float who, float i)
 	case 33: return "Is there a word on the portal?";
 	case 34: return "What becomes of those who wear its parts?";
 	case 35: return "Do you still pray?";
+	case 36: return "Who writes W C C on the walls?";
 	// Watchman
 	case 40: return "What lies outside the walls?";
 	case 41: return "What should I look out for?";
@@ -132,6 +134,7 @@ string Lore_Ask(float who, float i)
 	case 183: return "What did the prior carry?";
 	case 184: return "Is it the same thing that sleeps under Hallowmere?";
 	case 185: return "Are you not afraid of him?";
+	case 186: return "What does W C C mean?";
 	// Old Charcoal Joss
 	case 170: return "What happened at the pits?";
 	case 171: return "What did you find in the fire?";
@@ -140,6 +143,7 @@ string Lore_Ask(float who, float i)
 	case 174: return "What are those trees?";
 	case 175: return "Do you sleep?";
 	case 176: return "What did the man in the fire look like?";
+	case 177: return "Have you heard of three runes?";
 	// The Tallyman
 	case 130: return "What is in the book?";
 	case 131: return "Why twelve, and the bell?";
@@ -178,12 +182,14 @@ string Lore_Ask(float who, float i)
 	case 232: return "What is the rune you will not cut?";
 	case 233: return "Who made the mark?";
 	case 234: return "How did you lose your eyes?";
+	case 235: return "Do you know the three old runes?";
 	// Yrsa, the Skald
 	case 240: return "How do the songs say he is killed?";
 	case 241: return "Then how does he fight?";
 	case 242: return "Why do the old songs call him a pup?";
 	case 243: return "Who put him there?";
 	case 244: return "Is there a song about us?";
+	case 245: return "Is there a song about three runes?";
 	// Ketil One-Arm
 	case 250: return "How do I fight the small ones?";
 	case 251: return "What should I watch for underfoot?";
@@ -216,6 +222,7 @@ string Lore_Ask(float who, float i)
 	case 293: return "What walks the halls?";
 	case 294: return "Can they be saved?";
 	case 295: return "Is God in any of this?";
+	case 296: return "Will the three runes save the realm?";
 	// Joan, the Smith
 	case 300: return "You made their armour?";
 	case 301: return "Where are they weak?";
@@ -240,12 +247,15 @@ float Lore_After(float who, float i)
 	case 54: return 3;
 	case 55: return 4;
 	case 57: return 5;
+	case 58: return 5;
 	case 46: return 1;
 	case 196: return 1;
 	case 176: return 1;
+	case 177: return 1;
 	case 136: return 2;
 	case 33: return 2;
 	case 35: return 3;
+	case 36: return 3;
 	case 42: return 0;
 	case 43: return 0;
 	case 44: return 3;
@@ -258,6 +268,7 @@ float Lore_After(float who, float i)
 	case 183: return 2;
 	case 184: return 1;
 	case 185: return 0;
+	case 186: return 0;
 	case 171: return 0;
 	case 172: return 1;
 	case 173: return 0;
@@ -283,6 +294,7 @@ float Lore_After(float who, float i)
 	case 232: return 0;
 	case 233: return 2;
 	case 234: return 1;
+	case 235: return 1;
 	case 241: return 0;
 	case 242: return 0;
 	case 243: return 2;
@@ -303,6 +315,7 @@ float Lore_After(float who, float i)
 	case 292: return 1;
 	case 294: return 3;
 	case 295: return 2;
+	case 296: return 2;
 	case 301: return 0;
 	case 303: return 2;
 	case 311: return 0;
@@ -324,6 +337,7 @@ string Lore_Answer(float who, float i)
 	case 55: return "The body can. I have rung the bell for it myself. Then the stars fall again, and there it is, a little nearer to right. But each time it takes longer. I am old, and I know what tired looks like. Keep tiring it.";
 	case 56: return "Somebody has to be here when people come back. You would be surprised how many went down there and found the last stair only because there was a lamp lit at the top of it.";
 	case 57: return "Not us. There is good heather up there, and we used to graze it. One morning there was a chain on it, new, with a card. 'With my compliments, until you have company.' I burned the card. I have never known what I was more afraid of, the manners or the hand. It was beautiful handwriting.";
+	case 58: return "W, and C, and C. They were on the church door the morning after the harvest, on the inside, and the church was locked. I had them planed off. The carpenter says he goes over that door every spring, and has never found anything on it. He says it without looking at me. People tell you they will save the realm. I should like to meet the first person who said so.";
 	// Brother of the Lamp
 	case 30: return "The Brothers of the Lamp. We keep one flame burning where the dark comes thin, and we ring the hours so that the hours stay in order. There were thirty of us. The other churches thought we were quaint.";
 	case 31: return "Names. Each stone has the name of somebody who died here in their own bed, of nothing in particular. It cannot abide that. An ordinary death is the one thing it has no use for, and it will not step over one.";
@@ -331,6 +345,7 @@ string Lore_Answer(float who, float i)
 	case 33: return "Yes. I read it. It is not hard to read, that is the horror of it. It is your own name, in your own hand, and the ink is wet. Everybody who looks sees theirs. I have told the children it says 'Keep Out'.";
 	case 34: return "You mean the grafts. Flesh remembers whom it belonged to. One piece is a tool. Two is a habit. At four the wards no longer read you as one of ours, and I am sorry, but they will burn. Cut them out while you can still feel the knife.";
 	case 35: return "Every hour. I used to pray that somebody was listening. Now I pray that it is only the one I meant.";
+	case 36: return "I did, once. I had the chalk in my hand and the wall in front of me, and I was a good way through the second C. I do not know the letters of it. I know that my arm did. I put the chalk down, brother, and when I turned round to call the others it had gone from the wall, and from my sleeve.";
 	// Watchman
 	case 40: return "South, the farms and the road. West, the marsh: keep to the boards. North, the graves, and they're not all lying down. East, the wood, and the strangers' camp down in the south-east corner. You can walk a circle in it if you can run half of it.";
 	case 41: return "The oaks that weep. Scarecrows that weren't there yesterday. Crabs as big as carts, in the fallen stones: soft underneath. And if a circle lights up round your boots, don't look up to see what it is. Just go.";
@@ -354,6 +369,7 @@ string Lore_Answer(float who, float i)
 	case 183: return "A little silver saint, hood, habit and shoes. He held the saint up and bade the water be still, and it was, and it is, and he's under it. Whoever wears all four of his things, the water won't hurry them. It'll wait. It's good at waiting.";
 	case 184: return "Oh, love. You think there's two of them? It's a very big bed. That's its head they've got, over there. We've only ever had the one hand.";
 	case 185: return "Of Tam? I was, the first year. Then I thought: of all the houses it could have sent him back to, it sent him home. Something down there knows what a home is. I can't decide if that's the best thing I know or the worst.";
+	case 186: return "My mother said it was Water, Cradle, Coffin. The schoolmaster said it was a mason's mark. Tam used to say it in his sleep, just the letters, quite politely, as if he was spelling it for somebody. All I know is they turn up where a path gives out, and if you fetch someone to look, they've gone. So I stopped fetching people.";
 	// Old Charcoal Joss
 	case 170: return "Nine of us, three stacks, best charcoal in the county. That autumn there was new timber, black, straight as a rule, come up overnight. We never asked. You put it on the fire and it screamed. So we shut the clamps, to keep the noise in.";
 	case 171: return "It didn't burn down. It burned in. There was a room at the bottom of the heat with somebody in it, sat waiting, like you'd wait for a kettle. He asked us in. Eight of us thought that was only good manners.";
@@ -362,6 +378,7 @@ string Lore_Answer(float who, float i)
 	case 174: return "The ones that move, or the ones that wait? They're what grows where people were. The hanged ones come down of a night. The big weepers don't, but they lean. Burn neither. I've tried. It only wakes up the rest and gives them something to be cross about.";
 	case 175: return "I close the eye that closes. You want advice from a man who's been on fire? When something in the dark offers you a seat, it isn't because you look tired.";
 	case 176: return "That's what gets me. Nothing. Grey coat, buttoned. Bit thin on top. He'd one glove, a big one, up to the elbow, and he had it held out like so, as if he'd just let go of something. He said, don't get up.";
+	case 177: return "Heard of 'em? I've burned 'em. Three times I've opened a clamp and found three letters laid out in the charcoal, neat as a grave, and three times I've raked it over. They say there's one in the belly of every great beast, black, with a letter on. Three of 'em, and they want putting back, on stands, and then there's a door. And you know my views on doors.";
 	// The Tallyman
 	case 130: return "Everyone. The living on the left, the others on the right, and a line between them that I rule fresh each morning. It used to be a straight line. I have a very steady hand. It is not my hand that has changed.";
 	case 131: return "Twelve went in behind him on the first night. When one wears out, another is wanted. Eleven will not do: we tried eleven, in my grandfather's time. It rang outside every house until morning, and in the morning there were three fewer, and it was twelve.";
@@ -400,12 +417,14 @@ string Lore_Answer(float who, float i)
 	case 232: return "A hand, held out, open. My master showed me it once, in flour, on a table, and wiped it away. She said that it does not do anything. It is only answered. Every beast we have a name for has that mark somewhere on it, under the hair, very small, very old.";
 	case 233: return "Nobody is said to have made it. It is said whose it is. We say 'the Hand' because we have to say something. There was a glove on it, in the oldest carving. And there is a boy in that carving, holding the glove's other end, looking up. Everyone asks about the Hand. I wonder about the boy.";
 	case 234: return "I did not lose them. I gave them back. I looked up, one clear night, to see what was making the stars go out, one, and one, and one, in a line. It was a long way off, and it was a bird, and it had not seen me. I decided at once that I would rather not be able to be sure of that again.";
+	case 235: return "They are not ours. I had one under these hands, sixty winters ago; a man brought it down off a thing he had killed. All of mine say something. Ice. Thunder. Ox. That one does not say. It asks. Three runes, two of them the same: put them where they belong and you have asked the whole of it, and then you must stand there and be answered. They say it would save the realm. They do not say from the answer.";
 	// Yrsa, the Skald
 	case 240: return "They don't. There are eleven songs about people going up to kill the Hoar-Father, and they all have the same last verse, and it's about the weather. But they do agree on how he fights, and I'll give you that for nothing.";
 	case 241: return "In four coats. He stops, and shakes himself, and comes up different. White: frost and falling ice. Sparks: he calls the storm, so get off the open floor. Red: he takes hold of you and drinks. Black: he's everywhere at once, so keep moving. Then round again, and never in the order you'd like.";
 	case 242: return "Because in the oldest one he's little. Somebody comes over the ice with a basket, and puts him down on the mountain, and says 'stay'. And he stays. That's the whole song. We use it to get children to sleep. I stopped singing it when I grew up and listened to it.";
 	case 243: return "The song only says 'a gentleman'. It's an odd word for us. We haven't got gentlemen. I asked my teacher where it came from, and she said the song isn't ours, it was left here. Someone sang it at the door one night while my people were still building the door.";
 	case 244: return "There will be. I need a few things first. What do you shout? Did anyone cry? What was the worst bit? And if you could bring me back something he's worn, I'll have you in the first verse with your real name spelled right, and that's more than Ketil ever got.";
+	case 245: return "There's half a song. Three beasts, three stones, a letter in each. A door opens and there's something behind it older than the hill, and you fight it, and the realm is saved. That's the first half, and it goes very well with drums. The second half's only the letters, over and over, slower and slower. We generally stop before that. Somebody always wants to go on.";
 	// Ketil One-Arm
 	case 250: return "Whelps go for the legs, three and four together, so keep a wall behind you. The grown ones throw ice, then come in behind it. The ones with the red mane, don't let them eat: they get up better than they went down. And there's dead men in the ice up there who'll swing if you get near.";
 	case 251: return "Dark ice with a shine: it'll take your weight once. Teeth of ice over a doorway: they come down when you walk under, so throw something first or run. And listen for the wind stopping. When it starts again it'll have you off your feet unless you're by a fire.";
@@ -438,6 +457,7 @@ string Lore_Answer(float who, float i)
 	case 293: return "My lord put the household into armour, and shut the visors, and something said thank you. There is nobody inside. They will bow before they strike, and I beg you not to bow back. The great shields only guard the front. The censers must be broken first, or the smoke will hold you for the rest.";
 	case 294: return "I have tried. I called them by their names through the grating, all one night. One of them stopped. The under-cook, Matty. She put her gauntlet up to the visor as though to lift it. Then someone rang for dinner. So strike hard, and say a name if you know one. It is the best we have.";
 	case 295: return "I used to say that He was everywhere. I now say that He is in this village, on buckets. I find I believe it a good deal more.";
+	case 296: return "So it says in a book in my lord's library, in the margin, in a very fine hand. 'W C C: the three that are asked for. By these the realm is kept.' I was comforted by that for years. Then I noticed that it was in the margin of every book. It was in the cookery.";
 	// Joan, the Smith
 	case 300: return "Greaves, gorgets, the lot. Six years of it. Every buckle on the outside, so you'd need a squire to get you in. I thought that was fashion. It's so they can't get out on their own. I've not slept well since I worked that out.";
 	case 301: return "Bulwark's all front: get round him, or hit him so hard his arm drops, and then he's open a good three breaths. The mace-man winds up two and commits on the third, so be elsewhere for the third. Censer's nothing but a pot on a chain, only don't stand and breathe it.";

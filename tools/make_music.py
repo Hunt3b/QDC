@@ -26,6 +26,7 @@ past the end wraps round to the beginning.
   qdc_ash       the same dance, further down the hill, with players missing
   qdc_boss8     the Hoar-Father: the mountain's tune with drums and guitars
   qdc_boss9     the dragon: the castle's dance with the organ and everything else
+  qdc_boss10    what answers: three notes, asked over and over
   qdc_boss4     the end of the last level: death metal and thrash, guitars first
 """
 import math
@@ -1826,10 +1827,34 @@ def boss9():
           ("0-xx0-xx0-xx3-1-", "0-xx0-xx6-5-3-1-", "0-xx0-xx0-xx3-1-", "8---7---6---1-xx"), (four(VAMB_A), four(VAMB_B)), (VAMB_U, VAMB_U), 50, lambda m, d, r: pipes(m, d, r, 1.0), hall)
 
 
+
+def boss10():
+    """What answers. Three notes, asked over and over; the second and the third are the same."""
+    W, C = 64, 58
+    ask = (((0, W, 1.5), (1.5, C, 1), (2.5, C, 1.5)), ((0, W, 1.5), (1.5, C + 1, 1), (2.5, C + 1, 1.5)), ((0, W + 3, 1.5), (1.5, C, 1), (2.5, C, 1.5)), ((0, W - 1, .75), (.75, C, .75), (1.5, C, 2.5)),
+           ((0, W, 1.5), (1.5, C, 1), (2.5, C, 1.5)), ((0, W + 5, 1.5), (1.5, C + 3, 1), (2.5, C + 3, 1.5)), ((0, W + 4, 1), (1, C + 1, 1), (2, C + 1, 2)), ((0, C, 4),))
+    told = tuple(tuple((b, n + (12 if i % 2 else 7), d) for b, n, d in reversed(bar)) for i, bar in enumerate(ask))
+    low = (52, 53, 52, 51, 52, 55, 53, 46)
+
+    def three(tr, r, sec, i, at, q):
+        for k, f in ((0, 82.4), (6, 58.3), (10, 58.3)):               # somebody is ringing it, too
+            if sec in ("in", "half") or i % 4 == 0:
+                tr.add(toll(r, f * 2, 5), at(k), .26, (-.5, .2, .5)[k % 3], .65)
+        if sec in ("tuneA", "tuneB", "blast", "half"):
+            for up, g in ((-12, .15), (0, .08), (6, .05)):
+                tr.add(pipes(low[i % 8] + up, 16 * q * 1.02, r, .6), at(0), g, 0, .55)
+        if i % 8 == 0:
+            tr.add(horn(28, 26 * q, r), at(0), .24, 0, .6)
+        if sec in ("riff", "in", "half") and i % 4 == 2:
+            tr.add(growl(r, 3.2, 44, "a"), at(4), .30, -.2, .6)
+    heavy("qdc_boss10", 577, 132, [("in", 4), ("riff", 8), ("tuneA", 8), ("half", 8), ("riff", 8), ("tuneB", 8), ("blast", 8), ("half", 8), ("blast", 8)], 28,
+          ("0--0--0xx0-xx1-x", "0--0--0xx0-xx6-5", "0--0--0xx0-xx1-x", "6-5-6-5-3-1-0-xx"), (ask, told), (low, low), 52, lambda m, d, r: pipes(m, d, r, 1.0), three)
+
+
 if __name__ == "__main__":
     tracks = dict(qdc_title=title, qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
                   qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7,
-                  qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9)
+                  qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9, qdc_boss10=boss10)
     for k, f in tracks.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:
             f()

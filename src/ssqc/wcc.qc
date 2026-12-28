@@ -90,6 +90,8 @@ void Wcc_Precache()
 {
 	float i;
 	precache_model("progs/qdc_letterw.mdl");
+	precache_model("progs/qdc_stand.mdl");
+	precache_model("progs/qdc_whorl.mdl");
 	precache_model("progs/qdc_letterc.mdl");
 	for (i = 1; i <= 4; i++)
 		precache_model(strcat("progs/qdc_scrawl", ftos(i), ".mdl"));
@@ -261,7 +263,8 @@ void Gate_Open(vector o)
 	e.effects = EF_BRIGHTLIGHT;
 	e.solid = SOLID_NOT;
 	setmodel(e, "progs/qdc_whorl.mdl");
-	e.scale = 1.5;
+	e.scale = 1;
+	e.colormod = '1.9 0.8 0.4';
 	e.classname = "askgate";
 	e.think = Gate_Think;
 	e.nextthink = time + 0.1;
@@ -390,11 +393,6 @@ void Askspot_Start()
 // Map entity: the middle of the three stands.
 void qdc_askspot()
 {
-	precache_model("progs/qdc_stand.mdl");
-	precache_model("progs/qdc_whorl.mdl");
-	precache_sound("qdc/whorl.ogg");
-	precache_sound("qdc/horn.ogg");
-	precache_sound("qdc/deep.ogg");
 	precache_sound("weapons/lstart.wav");
 	self.classname = "askspot";
 	self.solid = SOLID_NOT;
@@ -469,7 +467,7 @@ string Wcc_Rumour(float k, float n)
 // its eyes are shut next to nothing gets through to it. The three stones wake
 // if somebody stands by them, and once all three burn it has to look.
 // ---------------------------------------------------------------------------
-#define AN_HEALTH 5600
+#define AN_HEALTH 3600
 #define AN_COME 0
 #define AN_IDLE 1
 #define AN_ARMS 2
@@ -478,7 +476,7 @@ string Wcc_Rumour(float k, float n)
 #define AN_CALL 5
 #define AN_OPEN 6
 #define AN_DIE 7
-#define AN_LOOK 12           // seconds that its eyes stay open
+#define AN_LOOK 16           // seconds that its eyes stay open
 #define AN_BURN 26           // and that a stone stays lit
 
 .float an_last;              // what it did last
@@ -556,7 +554,7 @@ void Askstone_Think()
 	if (self.m_f < 11)
 		return;
 	Askstone_Set(self, TRUE);
-	self.pw_until = time + AN_BURN;
+	self.pw_until = time + ((party_size < 2) ? 50 : AN_BURN);     // (alone, it is a long way round)
 	sound(self, CHAN_VOICE, "qdc/bell.ogg", 1, 0.2);
 	particle(self.origin, '0 0 5', 234, 120);
 }
@@ -941,6 +939,8 @@ void AN_Think()
 
 	case AN_OPEN:
 		// It sees you. That is a thing that it doesn't enjoy
+		self.ward = -40;            // and it feels it
+		self.ward_until = time + 0.4;
 		self.frame = (f <= 7) ? 44 + f : ((f > AN_LOOK * 10 - 7) ? 44 + max(0, AN_LOOK * 10 - f) : 16 + f % 16);
 		if (f % 26 == 14)
 			AN_Arms(1, 0.6);
@@ -1011,7 +1011,7 @@ void ALair_Think()
 	e.bw_lair = self;
 	e.qdc_mon = MON_SHAMBLER;
 	setmodel(e, "progs/qdc_answer.mdl");
-	setsize(e, '-66 -60 -24', '66 60 200');
+	setsize(e, '-76 -78 -24', '76 60 200');
 	Gore_Set(e, "horror", BLOOD_RED);
 	e.solid = SOLID_NOT;
 	e.movetype = MOVETYPE_NONE;
@@ -1032,7 +1032,7 @@ void ALair_Think()
 	e.scale = 1.25;
 	e.angles = '0 270 0';
 	e.an_call = time + 24;
-	setorigin(e, self.origin + [0, self.height * 0.72, -260]);
+	setorigin(e, self.origin + [0, self.height * 0.6, -260]);
 	entity oself = self;
 	self = e;
 	BW_Set(AN_COME, 0);

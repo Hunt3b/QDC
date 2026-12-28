@@ -213,7 +213,7 @@ def qdc_answer(m):
     r = np.random.default_rng(12)
     # it is standing in something, and that is standing in it
     for k in range(18):
-        a = k * math.tau / 18 + r.normal(0, .1); l = r.uniform(62, 104)
+        a = k * math.tau / 18 + r.normal(0, .1); l = r.uniform(34, 70)
         m.bone(f"root{k}", "root", (math.cos(a) * 46, math.sin(a) * 46, 8))
         m.tube([(math.cos(a) * 42, math.sin(a) * 42, 26, 13), (math.cos(a) * 62, math.sin(a) * 62, 6, 10), (math.cos(a + .16) * (62 + l * .3), math.sin(a + .16) * (62 + l * .3), -4, 7), (math.cos(a + .4) * (60 + l * .6), math.sin(a + .4) * (60 + l * .6), -12, 2)], f"root{k}", "hide" if k % 3 else "raw", 7)
     # a mouth that goes the other way up from yours
@@ -265,8 +265,8 @@ def qdc_answer(m):
         for i, (n, *_) in enumerate(EYES):
             o = wide[i] if hasattr(wide, "__len__") else wide
             f["neck" + n] = (4 * W(t, 1, i * .33), 5 * W(t, 1, i * .41 + .2), 0)
-            f["eye" + n] = (0, 12 + 6 * W(t, 1, i * .27), 9 * W(t, 1, i * .6) * o)
-            f["up" + n] = (0, -78 * o, 0); f["lo" + n] = (0, 62 * o, 0)
+            f["eye" + n] = (0, 10 - 48 * o + 6 * W(t, 1, i * .27), 9 * W(t, 1, i * .6) * o)      # it has to look up at you
+            f["up" + n] = (0, -92 * o, 0); f["lo" + n] = (0, 70 * o, 0)
         return f
     m.anim("shut", 16, lambda t: body(t, 0))
     m.anim("open", 16, lambda t: body(t, .93 + .07 * W(t, 2), 1.4, .4))
