@@ -176,55 +176,60 @@ void Scrawl_Rooms()
 }
 
 // Out of doors: wherever the ground runs in among things and stops
-float Nook_At(float x, float y)
+float Nook_At(vector o)
 {
-	float d, i, shut = 0;
-	if (Grid_Solid(Grid_At(x, y)) || Grid_At(x, y) == '~')
-		return 0;
+	float d, shut = 0;
 	for (d = 0; d < 8; d++)
 	{
-		vector v = [rint(cos(d * 0.7854)), rint(sin(d * 0.7854)), 0];
-		for (i = 1; i <= 4; i++)
-			if (Grid_Solid(Grid_At(x + v_x * i, y + v_y * i)))
-			{
-				shut++;
-				break;
-			}
+		traceline(o, o + [cos(d * 0.7854), sin(d * 0.7854), 0] * 270, MOVE_NOMONSTERS, world);
+		if (trace_startsolid)
+			return 0;
+		if (trace_fraction < 0.22)
+			return 0;               // no room to lie down
+		if (trace_fraction < 1)
+			shut++;
 	}
 	return shut;
 }
 
 void Scrawl_Wild()
 {
-	float i, n = 0, x, y, want = 1 + (random() < 0.5);
+	float i, n = 0, want = 1 + (random() < 0.5);
 	entity e;
-	if (!gd_w)
-		return;
-	for (i = 0; i < 900 && n < want; i++)
+	for (i = 0; i < 1600 && n < want; i++)
 	{
-		x = 6 + floor(random() * (gd_w - 12));
-		y = 6 + floor(random() * (gd_h - 12));
-		if (Nook_At(x, y) < ((i < 500) ? 7 : 6) || Grid_Solid(Grid_At(x + 1, y)) || Grid_Solid(Grid_At(x - 1, y)))
-			continue;
-		vector o = Grid_Pos(x, y);
-		tracebox(o + '0 0 30', '-46 -34 0', '46 34 24', o + '0 0 4', MOVE_NORMAL, world);
-		if (trace_startsolid || trace_allsolid)
-			continue;
-		traceline(o + '0 0 30', o - '0 0 60', MOVE_NOMONSTERS, world);
-		if (trace_fraction == 1 || Contents_At(trace_endpos + '0 0 3') != CONTENT_EMPTY)
+		vector o;
+		o_x = world.absmin_x + 380 + random() * (world.absmax_x - world.absmin_x - 760);
+		o_y = world.absmin_y + 380 + random() * (world.absmax_y - world.absmin_y - 760);
+		o_z = 170;
+		traceline(o, o - '0 0 220', MOVE_NOMONSTERS, world);
+		if (trace_startsolid || trace_fraction == 1 || trace_plane_normal_z < 0.9 || Contents_At(trace_endpos + '0 0 3') != CONTENT_EMPTY)
 			continue;
 		o = trace_endpos;
-		float busy = FALSE;
-		for (e = findradius(o, 420); e; e = e.chain)
-			if (e.classname == "way" || e.classname == "arrive" || e.classname == "stand" || e.classname == "vendor" || e.classname == "townsfolk" || e.classname == "scrawl" || e.classname == "checkpoint")
+		if (Nook_At(o + '0 0 30') < ((i < 700) ? 7 : ((i < 1300) ? 6 : 5)))
+			continue;
+		tracebox(o + '0 0 40', '-46 -34 0', '46 34 24', o + '0 0 3', MOVE_NORMAL, world);
+		if (trace_startsolid || trace_allsolid || trace_fraction < 1)
+			continue;
+		// Near enough to somewhere for something to live there, and not on anybody's step
+		float busy = FALSE, near = FALSE;
+		for (e = findradius(o, 900); e; e = e.chain)
+		{
+			if (e.classname == "enemy" || e.classname == "monster_waiting")
+				near = TRUE;
+			if (vlen(e.origin - o) < 420 && (e.classname == "way" || e.classname == "arrive" || e.classname == "stand" || e.classname == "vendor" || e.classname == "townsfolk" || e.classname == "checkpoint"))
 				busy = TRUE;
-		if (busy)
+			if (e.classname == "scrawl")
+				busy = TRUE;
+		}
+		if (busy || !near)
 			continue;
 		// (lying with its foot to the south, where you are looking from)
 		e = Scrawl_Make((random() < 0.6) ? "progs/qdc_sticks1.mdl" : "progs/qdc_sticks2.mdl", o + '0 0 0.5', 82 + random() * 16);
 		e.alpha = 1;
 		n++;
 	}
+	dprint(sprintf("scrawls: %g after %g\n", n, i));
 }
 
 // ---------------------------------------------------------------------------
@@ -467,7 +472,7 @@ string Wcc_Rumour(float k, float n)
 // its eyes are shut next to nothing gets through to it. The three stones wake
 // if somebody stands by them, and once all three burn it has to look.
 // ---------------------------------------------------------------------------
-#define AN_HEALTH 3600
+#define AN_HEALTH 4400
 #define AN_COME 0
 #define AN_IDLE 1
 #define AN_ARMS 2
@@ -476,7 +481,7 @@ string Wcc_Rumour(float k, float n)
 #define AN_CALL 5
 #define AN_OPEN 6
 #define AN_DIE 7
-#define AN_LOOK 16           // seconds that its eyes stay open
+#define AN_LOOK ((party_size < 2) ? 23 : 16)           // seconds that its eyes stay open
 #define AN_BURN 26           // and that a stone stays lit
 
 .float an_last;              // what it did last

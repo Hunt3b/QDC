@@ -44,7 +44,7 @@ def ask():
     m.fill_pockets()
     m.arrive(25, 8, WOODS, 90)
     m.way(26, 4.6, WOODS, "the trees", 60)
-    for k, (x, y) in enumerate(((18.4, 32), (26, 26), (33.6, 32))):
+    for k, (x, y) in enumerate(((20.2, 34), (26, 29), (31.8, 34))):
         slab(m, x, y, 176)
         px, py, _ = m.pos(x, y)
         m.ents.append(("qdc_askstone", (px, py - 34, 96), dict(count=k)))
