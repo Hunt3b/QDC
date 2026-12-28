@@ -270,7 +270,7 @@ def qdc_answer(m):
         return f
     m.anim("shut", 16, lambda t: body(t, 0))
     m.anim("open", 16, lambda t: body(t, .93 + .07 * W(t, 2), 1.4, .4))
-    m.anim("cast", 12, lambda t: body(t, .34, 2.4, S(t)))
+    m.anim("cast", 12, lambda t: body(t, .1, 2.4, S(t)))
     m.anim("wake", 8, lambda t: body(t, t, 1, t * .8))
 
     def die(t):

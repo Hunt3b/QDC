@@ -1,15 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 35)
+# QDC: Quake Dungeon Crawler (prototype, round 36)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 35:**
+**New in round 36:**
 
-- **A chest for your gear.** It stands in Hallowmere, to the left of where you arrive. Walk up to it and it opens beside your pack: right click a thing or drag it in to leave it, click it in the chest to take it back. Everybody has their own, a hundred squares of it, and nobody else can see or take what is in yours. It is kept with your saved game.
-- **Items that nobody could pick up.** If your pack was full when you clicked something, it lay there dead from then on, for you and for everybody else in the team, even once there was room. Now it stays what it was. If a click on something fails, the game says why: no room, no way to get there, or somebody else has it.
-- **Less waiting for whoever joins.** Every time they picked something up, their whole pack was sent to them again. Now only what changed is.
-- **Red outlines only behind things.** A monster gets one when a wall, a pillar or something else stands between it and the camera, and not when it is only out of your hero's sight.
-- **The mouse stays in the game.** It can't slip onto another monitor any more. It is free again when you switch to another program, open the menu or the console. To have it as it was: **O**, Play and sound, "Keep mouse in the window".
-- **Credits** in the settings (**O**), and the licence of one shader put right: see [Licence and credits](#licence-and-credits).
+- **A title screen.** The Q and the letters, rusted nearly through, over a porch in the Tithewood at night: Old Charcoal Joss in his rocking chair, a ranger beside him sharpening an axe, and things in the sky. Start, continue, join, settings and quit are in the lower right corner. The ranger, like your heroes, comes from your own copy of Quake.
+- **The Hoarfell and Skarhold.** North, across the fields, there is a mountain, and a small outpost of people who never went home. They sell and make things that are found nowhere else: weapons, talismans and pelts with a rune in them, and each of the seven runes does something no other item does. Above them is a climb in the snow, camps that were left in a hurry, and two levels of cave that are different every time. Keep near a fire when the wind drops.
+- **Another country.** It isn't on a signpost. There is a town, and a castle with several levels, and people who will tell you what has been burning their fields.
+- **Epic sets.** Three of them, harder to find and slower to put together than the others. They change how you fight, and some of them cost you something.
+- **Three letters.** People talk about them. Something keeps writing them where a passage stops or a path gives out, and it isn't always there when you look again. What the team finds of them is shared by everybody and saved with the campaign (character screen, **C**).
+- **Ten more people to talk to**, seven new pieces of music, and saves from earlier rounds go on working.
+
+**From round 35:** a chest in the town for your gear, items that can always be picked up, red outlines only behind things, and a mouse that stays in the game.
 
 **From round 34:** smaller words, faces and medkits, a thin red outline instead of a red body, and no more red woods.
 

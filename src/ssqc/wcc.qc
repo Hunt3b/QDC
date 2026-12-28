@@ -542,7 +542,7 @@ void Askstone_Think()
 		return;
 	}
 	p = Player_Near(self.origin - '0 60 30', 118);
-	if (!p)
+	if (!p || !p.qdc_class)
 	{
 		self.m_f = max(0, self.m_f - 1);
 		// The place to stand, for whoever hasn't worked it out
@@ -773,7 +773,7 @@ void AN_Think()
 			dread_want = 0.1;
 			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 				stuffcmd(p, "play qdc/whistle.ogg\n");
-			self.nextthink = 0;
+			self.think = SUB_Remove;
 		}
 		return;
 	}
