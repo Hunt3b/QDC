@@ -78,6 +78,8 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	// Release the mouse so it moves a cursor instead of turning the view.
 	setcursormode(TRUE);
 	title_on = (mapname == "qdc_title");
+	if (title_on)
+		Title_Init();
 	Text_Init();
 	Signs_Init();
 	Map_Memory();

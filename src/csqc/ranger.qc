@@ -8,7 +8,7 @@
 // bones and all the movement, with a gap for him.
 // Somebody without the original (LibreQuake, say) sees our own bodies instead.
 
-#define RG_MADE "7"         // change this when the files need making again
+#define RG_MADE "8"         // change this when the files need making again
 
 int *rg_file;               // progs/player.mdl
 int *Rg_Read(string name, __out int size)
@@ -182,6 +182,8 @@ void Ranger_Init()
 			string nm = Hero_Class(j);
 			ranger_ok = Rg_Skin(nm, pal) && Rg_Rig(nm) && Rg_Rig(strcat(nm, "_l")) && Rg_Rig(strcat(nm, "_a"));
 		}
+		// and once more for the title screen, sitting down (title.qc)
+		ranger_ok = ranger_ok && Rg_Skin("porch", pal) && Rg_Rig("porch") && Rg_Rig("porch_l");
 		if (psize)
 			memfree(pal);
 		filestream f = ranger_ok ? fopen("qdc_ranger.txt", FILE_WRITE) : -1;

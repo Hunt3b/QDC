@@ -266,6 +266,54 @@ def turned(a, b):
     return np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], np.float32) @ np.array([[1, 0, 0], [0, cb, -sb], [0, sb, cb]], np.float32)
 
 
+def colours(f, p, what, look):
+    """What colour everything is at these places. look: which way the eyes are turned."""
+    ax, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+    rgb = np.zeros((len(p), 3), np.float32)
+    grime = fbm(p * 2.6, f.seed + 40)
+    fleck = noise(p * 30, f.seed + 41)
+    sk = np.tile(V(*f.skin), (len(p), 1))
+    flush = np.exp(-((ax / .24) ** 2 + ((y + .20) / .16) ** 2)) + .8 * np.exp(-(((ax - .44) / .2) ** 2 + ((y + .18) / .15) ** 2))
+    sk *= 1 + flush[:, None] * V(.20, -.10, -.14) * (1 - f.pale)
+    socket = np.exp(-(((ax - .29) / .19) ** 2 + ((y - .02) / .15) ** 2))
+    sk *= 1 - socket[:, None] * V(.34, .40, .34) * (.5 + .6 * f.old)
+    if f.stubble:
+        jawl = np.clip((-.24 - y) * 5 + (ax - .3) * 1.4, 0, 1) * (z > -.1)
+        sk *= 1 - (jawl * f.stubble * (.40 + .30 * (fleck > .55)))[:, None] * V(1, .92, .85)
+    sk = sk * (1 - f.pale * .4) + V(96, 112, 108) * f.pale * .4 * (sk.mean(1, keepdims=True) / 95)
+    sk *= (.86 + .3 * fbm(p * 7, 31))[:, None]
+    sk *= 1 - (np.clip((grime - .46) * 5, 0, 1) * f.dirt * .62)[:, None] * V(.85, .95, 1)
+    if f.old > .6:
+        sk *= 1 - (np.clip((noise(p * 8, 77) - .72) * 8, 0, 1) * .30)[:, None]
+    if f.burnt:
+        r = fbm(p * 3.4, f.seed + 9)
+        k = np.clip((r - .38) * 6, 0, 1)[:, None] * f.burnt
+        sk = sk * (1 - k) + (V(118, 44, 30) * (.55 + .8 * fbm(p * 9, 5)[:, None])) * k
+    if f.scar:
+        along = np.abs((p[:, 0] - .34) + (y - .05) * .35 + .02 * np.sin(y * 30))
+        k = (np.exp(-(along / .03) ** 2) * (y < .46) * (y > -.5) * (z > .2))[:, None]
+        sk = sk * (1 - .7 * k) + V(172, 104, 86) * .7 * k
+    hair = V(*f.hair) * (.55 + .95 * noise(p * V(30, 3, 30), 5))[:, None]
+    # eyes: looking at us
+    er = .135 * f.eyes
+    c = np.stack([np.sign(p[:, 0]) * .285, np.full(len(p), .035), np.full(len(p), .66)], -1)
+    n0 = (p - c) / er
+    off = np.arccos(np.clip(n0 @ look, -1, 1))
+    eyec = np.where((off < .24)[:, None], V(6, 5, 5), np.where((off < .56)[:, None], V(*f.iris) * (.65 + 1.0 * np.clip(off / .56, 0, 1))[:, None], V(132, 112, 92) * (1 - .35 * np.clip(off - .7, 0, 1))[:, None]))
+    eyec = np.where(((off > .50) & (off < .60))[:, None], V(22, 18, 16), eyec)
+    if f.extra_eyes:
+        eyec = np.where((np.linalg.norm(n0, axis=1) > 1.3)[:, None], V(24, 10, 34) + 130 * np.clip(noise(p * 26, 2) - .55, 0, 1)[:, None] * V(1, .5, 1.3), eyec)
+    if f.glow:
+        eyec = np.where((off < .56)[:, None] | (np.linalg.norm(n0, axis=1) > 1.3)[:, None], V(*f.glow), eyec)
+    thread = (.80 + .28 * noise(p * V(60, 8, 60), 9) + .25 * (grime - .5))[:, None]
+    for k, col in ((SKIN, sk), (EYE, eyec), (HAIR, hair), (CLOTH, V(*f.cloth) * thread), (HAT, V(*f.hat_col) * thread),
+                   (METAL, V(86, 84, 84) * (.65 + .7 * fbm(p * 5, 14))[:, None] * np.where((fbm(p * 4, 15) > .56)[:, None], V(1.05, .72, .5), 1)),
+                   (LIP, sk * V(.92, .66, .62)), (TOOTH, V(176, 156, 116) * (.6 + .6 * noise(p * 14, 3))[:, None]),
+                   (TRIM, V(*f.trim) * thread), (GLOW, V(*(f.glow or (120, 170, 90))) * 1.0)):
+        rgb = np.where((what == k)[:, None], col, rgb)
+    return rgb
+
+
 def draw(f, n=SIZE, ss=2):
     n2 = n * ss
     R = turned(f.turn, f.tilt).T                      # the world, as the head sees it
@@ -303,51 +351,7 @@ def draw(f, n=SIZE, ss=2):
         d = f.shape(p + nn * .02 + key * st, False)[0]
         sh = np.minimum(sh, np.clip(.5 + 7 * d / st, 0, 1)); st *= 1.32
 
-    # what colour everything is
-    ax, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
-    rgb = np.zeros((len(I), 3), np.float32)
-    grime = fbm(p * 2.6, f.seed + 40)
-    fleck = noise(p * 30, f.seed + 41)
-    sk = np.tile(V(*f.skin), (len(I), 1))
-    flush = np.exp(-((ax / .24) ** 2 + ((y + .20) / .16) ** 2)) + .8 * np.exp(-(((ax - .44) / .2) ** 2 + ((y + .18) / .15) ** 2))
-    sk *= 1 + flush[:, None] * V(.20, -.10, -.14) * (1 - f.pale)
-    socket = np.exp(-(((ax - .29) / .19) ** 2 + ((y - .02) / .15) ** 2))
-    sk *= 1 - socket[:, None] * V(.34, .40, .34) * (.5 + .6 * f.old)
-    if f.stubble:
-        jawl = np.clip((-.24 - y) * 5 + (ax - .3) * 1.4, 0, 1) * (z > -.1)
-        sk *= 1 - (jawl * f.stubble * (.40 + .30 * (fleck > .55)))[:, None] * V(1, .92, .85)
-    sk = sk * (1 - f.pale * .4) + V(96, 112, 108) * f.pale * .4 * (sk.mean(1, keepdims=True) / 95)
-    sk *= (.86 + .3 * fbm(p * 7, 31))[:, None]
-    sk *= 1 - (np.clip((grime - .46) * 5, 0, 1) * f.dirt * .62)[:, None] * V(.85, .95, 1)
-    if f.old > .6:
-        sk *= 1 - (np.clip((noise(p * 8, 77) - .72) * 8, 0, 1) * .30)[:, None]
-    if f.burnt:
-        r = fbm(p * 3.4, f.seed + 9)
-        k = np.clip((r - .38) * 6, 0, 1)[:, None] * f.burnt
-        sk = sk * (1 - k) + (V(118, 44, 30) * (.55 + .8 * fbm(p * 9, 5)[:, None])) * k
-    if f.scar:
-        along = np.abs((p[:, 0] - .34) + (y - .05) * .35 + .02 * np.sin(y * 30))
-        k = (np.exp(-(along / .03) ** 2) * (y < .46) * (y > -.5) * (z > .2))[:, None]
-        sk = sk * (1 - .7 * k) + V(172, 104, 86) * .7 * k
-    hair = V(*f.hair) * (.55 + .95 * noise(p * V(30, 3, 30), 5))[:, None]
-    # eyes: looking at us
-    er = .135 * f.eyes
-    look = (eye @ R.T) / 7.0
-    c = np.stack([np.sign(p[:, 0]) * .285, np.full(len(I), .035), np.full(len(I), .66)], -1)
-    n0 = (p - c) / er
-    off = np.arccos(np.clip(n0 @ look, -1, 1))
-    eyec = np.where((off < .24)[:, None], V(6, 5, 5), np.where((off < .56)[:, None], V(*f.iris) * (.65 + 1.0 * np.clip(off / .56, 0, 1))[:, None], V(132, 112, 92) * (1 - .35 * np.clip(off - .7, 0, 1))[:, None]))
-    eyec = np.where(((off > .50) & (off < .60))[:, None], V(22, 18, 16), eyec)
-    if f.extra_eyes:
-        eyec = np.where((np.linalg.norm(n0, axis=1) > 1.3)[:, None], V(24, 10, 34) + 130 * np.clip(noise(p * 26, 2) - .55, 0, 1)[:, None] * V(1, .5, 1.3), eyec)
-    if f.glow:
-        eyec = np.where((off < .56)[:, None] | (np.linalg.norm(n0, axis=1) > 1.3)[:, None], V(*f.glow), eyec)
-    thread = (.80 + .28 * noise(p * V(60, 8, 60), 9) + .25 * (grime - .5))[:, None]
-    for k, col in ((SKIN, sk), (EYE, eyec), (HAIR, hair), (CLOTH, V(*f.cloth) * thread), (HAT, V(*f.hat_col) * thread),
-                   (METAL, V(86, 84, 84) * (.65 + .7 * fbm(p * 5, 14))[:, None] * np.where((fbm(p * 4, 15) > .56)[:, None], V(1.05, .72, .5), 1)),
-                   (LIP, sk * V(.92, .66, .62)), (TOOTH, V(176, 156, 116) * (.6 + .6 * noise(p * 14, 3))[:, None]),
-                   (TRIM, V(*f.trim) * thread), (GLOW, V(*(f.glow or (120, 170, 90))) * 1.0)):
-        rgb = np.where((what == k)[:, None], col, rgb)
+    rgb = colours(f, p, what, (eye @ R.T) / 7.0)
 
     # and the light on it
     face_us = np.clip(-(nn * rd[I]).sum(1), 0, 1)
@@ -360,6 +364,9 @@ def draw(f, n=SIZE, ss=2):
     light = lam[:, None] * V(1.42, 1.18, .94) + wrap[:, None] * V(1.1, .72, .55) + (.17 * ao)[:, None] * V(.85, .95, 1.15) + (rl * 1.0)[:, None] * V(.45, .62, .86)
     col = rgb * light * (.45 + .55 * ao)[:, None] + 255 * shine[:, None] * V(1, .86, .66)
     if f.glow:
+        c = np.stack([np.sign(p[:, 0]) * .285, np.full(len(I), .035), np.full(len(I), .66)], -1)
+        n0 = (p - c) / (.135 * f.eyes)
+        off = np.arccos(np.clip(n0 @ (eye @ R.T) / 7.0, -1, 1))
         lit = ((what == GLOW) | ((what == EYE) & ((off < .56) | (np.linalg.norm(n0, axis=1) > 1.3))))[:, None]
         col = np.where(lit, np.maximum(col, V(*f.glow) * .95), col)
     img = np.zeros((n2 * n2, 3), np.float32)

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Draw the title screen's pictures: the lettering and the night sky.
 
-    python3 tools/make_logo.py       writes qdc/title/logo.tga, logo_glow.tga, night.tga, halo.tga
+    python3 tools/make_logo.py       writes qdc/title/*.tga; names as arguments make only those
 
 The letters are shapes with a height, worked out as distances to their edges,
-hammered, rusted and lit. The Q is our own: an iron ring, forged shut and
-riveted, with a spike driven through it at a slant.
+rusted and lit. The Q is our own: an iron ring, forged shut and riveted, with a
+spike driven through it at a slant. Who has the original Quake sees that one's
+Q instead, which the game takes from there and rusts itself (title.qc).
 """
 import math
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -46,6 +48,42 @@ def segment(x, y, a, b):
     ex, ey = b[0] - a[0], b[1] - a[1]
     l = math.hypot(ex, ey)
     return ((x - a[0]) * ex + (y - a[1]) * ey) / (l * l), ((x - a[0]) * -ey + (y - a[1]) * ex) / l
+
+
+def corrode(h, w, edge):
+    """Iron that has been out in the wet for a very long time. edge: how far in from the
+    nearest edge. Gives the colour, how rough it is, and how deep it is eaten."""
+    def noise(seed, octaves, h, w):
+        """As fine on the letters as on the plate: a square of it, turned over at every seam."""
+        n = grain(np.random.default_rng(seed), 512, octaves)
+        q = np.asarray(Image.fromarray(n.astype(np.float32)).resize((1024, 1024), Image.BICUBIC))
+        q = np.block([[q, q[:, ::-1]], [q[::-1], q[::-1, ::-1]]])
+        return np.tile(q, (h // 2048 + 1, w // 2048 + 1))[:h, :w]
+    big, mid_, fine = noise(61, (3, 6, 12), h, w), noise(62, (12, 24, 48), h, w), noise(63, (64, 128, 256), h, w)
+    flake = np.clip((noise(64, (8, 16, 32, 64), h, w) + .25 * fine - .12) * 5, 0, 1)                    # where the top has lifted off
+    pits = np.clip((noise(65, (32, 64, 128), h, w) - .75) * 2.2, 0, 1)
+    damp = np.clip(noise(66, (6, 12), h, w) * .9 + .25, 0, 1)
+    k = np.clip(.40 + .10 * mid_ + .13 * fine + .06 * big, 0, .999)
+    scale = ramp(["#070504", "#160d09", "#2c1910", "#452818", "#5e3a24", "#7a5136"], k)                # the old black crust
+    bloom = ramp(["#1a0c07", "#40200f", "#683618", "#8c5226", "#a8733c", "#bf975e"], np.clip(k + .04 + .10 * big, 0, .999))      # the new rust under it
+    bare = ramp(["#0c0b0a", "#23201e", "#3f3935", "#5e554d", "#81766a"], k)
+    rgb = bloom * flake[..., None] + scale * (1 - flake[..., None])
+    rub = (np.clip(1 - edge / 7, 0, 1) * np.clip(mid_ * .8 + .1, 0, 1) * .55)[..., None]                # hardly any iron left to see
+    rgb = rgb * (1 - rub) + bare * rub
+    rgb = rgb * (1 - .45 * damp[..., None] * np.array((.7, 1, 1.05)))
+    return rgb, -3.4 * flake + 1.5 * mid_ + 1.5 * fine * (1 + flake) - 6 * pits, pits
+
+
+def plate():
+    """The same iron, flat, for what the game cuts out of it itself (Title_Quake in title.qc)."""
+    n = 512
+    rgb, H, pits = corrode(n * S, n * S, np.full((n * S, n * S), 99.0))
+    gy, gx = np.gradient(H * S)
+    v = np.stack([-gx, -gy, np.full(H.shape, 1.6)], -1)
+    v /= np.linalg.norm(v, axis=-1, keepdims=True)
+    l = np.array((-.45, -.6, .8)); l = l / np.linalg.norm(l)
+    rgb = rgb * (.25 + 1.25 * np.clip(v @ l, 0, 1))[..., None] * (1 - .5 * pits)[..., None]
+    tga(os.path.join(OUT, "rust.tga"), np.asarray(Image.fromarray(np.clip(rgb * 1.35, 0, 255).astype(np.uint8)).resize((n, n), Image.BOX)))
 
 
 def logo():
@@ -95,13 +133,18 @@ def logo():
     fine = noise(41, (64, 128, 256), h, w)
     scab = noise(42, (16, 32, 64, 128), h, w)
     body = np.maximum(np.maximum(ring, dee), cee)
-    chips = np.clip(noise(8, (24, 48, 96), h, w) - 1.35, 0, 1) * 14        # bites out of the edges
-    body = body - chips * (body < 16)
+    body = np.where((x > 570) & (x < 626) & (y < 190), -9, body)            # a spur that broke off long ago
+    chips = np.clip(noise(8, (12, 24, 48, 96), h, w) - .62, 0, 1) * 34     # the edges have gone to flakes
+    body = body - chips * np.clip(1.4 - body / 26, 0, 1)
+    body = body - np.clip(noise(18, (10, 20, 40, 80), h, w) - 1.28, 0, 1) * 90 * (np.abs(y - cy - 40) > 60)      # and some of it right through
+    nail = nail - np.clip(noise(19, (24, 48, 96), h, w) - .8, 0, 1) * 12
     H = swell(body, 26, .92)
     H += np.where(body > 0, 1.1 * fine + 2.4 * np.clip(scab, -.4, 1.2) + 1.7 * rough + 1.2 * noise(9, (40, 80), h, w), 0)
     pits = np.clip(noise(10, (14, 28, 56), h, w) - 1.0, 0, 1)
-    H -= np.where(body > 0, 7 * pits, 0)
-    N = np.where(nail > 0, 26 + swell(nail, 26, 1.15) + .8 * fine + 1.2 * scab + .7 * rough + 1.6 * np.sin(t * long * .10) * (t > .1), -1)
+    metal, deep, eaten = corrode(h, w, np.maximum(body, nail))
+    H += np.where(body > 0, deep, 0)
+    pits = np.maximum(pits, eaten)
+    N = np.where(nail > 0, 26 + swell(nail, 26, 1.15) + .8 * fine + 1.2 * scab + .7 * rough + .7 * deep, -1)
     shade = np.clip(np.asarray(Image.fromarray((nail > 0).astype(np.uint8) * 255).transform((w, h), Image.AFFINE, (1, 0, -10 * S, 0, 1, -12 * S)).filter(ImageFilter.GaussianBlur(9 * S))) / 255.0, 0, 1)
     over = (nail > 0) & (N > H)
     H = np.where(over, N, H)
@@ -110,8 +153,12 @@ def logo():
     riv = np.zeros((h, w), bool)
     spots = [(cx + 181 * math.cos(math.radians(q)), cy + 5 + 182 * math.sin(math.radians(q))) for q in (-90, -148, 180, 148, 0, -32, 112)]
     spots += [(d0 + 46, top + 44), (d0 + 46, bot - 44), (d0 + 46, mid), (d0 + 305, mid), (c0 - 168, mid), (c0 + 40, top + 40), (c0 + 40, bot - 40)]
-    for px, py in spots:
+    for i, (px, py) in enumerate(spots):
         q = np.hypot(x - px, y - py)
+        if i in (1, 5, 8, 12):                                    # fallen out: only the hole
+            H = np.where((q < 10) & ~over, H - 16, H)
+            pits = np.maximum(pits, np.clip((11 - q) / 3, 0, 1) * 1.5)
+            continue
         on = (q < 13) & ~over
         H = np.where(on, 27 + np.sqrt(np.maximum(0, 13.2 ** 2 - q * q)) * .7 + .9 * fine, H)
         H = np.where((q >= 13) & (q < 17) & ~over, H - 5, H)
@@ -151,18 +198,21 @@ def logo():
     def lit(l, p=1.0):
         l = np.array(l, float) / np.linalg.norm(l)
         return np.clip(n @ l, 0, 1) ** p
-    k = .34 + .07 * rough + .10 * fine + .12 * scab
-    rust = ramp(["#0d0705", "#28130b", "#4e2615", "#7c4122", "#a9683a", "#d29a62"], np.clip(k + .10 * noise(21, (4, 8, 16), h, w), 0, .999))
-    iron = ramp(["#0b0a0a", "#242120", "#45403c", "#6e675f", "#9d958a", "#cfc6b6"], np.clip(k + .08, 0, .999))
-    worn = np.clip(.50 + .55 * noise(22, (3, 6, 12, 24), h, w) + .5 * np.clip(1 - body / 13, 0, 1) - .3, 0, 1)[..., None]       # rubbed bright along the edges
-    base = rust * (1 - worn) + iron * worn
-    base = np.where((over | riv)[..., None], iron * .95 + rust * .25, base)
+    base = metal * 1.45
+    worn = np.clip(1 - body / 7, 0, 1)[..., None] * .4
     key, moon, low = lit((-.55, -.75, .55)), lit((.8, -.5, .35), 1.6), lit((-.1, .9, .35), 1.4)
     sheen = lit((-.35, -.55, .9), 26)
-    rgb = base * (.14 + 1.0 * key)[..., None] + base * np.array((.55, .78, 1.25)) * (.75 * moon)[..., None] + base * np.array((1.7, .72, .25)) * (.75 * low)[..., None]
-    rgb += np.array((255, 226, 186)) * (.17 * sheen * (1 - .8 * pits) * (.6 + .6 * worn[..., 0]))[..., None]
+    rgb = base * (.14 + 1.0 * key)[..., None] + base * np.array((.55, .78, 1.25)) * (.75 * moon)[..., None] + base * np.array((1.4, .8, .4)) * (.40 * low)[..., None]
+    rgb += np.array((255, 226, 186)) * (.05 * sheen * (1 - np.clip(pits, 0, 1)) * (.6 + .6 * worn[..., 0]))[..., None]
     rgb *= (1 - .62 * shade * ~over)[..., None]
-    rgb *= (1 - .55 * np.clip(pits, 0, 1))[..., None]
+    rgb *= (1 - .60 * np.clip(pits, 0, 1.5))[..., None]
+    # what the rain has washed down out of it, below every edge and hole
+    small = Image.fromarray((np.clip(np.maximum(pits, chips / 10) + (body < 3) * (body > -3) * .5, 0, 1) * 255).astype(np.uint8)).resize((w // 4, h // 4), Image.BOX)
+    q, wash = np.asarray(small).astype(float) / 255 * (.4 + 1.2 * (np.random.default_rng(3).random(w // 4) > .55)), np.zeros((h // 4, w // 4))
+    for i in range(1, h // 4):
+        wash[i] = np.maximum(wash[i - 1] * .975, q[i])
+    wash = np.asarray(Image.fromarray((np.clip(wash, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8)).resize((w, h), Image.BICUBIC)) / 255.0
+    rgb = rgb * (1 - .30 * wash[..., None]) + np.array((74, 30, 10)) * (.34 * wash * (.3 + key))[..., None]
     # what ran out from under the spike
     run = np.zeros((h, w))
     for px, ln, wd in ((cx + 18, 92, 6), (cx + 34, 176, 5.4), (cx + 50, 70, 5), (cx + 92, 58, 5.4), (cx - 26, 54, 4), (cx - 48, 30, 3.6)):
@@ -251,8 +301,46 @@ def halo():
     tga(os.path.join(OUT, "halo.tga"), np.dstack([v, v, v]))
 
 
+def wings():
+    """What flies over: four beats of a bat along the top, four of something else below."""
+    s = 4
+    im = Image.new("L", (512 * s, 256 * s), 0)
+    dr = ImageDraw.Draw(im)
+    for f, lift in enumerate((34, 8, -30, 2)):                   # how high the tips are
+        # the bat, seen from below and behind
+        cx, cy, k = (64 + 128 * f) * s, 64 * s, s * .9
+        for d in (1, -1):
+            pt = lambda x, y: (cx + d * x * k, cy - y * k)
+            dr.polygon([pt(0, 6), pt(16, 12 + lift * .4), pt(30, 10 + lift * .55), pt(56, lift), pt(46, lift * .75 - 7), pt(38, lift * .5 - 3), pt(28, lift * .3 - 11), pt(17, lift * .15 - 5), pt(5, -13)], fill=255)
+            dr.polygon([pt(1, 6), pt(5, 15), pt(6, 5)], fill=255)
+        dr.ellipse([cx - 6 * k, cy - 10 * k, cx + 6 * k, cy + 14 * k], fill=255)
+        # the other: a long neck, a longer tail, and wings with fingers in them. It flies to the left.
+        cy = 192 * s
+        P = lambda x, y: (cx + x * k, cy - y * k)
+        bob = -lift * .12
+        body = [(-62, 13, 1.6), (-56, 14, 3.6), (-50, 13, 3.0), (-42, 9, 2.6), (-32, 5, 3.4), (-20, 3, 5.6), (-8, 2, 7.0), (4, 1, 6.2), (16, -1, 3.8), (28, -5, 2.5), (40, -8, 1.6), (52, -7, 1.0), (61, -3, .4)]
+        for (x0, y0, r0), (x1, y1, r1) in zip(body, body[1:]):
+            for j in range(9):
+                t = j / 8
+                x, y, r = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + bob, r0 + (r1 - r0) * t
+                dr.ellipse([*P(x - r, y + r), *P(x + r, y - r)], fill=255)
+        dr.polygon([P(-55, 17 + bob), P(-45, 22 + bob), P(-51, 13 + bob)], fill=255)          # horns
+        dr.polygon([P(56, -4 + bob), P(63, 4 + bob), P(63, -8 + bob)], fill=255)
+        for near, a in ((1, 1.0), (0, .8)):
+            ox = -12 if near else -17
+            tip, L = lift * 1.55 * a, 1 if near else .86
+            pts = [(ox, 5), (ox - 7 * L, 5 + tip * .62 + 9), (ox + 2 * L, 5 + tip + 8), (ox + 25 * L, 5 + tip * 1.22), (ox + 20 * L, 5 + tip * .80), (ox + 36 * L, 5 + tip * .72), (ox + 25 * L, 5 + tip * .42), (ox + 37 * L, 5 + tip * .22), (ox + 22, 4)]
+            dr.polygon([P(x, y + bob) for x, y in pts], fill=255)
+        for x in (2, 8):
+            dr.line([P(x, -2 + bob), P(x + 10, -9 + bob)], fill=255, width=int(3 * k))
+    a = im.resize((512, 256), Image.BOX)
+    full = Image.new("L", a.size, 255)
+    Image.merge("RGBA", (full, full, full, a)).save(os.path.join(OUT, "wings.tga"))
+    return a
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    logo()
-    night()
-    halo()
+    for f in (logo, plate, night, halo, wings):
+        if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:
+            f()

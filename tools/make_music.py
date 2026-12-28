@@ -1236,6 +1236,80 @@ def marrow():
     tr.render("qdc_marrow", 3.0, 4000, -18.5, .85)
 
 
+def twang(midi, rng, bright=1.0):
+    """A banjo's string: a skin for a box, so it is loud at once and gone soon."""
+    key = ("twang", midi, round(bright, 1), int(rng.integers(0, 3)))
+    if key not in _strings:
+        f = 440 * 2 ** ((midi - 69) / 12) * (1 + (key[3] - 1) * .0007)
+        t = np.arange(int(1.9 * SR)) / SR
+        out = np.zeros(len(t))
+        for k in range(1, 40):
+            fk = f * k * math.sqrt(1 + .00006 * k * k)
+            if fk > 9000:
+                break
+            out += math.sin(k * math.pi * (.11 + .015 * key[3])) / k ** (.95 / bright) * np.sin(TAU * fk * t + .4 * k) * np.exp(-(2.4 + .0022 * f + .22 * k) * t * 1.15)
+        out = out * .5 + peaks(out, [(330, 70, .9), (690, 130, .8), (1500, 400, .3)]) + band(rng.normal(0, 1, len(t)), 1200, 6000) * np.exp(-t * 150) * .3
+        out *= env(len(t), .001, .3)
+        _strings[key] = out / np.abs(out).max()
+    return _strings[key]
+
+
+# A tune for sitting still to, in G: four beats to a bar, as (beat, note, beats). The
+# second half slips into the town's own (PART_A), as if somebody across the water had it.
+PORCH_A = [("G", ((0, 67, 1), (1, 69, .5), (1.5, 71, 1.5), (3, 74, 1))), ("G", ((0, 71, 2.5), (3, 69, .5), (3.5, 67, .5))),
+           ("C", ((0, 64, 1.5), (1.5, 67, .5), (2, 69, 1), (3, 67, 1))), ("G", ((0, 62, 3),)),
+           ("Em", ((0, 64, 1), (1, 67, .5), (1.5, 71, 1.5), (3, 69, 1))), ("C", ((0, 67, 1.5), (1.5, 69, .5), (2, 72, 1), (3, 71, 1))),
+           ("D", ((0, 69, 2), (2, 66, 1), (3, 64, 1))), ("G", ((0, 67, 3.5),))]
+PORCH_B = [("Em", ((0, 71, 2), (2, 67, 1.5))), ("D", ((0, 69, 1), (1, 67, 1), (2, 66, 1), (3, 64, 1))), ("C", ((0, 64, 1), (1, 67, 1), (2, 72, 2))), ("G", ((0, 71, 3),)),
+           ("Am", ((0, 72, 1.5), (1.5, 71, .5), (2, 69, 2))), ("C", ((0, 67, 1), (1, 64, 1), (2, 62, 1), (3, 64, 1))), ("Bm", ((0, 66, 2), (2, 69, 1), (3, 66, 1))), ("Em", ((0, 64, 3.5),))]
+
+
+def title():
+    """The title screen: a banjo and a guitar with nowhere to be, a squeezebox across the
+    water, and very low down something that isn't an instrument."""
+    beat = 60 / 69
+    form = [(PORCH_A, 0), (PORCH_A, 1), (PORCH_B, 1), (PORCH_A, 2), (PORCH_B, 2), (None, 0)]
+    tr = Track(sum(8 if p else 4 for p, _ in form) * 4 * beat, 361); r = tr.rng
+    bar = 0
+    for part, lvl in form:
+        for i in range(8 if part else 4):
+            name, tune = part[i] if part else (("Em9", ()), ("C", ()), ("Em", ()), ("D", ()))[i]
+            c, t0 = CHORDS[name], bar * 4 * beat
+            at = lambda b: t0 + (b + (.09 if b % 1 else 0)) * beat + r.normal(0, .008)      # the off beats lean back
+            wait = part and i in (3, 7)
+            tr.add(pluck(c[0], r, .8), at(0), .50, -.25, .3)
+            tr.add(pluck(c[1] if c[1] - c[0] < 8 else c[2], r, .8), at(2), .38, -.25, .3)
+            for b, k in ((1, 4), (3, 3)):                                                    # thumb, then a brush upwards
+                for j in range(3):
+                    tr.add(pluck(c[min(5, k - 1 + j)], r, .8), at(b) + j * .016, .15, -.2, .35)
+            roll = ((.5, 3), (1.5, 5), (2.5, 4), (3.5, 5)) if lvl or not part else ((1.5, 5), (3.5, 4))
+            if lvl == 2 and not wait:
+                roll = ((.5, 3), (1, 5), (1.5, 4), (2.5, 3), (3, 5), (3.5, 4))
+            for b, k in roll:
+                tr.add(twang(c[k] + (0 if c[k] > 59 else 12), r, .8), at(b), .15 * r.uniform(.8, 1.1), .35, .35)
+            for b, n, d in tune:
+                if lvl == 0 or lvl == 2:
+                    tr.add(twang(n, r, 1.0), at(b), .46, .12, .3)
+                    if d >= 1.5 and i % 2 == 0:                                              # he can't leave a long note alone
+                        tr.add(twang(n + (2 if n in (62, 67, 69, 72, 74) else 3), r, .8), at(b + d - .5), .16, .2, .4)
+                        tr.add(twang(n, r, .8), at(b + d - .25), .18, .2, .4)
+                if lvl == 1:
+                    tr.add(squeeze(n, d * beat * 1.02, r, .55), at(b), .115, .5, .72)
+                    tr.add(pluck(n - 12, r, .9), at(b), .24, 0, .35)
+                if lvl == 2 and d >= 1:
+                    tr.add(squeeze(n - (3 if n in (62, 67, 69, 72, 74) else 4), d * beat * 1.02, r, .4), at(b), .05, .55, .8)
+            if part and lvl == 2:
+                tr.add(thud(r, 62, .5), at(0), .10, 0, .3)                                   # a boot on the boards
+                tr.add(thud(r, 84, .25), at(2), .05, .1, .3)
+            bar += 1
+    # Under the water. You'd have to be listening for it.
+    low = np.sin(TAU * round(49 * tr.len) / tr.len * np.arange(tr.n) / SR) + .5 * np.sin(TAU * round(51.9 * tr.len) / tr.len * np.arange(tr.n) / SR)
+    low = low * tr.lfo(3, 0, 1) ** 2
+    tr.bed(np.stack([low, low]), .035, .5)
+    tr.add(toll(r, 98, 7), (bar - 4) * 4 * beat, .06, -.5, .95)
+    tr.render("qdc_title", 2.4, 3600, -19.5, .8)
+
+
 def boss5():
     """The Bellwether. Six in a bar, as a thing with that many legs would count it."""
     q = 60 / 132 / 2                                                               # an eighth note: six to the bar
@@ -1527,7 +1601,7 @@ def boss7():
 
 
 if __name__ == "__main__":
-    tracks = dict(qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
+    tracks = dict(qdc_title=title, qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
                   qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7)
     for k, f in tracks.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:

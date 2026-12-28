@@ -5,7 +5,8 @@
     python3 tools/make_title.py -p out.png   and a picture
 
   joss    Old Charcoal Joss in his rocking chair: one slow rock, over and over
-  ranger  a soldier on the step below him with an axe across his knees
+  ranger  a soldier on the step below him with an axe across his knees. Who has the
+          original Quake sees its own ranger there (original(), src/csqc/ranger.qc)
   cypress1, cypress2    swollen at the foot, hung with moss that stirs
   skiff   the boat at the end of the steps
   lantern   on the tub between the two of them
@@ -65,15 +66,57 @@ def hands(m, bulk=1.0):
     m.hands = {"l": np.array((1.7, 9.2 * bulk, -1.6)), "r": np.array((1.7, -9.2 * bulk, -1.6))}
 
 
+def likeness(m, who, at, size, warm=(1, 1, 1), look=(0, -.05, 1)):
+    """The head out of somebody's portrait (tools/make_portraits.py), as a solid thing."""
+    import make_portraits as mp
+    f = mp.WHO[who]
+    look = np.array(look, float) / np.linalg.norm(look)
+
+    def ways(lat, lon):
+        a, b = np.meshgrid(lat, lon, indexing="ij")                          # down from the crown, and round from the front
+        return np.stack([np.sin(a) * np.sin(b), np.cos(a), np.sin(a) * np.cos(b)], -1).astype(np.float32)
+
+    def skin(d):
+        """How far out his skin is this way. There is a shirt below, which isn't wanted."""
+        r = np.full(d.shape[:-1], .5, np.float32)
+        for k in np.linspace(.35, 1.45, 90, dtype=np.float32):
+            q = d * k
+            e, what = f.shape(q)
+            r = np.where((e < 0) & (what != mp.CLOTH) & (q[..., 1] > -1.25), k, r)
+        for _ in range(5):
+            r = r - np.clip(f.shape(d * r[..., None])[0], -.02, .02) * .7
+        return r
+    rows, lon = 96, 144
+    lat = np.pi * np.arange(rows + 1) / rows
+    around = np.pi - math.tau * np.arange(lon) / lon                             # the seam is at the back
+    d = ways(lat, around)
+    p = d * skin(d)[..., None]
+
+    def paint(rgb, g):
+        n = rgb.shape[0]
+        k = np.clip(((np.arange(n) + .5) / n * n - 1) / (n - 2), 0, 1)
+        d = ways(np.pi * np.clip((k - .02) / .96, 0, 1), np.pi - math.tau * np.clip((k - .02) / .96, 0, 1))
+        q = (d * skin(d)[..., None]).reshape(-1, 3)
+        _, what = f.shape(q)
+        e = .006
+        nn = np.stack([f.shape(q + mp.V(*(e * (k == j) for j in range(3))))[0] - f.shape(q - mp.V(*(e * (k == j) for j in range(3))))[0] for k in range(3)], -1)
+        nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-6
+        ao = sum(np.clip(h - f.shape(q + nn * h, False)[0], 0, 1) * w for h, w in ((.04, 3.2), (.10, 2.2), (.22, 1.3)))
+        c = mp.colours(f, q, what, look) * (.25 + .75 * np.exp(-ao * 1.6))[:, None]
+        rgb[:] = np.where((what == mp.EYE)[:, None], c * 1.25, c * warm).reshape(n, n, 3)
+    m.mat("face", "plain", ["#402010", "#604030"], 1, fine_paint=paint)
+    at = np.array(at, float)
+    m._grid([list(at + size * r[:, [2, 0, 1]]) for r in p], "head", "face", cap=(False, False))
+
+
 # ---------------------------------------------------------------------------
 def joss(m):
-    burnt = ["#160b07", "#3c2217", "#64402c", "#855a41", "#9c7156"]
+    burnt = ["#150a07", "#3d2119", "#66402f", "#865843", "#9f7059"]
     m.fine = 1.35
     common(m, 71, ["#0a0908", "#22201d", "#3b3732", "#544f47"], ["#0d0a08", "#29211a", "#44382c", "#5c4d3d"], burnt, .03, .6)
     m.fine = 1.35
     m.mat("vest", "worn", ["#090605", "#201710", "#392a1e", "#523f2e"], 72, fine_paint=filth(72, .02, .7))
-    m.mat("felt", "cloth", ["#090706", "#1c1612", "#30271f", "#463a2e"], 73, fine_paint=filth(73, 0, .5))
-    m.mat("beard", "bark", ["#2a2621", "#686056", "#988f80", "#bdb4a2"], 74, fine_paint=filth(74, 0, .3))
+    m.mat("felt", "cloth", ["#120604", "#33120c", "#541f14", "#70301e"], 73, fine_paint=filth(73, 0, .5))
     m.mat("ember", "plain", ["#7a1c04", "#e0600c", "#ffb040"], 75, glow=("#ff9030", 9))
     m.mat("cane", "bark", ["#120b06", "#33200f", "#59391d", "#7a532e"], 76)
     m.mat("rush", "cloth", ["#1c140a", "#4a381c", "#75592f", "#947543"], 77)
@@ -81,24 +124,7 @@ def joss(m):
     m.bone("root", "chair", (0, 0, 0))
     person(m, "top", "legs", .96)
     hands(m, .96)
-    head(m, 74, .85, .9, "#8d8576", 1.0, burnt)
-    r = np.random.default_rng(6)
-    for k in range(15):                                                  # a beard, singed at the ends
-        y = (k - 7) * .44
-        l = 6.4 - abs(k - 7) * .5 + r.uniform(-.8, .8)
-        m.tube([(3.5 - abs(y) * .45, y, 23.7 + abs(y) * .45, .85), (4.9 - abs(y) * .4, y, 21.2, .85), (4.8, y * .8, 21.4 - l * .6, .6), (4.4, y * .6, 21.6 - l, .08)], "head", "beard", 5)
-    for y in (1, -1):
-        m.tube([(4.5, y * .3, 24.7, .5), (4.4, y * 1.6, 24.1, .55), (3.8, y * 2.4, 22.0, .1)], "head", "beard", 5)
-    locks(m, 12, "beard", 8, 4.6, 1.5)
-    # the hat: it was on his head when the kiln went up, and it still is
-    n, brim = 30, []
-    w = r.normal(0, 1, n)
-    w = (w + np.roll(w, 1) + np.roll(w, -1) + np.roll(w, 2)) / 3
-    for R, z, d in ((9.0, 29.4, .55), (8.6, 29.9, .5), (6.4, 30.1, .3), (4.7, 30.6, 0)):
-        brim.append([(.1 + R * (1 + .03 * w[i]) * math.cos(a), R * .96 * math.sin(a), z + d * w[i] - .8 * d * math.cos(a) + 1.5 * d * abs(math.sin(a))) for i, a in enumerate(-np.arange(n) * math.tau / n)])
-    m._grid(brim, "head", "felt", cap=(False, False)); m._grid([[(x, y, z - .35) for x, y, z in q][::-1] for q in brim], "head", "felt", cap=(False, False))
-    m.tube([(.1, 0, 30.0, 4.85), (0, 0, 32.4, 4.6), (-.2, 0, 34.8, 4.2), (-.2, 0, 35.8, 3.0), (-.2, 0, 35.4, .4)], "head", "felt", 14)
-    m.tube([(.1 + 4.9 * math.cos(a), 4.85 * math.sin(a), 31.2, .55) for a in np.linspace(0, math.tau, 19)], "head", "strap", 5, smooth=False)
+    likeness(m, "m7", (.5, 0, 26.9), 5.7, (.94, 1.42, 1.55))                             # it is him: the same head as in Marrowby
     # a pipe, always lit
     m.tube([(4.5, -1.0, 24.3, .28), (7.2, -1.8, 23.7, .3), (9.0, -2.3, 22.8, .36)], "head", "wood", 6)
     m.tube([(9.1, -2.35, 21.7, .5), (9.2, -2.4, 22.6, 1.05), (9.3, -2.4, 24.6, .95)], "head", "wood", 9, cap=(True, False)); m.ball((9.3, -2.4, 24.3), (.75, .75, .3), "head", "ember", 4, 8)
@@ -144,6 +170,69 @@ def joss(m):
     m.anim("rock", 40, frame)
 
 
+def axe(m):
+    """Across his knees, its edge to the stone."""
+    m.bone("axe", "root", (0, 0, 0))
+    a = "axe"
+    m.tube([(0, 21, 0, 1.05), (.2, 8, 0, .85), (-.1, -6, 0, .85), (0, -19, 0, 1.0)], a, "haft", 8, flat=.8)
+    m.tube([(0, 22, 0, 1.4), (0, 20.4, 0, 1.3)], a, "rust", 8)
+    for k in range(6):
+        m.tube([(0, 17.6 - k * 1.3, 0, 1.15), (0, 17.1 - k * 1.3, 0, 1.15)], a, "wrap", 8)
+    m.tube([(0, -11.6, 0, 1.7), (0, -18.4, 0, 1.7)], a, "blade", 8)
+    pts = [(.8, -12.4), (4.6, -11.0), (8.6, -7.4), (10.6, -10.4), (11.3, -15), (10.6, -19.8), (8.4, -23), (4.6, -19.2), (.8, -17.8)]
+    m.blade(pts, .95, a, "blade")
+    m.blade([(8.4, -7.6), (10.7, -10.4), (11.45, -15), (10.7, -19.8), (8.2, -22.8), (9.7, -19.4), (10.2, -15), (9.7, -10.8)], .42, a, "keen")
+    m.blade([(-.8, -12.8), (-.8, -17.4), (-4.4, -16.4), (-7.4, -14.6), (-4.4, -13.6)], .9, a, "blade")
+    # and the stone, in his right hand
+    x, y, z = m.hands["r"]
+    m.box((x - 2.1, y - 2.2, z - 2.8), (x + .5, y + 2.6, z - 1.2), "forer", "stone")
+
+
+def honing(m, near=(0, 0, 0)):
+    knees = FLOOR + 13.6
+    low = FLOOR + 11.6
+    place = np.array((9.8, 0, knees + 3.4))                                   # the middle of the haft
+    tilt = rot(0, -24, 0)
+
+    def frame(t):
+        """Twelve seconds: long strokes in threes, then he holds it up to the light."""
+        s = t * 12
+        f = {"hips": (0, 0, 0, -1.6, 0, low)}
+        for q, x, y in (("l", 12.2, 0), ("r", 10.2, 0)):
+            p = m.bones["leg" + q][1]
+            sit(m, f, q, (p[0] - 1.6, p[2] + low), (x, FLOOR))
+        ease = lambda a: a * a * (3 - 2 * a)
+        look = ease(min(1, max(0, (s - 9.0) / .9))) * (1 - ease(min(1, max(0, (s - 11.2) / .8))))     # looking down the edge
+        beat = (s % 1.5) / 1.5
+        go = ease(beat / .55) if beat < .55 else 1 - ease((beat - .55) / .45)                        # away slowly, back faster
+        off = max(0, math.sin((beat - .55) / .45 * math.pi)) if beat > .55 else 0
+        lift = np.array((-2.0, 1.5, 9.0)) * look
+        T = tilt @ rot(0, 0, 0) @ rot(-13 * look, 0, 0)
+        f["axe"] = T
+        at = place + near + lift
+        f["axe"] = T
+        f["axe_at"] = at
+        edge = at + T @ np.array((9.4 - 2.0 * abs(go - .5), -9.6 - 10.6 * go, 1.7 + 1.6 * off))
+        rest = at + T @ np.array((1.0, -6.0, 2.4))
+        right = edge * (1 - look) + rest * look
+        left = at + T @ np.array((.4, 11.5, 1.6))
+        d = np.array((1.6, 0, -low))
+        bend = (0, 21 - 9 * look, -7 + 5 * go * (1 - look) + 5 * look)
+        reach(m, f, bend, right + d, left + d)
+        f["head"] = (3 * W(t, 2), 11 - 4 * look + 1.6 * go, -13 - 6 * look + 4 * go)
+        return f
+
+    def whole(t):
+        f = frame(t)
+        at = f.pop("axe_at")
+        R = f["axe"]
+        # angles from the matrix, because this bone moves as well as turns
+        y = math.asin(max(-1, min(1, -R[2, 0])))
+        f["axe"] = (math.degrees(math.atan2(R[2, 1], R[2, 2])), math.degrees(y), math.degrees(math.atan2(R[1, 0], R[0, 0])), *at)
+        return f
+    m.anim("hone", 180, whole)
+
+
 # ---------------------------------------------------------------------------
 def ranger(m):
     tan = ["#1a0f0a", "#48301f", "#785439", "#a07656", "#ba9070"]
@@ -186,63 +275,43 @@ def ranger(m):
         for k in range(4):
             z = 6 - k * 1.2
             m.tube([(.7 + k * .15 + 1.9 * math.cos(a), y * 9.7 + 1.9 * math.sin(a), z + .4 * math.sin(a), .28) for a in np.linspace(0, math.tau, 9)], "fore" + s, "wrap", 4, smooth=False)
-    # the axe: across his knees, its edge to the stone
-    m.bone("axe", "root", (0, 0, 0))
-    a = "axe"
-    m.tube([(0, 21, 0, 1.05), (.2, 8, 0, .85), (-.1, -6, 0, .85), (0, -19, 0, 1.0)], a, "haft", 8, flat=.8)
-    m.tube([(0, 22, 0, 1.4), (0, 20.4, 0, 1.3)], a, "rust", 8)
-    for k in range(6):
-        m.tube([(0, 17.6 - k * 1.3, 0, 1.15), (0, 17.1 - k * 1.3, 0, 1.15)], a, "wrap", 8)
-    m.tube([(0, -11.6, 0, 1.7), (0, -18.4, 0, 1.7)], a, "blade", 8)
-    pts = [(.8, -12.4), (4.6, -11.0), (8.6, -7.4), (10.6, -10.4), (11.3, -15), (10.6, -19.8), (8.4, -23), (4.6, -19.2), (.8, -17.8)]
-    m.blade(pts, .95, a, "blade")
-    m.blade([(8.4, -7.6), (10.7, -10.4), (11.45, -15), (10.7, -19.8), (8.2, -22.8), (9.7, -19.4), (10.2, -15), (9.7, -10.8)], .42, a, "keen")
-    m.blade([(-.8, -12.8), (-.8, -17.4), (-4.4, -16.4), (-7.4, -14.6), (-4.4, -13.6)], .9, a, "blade")
-    # and the stone, in his right hand
-    m.box((-.4, -11.9, -4.4), (2.2, -7.1, -2.8), "forer", "stone")
+    axe(m)
+    honing(m)
 
-    knees = FLOOR + 13.6
-    low = FLOOR + 11.6
-    place = np.array((9.8, 0, knees + 3.4))                                   # the middle of the haft
-    tilt = rot(0, -24, 0)
 
-    def frame(t):
-        """Twelve seconds: long strokes in threes, then he holds it up to the light."""
-        s = t * 12
-        f = {"hips": (0, 0, 0, -1.6, 0, low)}
-        for q, x, y in (("l", 12.2, 0), ("r", 10.2, 0)):
-            p = m.bones["leg" + q][1]
-            sit(m, f, q, (p[0] - 1.6, p[2] + low), (x, FLOOR))
-        ease = lambda a: a * a * (3 - 2 * a)
-        look = ease(min(1, max(0, (s - 9.0) / .9))) * (1 - ease(min(1, max(0, (s - 11.2) / .8))))     # looking down the edge
-        beat = (s % 1.5) / 1.5
-        go = ease(beat / .55) if beat < .55 else 1 - ease((beat - .55) / .45)                        # away slowly, back faster
-        off = max(0, math.sin((beat - .55) / .45 * math.pi)) if beat > .55 else 0
-        lift = np.array((-2.0, 1.5, 9.0)) * look
-        T = tilt @ rot(0, 0, 0) @ rot(-13 * look, 0, 0)
-        f["axe"] = T
-        at = place + lift
-        f["axe"] = T
-        f["axe_at"] = at
-        edge = at + T @ np.array((9.4 - 2.0 * abs(go - .5), -9.6 - 10.6 * go, 1.7 + 1.6 * off))
-        rest = at + T @ np.array((1.0, -6.0, 2.4))
-        right = edge * (1 - look) + rest * look
-        left = at + T @ np.array((.4, 11.5, 1.6))
-        d = np.array((1.6, 0, -low))
-        bend = (0, 21 - 9 * look, -7 + 5 * go * (1 - look) + 5 * look)
-        reach(m, f, bend, right + d, left + d)
-        f["head"] = (3 * W(t, 2), 11 - 4 * look + 1.6 * go, -13 - 6 * look + 4 * go)
-        return f
-
-    def whole(t):
-        f = frame(t)
-        at = f.pop("axe_at")
-        R = f["axe"]
-        # angles from the matrix, because this bone moves as well as turns
-        y = math.asin(max(-1, min(1, -R[2, 0])))
-        f["axe"] = (math.degrees(math.atan2(R[2, 1], R[2, 2])), math.degrees(y), math.degrees(math.atan2(R[1, 0], R[0, 0])), *at)
-        return f
-    m.anim("hone", 180, whole)
+def original():
+    """The same soldier with the original Quake ranger inside, for whoever has the
+    original game: only what he wears and how he moves (see tools/ranger.py)."""
+    import ranger as rg
+    m = Model("qdc_porch")
+    rg.skeleton(m)
+    rg.kit(m, 311)
+    m.mat("rust", "worn", ["#0d0705", "#2f1a0f", "#54331f", "#77513a"], 83)
+    m.mat("blade", "worn", ["#15161a", "#3a3d43", "#686c72", "#989ca0", "#cfd3d4"], 84)
+    m.mat("keen", "plain", ["#8f959c", "#c6ccd0", "#f0f4f4"], 85)
+    m.mat("haft", "bark", ["#120a05", "#33200f", "#5b3b1f", "#7d5633"], 86)
+    m.mat("stone", "stone", ["#1a1a1c", "#3b3c3e", "#5c5d5c"], 87)
+    # Not much: a strap with charms on it, rags round his arms and a knee, and somebody's teeth
+    m.tube([(-4.6, -5.6, 21.6, .8), (.6, -6.0, 23.6, .85), (5.6, -4.2, 20.0, .85), (6.6, .4, 13.6, .85), (5.2, 5.4, 7.0, .85), (0, 6.6, 5.0, .8), (-5.2, 3.0, 8.4, .8), (-6.0, -2.0, 15.6, .8), (-4.6, -5.6, 21.6, .8)], "chest", "belt", 6, flat=.6)
+    for k, (y, z) in enumerate(((-2.6, 18.2), (-.6, 15.2), (1.6, 12.0))):
+        m.tube([(6.7 - abs(k - 1) * .3, y, z, .5), (7.2 - abs(k - 1) * .3, y + .2, z - 1.6, .42), (7.0 - abs(k - 1) * .3, y + .3, z - 3.0, .08)], "chest", "bone", 5)
+    for s, y in (("l", 1), ("r", -1)):
+        for k in range(5 if s == "l" else 3):
+            z = 11.2 - k * 1.5
+            m.tube([(.2 + 2.7 * math.cos(a), y * 6.4 + 2.7 * math.sin(a), z + .5 * math.sin(a + k), .55) for a in np.linspace(0, math.tau, 10)], "fore" + s, "wrap", 5, smooth=False)
+    for k in range(3):
+        m.tube([(.2 + 3.5 * math.cos(a), -3.5 + 3.4 * math.sin(a), -8.0 - k * 1.5 + .4 * math.sin(a + k), .6) for a in np.linspace(0, math.tau, 10)], "shinr", "wrap", 5, smooth=False)
+    m.tube([(0, 6.9, 4.4, 1.3), (.4, 7.2, -.6, 1.1), (.8, 7.3, -4.6, .5)], "hips", "belt", 6, flat=.6)
+    m.tube([(-.1, 6.9, 4.2, .6), (-.4, 6.8, 7.4, .7)], "hips", "bone", 6)
+    axe(m)
+    honing(m, (-1.6, 3.0, 0))                                                 # (his arms are shorter)
+    size = rg.atlas(m, "porch")
+    frames = [f for _, f in m.frames]
+    for h, tail in ((mh.half(m, False), ""), (mh.half(m, True), "_l")):
+        h.order = m.order
+        print(f"qdc_porch{tail}.rig:", "%d points, %d triangles, %d bytes" % rg.write("porch", tail, h, frames, size))
+    rg.tint("porch").tofile(os.path.join(rg.OUT, "porch.tint"))
+    return m
 
 
 # ---------------------------------------------------------------------------
@@ -351,9 +420,11 @@ def main():
     if args[:1] == ["-p"]:
         pic, args = args[1], args[2:]
     os.makedirs(OUT, exist_ok=True)
+    if not args or "ranger" in args:
+        original()
     for name in args or PEOPLE:
         m = Model(name)
-        m.res = 128
+        m.res = 256 if name == "joss" else 128
         PEOPLE[name](m)
         iqm.write(m, OUT, name, f"title/{name}")
         if pic:

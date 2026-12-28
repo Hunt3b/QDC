@@ -246,7 +246,8 @@ WEAR = {"warden": ((.80, .84, .88), (.80, .86, .94), (.74, .74, .80), (.86, .82,
         "hexblade": ((.98, .66, .50), (.88, .72, .64), (.84, .66, .60), (.90, .76, .70), (.25, .20, .10, .10), .16),
         "voidcaller": ((.76, .68, .88), (.76, .70, .90), (.66, .58, .80), (.86, .88, .98), (.40, .30, .45, .50), .06),
         "stalker": ((.74, .84, .60), (.78, .80, .68), (.68, .78, .54), (.84, .82, .70), (.22, .20, .35, .12), .07),
-        "wanderer": ((.92, .90, .84), (.9, .88, .84), (.92, .88, .82), (.92, .88, .84), (.10, .05, .05, .05), .05)}
+        "wanderer": ((.92, .90, .84), (.9, .88, .84), (.92, .88, .82), (.92, .88, .84), (.10, .05, .05, .05), .05),
+        "porch": ((.90, .84, .76), (.88, .82, .76), (.86, .80, .72), (.94, .88, .82), (.14, .10, .10, .05), .06)}         # the title screen (make_title.py)
 
 
 def tint(name):
@@ -331,6 +332,7 @@ def atlas(m, name):
 def write(name, tail, m, frames, size):
     """frames: what Model.pose() takes. m has only this part's gear in it."""
     bones = [b for b in ["root"] + [b for b, _ in BONES] if tail == "_l" and b in LOW or tail != "_l" and not (b in LOW and b not in ("root", "hips"))]
+    bones += [b for b in m.bones if b not in dict(BONES) and b != "root" and tail == ""]           # something he holds
     ix = {b: i for i, b in enumerate(bones)}
     cols, rows = size
     pos, uv, nor, bi, bw, tri = [], [], [], [], [], []

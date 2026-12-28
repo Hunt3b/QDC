@@ -72,6 +72,243 @@ void Title_Mist(float z, float a, float k)
 	}
 }
 
+// ---------------------------------------------------------------------------
+
+// What moves and what can be heard. Everything the two of them do comes round on the
+// clock (the chair in 4.2 seconds, the axe in 12), so their sounds hang on that too;
+// the rest happens when it likes.
+
+#define TI_ROCK 4.2
+#define TI_HONE 12
+#define TI_MOON '576 1400 218'
+
+string ti_plops[3] = {"title/plop1.ogg", "title/plop2.ogg", "title/plop3.ogg"};
+vector ti_rings[3];             // where on the water, and in z when
+float ti_ring;
+float ti_bed, ti_beds;          // the night itself, one stretch laid over the end of the last
+float ti_strokes, ti_rocks;
+float ti_frogs, ti_owls, ti_fish, ti_eyes, ti_bats, ti_over_moon;     // when each comes next
+vector ti_lairs[6] = {'292 300 10', '430 370 12', '210 500 14', '520 470 12', '395 300 8', '262 420 16'};
+vector ti_eyesat;
+float ti_eyesfor;
+vector ti_swim, ti_swimto;      // something under the surface, going from one to the other
+float ti_swims;
+float ti_gone;                  // when something was chosen
+float ti_hush;                  // it has been heard, this time
+float ti_loud;                  // how far the music has come up
+
+void Title_Init()
+{
+	float i;
+	registercvar("qdc_ring0", "0 0 0");
+	registercvar("qdc_ring1", "0 0 0");
+	registercvar("qdc_ring2", "0 0 0");
+	for (i = 1; i <= 3; i++)
+	{
+		precache_sound(sprintf("title/plop%d.ogg", i));
+		precache_sound(sprintf("title/hone%d.ogg", i));
+		precache_sound(sprintf("title/frog%d.ogg", i));
+	}
+	precache_sound("title/rock1.ogg");
+	precache_sound("title/rock2.ogg");
+	precache_sound("title/owl.ogg");
+	precache_sound("title/night.ogg");
+	precache_sound("qdc/deep.ogg");
+}
+
+void Title_Ring(vector o, float what)
+{
+	ti_rings[ti_ring] = [o_x, o_y, cltime];
+	ti_ring = (ti_ring + 1) % 3;
+	if (what)
+		pointsound([o_x, o_y, 0], ti_plops[what - 1], 0.35 + 0.15 * what, 0.8);
+}
+
+// One corner of the picture of wings: which beat, which of the two that fly
+void Title_Wing(vector o, vector size, float beat, float which, float back, float alpha)
+{
+	float u = (floor(beat) % 4) / 4, u1 = u + 0.25, v = which / 2;
+	if (back)
+	{
+		u = u1;
+		u1 -= 0.25;
+	}
+	R_BeginPolygon("qdc_wings", 0);
+	R_PolygonVertex(o + [-size_x, 0, -size_z], [u, v + 0.5, 0], '0.012 0.018 0.03', alpha);
+	R_PolygonVertex(o + [-size_x, 0, size_z], [u, v, 0], '0.012 0.018 0.03', alpha);
+	R_PolygonVertex(o + [size_x, 0, size_z], [u1, v, 0], '0.012 0.018 0.03', alpha);
+	R_PolygonVertex(o + [size_x, 0, -size_z], [u1, v + 0.5, 0], '0.012 0.018 0.03', alpha);
+	R_EndPolygon();
+}
+
+void Title_Life()
+{
+	float t = cltime, i, k, a;
+	vector o;
+	if (!ti_bed)
+	{
+		localcmd("music qdc_title\n");
+		ti_frogs = t + 5;
+		ti_fish = t + 9;
+		ti_owls = t + 21;
+		ti_eyes = t + 14;
+		ti_bats = t + 17;
+		ti_swims = t + 34;
+		ti_over_moon = t + 62;
+		ti_strokes = floor(t / 1.5);
+		ti_rocks = floor(t / TI_ROCK * 2);
+	}
+	ti_loud = ti_gone ? 1 - bound(0, (t - ti_gone) / 0.8, 1) : bound(0, ti_loud + frametime / 3, 1);
+	if (fabs(cvar("musicvolume") - autocvar_qdc_music * ti_loud) > 0.004)
+		cvar_set("musicvolume", ftos(autocvar_qdc_music * ti_loud));
+	if (t >= ti_bed)
+	{
+		ti_bed = t + 24;                                        // 26 long, two of them fading
+		ti_beds++;
+		localsound("title/night.ogg", 5 + ti_beds % 2, 0.42);
+	}
+
+	// The chair
+	k = floor(t / TI_ROCK * 2);
+	if (k != ti_rocks)
+	{
+		ti_rocks = k;
+		pointsound('-44 46 50', (k % 2) ? "title/rock2.ogg" : "title/rock1.ogg", 0.22 + 0.1 * random(), 0.8);
+	}
+	// The axe: six strokes, then he looks at it
+	k = floor(t / 1.5);
+	if (k != ti_strokes)
+	{
+		ti_strokes = k;
+		if (k % 8 < 6)
+			pointsound(TI_SOLDIER, sprintf("title/hone%d.ogg", 1 + floor(random() * 2.99)), 0.30 + 0.12 * random(), 0.8);
+	}
+	if (k % 8 < 6)
+	{
+		a = (t % 1.5) / 0.82;                                    // how far along the edge the stone is
+		makevectors('0 236 0');
+		for (i = 0; i < 9; i++)
+		{
+			float h1 = (i * 0.61803 + k * 0.37) % 1, h2 = (i * 0.75488 + k * 0.71) % 1, born = 0.12 + h1 * 0.75, age = (a - born) * 0.82;
+			if (age < 0 || age > 0.16 + h2 * 0.25)
+				continue;
+			o = TI_SOLDIER + v_forward * 18.5 + v_right * (9.6 + 10.6 * born) + '0 0 -3.5';
+			o += v_right * age * (30 + 50 * h2) + v_forward * age * (50 * h1 - 5) + [0, 0, 26 * h1 * age - 150 * age * age];
+			makevectors(getproperty(VF_ANGLES));
+			Title_Halo(o, 0.5, '1 0.85 0.5', 1);
+			Title_Halo(o, 2.6, '1 0.45 0.12', 0.5);
+			makevectors('0 236 0');
+		}
+		makevectors(getproperty(VF_ANGLES));
+	}
+	// Smoke from the pipe, and moths at the lantern
+	a = sin(t / TI_ROCK * 6.28318);
+	for (i = 0; i < 9; i++)
+	{
+		k = (t * 0.16 + i / 9) % 1;
+		o = [-37 + a * 3 * (1 - k) + 6 * sin(t * 0.5 + i * 1.7) * k + 9 * k, 38 - 4 * k, 91 + 44 * k - 6 * k * k];
+		Title_Halo(o, 2 + 13 * k, '0.42 0.46 0.5', 0.28 * (1 - k) * min(1, k * 8));
+	}
+	for (i = 0; i < 3; i++)
+	{
+		o = TI_LAMP + [(9 + 4 * i) * sin(t * (2.1 + i * 0.7) + i), 8 * sin(t * (2.9 + i * 0.4) + i * 2), 9 + 7 * sin(t * (3.7 - i * 0.6))];
+		Title_Halo(o, 0.8, '1 0.8 0.5', 0.9);
+	}
+
+	// In the water
+	if (t > ti_fish)
+	{
+		ti_fish = t + 7 + random() * 14;
+		Title_Ring([150 + random() * 170, random() * 300 - 40, 0], 1 + (random() < 0.4));
+	}
+	if (t > ti_swims)
+	{
+		if (!ti_swim)
+		{
+			ti_swim = [440, 40 + random() * 160, 0];
+			ti_swimto = [130 + random() * 50, -90 - random() * 90, 0];
+			ti_eyesfor = 5;
+		}
+		k = --ti_eyesfor;
+		Title_Ring(ti_swim + (ti_swimto - ti_swim) * (1 - k / 4), k ? 0 : 3);
+		ti_swims = t + 1.6;
+		if (k <= 0)
+		{
+			ti_swim = '0 0 0';
+			ti_swims = t + 50 + random() * 50;
+			ti_frogs = max(ti_frogs, t + 7);                      // and nobody says anything for a while
+		}
+	}
+	for (i = 0; i < 3; i++)
+	{
+		o = ti_rings[i];
+		cvar_set(sprintf("qdc_ring%d", i), sprintf("%.1f %.1f %.2f", o_x, o_y, o_z ? min(9, t - o_z) : 0));
+	}
+
+	// In the trees
+	if (t > ti_frogs)
+	{
+		ti_frogs = t + 4 + random() * 9;
+		pointsound([random() * 900 - 300, 100 + random() * 500, 0], sprintf("title/frog%d.ogg", 1 + floor(random() * 2.99)), 0.25 + 0.3 * random(), 0.7);
+	}
+	if (t > ti_owls)
+	{
+		ti_owls = t + 38 + random() * 50;
+		pointsound('700 500 120', "title/owl.ogg", 0.5, 0.5);
+	}
+	if (t > ti_eyes)
+	{
+		if (t > ti_eyes + 7)
+		{
+			ti_eyes = t + 14 + random() * 26;
+			ti_eyesat = '0 0 0';
+		}
+		else
+		{
+			if (!ti_eyesat)
+				ti_eyesat = ti_lairs[floor(random() * 5.99)] + [random() * 30 - 15, random() * 30 - 15, random() * 8];
+			k = t - ti_eyes;
+			a = min(1, k) * min(1, 7 - k) * ((k % 2.6 > 2.45) ? 0 : 1);        // they blink
+			makevectors(getproperty(VF_ANGLES));
+			for (i = -1; i <= 1; i += 2)
+			{
+				o = ti_eyesat + v_right * i * 2.6;
+				Title_Halo(o, 2, '1 0.7 0.2', a);
+				Title_Halo(o, 9, '0.9 0.3 0.05', a * 0.5);
+			}
+		}
+	}
+
+	// And over it all
+	k = t - ti_bats;
+	if (k > 11)
+		ti_bats = t + 9 + random() * 25;
+	else if (k > 0)
+		for (i = 0; i < 6; i++)
+		{
+			a = k - i * 0.35 - (i % 3) * 0.2;
+			o = [980 - a * 105 + 26 * sin(a * 2.1 + i * 2), 1180 + i * 12, 226 + 34 * sin(a * 0.9 + i) + 16 * sin(a * 3.3 + i * 1.3)];
+			Title_Wing(o, '15 0 15', a * 13 + i, 0, FALSE, 1);
+		}
+	k = t - ti_over_moon;
+	if (k > 12)
+		ti_over_moon = t + 110 + random() * 110;
+	else if (k > 0)
+	{
+		o = TI_MOON + [(6 - k) * 88, 0, 2 + 8 * sin(k * 0.7) + (k - 6) * 3];
+		Title_Wing(o, '74 0 74', k * 3.1, 1, FALSE, min(1, k) * min(1, 12 - k));
+		if (k < 5 && !ti_hush)
+		{
+			ti_hush = TRUE;
+			localsound("qdc/deep.ogg", CHAN_AUTO, 0.28);
+		}
+		ti_frogs = max(ti_frogs, t + 5);
+		ti_owls = max(ti_owls, t + 9);
+	}
+	else
+		ti_hush = FALSE;
+}
+
 void Title_Scene(float w, float h)
 {
 	float t = cltime, i, k;
@@ -101,12 +338,18 @@ void Title_Scene(float w, float h)
 	float flick = 1 + 0.05 * sin(t * 7.3) + 0.04 * sin(t * 12.7 + 1) + 0.05 * sin(t * 3.1);
 	if (!Shadow_Lamp(TI_LAMP + '0 -2 15', 250 * flick, '1.5 0.86 0.38' * flick))
 		dynamiclight_add(TI_LAMP + '0 -2 15', 250 * flick, '1.5 0.86 0.38' * flick);
-	dynamiclight_add('70 -96 92', 230, '0.86 0.70 0.56');               // and a little from the water, or the soldier is only a shape
+	dynamiclight_add('70 -96 92', 240, '1.05 0.86 0.68');               // and a little from the water, or the soldier is only a shape
 	dynamiclight_add('330 -230 200', 520, '0.30 0.44 0.75');              // the moon, on this side of them
 	Shadow_Done();
 
-	Title_Thing("title/joss.iqm", TI_JOSS, 292, 1, t / 4.2, 40, '1 1 1');
-	Title_Thing("title/ranger.iqm", TI_SOLDIER, 236, 1, t / 12, 180, '1 1 1');
+	Title_Thing("title/joss.iqm", TI_JOSS, 292, 1, t / TI_ROCK, 40, '1 1 1');
+	if (ranger_ok)
+	{
+		Title_Thing("data/qdc_porch_l.iqm", TI_SOLDIER, 236, 1, t / TI_HONE, 180, '1 1 1');
+		Title_Thing("data/qdc_porch.iqm", TI_SOLDIER, 236, 1, t / TI_HONE, 180, '1 1 1');
+	}
+	else
+		Title_Thing("title/ranger.iqm", TI_SOLDIER, 236, 1, t / TI_HONE, 180, '1 1 1');
 	Title_Thing("title/lantern.iqm", TI_LAMP, 20, 1, 0, 1, '1 1 1');
 	Title_Thing("title/skiff.iqm", [186 + 2 * sin(t * 0.21), 74 + 3 * sin(t * 0.17), 1.2 + 1.1 * sin(t * 0.8)], 196 + 3 * sin(t * 0.13), 1, 0, 1, '1 1 1');
 	for (i = 0; i < TI_TREES; i++)
@@ -133,8 +376,11 @@ void Title_Scene(float w, float h)
 		Title_Halo(o, 1.6, '0.9 1 0.45', k);
 		Title_Halo(o, 11, '0.5 0.8 0.2', k * 0.4);
 	}
+	Title_Life();
 	setproperty(VF_VIEWENTITY, 0);
 	renderscene();
+	makevectors(ang);
+	SetListener(cam_origin, v_forward, v_right, v_up);
 }
 
 // ---------------------------------------------------------------------------
@@ -151,7 +397,7 @@ void Title_Scene(float w, float h)
 
 float ti_page;                  // 0 the menu, 1 hosting, 2 joining
 float ti_pick, ti_over;         // the line the arrow keys are on, and the one under the pointer
-float ti_many, ti_gone;         // how many lines; when something was chosen
+float ti_many;                  // how many lines
 float ti_what[8];
 string ti_saved;                // "Warden, level 12|The Tithewood|Dec 27, 21:14"
 float ti_looked;
@@ -377,10 +623,11 @@ float Title_Key(float k, float c)
 			Title_Do(ti_what[ti_over]);
 		return TRUE;
 	}
-	if (k == K_ESCAPE && ti_page)
+	if (k == K_ESCAPE)
 	{
-		Title_Do(TM_BACK);
-		return TRUE;
+		if (ti_page)
+			Title_Do(TM_BACK);
+		return TRUE;                    // Quake's own menu has nothing to add here
 	}
 	if (k == K_UPARROW || k == K_DOWNARROW)
 	{
@@ -407,19 +654,170 @@ float Title_Key(float k, float c)
 	return FALSE;
 }
 
+// Quake's own Q. The quad damage has its shape, so whoever has the original game has it
+// as a model in their own files. It is read from there, laid flat and drawn in rust;
+// nothing of it is in this project. Without the original there is our own Q (logo.tga).
+#define TQ_MOST 900
+int tq_n;                       // triangles, the furthest away first
+vector *tq_at;                  // three corners each: across, up (both 0 to 1), towards us
+float *tq_lit;                  // how light it is at each of them
+float tq_tall;                  // how high it is for its width
+
+int Tq_Int(int *b, int at)
+{
+	return Rg_Byte(b, at) | (Rg_Byte(b, at + 1) << 8) | (Rg_Byte(b, at + 2) << 16) | (Rg_Byte(b, at + 3) << 24);
+}
+
+void Title_Quake()
+{
+	int size, i, j, k, n;
+	if (!ranger_ok)                     // it's their files that count, not somebody else's idea of them
+		return;
+	int *b = Rg_Read("progs/quaddama.mdl", size);
+	if (!size)
+		return;
+	float *bf = (float*)b;
+	vector sc = [bf[2], bf[3], bf[4]], org = [bf[5], bf[6], bf[7]];
+	int skins = b[12], area = b[13] * b[14], nv = b[15], nt = b[16], at = 84;
+	if (Rg_Byte(b, 0) != 'I' || Rg_Byte(b, 3) != 'O' || nt < 8 || nt > TQ_MOST || nv < 8)
+	{
+		memfree(b);
+		return;
+	}
+	for (i = 0; i < skins; i++)
+	{
+		if (Tq_Int(b, at))
+		{
+			n = Tq_Int(b, at + 4);
+			at += 8 + n * 4 + n * area;
+		}
+		else
+			at += 4 + area;
+	}
+	at += nv * 12;
+	int tri = at, fr = at + nt * 16;
+	if (Tq_Int(b, fr))
+		fr += 12 + 4 + Tq_Int(b, fr + 4) * 4 + 24;
+	else
+		fr += 28;
+	if (fr + nv * 4 > size)
+	{
+		memfree(b);
+		return;
+	}
+	vector *v = (vector*)memalloc(nv * 12);
+	vector *no = (vector*)memalloc(nv * 12);
+	vector lo = '9999 9999 9999', hi = '-9999 -9999 -9999', p, q, r, face;
+	for (i = 0; i < nv; i++)
+	{
+		p = org + [Rg_Byte(b, fr + i * 4) * sc_x, Rg_Byte(b, fr + i * 4 + 1) * sc_y, Rg_Byte(b, fr + i * 4 + 2) * sc_z];
+		v[i] = p;
+		lo = [min(lo_x, p_x), min(lo_y, p_y), min(lo_z, p_z)];
+		hi = [max(hi_x, p_x), max(hi_y, p_y), max(hi_z, p_z)];
+	}
+	// Its face is the way it is thinnest
+	float along = (hi_x - lo_x < hi_y - lo_y), wide = along ? hi_y - lo_y : hi_x - lo_x, far;
+	tq_tall = (hi_z - lo_z) / wide;
+	for (i = 0; i < nv; i++)
+	{
+		p = v[i];
+		v[i] = along ? [(p_y - lo_y) / wide, (p_z - lo_z) / wide, (p_x - lo_x) / wide] : [(hi_x - p_x) / wide, (p_z - lo_z) / wide, (p_y - lo_y) / wide];
+	}
+	tq_at = (vector*)memalloc(nt * 36);
+	tq_lit = (float*)memalloc(nt * 12);
+	float *deep = (float*)memalloc(nt * 4);
+	int *which = (int*)memalloc(nt * 4);
+	for (i = 0; i < nt; i++)
+	{
+		p = v[Tq_Int(b, tri + i * 16 + 4)];
+		q = v[Tq_Int(b, tri + i * 16 + 8)];
+		r = v[Tq_Int(b, tri + i * 16 + 12)];
+		face = normalize(crossproduct(q - p, r - p));
+		if (face_z < 0)
+			face = face * -1;
+		far = (p_z + q_z + r_z) / 3;
+		for (j = 0; j < 3; j++)
+		{
+			k = Tq_Int(b, tri + i * 16 + 4 + j * 4);
+			no[k] = no[k] + face * vlen(crossproduct(q - p, r - p));
+		}
+		for (j = i; j > 0 && deep[j - 1] > far; j--)
+		{
+			deep[j] = deep[j - 1];
+			which[j] = which[j - 1];
+		}
+		deep[j] = far;
+		which[j] = i;
+	}
+	for (i = 0; i < nt; i++)
+	{
+		n = tri + which[i] * 16 + 4;
+		p = v[Tq_Int(b, n)];
+		q = v[Tq_Int(b, n + 4)];
+		r = v[Tq_Int(b, n + 8)];
+		face = normalize(crossproduct(q - p, r - p));
+		if (face_z < 0)
+			face = face * -1;
+		for (j = 0; j < 3; j++)
+		{
+			k = Tq_Int(b, n + j * 4);
+			tq_at[i * 3 + j] = v[k];
+			p = normalize(normalize(no[k]) + face * 1.4);
+			tq_lit[i * 3 + j] = 0.30 + 1.15 * max(0, p * '-0.52 0.62 0.59') + 0.25 * max(0, p * '0.3 -0.9 0.3');
+		}
+	}
+	tq_n = nt;
+	memfree(deep);
+	memfree(which);
+	memfree(v);
+	memfree(no);
+	memfree(b);
+}
+
+void Title_QuakeDraw(vector p, float wide, vector off, vector rgb, float lit)
+{
+	int i, j;
+	R_BeginPolygon("qdc_rust", 0, 1);
+	for (i = 0; i < tq_n; i++)
+	{
+		for (j = i * 3; j < i * 3 + 3; j++)
+		{
+			vector a = tq_at[j], c = rgb;
+			if (lit)
+				c = c * tq_lit[j];
+			R_PolygonVertex([p_x + a_x * wide, p_y + (tq_tall - a_y) * wide, 0] + off, [a_x * 0.8 + a_z * 0.5, 1 - a_y * 0.8 - a_z * 0.3, 0], c, 1);
+		}
+		R_EndPolygon();
+	}
+}
+
 void Title_Logo(float w, float h, float u)
 {
 	vector sz = [h * 0.92, h * 0.46, 0], p = [(w - sz_x) / 2, h * 0.035, 0];
-	drawpic(p, "title/logo.tga", sz, '1 1 1', 1, 0);
-	float t = cltime;
-	drawpic(p, "title/logo_glow.tga", sz, '1 1 1', 0.72 + 0.2 * sin(t * 1.1) + 0.08 * sin(t * 2.7), 1);
+	float t = cltime, i, from = 0, glow = 0.50 + 0.12 * sin(t * 1.1) + 0.06 * sin(t * 2.7);
+	if (tq_n)
+	{
+		from = 0.372;                   // only the D and the C out of the picture
+		float wide = sz_x * 0.30;
+		if (tq_tall > 1.5)              // (its spike may go as far down as ours, and no further)
+			wide = wide * 1.5 / tq_tall;
+		vector o = [p_x + sz_x * 0.215 - wide / 2, p_y + sz_y * 0.19, 0];
+		for (i = 0; i < 6; i++)
+			Title_QuakeDraw(o, wide, [cos(i * 1.047), sin(i * 1.047) + 0.5, 0] * u * 1.1, '0.03 0.02 0.015', FALSE);
+		Title_QuakeDraw(o, wide, '0 0 0', '1 1 1', TRUE);
+	}
+	drawsubpic(p + [sz_x * from, 0, 0], [sz_x * (1 - from), sz_y, 0], "title/logo.tga", [from, 0, 0], [1 - from, 1, 0], '1 1 1', 1, 0);
+	drawsubpic(p + [sz_x * from, 0, 0], [sz_x * (1 - from), sz_y, 0], "title/logo_glow.tga", [from, 0, 0], [1 - from, 1, 0], '1 1 1', glow, 1);
 }
 
 float ti_began, ti_sent;
 void Title_View(float w, float h)
 {
 	if (!ti_began)
+	{
 		ti_began = cltime;
+		Title_Quake();
+	}
 	drawfill('0 0 0', [w, h, 0], '0 0 0', 1, 0);
 	if (cvar_string("r_postprocshader") != "")
 		cvar_set("r_postprocshader", "");

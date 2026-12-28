@@ -6,5 +6,5 @@ call tools\keep.bat
 echo.
 echo Have fun. This window closes by itself when you stop playing: it keeps a copy
 echo of your settings and saved game for the next version of QDC.
-start "" /wait "%FTE%" +maxplayers 4 +map qdc_village
+start "" /wait "%FTE%" +maxplayers 4 +map qdc_title
 call tools\keep.bat

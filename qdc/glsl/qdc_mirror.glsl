@@ -57,7 +57,7 @@ void main()
 	float far = length(eye);
 	float h = swell(at.xy), rings = ring(cvar_qdc_ring0) + ring(cvar_qdc_ring1) + ring(cvar_qdc_ring2);
 	vec2 slope = vec2(swell(at.xy + vec2(5.0, 0.0)) - h, swell(at.xy + vec2(0.0, 5.0)) - h);
-	slope += vec2(dFdx(rings), dFdy(rings)) * 1.2;
+	slope += vec2(dFdx(rings), dFdy(rings)) * 3.0;
 	float calm = 1.0 / (1.0 + far * 0.0022);
 	vec2 pull = vec2(slope.x * 0.030, slope.y * 0.060) * calm;
 	vec3 c = texture2D(s_reflect, clamp(stc + pull, 0.002, 0.998)).rgb;
@@ -68,6 +68,7 @@ void main()
 	float look = pow(1.0 - clamp(eye.z / far, 0.0, 1.0), 3.0);
 	vec3 deep = vec3(0.010, 0.026, 0.032) + vec3(0.03, 0.05, 0.055) * clamp(h - 1.45, 0.0, 1.0);
 	c = c * (0.34 + 0.58 * look) + deep;
-	gl_FragColor = vec4(mix(c, vec3(0.085, 0.135, 0.16), clamp((far - 700.0) / 2600.0, 0.0, 0.55)), 1.0);
+	c += vec3(0.16, 0.24, 0.29) * rings * calm;                    // the side of a ring that faces the moon, and the side that doesn't
+	gl_FragColor = vec4(mix(max(c, 0.0), vec3(0.085, 0.135, 0.16), clamp((far - 700.0) / 2600.0, 0.0, 0.55)), 1.0);
 }
 #endif
