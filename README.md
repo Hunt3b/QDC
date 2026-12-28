@@ -1,8 +1,13 @@
-# QDC: Quake Dungeon Crawler (prototype, round 36)
+# QDC: Quake Dungeon Crawler (prototype, round 37)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 36:**
+**New in round 37:**
+
+- **The Hoarfell and the other new country are slightly harder**, a clear step above the older late places. They suit heroes of about level 13 to 15 at the foot of the mountain, and get more dangerous from there.
+- **What you find there gets better to match**, a little with every place, on the ground and in the shops.
+
+**From round 36:**
 
 - **A title screen.** The Q and the letters, rusted nearly through, over a porch in the Tithewood at night: Old Charcoal Joss in his rocking chair, a ranger beside him sharpening an axe, and things in the sky. Start, continue, join, settings and quit are in the lower right corner. The ranger, like your heroes, comes from your own copy of Quake.
 - **The Hoarfell and Skarhold.** North, across the fields, there is a mountain, and a small outpost of people who never went home. They sell and make things that are found nowhere else: weapons, talismans and pelts with a rune in them, and each of the seven runes does something no other item does. Above them is a climb in the snow, camps that were left in a hurry, and two levels of cave that are different every time. Keep near a fire when the wind drops.
