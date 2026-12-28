@@ -65,6 +65,22 @@ ash_grass
 	}
 }
 
+ash_road
+{
+	surfaceparm noshadows
+	if $qdc_sharp
+		diffusemap sharp/ash_road.tga
+		normalmap sharp/ash_road_norm.tga
+	else
+		diffusemap sharp/old/ash_road.tga
+		normalmap sharp/none.tga
+	endif
+	program defaultwall
+	{
+		map $diffuse
+	}
+}
+
 bar_crack
 {
 	surfaceparm noshadows

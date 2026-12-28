@@ -44,6 +44,13 @@ entity Set_Create(float l);
 #define ITEM_DIAMOND   24
 #define ITEM_BELT      25
 #define ITEM_COUNT     25
+// (26 is the shotgun everybody has, 30 to 35 are what shops sell)
+#define ITEM_RUNEAXE   40        // these are only found in the north: runes.qc
+#define ITEM_RUNESWORD 41
+#define ITEM_RUNESTAFF 42
+#define ITEM_WHALEBOW  43
+#define ITEM_TALISMAN  44
+#define ITEM_PELT      45
 #define IS_GEM(b)      ((b) >= ITEM_RUBY && (b) <= ITEM_DIAMOND)
 
 #define POT_MAX 6          // medkits you can carry with nothing to hang them on
@@ -127,6 +134,12 @@ string Item_BaseName(float b)
 	case ITEM_AMETHYST: return "Blood Rune";
 	case ITEM_DIAMOND: return "Iron Rune";
 	case ITEM_BELT: return "Webbing Belt";
+	case ITEM_RUNEAXE: return "Skarhold Axe";
+	case ITEM_RUNESWORD: return "Grave-Kin Sword";
+	case ITEM_RUNESTAFF: return "Whale-Rib Staff";
+	case ITEM_WHALEBOW: return "Whaler's Bow";
+	case ITEM_TALISMAN: return "Bone Talisman";
+	case ITEM_PELT: return "White Pelt";
 	}
 	return "Thing";
 }
@@ -138,12 +151,16 @@ float Item_ForClass(float b)
 	{
 	case ITEM_CLEAVER:
 	case ITEM_WARAXE:
+	case ITEM_RUNEAXE:
 	case ITEM_MACE: return CLASS_WARDEN;
 	case ITEM_LONGSWORD:
+	case ITEM_RUNESWORD:
 	case ITEM_HELLBLADE: return CLASS_HEXBLADE;
 	case ITEM_STAFF:
+	case ITEM_RUNESTAFF:
 	case ITEM_STORMROD: return CLASS_VOIDCALLER;
 	case ITEM_BOLTCASTER:
+	case ITEM_WHALEBOW:
 	case ITEM_REPEATER: return CLASS_STALKER;
 	}
 	return 0;
@@ -154,6 +171,9 @@ float Item_OneHanded(float b) { return (b == ITEM_CLEAVER || b == ITEM_MACE || b
 float Item_BaseKind(float b)
 {
 	if (b == ITEM_BELT) return SLOT_BELT;
+	if (b == ITEM_TALISMAN) return SLOT_AMULET;
+	if (b == ITEM_PELT) return SLOT_CHEST;
+	if (b >= ITEM_RUNEAXE) return SLOT_WEAPON;
 	if (IS_GEM(b)) return SLOT_GEM;
 	if (b >= ITEM_GRENADES) return SLOT_FOUND;
 	if (b <= ITEM_BOLTCASTER || b >= ITEM_HELLBLADE) return SLOT_WEAPON;
@@ -172,8 +192,13 @@ vector Item_BaseSize(float b)
 		return '1 1 0';
 	switch (b)
 	{
+	case ITEM_RUNEAXE:
+	case ITEM_PELT:
 	case ITEM_WARAXE: return '2 3 0';
+	case ITEM_RUNESWORD:
+	case ITEM_RUNESTAFF:
 	case ITEM_STAFF: return '1 4 0';
+	case ITEM_WHALEBOW:
 	case ITEM_BOLTCASTER: return '2 2 0';
 	case ITEM_REPEATER: return '2 2 0';
 	case ITEM_HELLBLADE: return '1 4 0';
@@ -186,6 +211,7 @@ vector Item_BaseSize(float b)
 	case ITEM_GAUNTLETS: return '2 2 0';
 	case ITEM_GREAVES: return '2 2 0';
 	case ITEM_RING: return '1 1 0';
+	case ITEM_TALISMAN:
 	case ITEM_AMULET: return '1 1 0';
 	case ITEM_BELT: return '2 1 0';
 	}
@@ -214,6 +240,11 @@ vector Item_BaseStats(float b)
 	case ITEM_GAUNTLETS: return '1 0 0';
 	case ITEM_GREAVES: return '1 0 0';
 	case ITEM_BELT: return '1 0 0';
+	case ITEM_RUNEAXE: return '42 -10 90';
+	case ITEM_RUNESWORD: return '43 -14 98';
+	case ITEM_RUNESTAFF: return '27 8 290';
+	case ITEM_WHALEBOW: return '26 -4 440';
+	case ITEM_PELT: return '3 0 0';
 	}
 	return '0 0 0';
 }
@@ -223,7 +254,7 @@ string Item_Model(float kind, float base)
 {
 	if (kind == LOOT_GOLD || kind == LOOT_POTION)
 		return "progs/lavaball.mdl";
-	if ((base >= ITEM_HELM && base <= ITEM_GREAVES) || base == ITEM_BELT)
+	if ((base >= ITEM_HELM && base <= ITEM_GREAVES) || base == ITEM_BELT || base == ITEM_PELT)
 		return "progs/armor.mdl";
 	return "progs/backpack.mdl";
 }
@@ -442,13 +473,14 @@ float Item_Value(entity it)
 	float v;
 	if (it.it_kind == SLOT_GEM)
 		return (it.it_dmg >= 4) ? 1100 : (it.it_dmg >= 3) ? 480 : ((it.it_dmg == 2) ? 190 : 70);
-	if (it.it_rarity == RARITY_SET) v = 1800;
+	if (it.it_rarity == RARITY_EPIC) v = 3200;
+	else if (it.it_rarity == RARITY_SET) v = 1800;
 	else if (it.it_rarity == RARITY_LEGENDARY) v = 2200;
 	else if (it.it_rarity == RARITY_ACCURSED) v = 620;
 	else if (it.it_rarity == RARITY_ENCHANTED) v = 240;
 	else v = 60;
 	if (it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) v = v * 1.25;
-	if (it.af_pow) v += 260;
+	if (it.af_pow || it.it_rune) v += 260;
 	v += (it.af_rfire + it.af_rcold + it.af_rpois + it.af_rstorm + it.af_rall * 4) * 5;
 	v += (it.af_fire + it.af_cold + it.af_pois) * 8 + it.it_sock * 60 + it.af_graft * 200 + (it.it_flesh ? 150 : 0);
 	return rint(v / 5) * 5;
@@ -531,6 +563,7 @@ void Item_Describe(entity it)
 	if (it.af_chain) d = strcat(d, "+Lightning jumps ", ftos(it.af_chain), (it.af_chain > 1) ? " more times\n" : " more time\n");
 	if (it.af_split) d = strcat(d, "+Fires ", ftos(it.af_split), (it.af_split > 1) ? " more bolts, half as strong\n" : " more bolt, half as strong\n");
 	if (it.it_leg && Leg_Bits(it.it_leg)) d = strcat(d, "*", Leg_Power(it.it_leg), "\n");
+	if (it.it_rune)  d = strcat(d, "*", Rune_Text(it.it_rune), "\n");
 	if (it.af_pow)   d = strcat(d, "*", Power_Text(it.af_pow, it.it_kind == SLOT_FOUND), "\n");
 	if (it.it_curse) d = strcat(d, "Curse: ", (it.it_curse == 1) ? "-25 health" : ((it.it_curse == 2) ? "-12% move speed" : "-2 armour"), "\n");
 
@@ -964,7 +997,7 @@ void Player_RecalcStats(entity p)
 	sexp = schain = ssplit = sfire = scold = spois = 0;
 	sstam = sthorn = sfeast = sgraft = 0;
 	srfire = srcold = srpois = srstorm = 0;
-	p.st_leg = 0;
+	p.st_leg = p.st_rune = 0;
 	p.st_pow = p.st_pow2 = p.st_flesh = p.st_fleshpow = 0;
 	entity e;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
@@ -1004,6 +1037,7 @@ void Player_RecalcStats(entity p)
 		if (e.it_curse == 3) sarm -= 2;
 		if (e.af_pow && e.it_kind == SLOT_WEAPON) p.st_pow = e.af_pow;
 		else if (e.af_pow && e.it_kind != SLOT_FOUND) p.st_pow2 = e.af_pow;
+		if (e.it_rune) p.st_rune = p.st_rune | RUNE_BIT(e.it_rune);
 		if (e.it_leg) p.st_leg = p.st_leg | Leg_Bits(e.it_leg);
 		Gem_Add(e.it_g1, e.it_kind == SLOT_WEAPON);
 		Gem_Add(e.it_g2, e.it_kind == SLOT_WEAPON);
@@ -1071,6 +1105,10 @@ void Player_RecalcStats(entity p)
 
 	p.max_health = rint(Class_Health(c) + shp + khp + grown * 6);
 	Graft_Stats(p, w && !Item_OneHanded(w.it_base));
+	if (p.st_set & pow(2, SET_ACCOUNT))
+		p.max_health = rint(p.max_health * 0.8);
+	if (p.st_set & pow(2, SET_PARTY))
+		p.st_move = p.st_move * 0.9;
 	float newmax = p.max_health;
 	if (p.health > newmax)
 		p.health = newmax;
@@ -1806,6 +1844,7 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 	else if (r < 0.12)
 		Loot_Spawn(LOOT_NAILS, org + JITTER, 25);
 
+	Rune_May(org, rank);
 	if (rank == 2)
 	{
 		// Named monsters are what you came for.
@@ -2046,7 +2085,7 @@ float Medkit_Heal(entity p)
 	if (p.health <= 0 || p.health >= p.max_health || time < p.potion_time)
 		return FALSE;
 	p.potion_time = time + 1;
-	Hero_Heal(p, max(60, p.max_health * 0.4) * (Has_Part(p, PT_SPINES) ? 0.5 : 1));
+	Hero_Heal(p, max(60, p.max_health * 0.4) * (Has_Part(p, PT_SPINES) ? 0.5 : 1) * ((p.st_set & pow(2, SET_HOUSE)) ? 0.5 : 1));
 	p.stamina = p.stam_max;
 	p.winded = FALSE;
 	sound(p, CHAN_ITEM, "items/health1.wav", 1, ATTN_NORM);

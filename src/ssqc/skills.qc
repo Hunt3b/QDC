@@ -82,7 +82,7 @@ void Hero_ViewThink()
 	}
 	setorigin(self, self.owner.origin);
 	entity a = Inv_Equipped(self.owner, SLOT_WEAPON), b = Inv_Equipped(self.owner, SLOT_OFF);
-	float key = self.owner.qdc_class + (a ? a.it_base * 8 + Hero_Look(a) * 160 : 0) + (b ? b.it_base * 2560 + Hero_Look(b) * 51200 : 0) + self.owner.qdc_found * 819200;
+	float key = self.owner.qdc_class + (a ? a.it_base * 8 + Hero_Look(a) * 401 : 0) + (b ? b.it_base * 9001 + Hero_Look(b) * 1511 : 0) + self.owner.qdc_found * 50021;
 	float hp = (self.owner.health <= 0) ? 0 : bound(1, ceil(self.owner.health / max(1, self.owner.max_health) * 100), 100);
 	float bf = Hero_Buffs(self.owner);
 	if (hp != self.hv_hp || bf != self.hv_buffs || vlen(self.origin - self.hv_at) > 40 || key != self.count)

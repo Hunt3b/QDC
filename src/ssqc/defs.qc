@@ -179,6 +179,33 @@ float enemies_alive;
 #define RARITY_ACCURSED 2
 #define RARITY_LEGENDARY 3
 #define RARITY_SET 4          // part of something (sets.qc)
+#define RARITY_EPIC 5         // part of something nobody finds all of in a hurry
+
+// Runes (runes.qc)
+.float it_rune, st_rune;      // which one is in it; all that a hero wears, 1 bit each
+#define RUNE_ISA 1
+#define RUNE_THURS 2
+#define RUNE_HAGAL 3
+#define RUNE_TYR 4
+#define RUNE_ALGIZ 5
+#define RUNE_FEHU 6
+#define RUNE_UR 7
+#define RUNE_BIT(r) pow(2, r)
+float rune_busy;              // what is being dealt is a rune's doing: it sets off no other
+.float fort_until, owed, owed_rate;
+void Boom_Rune(vector o, entity by, float dmg, float r, float delay);
+float Rune_Strikes(entity e, entity p, float damage, float heavy);
+float Rune_Takes(entity p, entity by, float damage);
+void Rune_Heavy(entity p, vector dir);
+void Rune_Frame();
+void Rune_Kill(entity p);
+void Rune_May(vector o, float rank);
+string Rune_Name(float r);
+string Rune_Text(float r);
+void Epic_Drop(vector o, float chance);
+float Epic_Here();
+entity Rune_Create(float base, float rarity);
+float Rune_Base();
 
 #define SLOT_WEAPON 1
 #define SLOT_HEAD 2
@@ -245,6 +272,11 @@ float deeds;                 // DEED_*: what the team has done above ground
 #define DEED_MEWS 256
 #define DEED_VAIL 512
 #define DEED_HAGGARD 1024
+#define DEED_COLD 2048        // through the Long Cold: rime.qc
+#define DEED_FATHER 4096
+#define DEED_UNDER 8192       // and up from below the castle: ash.qc
+#define DEED_HALLS 16384
+#define DEED_WYRM 32768
 float team_keys;             // 1 silver, 2 gold
 float team_lives;
 float secrets_found, secrets_total;
@@ -479,3 +511,17 @@ float shuffled, shuffle_count;
 #define SHUFFLE_CHEST 2
 #define SHUFFLE_OMEN 3
 .float shuffle_n, shuffle_pack, shuffle_at;
+
+// Sets of things that belong together (sets.qc)
+#define SET_BARROW 1
+#define SET_DROWNED 2
+#define SET_BURNER 3
+#define SET_SHEPHERD 4
+#define SET_KEEPER 5
+#define SET_HARNESS 6
+#define SETS 6                // and the epic ones, which nobody sells
+#define SET_PARTY 7
+#define SET_HOUSE 8
+#define SET_ACCOUNT 9
+#define SETS_ALL 9
+#define SET_PIECES 4

@@ -357,5 +357,132 @@ def qdc_elder(m):
     person_anims(m, 20, hold=((4, -14, 0), (0, -62, 0)), robe=True)
 
 
+# ---------------------------------------------------------------------------
+# Skarhold: people who get their coats from things that were wearing them
+# ---------------------------------------------------------------------------
+def furs(m, r, seed, z=15.4):
+    """A hide round the shoulders, with the hair still on."""
+    m.tube([(-.6, 0, z, 8.4), (-.8, 0, z + 3, 8.3), (-.8, 0, z + 5.8, 5.9), (-.9, 0, z + 7.2, 4.0)], "chest", "fur", 14, flat=.78, up=(1, 0, 0), cap=(False, False))
+    for i in range(46):
+        a, h = r.uniform(0, math.tau), r.uniform(z, z + 6)
+        R = 8.3 if h < z + 3.6 else 6.6
+        q = np.array((R * .78 * math.cos(a) - .8, R * math.sin(a), h))
+        m.tube([(*q, .95), (*(q + (1.1 * math.cos(a), 1.1 * math.sin(a), -3.0)), .08)], "chest", "fur", 3, smooth=False)
+
+
+def braid(m, pts, w=1.0, bone="head", mat="hair", ring="gold"):
+    """A plait: beads of hair, and a metal ring at the end of it."""
+    pts = np.array(pts, float)
+    n = 7
+    for k in range(n):
+        t = k / (n - 1) * (len(pts) - 1)
+        i = min(int(t), len(pts) - 2)
+        q = pts[i] + (pts[i + 1] - pts[i]) * (t - i)
+        m.ball(q + np.array((0, .3 * (-1) ** k * w, 0)), (1.0 * w, 1.05 * w, 1.35 * w), "head" if bone == "head" else bone, mat, 5, 7)
+    m.ball(pts[-1] - np.array((0, 0, .9)), (.8 * w, .8 * w, .7 * w), bone, ring, 4, 7)
+    m.tube([(*(pts[-1] - (0, 0, 1.4)), .6 * w), (*(pts[-1] - (0, 0, 3.4)), .1)], bone, mat, 5)
+
+
+def northern(m, seed, top, legs, hair, blood=.2):
+    common(m, seed, top, legs, blood=blood, mud=.6)
+    m.mat("hair", "bark", hair, seed + 7); m.mat("fur", "bark", ["#0e0c0b", "#312a25", "#5c5148", "#8b8074"], seed + 8, fine_paint=filth(seed + 8, .1, .4))
+    m.mat("gold", "worn", ["#150d05", "#4a2f10", "#8a6124", "#c39a4c"], seed + 9); m.mat("bone", "bone", OLD_BONE, seed + 10); m.mat("mail", "scales", ["#070708", "#1d1d20", "#3a3a3e", "#5e5d5e"], seed + 11, fine_paint=filth(seed + 11, .2, .4))
+
+
+def bearded_axe(m, at, bone, long=30, turn=0):
+    """A long handle, and a blade that hangs down from it like a beard."""
+    x, y, z = at
+    m.tube([(x, y, z, .75), (x + .3, y, z + long * .5, .8), (x, y, z + long, .75)], bone, "wood", 6)
+    for o in ([(x - 1.4, z + long - 4.6), (x - 1.4, z + long - .6), (x + 5.6, z + long + 2.4), (x + 7.0, z + long - 3.4), (x + 5.8, z + long - 9.6), (x + 3.4, z + long - 4.8)],):
+        m.blade(o, 1.0, bone, "edge", axis=1)
+        b, v, t, u, mt = m.parts[-1]
+        m.parts[-1] = (b, v + np.array([0, y, 0]), t, u, mt)
+
+
+@model
+def qdc_viking(m):
+    northern(m, 61, ["#0b0b0c", "#23262a", "#414850", "#5f6870"], ["#0c0906", "#2a2015", "#4a3a28", "#655139"], ["#120806", "#3e1c0e", "#6e3617", "#8f5526"])
+    m.mat("edge", "worn", IRON, 74, fine_paint=filth(74, .4, 0)); m.mat("board", "bark", ["#0b0708", "#2c1514", "#54221e", "#743a30"], 75, fine_paint=filth(75, .2, .4))
+    r = np.random.default_rng(61)
+    person(m, "top", "legs", 1.12)
+    head(m, 63, .5, 1, "#6e3617")
+    locks(m, 9, "hair", 7, 7)
+    for k in range(9):                                      # the beard, and two plaits in it
+        y = (k - 4) * .62
+        m.tube([(3.3 - abs(y) * .4, y, 23.8 + abs(y) * .5, 1.1), (4.9 - abs(y) * .4, y * 1.05, 20.6, 1.1), (4.7, y * .9, 16.6 + abs(y) * .8, .1)], "head", "hair", 5)
+    for s in (1, -1):
+        braid(m, [(4.6, s * 1.5, 20.4), (5.6, s * 1.8, 16.6), (5.4, s * 1.8, 13.0)], .75)
+    # an iron cap with a nose-piece, riveted by somebody in a hurry
+    m.tube([(.1, 0, 28.6, 4.9), (0, 0, 31.6, 4.5), (-.3, 0, 34, 2.7), (-.4, 0, 35.2, .4)], "head", "iron", 14, cap=(False, True))
+    m.tube([(.1 + 4.95 * math.cos(a), 4.9 * math.sin(a), 28.8, .6) for a in np.linspace(0, math.tau, 17)], "head", "gold", 5, smooth=False)
+    m.box((4.6, -.55, 25.4), (5.5, .55, 30), "head", "iron"); m.tube([(4.9, 0, 29, .5), (0, 0, 35, .55), (-5, 0, 29, .5)], "head", "gold", 5)
+    furs(m, r, 62)
+    m.tube([(0, 0, 1.6, 5.8), (.2, 0, 7, 5.9), (.4, 0, 12, 6.9), (0, 0, 16.4, 6.8)], "chest", "mail", 15, flat=.74, up=(1, 0, 0), cap=(False, False))
+    cloth(m, [(3.6, 4.8, 1.8), (4.4, 0, 1.8), (3.6, -4.8, 1.8)], 11, "hips", "mail", 8, 13, 4); cloth(m, [(-3.6, -4.8, 1.8), (-4.2, 0, 1.8), (-3.6, 4.8, 1.8)], 12, "hips", "mail", 9, 13, 4)
+    belt(m, 5.8, buckle="gold"); pouch(m, 5.6, 1)
+    for s, y in (("l", 1), ("r", -1)):                       # wrapped from the knee down, and an arm ring each
+        for k in range(5):
+            z = -12.6 - k * 1.8
+            m.tube([(-.1 + 2.7 * math.cos(a), y * 3.65 + 2.6 * math.sin(a), z + .7 * math.sin(a + k), .42) for a in np.linspace(0, math.tau, 9)], "shin" + s, "fur", 4, smooth=False)
+        m.tube([(.4 + 1.9 * math.cos(a), y * 10.3 + 1.9 * math.sin(a), 5.4, .42) for a in np.linspace(0, math.tau, 11)], "fore" + s, "gold", 5, smooth=False)
+    bearded_axe(m, (3.2, -10.6, -22), "root", 48)
+    m.ball((3.6, 13.0, 3), (8.6, 1.1, 8.6), "forel", "board", 7, 17); m.tube([(3.6 + 8.5 * math.cos(a), 13.0, 3 + 8.5 * math.sin(a), .7) for a in np.linspace(0, math.tau, 21)], "forel", "iron", 5, smooth=False); m.ball((3.6, 14.0, 3), (2.6, 1.9, 2.6), "forel", "gold", 6, 10)
+    for k in range(8):
+        a = k * math.tau / 8
+        m.tube([(3.6 + 2.8 * math.cos(a), 14.0, 3 + 2.8 * math.sin(a), .4), (3.6 + 7.6 * math.cos(a + .5), 13.7, 3 + 7.6 * math.sin(a + .5), .3)], "forel", "gold", 4)
+    person_anims(m, 3, hold=((3, -22, 0), (0, -28, 0)))
+
+
+@model
+def qdc_jarl(m):
+    northern(m, 81, ["#0a0b10", "#1c2434", "#34425c", "#50617c"], ["#0b0a0a", "#241f1b", "#403731"], ["#1c1812", "#5c4e38", "#94815c", "#bfac82"])
+    m.mat("edge", "worn", IRON, 94, fine_paint=filth(94, .2, 0)); m.mat("hem", "cloth", ["#120b05", "#4a3012", "#80591f", "#a77b35"], 95)
+    r = np.random.default_rng(81)
+    person(m, "top", "legs", .96, robe="top")
+    head(m, 83, .55, 0, "#94815c", .96)
+    locks(m, 12, "hair", 5, 9, 1.6, .98)
+    for s in (1, -1):                                       # two plaits, down to the belt
+        braid(m, [(1.6, s * 4.0, 25.6), (4.6, s * 4.8, 19.6), (5.8, s * 4.0, 12.4), (5.6, s * 3.6, 6.4)], .95)
+    m.tube([(.2 + 4.75 * math.cos(a), 4.2 * math.sin(a), 29.6 + .5 * math.cos(a), .55) for a in np.linspace(0, math.tau, 17)], "head", "gold", 5, smooth=False)
+    m.ball((4.95, 0, 30.2), (.6, .8, .9), "head", "bone", 5, 7)
+    for s in (1, -1):                                       # the ring in front: two beasts, biting each other's tails
+        m.tube([(.6, s * 5.2, 20.8, .7), (4.6, s * 3.8, 18.6, .8), (6.0, s * .8, 17.6, .95)], "chest", "gold", 6)
+        m.ball((-.2, s * 7.4, 19.0), (1.5, 1.7, 1.5), "chest", "gold", 5, 9)
+    furs(m, r, 82, 14.8)
+    cloth(m, [(-2.6, 8.4, 19), (-7.0, 3.4, 19.6), (-7.0, -3.4, 19.6), (-2.6, -8.4, 19)], 40, "chest", "fur", 6, 15, 7)
+    belt(m, 4.8, buckle="gold")
+    m.tube([(6.2, 0, 1, 2.0), (7.4, 0, -8, 2.3), (8.6, 0, -20, 2.6)], "hips", "hem", 8, up=(1, 0, 0), flat=.2)
+    m.tube([(9.2 * .9 * math.cos(a), 9.2 * math.sin(a), -21.4, .7) for a in np.linspace(0, math.tau, 27)], "hips", "hem", 4, smooth=False)
+    skull(m, (4.2, -5.4, -3), (0, 10, -40), .5, "hips", "bone", "bone", jaw=None, lat=8, lon=11)
+    for s, y in (("l", 1), ("r", -1)):
+        for k in range(2):
+            m.tube([(.6 + 2.2 * math.cos(a), y * 8.8 + 2.2 * math.sin(a), 5.6 - k * 1.5, .45) for a in np.linspace(0, math.tau, 11)], "fore" + s, "gold", 5, smooth=False)
+    bearded_axe(m, (3.6, -9.6, -22), "root", 52)
+    person_anims(m, 12, hold=((3, -16, 0), (0, -34, 0)), robe=True)
+
+
+@model
+def qdc_joan(m):
+    """The smith of Emberley. She has been hitting the same thing for a fortnight."""
+    common(m, 101, ["#0c0a08", "#2b241d", "#4c4136", "#6a5d4e"], ["#0a0a0a", "#201e1d", "#37332f"], blood=0, mud=1)
+    m.mat("hair", "bark", ["#070504", "#1b130d", "#33241a"], 108); m.mat("hide", "worn", ["#0a0605", "#28170e", "#4a2e1c", "#694630"], 109, fine_paint=filth(109, .1, .9)); m.mat("hot", "plain", ["#7a2408", "#d8601a", "#ffc060"], 110)
+    person(m, "top", "legs", 1.0)
+    head(m, 103, .45, 0, "#1b130d", .95)
+    locks(m, 6, "hair", 9, 3, 1.4, .97)
+    m.ball((-4.6, 0, 29), (2.2, 2.2, 2.2), "head", "hair", 7, 9, lumps=.1); m.tube([(.0 + 4.6 * math.cos(a), 4.0 * math.sin(a), 29.6, .7) for a in np.linspace(0, math.tau, 15)], "head", "strap", 5, smooth=False)
+    m.tube([(4.6, 0, 16.4, 4.2), (5.2, 0, 8, 4.4), (4.9, 0, 1, 4.6)], "chest", "hide", 11, up=(1, 0, 0), flat=.24)      # an apron that would stop an arrow
+    cloth(m, [(4.6, 4.6, 1.6), (5.4, 0, 1.6), (4.6, -4.6, 1.6)], 17, "hips", "hide", 8, 11, 3)
+    for y in (1, -1):
+        m.tube([(4.6, y * 3.4, 16, .7), (.4, y * 4.6, 20.8, .7), (-4.4, y * 1.6, 16, .7)], "chest", "strap", 5)
+        m.tube([(.9, y * 9.0, 5.6, 2.3), (1.4, y * 9.2, 1.2, 2.7)], "fore" + ("l" if y > 0 else "r"), "hide", 9, cap=(False, False))
+    belt(m, 5.2); pouch(m, 4.8, 1.4)
+    m.tube([(2.4, -9.6, -3, .7), (3.6, -9.6, 12, .75)], "forer", "wood", 6)
+    b = len(m.parts)
+    m.box((.6, -11.6, 10.6), (6.8, -7.6, 14.6), "forer", "iron")
+    m.tube([(1.6, 8.6, -1, .6), (7.6, 8.2, -2.4, .6)], "forel", "iron", 5); m.tube([(1.6, 9.8, -1, .6), (7.6, 9.4, -2.4, .6)], "forel", "iron", 5)
+    m.box((7.0, 7.6, -3.4), (13.6, 10.0, -1.4), "forel", "hot", taper=.8)
+    person_anims(m, 7, hold=((6, 0, 0), (-20, 0, 0)))
+
+
 if __name__ == "__main__":
     mm.main()

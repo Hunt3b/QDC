@@ -38,7 +38,25 @@
 #define MON_CARVER   24    // feeds the congregation; throws one cleaver, keeps another. What it cuts off you, it eats
 // Kept on the high ground (tools/make_fell.py):
 #define MON_HOOD     25    // blind: hears you. Rakes, and leaps
-#define MON_COUNT    25
+// The snow, and the burnt castle: beasts.qc
+#define MON_WHELP    26
+#define MON_YETI     27
+#define MON_BLOODMANE 28
+#define MON_RIMED    29
+#define MON_MACER    30
+#define MON_BULWARK  31
+#define MON_CENSER   32
+#define MON_WYRMLING 33
+#define MON_COUNT    33
+.float puff_next;
+float Beast_Leaps(float t);
+float Beast_Slow(float t);
+void Beast_Setup(entity e, float t);
+float Beast_Pace();
+float Beast_Melee(float t, float f);
+float Beast_Shoot(float t, float f);
+void Beast_Lands();
+void Beast_Dies(entity e);
 
 #define MS_STAND 0
 #define MS_RUN 1
@@ -148,6 +166,14 @@ string Mon_Name(float t)
 	case MON_PLUMB: return "Deep Walker";
 	case MON_CARVER: return "Carver";
 	case MON_HOOD: return "Hooded One";
+	case MON_WHELP: return "Snow Whelp";
+	case MON_YETI: return "Yeti";
+	case MON_BLOODMANE: return "Bloodmane";
+	case MON_RIMED: return "Rimed Ranger";
+	case MON_MACER: return "Mace Knight";
+	case MON_BULWARK: return "Bulwark";
+	case MON_CENSER: return "Ash Censer";
+	case MON_WYRMLING: return "Wyrmling";
 	}
 	return "Monster";
 }
@@ -180,6 +206,14 @@ string Mon_Model(float t)
 	case MON_PLUMB: return "progs/qdc_plumb.mdl";
 	case MON_CARVER: return "progs/qdc_carver.mdl";
 	case MON_HOOD: return "progs/qdc_hood.mdl";
+	case MON_WHELP: return "progs/qdc_whelp.mdl";
+	case MON_YETI: return "progs/qdc_yeti.mdl";
+	case MON_BLOODMANE: return "progs/qdc_bloodmane.mdl";
+	case MON_RIMED: return "progs/qdc_rimed.mdl";
+	case MON_MACER: return "progs/qdc_macer.mdl";
+	case MON_BULWARK: return "progs/qdc_bulwark.mdl";
+	case MON_CENSER: return "progs/qdc_censer.mdl";
+	case MON_WYRMLING: return "progs/qdc_wyrmling.mdl";
 	}
 	return "progs/knight.mdl";
 }
@@ -187,7 +221,7 @@ string Mon_Model(float t)
 // Big monsters use a wider body.
 float Mon_Big(float t)
 {
-	return (t == MON_OGRE || t == MON_FIEND || t == MON_VORE || t == MON_SHAMBLER || t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB);
+	return (t == MON_OGRE || t == MON_FIEND || t == MON_VORE || t == MON_SHAMBLER || t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB || t == MON_YETI || t == MON_BLOODMANE);
 }
 
 // All the numbers for one kind of monster.
@@ -201,6 +235,8 @@ void Mon_Setup(entity e, float t)
 		Mon_Frames(e, 0, 8, 8, 8, 24, 4);
 		Mon_DeathFrames(e, 28, 10, 28, 10);
 	}
+	if (t >= MON_WHELP)
+		Beast_Setup(e, t);
 	switch (t)
 	{
 	case MON_KNIGHT:
@@ -503,7 +539,7 @@ void Mon_LeapTouch()
 	if (other.classname == "player" && other.takedamage && !self.mi_last)
 	{
 		self.mi_last = other;
-		float dmg = (self.qdc_mon == MON_FIEND) ? 23 : ((self.qdc_mon == MON_DOG || self.qdc_mon == MON_LAMB) ? 12 : ((self.qdc_mon == MON_HOOD) ? 15 : 18));
+		float dmg = (self.qdc_mon == MON_FIEND) ? 23 : ((self.qdc_mon == MON_DOG || self.qdc_mon == MON_LAMB || self.qdc_mon == MON_WHELP) ? 12 : ((self.qdc_mon == MON_HOOD) ? 15 : 18));
 		T_Damage(other, self, Mon_Dmg(dmg), FlatDir(self.origin, other.origin), 260, 0.05, FALSE);
 		if (self.qdc_mon == MON_SPAWN)
 			sound(self, CHAN_WEAPON, "blob/hit1.wav", 1, ATTN_NORM);
@@ -576,14 +612,14 @@ float Mon_TryAttack(float d, float sees)
 		else if (t == MON_FIEND) Mon_StartAttack(1, 54, 15, 0.07);
 		else if (t == MON_SHAMBLER) Mon_StartAttack(1, 35, 12, 0.095);
 		else if (t == MON_HELLKNIGHT) Mon_StartAttack(1, (random() < 0.5) ? 112 : 122, 10, 0.09);
-		else if (t >= MON_HUSK) Mon_StartAttack(1, 16, 8, (t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB) ? 0.13 : 0.09);
+		else if (t >= MON_HUSK) Mon_StartAttack(1, 16, 8, (t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB || Beast_Slow(t)) ? 0.13 : 0.09);
 		if (t == MON_OGRE) sound(self, CHAN_WEAPON, "ogre/ogsawatk1.wav", 1, ATTN_NORM);
 		if (t == MON_DOG) sound(self, CHAN_VOICE, "dog/dattack1.wav", 1, ATTN_NORM);
 		if (t == MON_SHAMBLER) sound(self, CHAN_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
 		return TRUE;
 	}
 	if (self.m_far && time >= self.m_next && sees && d < min(self.m_far, Mon_Sight(self.enemy)) && d >= self.m_near && Mon_MayShoot()
-		&& !(self.qdc_riding && (t == MON_FIEND || t == MON_DOG || t == MON_SPAWN || t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD)))
+		&& !(self.qdc_riding && (t == MON_FIEND || t == MON_DOG || t == MON_SPAWN || t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD || Beast_Leaps(t))))
 	{
 		self.m_next = time + self.m_cool * (0.8 + random() * 0.5);
 		if (t == MON_GRUNT) Mon_StartAttack(2, 81, 9, 0.11);
@@ -597,8 +633,8 @@ float Mon_TryAttack(float d, float sees)
 		else if (t == MON_FIEND) Mon_StartAttack(3, 27, 4, 0.2);
 		else if (t == MON_DOG) Mon_StartAttack(3, 60, 3, 0.1);
 		else if (t == MON_SPAWN) Mon_StartAttack(3, 50, 6, 0.07);
-		else if (t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD) Mon_StartAttack(3, 16, 4, 0.12);
-		else if (t >= MON_HUSK) Mon_StartAttack(2, 16, 8, (t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB) ? 0.15 : 0.11);
+		else if (t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD || Beast_Leaps(t)) Mon_StartAttack(3, 16, 4, 0.12);
+		else if (t >= MON_HUSK) Mon_StartAttack(2, 16, 8, (t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB || Beast_Slow(t)) ? 0.15 : 0.11);
 		return TRUE;
 	}
 	return FALSE;
@@ -625,6 +661,8 @@ void Mon_AttackFrame(float f)
 			Hood_Melee(f);
 			return;
 		}
+		if (t >= MON_WHELP && Beast_Melee(t, f))
+			return;
 		if (t >= MON_HAND && Far_Melee(t, f))
 			return;
 		if (t == MON_KNIGHT)
@@ -724,6 +762,21 @@ void Mon_AttackFrame(float f)
 			}
 			else if (t == MON_DOG)
 				Mon_Leap(330, 170);
+			else if (t == MON_BLOODMANE)
+			{
+				sound(self, CHAN_VOICE, "qdc/yeti.ogg", 1, ATTN_NORM);
+				Mon_Leap(bound(260, FlatDist(self.origin, self.enemy.origin) * 1.35, 430), 270);
+			}
+			else if (t == MON_WHELP)
+			{
+				sound(self, CHAN_VOICE, "qdc/whelp.ogg", 0.7, ATTN_NORM);
+				Mon_Leap(370, 200);
+			}
+			else if (t == MON_MACER)
+			{
+				sound(self, CHAN_VOICE, "knight/ksight.wav", 0.8, ATTN_NORM);
+				Mon_Leap(390, 110);
+			}
 			else if (t == MON_CRAB || t == MON_LAMB || t == MON_LURE || t == MON_HOOD)
 			{
 				sound(self, CHAN_VOICE, (t == MON_LAMB) ? "qdc/lamb.ogg" : "demon/djump.wav", 0.6, ATTN_NORM);
@@ -736,6 +789,8 @@ void Mon_AttackFrame(float f)
 	}
 
 	// --- ranged ---
+	if (t >= MON_WHELP && Beast_Shoot(t, f))
+		return;
 	if (t >= MON_HAND && Far_Shoot(t, f))
 		return;
 	if (t == MON_GRUNT)
@@ -1058,7 +1113,7 @@ void Mon_Brain()
 		Mon_Face();
 		if (self.qdc_riding)
 			return;             // its mount does the walking
-		float sp = self.m_speed * autocvar_qdc_enemy_speed * (self.qdc_elite ? 1.1 : 1);
+		float sp = self.m_speed * autocvar_qdc_enemy_speed * (self.qdc_elite ? 1.1 : 1) * Beast_Pace();
 		// Shooters keep their distance: circle instead of walking into you.
 		if (sees && !self.m_melee && self.m_far && self.qdc_mon != MON_SPAWN && d < self.m_far * 0.5)
 		{
@@ -1090,12 +1145,14 @@ void Mon_Brain()
 		self.m_f += 1;
 		if (self.qdc_mon == MON_FIEND) self.frame = 27 + min(4 + self.m_f, 9);
 		else if (self.qdc_mon == MON_DOG) self.frame = 60 + min(3 + self.m_f, 8);
-		else if (self.qdc_mon == MON_CRAB || self.qdc_mon == MON_LAMB || self.qdc_mon == MON_LURE || self.qdc_mon == MON_HOOD) self.frame = 19 + (self.m_f % 3);
+		else if (self.qdc_mon == MON_CRAB || self.qdc_mon == MON_LAMB || self.qdc_mon == MON_LURE || self.qdc_mon == MON_HOOD || Beast_Leaps(self.qdc_mon)) self.frame = 19 + (self.m_f % 3);
 		else self.frame = 56 + (self.m_f % 4);
 		if ((self.m_f > 2 && (self.flags & FL_ONGROUND)) || time > self.attack_finished)
 		{
 			self.touch = SUB_Null;
 			Mon_Run();
+			if (self.qdc_mon >= MON_WHELP)
+				Beast_Lands();
 		}
 		return;
 
@@ -1176,7 +1233,7 @@ void Mon_Think()
 	}
 	if (self.classname != "enemy" || self.health <= 0)
 		return;
-	if (place_num == PLACE_TOWN && Town_Holds(self))
+	if ((place_num == PLACE_TOWN || place_num == PLACE_RIME || place_num == PLACE_ASH) && Town_Holds(self))
 		return;
 	if (self.nm_mods)
 		Named_Frame();
@@ -1284,6 +1341,7 @@ void Mon_Die(entity attacker, float overkill, float heavy)
 	float group = self.qdc_group;
 	float t = self.qdc_mon;
 	vector org = self.origin;
+	Beast_Dies(self);
 
 	if (gib || self.m_state == MS_DOWN || t == MON_SPAWN)
 	{

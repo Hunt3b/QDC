@@ -42,6 +42,70 @@ def qdc_icicle(m):
     m.ball((0, 0, 190), (17, 17, 5), "root", "ice", 5, 12, lumps=.12)
 
 
+def pane(m, r, hole=False):
+    """A pool with a lid on it. Then without."""
+    rng = np.random.default_rng(77)
+    m.mat("lid", "metal", ["#5c86a0", "#9cc4d8", "#d4ecf6", "#f4fcff"], 505); m.mat("line", "plain", ["#1c3c52", "#2c5870"], 506); m.mat("deep", "plain", ["#04121c", "#0a2636", "#123a50"], 507)
+    edge = [(r * (1 + .14 * math.sin(3 * a + 1) + .07 * math.sin(7 * a)) * math.cos(a), r * (1 + .14 * math.sin(3 * a + 1) + .07 * math.sin(7 * a)) * math.sin(a)) for a in np.linspace(0, math.tau, 33)[:-1]]
+    def disc(pts, z, mat):
+        v = [(0, 0, z)] + [(x, y, z) for x, y in pts]
+        m.add(v, [(0, 1 + (i + 1) % len(pts), 1 + i) for i in range(len(pts))], [(.5 + x / r * .4, .5 + y / r * .4) for x, y, _ in v], "root", mat)
+        m.add(v, [(0, 1 + i, 1 + (i + 1) % len(pts)) for i in range(len(pts))], [(.5 + x / r * .4, .5 + y / r * .4) for x, y, _ in v], "root", mat)
+    disc(edge, .5, "deep" if hole else "lid")
+    if hole:
+        for i in range(17):                                                        # what is left of it, on end round the edge
+            a, k = i * math.tau / 17 + rng.uniform(-.1, .1), rng.uniform(.72, 1.02)
+            x, y, w = r * k * math.cos(a), r * k * math.sin(a), rng.uniform(5, 10)
+            m.box((x, y, 1.6 + rng.uniform(0, 3)), (w, w * .7, 1.1), "root", "lid", ry=rng.uniform(-24, 24), rz=math.degrees(a)) if "ry" in m.box.__code__.co_varnames else m.ball((x, y, 1.4), (w, w * .7, 1.5), "root", "lid", 4, 6)
+        return
+    for i in range(6):                                                             # it has carried somebody before
+        a, x, y = i * 1.047 + rng.uniform(-.3, .3), 0.0, 0.0
+        pts = [(0, 0, .9)]
+        for _ in range(5):
+            a += rng.uniform(-.5, .5); x += r * .16 * math.cos(a); y += r * .16 * math.sin(a); pts.append((x, y, .9))
+        for p, q in zip(pts, pts[1:]):
+            d = math.hypot(q[0] - p[0], q[1] - p[1]); nx, ny = -(q[1] - p[1]) / d * .55, (q[0] - p[0]) / d * .55
+            m.add([(p[0] + nx, p[1] + ny, .9), (q[0] + nx, q[1] + ny, .9), (q[0] - nx, q[1] - ny, .9), (p[0] - nx, p[1] - ny, .9)], [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)], [(.1, .1), (.9, .1), (.9, .9), (.1, .9)], "root", "line")
+
+
+@model
+def qdc_thinice(m):
+    """Somebody has already cracked it."""
+    pane(m, 58)
+
+
+@model
+def qdc_icehole(m):
+    pane(m, 58, True)
+
+
+@model
+def qdc_page(m):
+    """Written with whatever there was. Weighted down with whatever there was."""
+    def hand(rgb, g):
+        n = rgb.shape[0]
+        y, x = np.mgrid[0:n, 0:n] / n
+        for i in range(9):
+            line = abs(y - .12 - i * .085 - .006 * np.sin(x * 60 + i)) < .012
+            rgb[line & (x > .1) & (x < (.9 if i < 8 else .45)) & (np.sin(x * 47 + i * 5) > -.75)] = hexc("#2a1c18")
+        rgb[((x - .74) / .2) ** 2 + ((y - .78) / .15) ** 2 < 1 + .3 * np.sin(np.arctan2(y - .78, x - .74) * 7)] = hexc("#5c1008")
+    m.mat("paper", "cloth", ["#8a7a58", "#c8b88c", "#e8dcb4", "#f8f0d4"], 508, fine_paint=hand); stuff(m, "iron")
+    for dx, z, a in ((0, 1.1, 0), (3, .6, .3)):
+        c, q = math.cos(a), math.sin(a)
+        p = [(dx + x * c - y * q, x * q + y * c, z + k) for x, y, k in ((-10, -13, 0), (10, -13, 1.2), (10, 13, 0), (-10, 13, 1.6))]
+        m.add(p, [(0, 2, 1), (0, 3, 2), (0, 1, 2), (0, 2, 3)], [(1, 1), (1, 0), (0, 0), (0, 1)], "root", "paper")
+    m.tube([(-9, 8, 2, 1.1), (-1, 12, 2.2, 1.1)], "root", "iron", 6)
+
+
+@model
+def qdc_shard(m):
+    """One of them, on its way to somebody. It points along x."""
+    m.mat("ice", "metal", ICE, 504)
+    m.tube([(-20, 0, 0, .8), (-13, .6, .4, 3.4), (0, 0, 0, 2.9), (13, -.5, -.3, 1.7), (25, 0, 0, .25)], "root", "ice", 6)
+    m.tube([(-17, 1, 1, .5), (-9, 4, 2.6, 1.9), (3, 5.4, 3.4, .25)], "root", "ice", 5)
+    m.tube([(-16, -1, -1, .5), (-8, -4, 1.6, 1.7), (1, -5.6, 2.2, .25)], "root", "ice", 5)
+
+
 @model
 def qdc_icespire(m):
     """It grew up to meet them."""

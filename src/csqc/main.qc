@@ -96,7 +96,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	float n = tokenize(mdls), i;
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));
-	mdls = "qdc_cleaver qdc_sword qdc_mace qdc_axe qdc_hellblade qdc_staff qdc_stormrod qdc_caster qdc_repeater qdc_glauncher qdc_nailgun qdc_rlauncher qdc_hero qdc_warden qdc_warden_l qdc_hexblade qdc_hexblade_l qdc_voidcaller qdc_voidcaller_l qdc_stalker qdc_stalker_l qdc_wanderer qdc_wanderer_l qdc_warden_a qdc_hexblade_a qdc_voidcaller_a qdc_stalker_a qdc_wanderer_a";
+	mdls = "qdc_cleaver qdc_sword qdc_mace qdc_axe qdc_hellblade qdc_staff qdc_stormrod qdc_caster qdc_repeater qdc_runeaxe qdc_runesword qdc_runestaff qdc_whalebow qdc_glauncher qdc_nailgun qdc_rlauncher qdc_hero qdc_warden qdc_warden_l qdc_hexblade qdc_hexblade_l qdc_voidcaller qdc_voidcaller_l qdc_stalker qdc_stalker_l qdc_wanderer qdc_wanderer_l qdc_warden_a qdc_hexblade_a qdc_voidcaller_a qdc_stalker_a qdc_wanderer_a";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/", argv(i), ".mdl"));

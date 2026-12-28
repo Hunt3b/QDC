@@ -11,6 +11,7 @@ void Sense_Read();              // grafts.qc
 void Sign_Read();               // signs.qc
 void Mark_Read();
 void Down_Read();
+void Note_Read();
 void Hunters_Read();
 float set_open;
 
@@ -137,6 +138,8 @@ void CSQC_Parse_Event()
 		Mark_Read();
 	else if (type == EVT_DOWN)
 		Down_Read();
+	else if (type == EVT_NOTE)
+		Note_Read();
 	else if (type == EVT_HUNTERS)
 		Hunters_Read();
 	else if (type == EVT_SAVED)
@@ -244,10 +247,10 @@ vector Item_ArtSize(float b)
 	if (b == 25) return '2 1 0';
 	switch (b)
 	{
-	case 3: case 8: return '2 3 0';
-	case 5: case 13: return '1 4 0';
-	case 6: case 7: case 9: case 10: case 15: return '2 2 0';
-	case 11: case 12: return '1 1 0';
+	case 3: case 8: case 40: case 45: return '2 3 0';
+	case 5: case 13: case 41: case 42: return '1 4 0';
+	case 6: case 7: case 9: case 10: case 15: case 43: return '2 2 0';
+	case 11: case 12: case 44: return '1 1 0';
 	case 16: case 17: return '3 2 0';
 	case 18: return '4 2 0';
 	case FOUND_SHOTGUN: return '3 2 0';

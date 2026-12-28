@@ -18,6 +18,7 @@ vector Rarity_Color(float r)
 	if (r == 1) return '0.45 0.6 1';     // Enchanted: blue
 	if (r == 2) return '0.85 0.35 1';    // Accursed: purple
 	if (r == 3) return '1 0.62 0.15';    // Legendary: burning gold
+	if (r == 5) return '0.25 0.95 0.9';  // An epic one: the colour of deep ice
 	if (r == 4) return '0.42 0.95 0.4';  // Part of a set: green
 	return '0.9 0.9 0.9';                // Common: white
 }
@@ -115,7 +116,7 @@ void Loot_Update(float isnew)
 		}
 		else
 		{
-			if ((self.it_base >= 7 && self.it_base <= 10) || self.it_base == 25)
+			if ((self.it_base >= 7 && self.it_base <= 10) || self.it_base == 25 || self.it_base == 45)
 				setmodel(self, "progs/armor.mdl");
 			else
 				setmodel(self, "progs/backpack.mdl");

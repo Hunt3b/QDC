@@ -11,15 +11,15 @@ def snow_ground(what, out, w):
     fog, shade = w.fog, w.shade
     rng = np.random.default_rng(611)
     y, x = np.mgrid[0:n, 0:n]
-    h = fog(n, 612, 6, 2) + .22 * np.sin((y + 22 * fog(n, 613, 3, 1)) * math.tau * 9 / n) * fog(n, 614, 3, 1)      # the wind combs it
+    h = fog(n, 612, 6, 2) + .13 * np.sin((y + 22 * fog(n, 613, 3, 1)) * math.tau * 9 / n) * fog(n, 614, 3, 1)      # the wind combs it
     light = (np.roll(h, 2, 0) - h) * 2.6 + (np.roll(h, 2, 1) - h) * 1.6
-    rgb = shade(.62 + .28 * (h - .5) + light + .05 * (rng.random((n, n)) - .5), (58, 62, 80), (104, 110, 130), (150, 156, 172), (194, 198, 206))
+    rgb = shade(.62 + .28 * (h - .5) + light + .05 * (rng.random((n, n)) - .5), (56, 56, 60), (86, 87, 91), (115, 116, 119), (150, 151, 153))
     if what == "rim_snow2":                       # thin: the rock is coming through, and something died here
         rock = np.asarray(w.fell_drawn("fel_rock", out)[0].resize((n, n))).astype(float) * .8
-        k = np.clip((fog(n, 615, 6, 2) - .5) * 6 + .3 * (rng.random((n, n)) - .5), 0, 1)[..., None]
+        k = np.clip((fog(n, 615, 6, 2) - .6) * 6 + .3 * (rng.random((n, n)) - .5), 0, 1)[..., None]
         rgb = rgb * (1 - k) + rock * k
     if what == "rim_path":                        # trodden to grey, with a cart rut or two in it
-        rgb = rgb * .62 + np.array((8, 6, 4))
+        rgb = rgb * .86 + np.array((7, 4, 1))
         for i in range(240):
             a, b, t = rng.integers(n), rng.integers(n), rng.normal(1.57, .4)
             for u in range(-6, 7):
@@ -27,7 +27,7 @@ def snow_ground(what, out, w):
                     if (u / 6) ** 2 + (v / 3) ** 2 < 1:
                         yy, xx = int(a + u * math.sin(t) + v * math.cos(t)) % n, int(b + u * math.cos(t) - v * math.sin(t)) % n
                         rgb[yy, xx] *= .93
-        mud = np.clip((fog(n, 617, 6, 3) - .5) * 4, 0, .8)[..., None]
+        mud = np.clip((fog(n, 617, 6, 3) - .58) * 4, 0, .5)[..., None]
         rgb = rgb * (1 - mud) + shade(fog(n, 618, 6, 3), (22, 18, 16), (52, 44, 38), (80, 70, 62)) * mud
     if what == "rim_red":                         # a lot of it, and not long ago
         d = np.hypot(x - 128, y - 128) / 128 + .8 * (fog(n, 619, 5, 2) - .5)
@@ -41,7 +41,7 @@ def ice(what, out, w):
     n = 128
     rng = np.random.default_rng(631)
     y, x = np.mgrid[0:n, 0:n].astype(float)
-    if what == "ice_floor":                       # black ice, cracked right down
+    if what in ("ice_floor", "ice_red"):                       # black ice, cracked right down
         n = 256
         y, x = np.mgrid[0:n, 0:n].astype(float)
         deep = fog(n, 632, 6, 1)
@@ -53,6 +53,13 @@ def ice(what, out, w):
             rgb += (np.clip(1 - gap / 14, 0, 1) * (26 - 12 * k))[..., None] * np.array((.6, .85, 1))
         frost = np.clip((fog(n, 635, 6, 3) - .62) * 4, 0, .7)[..., None]
         rgb = rgb * (1 - frost) + np.array((150, 160, 176)) * frost * (.6 + .4 * rng.random((n, n)))[..., None]
+        if what == "ice_red":                     # what is under it can be seen, and what is on it has been trodden about
+            pool = fog(n, 653, 4, 1) + .16 * (fog(n, 654, 7, 2) - .5)
+            k = np.clip((pool - .555) * 9, 0, .94)[..., None]
+            smear = (np.clip((fog(n, 655, 5, 1) - .56) * 4, 0, .55) * (.5 + .5 * np.sin(x * math.tau * 9 / n + 5 * fog(n, 656, 3, 1))))[..., None]
+            k = np.maximum(k, smear)
+            wet = np.clip((np.roll(pool, 2, 0) - pool) * 22, 0, .5)[..., None]
+            rgb = rgb * (1 - k) + (np.minimum(rgb, 110) * np.array((.42, .02, .02)) + np.array((38, 2, 2))) * k + np.array((96, 10, 8)) * wet * (k > .5)
         return out(rgb)
     if what == "ice_floor2":                      # flags somebody laid, long before the ice
         gap, slab, _ = cells(n, 9, 641, .8)
@@ -63,16 +70,13 @@ def ice(what, out, w):
         rgb = rgb * (1 - rime) + np.array((128, 140, 160)) * rime * (.55 + .45 * rng.random((n, n)))[..., None]
         red = np.clip((fog(n, 645, 5, 1) - .66) * 5, 0, .85)[..., None]
         return out(rgb * (1 - red) + rgb * np.array((.7, .0, .0)) * red)
-    if what in ("ice_wall", "ice_red"):           # it came down as water, and stopped
+    if what == "ice_wall":           # it came down as water, and stopped
         sway = x + 5 * np.sin(y * math.tau / n) + 7 * (fog(n, 651, 4, 1) - .5)
         col = .5 + .3 * np.sin(sway * math.tau * 7 / n) + .2 * np.sin(sway * math.tau * 15 / n + 1.7)
         h = .6 * col + .4 * fog(n, 652, 6, 2)
         rgb = shade(.1 + .85 * h, (12, 20, 34), (34, 56, 82), (78, 108, 136), (152, 176, 194))
         edge = np.clip(np.roll(col, 1, 1) - col, 0, 1)
         rgb += (edge * 420)[..., None] * np.array((.3, .36, .4))
-        if what == "ice_red":                     # and this came down after it
-            k = np.clip((fog(n, 653, 4, 1) - .42) * 4 + .4 * (col - .5), 0, .95)[..., None]
-            rgb = rgb * (1 - k) + rgb * np.array((.8, .0, .0)) * k
         return out(rgb)
     if what in ("ice_wall2", "ice_crack"):        # the rock behind, where the ice hasn't got to yet
         gap, slab, _ = cells(n, 14, 661, .5)
@@ -144,11 +148,13 @@ def burnt(what, out, w):
     rng = np.random.default_rng(711)
     y, x = np.mgrid[0:n, 0:n].astype(float)
     h = fog(n, 712, 6, 2)
-    if what in ("ash_floor", "ash_field"):        # ash on earth, embers still in it; the field has its rows left
+    if what in ("ash_floor", "ash_field", "ash_road"):        # ash on earth, embers still in it; the field has its rows left
         light = (np.roll(h, 2, 0) - h) * 4 + (np.roll(h, 2, 1) - h) * 2
         rgb = shade(.5 * h + light + .1 * rng.random((n, n)), (8, 7, 7), (26, 23, 21), (50, 45, 41), (84, 78, 72))
         pale = np.clip((fog(n, 713, 6, 3) - .55) * 4, 0, .75)[..., None]
         rgb = rgb * (1 - pale) + np.array((98, 92, 86)) * pale * (.6 + .4 * rng.random((n, n)))[..., None]
+        if what == "ash_road":                    # trodden, and carted over, and lately run along
+            rgb = rgb * 1.1 + np.array((6, 4, 2)) + (rng.random((n, n))[..., None] - .5) * 9
         if what == "ash_field":
             row = (x + 3 * np.sin(y * math.tau / n)) % 32
             rgb *= (.65 + .5 * np.clip(np.sin(row * math.tau / 32), -.6, 1))[..., None]

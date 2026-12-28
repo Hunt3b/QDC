@@ -602,6 +602,7 @@ void Hud_Draw(float w, float h)
 	Class_Cards_Draw(w, h, u);
 	Sk_Draw(w, h, u);
 	Talk_Draw(w, h, u);
+	Note_Draw(w, h, u);
 	Shop_Draw(w, h, u);
 	// Above the bar, or above whatever else is down there, but under what is said about an item
 	Notices_Draw(w, talk_open ? talk_top - 4 * u : (getstatf(STAT_QDC_CLASS) ? h - 74 * u : h - (saved_game ? 176 : 118) * u), u);

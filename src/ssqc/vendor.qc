@@ -219,7 +219,7 @@ void Shop_Send(entity p, entity v)
 		WriteShort(MSG_MULTICAST, Shop_Price(p, e));
 		WriteString(MSG_MULTICAST, e.netname);
 		WriteString(MSG_MULTICAST, e.it_desc);
-		WriteString(MSG_MULTICAST, (e.it_base < 30) ? Inv_Compare(p, e) : "");
+		WriteString(MSG_MULTICAST, (e.it_base < 30 || e.it_base >= 40) ? Inv_Compare(p, e) : "");
 		Evt_End(p);
 	}
 }

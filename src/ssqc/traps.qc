@@ -675,7 +675,7 @@ void Vents_Think()
 	// Cold until somebody treads on one. Then one grate after the other, from
 	// the far end towards them, each lit for a second.
 	Think_In(0.1);
-	float i, period = 1.4 + self.vent_n * 0.55;
+	float i, period = 1.4 + self.vent_n * 0.55, cold = (level_num == PLACE_COLD || level_num == PLACE_LARDER);
 	if (!self.trap_state)
 	{
 		if (time < self.attack_finished)
@@ -706,11 +706,32 @@ void Vents_Think()
 		float on = t - i * 0.55;
 		if (on > -0.4 && on < 0)
 		{
-			particle(v.origin + '0 0 4', '0 0 3', 234, 6);       // it hisses first
+			particle(v.origin + '0 0 4', '0 0 3', cold ? 44 : 234, 6);       // it hisses first
 			continue;
 		}
 		if (on < 0 || on > 1.0)
 			continue;
+		if (cold)
+		{
+			// The mountain breathes out
+			if (on < 0.1)
+				sound(v, CHAN_VOICE, "qdc/hiss.ogg", 0.7, ATTN_NORM);
+			particle(v.origin + '0 0 6', '0 0 22', 44, 50);
+			particle(v.origin + '0 0 30', '0 0 26', 254, 26);
+			entity a, b;
+			for (a = findradius(v.origin + '0 0 30', 80); a; a = b)
+			{
+				b = a.chain;
+				if (fabs(a.origin_x - v.origin_x) < 40 && fabs(a.origin_y - v.origin_y) < 40 && a.origin_z + a.mins_z < v.origin_z + 70 && a.takedamage && a.health > 0 && !a.qdc_solidprop && time > a.trap_hurt_time)
+				{
+					a.trap_hurt_time = time + 0.5;
+					Hit_Elements(0, 1, 0, TRUE);
+					T_Damage(a, self, autocvar_qdc_flame_damage * 1.3, '0 0 1', 40, 0, FALSE);
+					Hit_Clear();
+				}
+			}
+			continue;
+		}
 		if (on < 0.1)
 			sound(v, CHAN_VOICE, "weapons/rocket1i.wav", 0.7, ATTN_NORM);
 		particle(v.origin + '0 0 6', '0 0 26', 234, 40);
@@ -1247,6 +1268,10 @@ float Grave_Kind()
 	case 1: return (r < 0.6) ? MON_DOG : MON_GRUNT;
 	case 2: return (r < 0.6) ? MON_ZOMBIE : MON_KNIGHT;
 	case 3: return (r < 0.5) ? MON_ZOMBIE : MON_SPAWN;
+	case PLACE_COLD:
+	case PLACE_LARDER: return (r < 0.7) ? MON_RIMED : MON_WHELP;
+	case PLACE_UNDER: return (r < 0.6) ? MON_ZOMBIE : MON_MACER;
+	case PLACE_HALLS: return MON_MACER;
 	}
 	return (r < 0.5) ? MON_ZOMBIE : MON_KNIGHT;
 }

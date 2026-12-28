@@ -64,7 +64,7 @@ string Item_Save(entity e)
 	s = strcat(s, Bar(e.af_fire, e.af_cold, e.af_pois), Bar(e.it_curse, e.it_sock, e.it_leg), Bar(e.it_g1, e.it_g2, e.it_g3));
 	s = strcat(s, Bar(e.af_pow, e.af_graft, e.af_stam), Bar(e.af_thorn, e.af_feast, e.it_flesh));
 	s = strcat(s, Bar(e.it_fgrade, e.it_ipow, e.it_rmul));
-	s = strcat(s, Bar(e.af_rfire, e.af_rcold, e.af_rpois), Bar(e.af_rstorm, e.af_rall, 0));
+	s = strcat(s, Bar(e.af_rfire, e.af_rcold, e.af_rpois), Bar(e.af_rstorm, e.af_rall, e.it_rune));
 	return strcat(s, "31|", e.netname);        // which round's rules it was made by
 }
 
@@ -149,6 +149,7 @@ entity Item_Load(entity p, string s)
 		e.af_rpois = stof(argv(38));
 		e.af_rstorm = stof(argv(39));
 		e.af_rall = stof(argv(40));
+		e.it_rune = stof(argv(41));
 	}
 	float old = (n < 38);
 	e.netname = argv(n - 1);           // older ones have fewer numbers
@@ -312,7 +313,7 @@ string wood_gone;
 
 float Wood_Gone(entity e)
 {
-	if (place_num != PLACE_WOODS && place_num != PLACE_FELL)
+	if (place_num != PLACE_WOODS && place_num != PLACE_FELL && place_num != PLACE_RIME && place_num != PLACE_ASH)
 		return FALSE;
 	if (!wood_n)
 		wood_gone = strzone(cvar_string("qdc_wood"));
@@ -355,7 +356,7 @@ void Level_Change()
 		n++;
 		r = max(r, p.qdc_runs);
 	}
-	if (place_num == PLACE_WOODS || place_num == PLACE_FELL)
+	if (place_num == PLACE_WOODS || place_num == PLACE_FELL || place_num == PLACE_RIME || place_num == PLACE_ASH)
 		cvar_set("qdc_wood", (Place_Cave(next_level) && Place_Above(next_level) == place_num) ? Wood_Remember() : "");
 	else if (!Place_Cave(place_num) || next_level != Place_Above(place_num))
 		if (!(level_restart && Place_Cave(place_num)))
@@ -402,6 +403,18 @@ void Team_LoseLife()
 }
 
 // The way out of a level. Swirling portal; everyone travels together.
+string Cave_Onward(float n)
+{
+	switch (n)
+	{
+	case PLACE_COLD: return "\n\nThere is a way down. It smells of it";
+	case PLACE_LARDER: return "\n\nBack out into the snow";
+	case PLACE_UNDER: return "\n\nUp the turning stair, into the castle";
+	case PLACE_HALLS: return "\n\nUp again. There is a wind coming down";
+	}
+	return (n >= PLACE_POST) ? "\n\nBack out into the wind" : "\n\nBack up into the trees";
+}
+
 void Exit_Think()
 {
 	self.nextthink = time + 0.1;
@@ -430,8 +443,8 @@ void Exit_Think()
 	float to = level_num + 1;
 	if (Place_Cave(level_num))
 	{
-		Team_Print(strcat(Level_Name(level_num), "\n\nSecrets ", ftos(secrets_found), strcat(" of ", ftos(secrets_total), (level_num >= PLACE_POST) ? "\n\nBack out into the wind" : "\n\nBack up into the trees")));
-		to = Place_Above(level_num);
+		Team_Print(strcat(Level_Name(level_num), "\n\nSecrets ", ftos(secrets_found), strcat(" of ", ftos(secrets_total), Cave_Onward(level_num))));
+		to = Place_Next(level_num);
 		Fell_Cleared();
 	}
 	else if (to > 4)
@@ -441,7 +454,7 @@ void Exit_Think()
 		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 			q.qdc_runs = run_num + 1;
 		to = 0;
-		Deeds_Set(deeds & (DEED_MARROW | DEED_LAMPS | DEED_FELL | DEED_POST | DEED_MEWS | DEED_HAGGARD));
+		Deeds_Set(deeds & (DEED_MARROW | DEED_LAMPS | DEED_FELL | DEED_POST | DEED_MEWS | DEED_HAGGARD | DEED_COLD | DEED_UNDER | DEED_HALLS));
 	}
 	else if (level_num)
 		{

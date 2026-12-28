@@ -331,7 +331,7 @@ void Plan_Rooms()
 	for (r = 0; r < kit_n; r++)
 	{
 		room_dealt[r] = 0;
-		if (kit_name[r] == ((gen_bosskind == HZ_FURNACE) ? "boss" : "boss2"))
+		if (kit_name[r] == ((gen_bosskind == HZ_FURNACE && level_num == 4) ? "boss" : "boss2"))
 			bossr = r;
 		else if (kit_name[r] == "boss" || kit_name[r] == "boss2")
 			continue;
@@ -798,16 +798,30 @@ entity Put_Monster(float mon, float x, float y, float lesser)
 	return e;
 }
 
+void qdc_trap_oil();          // ash.qc
+void qdc_trap_icefall();      // rime.qc
+void qdc_trap_thinice();
+void qdc_hoarlair();
+void qdc_note();
+
 // --- monsters ----------------------------------------------------------------------
 // Each pack is a recipe. A letter is one monster, small letters are weak ones:
 //   K knight  G grunt  E enforcer  D hound  Z zombie  O ogre  S scrag
 //   F fiend  B spawn (blob)  V vore  H hell knight  X shambler
 //   U husk  C crab  T treant  L floater  M marine  A fleeced one  Y unburied
 //   W woodwose  P carver  N hooded one
+// I, J, Q and R are whoever belongs to the country the level is in.
 // (GO) means the first one rides on the second. * gives the whole pack's
 // strong ones the same strange attack (see mutants.qc).
 float Pack_Kind(string l)
 {
+	float k = strstrofs("IJRQ", strtoupper(l), 0);
+	if (k >= 0)
+	{
+		if (Place_North(level_num))
+			return MON_WHELP + k;                    // I whelp  J yeti     R bloodmane  Q rimed one
+		return (k == 2) ? MON_WYRMLING : ((k == 3) ? MON_CENSER : MON_MACER + k);     // I macer  J bulwark  R wyrmling  Q censer
+	}
 	return strstrofs("KGEDZOSFBVHXUCTLMAYW123PN", strtoupper(l), 0) + 1;
 }
 
@@ -852,6 +866,58 @@ string Pack_Cave()
 		case 6: return "kkkkssH";
 		case 7: return "nnnnFN*";
 		default: return "zzzzzzkkN*";
+		}
+	else if (level_num == PLACE_COLD)
+		switch (r)
+		{
+		case 0: return "iiiiiiiI*";
+		case 1: return "qqqqqqQ*";
+		case 2: return "iiiiJJ";
+		case 3: return "qqqqqQJ";
+		case 4: return "(QJ)iiii";
+		case 5: return "iiiiiR";
+		case 6: return "qqqiiiJ*";
+		case 7: return "zzzzzzQQ";
+		default: return "iiiiiiQQ*";
+		}
+	else if (level_num == PLACE_LARDER)
+		switch (r)
+		{
+		case 0: return "iiiiiiiiI*";
+		case 1: return "iiiiiJR";
+		case 2: return "jjjJ*";
+		case 3: return "qqqqqqQQ*";
+		case 4: return "(QR)iiii";
+		case 5: return "iiiiiRR";
+		case 6: return "jjiiiiR*";
+		case 7: return "zzzzzzzJJ";
+		default: return "qqqqqJR";
+		}
+	else if (level_num == PLACE_UNDER)
+		switch (r)
+		{
+		case 0: return "iiiiiiI*";
+		case 1: return "zzzzzzzQ*";
+		case 2: return "iiiiJJ";
+		case 3: return "rrrrrR*";
+		case 4: return "kkkkkQQ";
+		case 5: return "(IJ)kkkk";
+		case 6: return "zzzzzIIJ";
+		case 7: return "ddddddRR";
+		default: return "iiiiQQ*";
+		}
+	else if (level_num == PLACE_HALLS)
+		switch (r)
+		{
+		case 0: return "iiiiiiiI*";
+		case 1: return "iiiiiJJ*";
+		case 2: return "iiiiQQJ";
+		case 3: return "rrrrrRR";
+		case 4: return "kkkkkkHH*";
+		case 5: return "ssssssQQ";
+		case 6: return "(IJ)(IJ)iii";
+		case 7: return "iiiihhH";
+		default: return "iiiiJHQ*";
 		}
 	else if (level_num == PLACE_CHAPEL)
 		switch (r)
@@ -982,6 +1048,10 @@ string Pack_Pick()
 string Pack_Few()
 {
 	float r = RndInt(6);
+	if (level_num == PLACE_COLD || level_num == PLACE_LARDER)
+		return (r == 0) ? "iii" : ((r == 1) ? "J" : ((r == 2) ? "qq" : ((r == 3) ? "iiii" : ((r == 4) ? "qqq" : "iiq"))));
+	if (level_num == PLACE_UNDER || level_num == PLACE_HALLS)
+		return (r == 0) ? "ii" : ((r == 1) ? "J" : ((r == 2) ? "kkk" : ((r == 3) ? "rr" : ((r == 4) ? "iii" : "kq"))));
 	if (level_num >= PLACE_POST)
 		return (r == 0) ? "nn" : ((r == 1) ? "N" : ((r == 2) ? ((level_num == PLACE_POST) ? "mm" : "kkk") : ((r == 3) ? "nnn" : ((r == 4) ? ((level_num == PLACE_POST) ? "ggg" : "sss") : "uun"))));
 	if (Place_Cave(level_num))
@@ -1051,7 +1121,7 @@ void Put_Pack(float c, string p, float group)
 			hx = spot_x;
 			hy = spot_y;
 		}
-		Tile_Use(spot_x, spot_y, (k == MON_OGRE || k == MON_FIEND || k == MON_VORE || k == MON_SHAMBLER) ? 1 : 0);
+		Tile_Use(spot_x, spot_y, (k == MON_OGRE || k == MON_FIEND || k == MON_VORE || k == MON_SHAMBLER || k == MON_YETI || k == MON_BLOODMANE) ? 1 : 0);
 		entity e = Put_Monster(k, spot_x, spot_y, lesser);
 		e.qdc_group = group;
 		e.qdc_rider = rider;
@@ -1419,6 +1489,20 @@ void Put_Trap(float c, float corridor)
 	entity e;
 	if (Rnd() < 0.2 && Put_Roller(c))
 		return;
+	float icy = (level_num == PLACE_COLD || level_num == PLACE_LARDER), oily = (level_num == PLACE_UNDER || level_num == PLACE_HALLS);
+	if ((icy || oily) && Rnd() < (corridor ? 0.35 : 0.55) && Gen_Spot(c, SPOT_ANY))
+	{
+		Tile_Use(spot_x, spot_y, icy ? 1 : 0);
+		e = spawn();
+		setorigin(e, Grid_Pos(spot_x, spot_y));
+		if (oily)
+			Gen_As(e, qdc_trap_oil);
+		else if (Rnd() < 0.5)
+			Gen_As(e, qdc_trap_icefall);
+		else
+			Gen_As(e, qdc_trap_thinice);
+		return;
+	}
 	if (!corridor && Rnd() < 0.2 && Gen_Spot(c, SPOT_ANY))
 	{
 		// In the open: a bad roof, or a grave
@@ -1908,11 +1992,22 @@ void Gen_Ambush(vector o, float mon, string tn)
 }
 
 void Place_BossHall(vector pit);
+void Place_Larder(vector pit);
 void Gen_Boss()
 {
 	vector o = Cell_Org(gen_exit + cw);
 	vector pit = o + [16 * QDC_TILE, 17 * QDC_TILE, 0];
 	entity e = spawn();
+	if (level_num == PLACE_LARDER)
+	{
+		setorigin(e, pit + '0 0 26');
+		e.height = 700;
+		e.target = "boss_dead";
+		Gen_As(e, qdc_hoarlair);
+		Gen_Gate(pit + [0, 9 * QDC_TILE, 0], "boss_dead");
+		Place_Larder(pit);
+		return;
+	}
 	setorigin(e, pit + ((gen_bosskind == HZ_FURNACE) ? '0 0 -56' : '0 0 24'));
 	e.hz_kind = gen_bosskind;
 	e.targetname = "boss";
@@ -1971,6 +2066,10 @@ float Gen_NamedFor(float n)
 	if (level_num == PLACE_PITS) return (n % 3 == 0) ? 15 : ((n % 3 == 1) ? 8 : 3);
 	if (level_num == PLACE_POST) return (n % 3 == 0) ? 16 : ((n % 3 == 1) ? 1 : 17);
 	if (level_num == PLACE_MEWS) return (n % 3 == 0) ? 17 : ((n % 3 == 1) ? 4 : 8);
+	if (level_num == PLACE_COLD) return (n % 3 == 0) ? 20 : ((n % 3 == 1) ? 19 : 4);
+	if (level_num == PLACE_LARDER) return (n % 3 == 0) ? 21 : ((n % 3 == 1) ? 19 : 20);
+	if (level_num == PLACE_UNDER) return (n % 3 == 0) ? 23 : ((n % 3 == 1) ? 24 : 4);
+	if (level_num == PLACE_HALLS) return (n % 3 == 0) ? 22 : ((n % 3 == 1) ? 24 : 25);
 	if (level_num == 1) return 1 + (n & 1);
 	if (level_num == 2) return 3 + n % 3;
 	if (level_num == 3) return (n % 4 == 3) ? 12 : ((n % 4 == 2) ? 10 : 6 + n % 4);
@@ -2007,6 +2106,29 @@ void Plan_Share()
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.SendEntity = Plan_Send;
 	e.SendFlags = 1;
+}
+
+// What somebody left on the floor of a room in here (rime.qc has the words)
+void Gen_Notes()
+{
+	float first = 0, n = 0, i, tries;
+	if (level_num == PLACE_COLD) { first = 8; n = 3; }
+	if (level_num == PLACE_LARDER) { first = 11; n = 1; }
+	if (level_num == PLACE_UNDER) { first = 12; n = 1; }
+	if (level_num == PLACE_HALLS) { first = 13; n = 1; }
+	for (tries = 0, i = 0; tries < 60 && i < n; tries++)
+	{
+		float c = RndInt(cw * ch);
+		if (!cell_used[c] || Cell_Corridor(c) || cell_role[c] == ROLE_BOSS || cell_role[c] == ROLE_SECRET || cell_role[c] == ROLE_EXIT || !Gen_Spot(c, SPOT_CLEAR))
+			continue;
+		Tile_Use(spot_x, spot_y, 0);
+		entity e = spawn();
+		setorigin(e, Grid_Pos(spot_x, spot_y) + '0 0 1');
+		e.angles = [0, 250 + Rnd() * 40, 0];
+		e.count = first + i;
+		Gen_As(e, qdc_note);
+		i++;
+	}
 }
 
 void Gen_Level()
@@ -2088,6 +2210,7 @@ void Gen_Level()
 	}
 	if (Place_Hall(level_num))
 		Gen_Boss();
+	Gen_Notes();
 
 	// Everyone who joins gets the plan, for their minimap and mouse.
 	Plan_Share();

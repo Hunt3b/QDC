@@ -460,6 +460,29 @@ void Place_Dress(float c)
 
 // The last hall: the whole congregation kneels in a ring round what they called,
 // with a standing stone behind every few of them.
+// Where the Hoar-Father keeps what he has been keeping
+void Place_Larder(vector pit)
+{
+	float px = floor((pit_x - gd_ox) / QDC_TILE), py = floor((pit_y - gd_oy) / QDC_TILE), i, a;
+	for (i = 0; i < 20; i++)
+	{
+		a = (i + 0.5) * 18;
+		makevectors([0, a, 0]);
+		float r = (i & 1) ? 13 : 12;
+		if (v_forward_y > 0.9 || v_forward_y < -0.9)
+			continue;
+		Decor_Named((i % 5 == 0) ? "antlers" : ((i % 5 == 1) ? "icebody" : ((i % 5 == 2) ? "icespire" : ((i % 5 == 3) ? "pile" : "nest"))));
+		Place_Put(rint(px + v_forward_x * r), rint(py + v_forward_y * r), (a + 180) % 360, '0 0 0', FALSE);
+	}
+	for (i = 0; i < 6; i++)
+	{
+		a = i * 60 + 30;
+		makevectors([0, a, 0]);
+		Decor_Named("icehung");
+		Place_Put(rint(px + v_forward_x * 9), rint(py + v_forward_y * 9), a, '0 0 0', FALSE);
+	}
+}
+
 void Place_BossHall(vector pit)
 {
 	float px = floor((pit_x - gd_ox) / QDC_TILE), py = floor((pit_y - gd_oy) / QDC_TILE);

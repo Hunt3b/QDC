@@ -696,6 +696,7 @@ void Nem_Dies(entity e, entity killer)
 		else
 			Carcass_Make(at, nem_part[i], nem_grade[i] + 1 + min(4, nem_kills), nem_who[i]);
 	}
+	Epic_Drop(o + '0 0 16', 0.12);
 	Team_Print(strcat(nem_name, " is dead\n\n", nem_n ? "What it took is yours again, and better" : "It won't be back"));
 	sound(e, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
 	nem_on = nem_n = nem_hurt = nem_due = nem_leave = nem_told = 0;

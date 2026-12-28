@@ -132,8 +132,11 @@ void Glow_Draw()
 			s = 0.8 + 0.3 * sin(time * 1.9 + gl_phase);             // breathing
 		// Fade in from far away, so that none of them pops
 		s *= bound(0, (900 - glow_near[best]) / 200, 1);
-		if (!Shadow_Lamp(glow_org[best], glow_reach[k] * glow_size[best] * (0.8 + 0.2 * s), glow_color[k] * s * ((k == 21) ? 1.1 : 1.5)))
-			dynamiclight_add(glow_org[best], glow_reach[k] * glow_size[best] * (0.8 + 0.2 * s), glow_color[k] * s * ((k == 21) ? 1.1 : 1.5));
+		vector shine = glow_color[k] * s * ((k == 21) ? 1.1 : 1.5);
+		if (Place_North(getstatf(STAT_QDC_LEVEL)))
+			shine = shine * 0.5;                 // snow is bright enough by itself
+		if (!Shadow_Lamp(glow_org[best], glow_reach[k] * glow_size[best] * (0.8 + 0.2 * s), shine))
+			dynamiclight_add(glow_org[best], glow_reach[k] * glow_size[best] * (0.8 + 0.2 * s), shine);
 		glow_near[best] = 9999;
 	}
 }

@@ -105,6 +105,7 @@ class Face:
     tilt = .06
     extra_eyes = False
     glow = None
+    blind = False
     seed = 1
 
     def __init__(self, **k):
@@ -301,6 +302,8 @@ def colours(f, p, what, look):
     off = np.arccos(np.clip(n0 @ look, -1, 1))
     eyec = np.where((off < .24)[:, None], V(6, 5, 5), np.where((off < .56)[:, None], V(*f.iris) * (.65 + 1.0 * np.clip(off / .56, 0, 1))[:, None], V(132, 112, 92) * (1 - .35 * np.clip(off - .7, 0, 1))[:, None]))
     eyec = np.where(((off > .50) & (off < .60))[:, None], V(22, 18, 16), eyec)
+    if f.blind:
+        eyec = V(128, 124, 116) * (.75 + .3 * noise(p * 14, 4))[:, None] * np.where((off < .56)[:, None], V(.86, .92, .95), 1)
     if f.extra_eyes:
         eyec = np.where((np.linalg.norm(n0, axis=1) > 1.3)[:, None], V(24, 10, 34) + 130 * np.clip(noise(p * 26, 2) - .55, 0, 1)[:, None] * V(1, .5, 1.3), eyec)
     if f.glow:
@@ -388,7 +391,8 @@ def draw(f, n=SIZE, ss=2):
     return Image.fromarray(PAL[best].reshape(n, n, 3).astype(np.uint8))
 
 
-# The names are who_<place><kind>: h Hallowmere, m Marrowby (FOLK_* in defs.qc), v the vendors, f the high ground
+# The names are who_<place><kind>: h Hallowmere, m Marrowby (FOLK_* in defs.qc), v the vendors, f the high ground,
+# n Skarhold, a Emberley
 WHO = dict(
     h1=Face(hat="straw", hat_col=(134, 102, 56), trim=(70, 40, 26), stubble=.8, old=.6, dirt=.6, nose=1.15, skin=(158, 106, 74), jaw=1.08, seed=3),
     h2=Face(hat="coif", hat_col=(142, 128, 108), trim=(96, 74, 56), locks=.7, hair=(96, 46, 22), jaw=.90, brow=.55, nose=.84, old=.22, gaunt=0, lids=.35, eyes=1.1, frown=-.4, skin=(172, 122, 94), cloth=(56, 62, 74), iris=(64, 92, 70), seed=5, turn=.38),
@@ -411,6 +415,24 @@ WHO = dict(
     v4=Face(hat="straw", hat_col=(84, 62, 38), trim=(40, 28, 20), beard=(.8, .9), hair=(88, 54, 30), old=.6, dirt=.9, nose=1.1, skin=(150, 100, 70), cloth=(74, 48, 28), mouth=.4, seed=35, turn=.42),
     v5=Face(hat="shawl", hat_col=(40, 34, 48), locks=.6, hair=(140, 136, 130), old=1, gaunt=1, hook=1, nose=1.25, lids=.55, mouth=.5, skin=(144, 116, 96), cloth=(48, 36, 50), jaw=.92, dirt=.5, seed=37, turn=-.4),
     v6=Face(hat="cap", hat_col=(52, 72, 74), locks=.75, hair=(58, 46, 38), pale=.5, old=.55, skin=(160, 122, 98), cloth=(40, 62, 64), frown=.3, lids=.45, jaw=1.02, stubble=0, dirt=.7, seed=39, turn=.36),
+    # Skarhold, on the mountain
+    n12=Face(locks=1.0, hair=(150, 126, 84), jaw=1.02, brow=1.0, nose=.95, old=.6, gaunt=.35, scar=True, frown=.55, lids=.35, skin=(168, 118, 90), cloth=(44, 60, 86), iris=(120, 150, 170), trim=(170, 126, 60), dirt=.25, seed=51, turn=-.34, tilt=.02),
+    n13=Face(blind=True, bald=True, beard=(1.7, .85), hair=(150, 146, 138), old=1, gaunt=1, lids=.25, eyes=1.05, iris=(168, 172, 172), brow=1.3, hook=.7, nose=1.1, skin=(146, 110, 88), cloth=(52, 48, 46), dirt=.3, long=1.08, scar=True, seed=53, turn=.36, tilt=.10),
+    n14=Face(hat="shawl", hat_col=(86, 40, 34), locks=.8, hair=(112, 52, 24), jaw=.86, brow=.6, nose=.88, old=.3, lids=.3, eyes=1.12, mouth=.5, skin=(172, 124, 98), cloth=(60, 52, 40), iris=(76, 110, 84), dirt=.2, seed=55, turn=.30),
+    n15=Face(hat="cap", hat_col=(82, 72, 60), beard=(.7, 1.1), hair=(72, 54, 38), old=.8, scar=True, frown=.4, brow=1.3, nose=1.15, jaw=1.1, gaunt=.7, skin=(150, 100, 74), cloth=(74, 60, 46), iris=(90, 110, 120), dirt=.8, seed=57, turn=-.44),
+    n16=Face(hat="hood", hat_col=(60, 66, 46), stubble=.7, crop=True, hair=(60, 42, 28), old=.25, pale=.6, gaunt=.8, lids=.08, eyes=1.16, frown=-.8, brow=.7, skin=(162, 120, 96), cloth=(56, 62, 40), iris=(100, 120, 110), dirt=.8, seed=59, turn=.24),
+    n1=Face(hat="kettle", trim=(120, 88, 40), beard=(1.0, 1.05), hair=(120, 60, 28), old=.45, brow=1.2, frown=.35, jaw=1.12, nose=1.1, skin=(166, 112, 82), cloth=(56, 62, 70), dirt=.5, seed=61, turn=-.40),
+    n2=Face(hat="coif", hat_col=(112, 104, 92), trim=(120, 88, 44), locks=.9, hair=(156, 128, 80), jaw=.94, brow=.7, nose=.9, old=.35, lids=.4, frown=.1, skin=(172, 124, 98), cloth=(62, 70, 84), seed=63, turn=.40),
+    # Emberley, under the dragon
+    a17=Face(hat="coif", hat_col=(88, 80, 72), trim=(120, 92, 50), locks=.4, hair=(120, 112, 104), old=.85, gaunt=.7, hook=.4, brow=.9, lids=.4, frown=.5, jaw=.92, skin=(156, 114, 90), cloth=(74, 34, 28), iris=(80, 90, 80), dirt=.6, seed=65, turn=-.32),
+    a18=Face(hat="straw", hat_col=(70, 54, 38), trim=(40, 26, 18), stubble=.9, old=.7, frown=-.6, lids=.45, nose=1.15, gaunt=.8, skin=(150, 100, 74), cloth=(80, 72, 60), dirt=1, seed=67, turn=.42),
+    a19=Face(crop=True, hair=(60, 50, 42), old=.6, gaunt=.95, eyes=1.12, lids=.12, long=1.1, jaw=.88, frown=-.3, mouth=.2, skin=(156, 120, 98), cloth=(26, 24, 26), iris=(130, 140, 120), dirt=.4, burnt=.25, seed=69, turn=-.26, tilt=.0),
+    a20=Face(locks=.2, hair=(38, 26, 18), jaw=1.0, brow=.95, nose=1.0, old=.3, gaunt=.25, frown=.6, lids=.4, skin=(150, 98, 72), cloth=(80, 50, 32), iris=(70, 60, 44), dirt=1, seed=71, turn=.34),
+    a21=Face(crop=True, hair=(120, 84, 48), old=.05, gaunt=.4, jaw=.86, brow=.6, nose=.85, eyes=1.2, lids=.15, frown=-.5, skin=(172, 128, 102), cloth=(62, 64, 74), iris=(90, 120, 150), dirt=.5, seed=73, turn=-.42),
+    v7=Face(locks=.6, hair=(28, 24, 24), old=.55, gaunt=.6, burnt=.35, lids=.4, frown=.5, brow=1.0, jaw=.96, skin=(158, 108, 82), cloth=(70, 44, 28), iris=(96, 160, 190), dirt=.8, seed=75, turn=.34),
+    v9=Face(hat="cap", hat_col=(110, 104, 94), beard=(1.3, 1.25), hair=(84, 70, 54), old=.55, gaunt=0, jaw=1.2, brow=1.2, nose=1.25, mouth=.6, lids=.5, skin=(170, 108, 80), cloth=(78, 66, 54), dirt=.6, seed=77, turn=-.38),
+    v10=Face(hat="shawl", hat_col=(48, 34, 30), locks=.4, hair=(90, 70, 50), old=.7, gaunt=.5, frown=-.2, lids=.5, mouth=.2, jaw=.95, skin=(154, 106, 80), cloth=(66, 40, 34), dirt=1, seed=79, turn=.38),
+    v11=Face(hat="black", hat_col=(44, 36, 30), trim=(110, 60, 30), tache=True, stubble=.8, hair=(48, 36, 26), old=.6, gaunt=.8, nose=1.2, hook=.6, mouth=.7, lids=.3, eyes=1.08, skin=(152, 104, 76), cloth=(48, 44, 40), dirt=.9, seed=81, turn=-.36),
 )
 
 

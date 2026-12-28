@@ -166,6 +166,7 @@
 #define MARK_BLADE 4
 #define MARK_GOOD 5         // stand here
 #define EVT_DOWN     13     // somebody is down for good unless a friend comes: who, seconds left, how far along
+#define EVT_NOTE     15     // something somebody wrote: title, words (no title: put it away)
 #define EVT_HUNTERS  14     // monsters that are after somebody
 #define EVT_STASH_ITEM 15   // something in your chest in the town
 #define EVT_STASH_GONE 16   // which you took out

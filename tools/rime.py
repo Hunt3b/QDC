@@ -18,7 +18,7 @@ JARL, CARVER, SKALD, HUNTER, SOLDIER = 12, 13, 14, 15, 16       # src/ssqc/rime.
 
 HOAR = dict(MOOR,
     floor="rim_snow", floor2="rim_snow2", metal="rim_path", side="rim_rock", wall="rim_snow", wall2="rim_rock", trim="rim_rock", pillar="rim_rock", cracked="rim_rock",
-    ambient=150, ambient_color="0.6 0.74 1", raised="rim_snow", minlight=18, patch=0.4, wall_mix=0.45,
+    ambient=150, ambient_color="0.6 0.74 1", raised="rim_snow", minlight=18, patch=0.22, wall_mix=0.45,
     bank=(54, 72, 90, 62, 104, 78), bank_top="rim_snow",
     tiles={**GROUND, "y": "rim_path", "x": "rim_red", "k": "mar_plank", "g": "ice_floor2", "q": "rim_snow2"},
     world=dict(_sunlight=210, _sun_mangle="-60 -38 0", _sunlight_color="0.74 0.84 1", _sunlight2=190, _sunlight2_color="0.5 0.6 0.85"))

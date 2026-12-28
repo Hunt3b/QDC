@@ -44,10 +44,12 @@ void Sheet_Send(entity p)
 			continue;
 		if (e.it_leg && Leg_Bits(e.it_leg))
 			s = strcat(s, "*", Leg_Power(e.it_leg), "\n");
+		if (e.it_rune)
+			s = strcat(s, "*", Rune_Text(e.it_rune), "\n");
 		if (e.af_pow)
 			s = strcat(s, "*", Power_Text(e.af_pow, e.it_kind == SLOT_FOUND), "\n");
 	}
-	for (i = 1; i <= SETS; i++)
+	for (i = 1; i <= SETS_ALL; i++)
 	{
 		n = Set_Count(p, i);
 		if (n >= 2)

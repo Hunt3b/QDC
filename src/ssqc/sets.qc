@@ -7,16 +7,7 @@
 // A piece is an ordinary item whose it_leg is 100 + set * 10 + piece, so packs
 // and saved games need to know nothing about it.
 
-#define SET_BARROW 1
-#define SET_DROWNED 2
-#define SET_BURNER 3
-#define SET_SHEPHERD 4
-#define SET_KEEPER 5
-#define SET_HARNESS 6
-#define SETS 6
-#define SET_PIECES 4
 
-.float st_set;               // sets this hero wears all of, 1 bit each
 .float set_ready, set_kills, set_seen;
 .float ch_set;               // chests: holds a piece of this set
 
@@ -31,6 +22,9 @@ string Set_Name(float s)
 	case SET_BURNER: return "The Charcoal Burner's Best";
 	case SET_KEEPER: return "The Last Watch";
 	case SET_HARNESS: return "The Gentleman's Harness";
+	case SET_PARTY: return "The Winter Party";
+	case SET_HOUSE: return "The Household of Vambrace";
+	case SET_ACCOUNT: return "One, Passing Through";
 	}
 	return "The Shepherd's Keeping";
 }
@@ -62,6 +56,18 @@ string Set_Piece(float l)
 	case 161: return "The Left Glove";
 	case 162: return "The Lure Bag";
 	case 163: return "The Varvel Ring";
+	case 170: return "The Captain's Good Hat";
+	case 171: return "Okoro's Bedroll, Worn as a Coat";
+	case 172: return "Lindqvist's Climbing Boots";
+	case 173: return "Fourteen Names on a String";
+	case 180: return "The Steward's Visor";
+	case 181: return "Gauntlets, Put On by Somebody Else";
+	case 182: return "Sabatons Too Hot to Take Off";
+	case 183: return "The Signet, Melted Shut";
+	case 190: return "The Clerk's Eyeshade";
+	case 191: return "The Ruled Coat";
+	case 192: return "A Small, Neat Mark";
+	case 193: return "The Red Ink Belt";
 	}
 	return "The Bell With No Tongue";
 }
@@ -70,12 +76,12 @@ float Set_Base(float l)
 {
 	switch (l)
 	{
-	case 110: case 120: case 130: case 150: case 160: return ITEM_HELM;
-	case 111: case 121: case 140: case 151: return ITEM_HAUBERK;
-	case 112: case 131: case 141: case 161: return ITEM_GAUNTLETS;
-	case 162: return ITEM_BELT;
-	case 122: case 132: case 152: return ITEM_GREAVES;
-	case 113: case 133: case 142: case 163: return ITEM_RING;
+	case 110: case 120: case 130: case 150: case 160: case 170: case 180: case 190: return ITEM_HELM;
+	case 111: case 121: case 140: case 151: case 171: case 191: return ITEM_HAUBERK;
+	case 112: case 131: case 141: case 161: case 181: return ITEM_GAUNTLETS;
+	case 162: case 193: return ITEM_BELT;
+	case 122: case 132: case 152: case 172: case 182: return ITEM_GREAVES;
+	case 113: case 133: case 142: case 163: case 183: case 192: return ITEM_RING;
 	}
 	return ITEM_AMULET;
 }
@@ -101,6 +107,15 @@ string Set_Text(float s, float n)
 	case 62: return "+6% critical chance, +6% move speed";
 	case 63: return "+10% damage, +30% stamina";
 	case 64: return "Something hooded flies above you, and comes down on whatever is near";
+	case 72: return strcat("+", ftos(rint(34 * k)), " health, 30% cold resistance");
+	case 73: return "+6 armour, +40% stamina";
+	case 74: return "Stand still and ice closes over you: you take half, and strike a fifth harder, until you move and it bursts. You are 10% slower";
+	case 82: return strcat("+", ftos(rint(6 * k)), " fire damage, burns, 30% fire resistance");
+	case 83: return "+9% attack speed, +6% critical chance";
+	case 84: return "Below half your health you are alight: 30% more damage, and what is near you burns. Medkits give you half";
+	case 92: return "+7% critical chance, 10% to all resistances";
+	case 93: return "+10% damage, +3% life steal";
+	case 94: return "Half of every wound is written down and paid over five seconds, and each kill strikes out a third of what you owe. A fifth of your health is the deposit";
 	case 42: return "+8% damage, +4% critical chance, 20% lightning resistance";
 	case 43: return strcat("+", ftos(rint(5 * k)), " health for every kill");
 	}
@@ -111,7 +126,7 @@ entity Set_Create(float l)
 {
 	entity it = Item_Create(Set_Base(l), RARITY_COMMON);
 	vector st = Item_BaseStats(it.it_base);
-	it.it_rarity = RARITY_SET;
+	it.it_rarity = (l >= 170) ? RARITY_EPIC : RARITY_SET;
 	it.it_ipow = it.it_rmul = 0;
 	it.it_leg = l;
 	it.af_dmg = it.af_spd = it.af_armor = it.af_hp = it.af_leech = it.af_move = it.af_crit = 0;
@@ -148,6 +163,18 @@ entity Set_Create(float l)
 	case 161: it.af_dmg = 9; it.af_armor = 2; break;
 	case 162: it.af_hp = 30; it.af_feast = 4; it.af_stam = 20; break;
 	case 163: it.af_crit = 4; it.af_spd = 6; break;
+	case 170: it.af_hp = 34; it.af_crit = 4; break;
+	case 171: it.af_hp = 44; it.af_cold = 4; break;
+	case 172: it.af_armor = 3; it.af_stam = 30; break;
+	case 173: it.af_dmg = 9; it.af_feast = 5; break;
+	case 180: it.af_hp = 28; it.af_dmg = 6; break;
+	case 181: it.af_dmg = 9; it.af_spd = 6; break;
+	case 182: it.af_move = 9; it.af_fire = 5; break;
+	case 183: it.af_fire = 5; it.af_crit = 5; break;
+	case 190: it.af_crit = 6; it.af_hp = 24; break;
+	case 191: it.af_hp = 38; it.af_armor = 3; break;
+	case 192: it.af_dmg = 8; it.af_leech = 2; break;
+	case 193: it.af_stam = 30; it.af_feast = 5; it.af_hp = 26; break;
 	}
 	it.af_fire = rint(it.af_fire * item_power);
 	it.af_cold = rint(it.af_cold * item_power);
@@ -199,7 +226,7 @@ void Set_Stats(entity p)
 {
 	float s, n, k = item_power;
 	p.st_set = 0;
-	for (s = 1; s <= SETS; s++)
+	for (s = 1; s <= SETS_ALL; s++)
 	{
 		n = Set_Count(p, s);
 		if (n >= 2)
@@ -211,6 +238,9 @@ void Set_Stats(entity p)
 			case SET_SHEPHERD: sdmg += 8; scrit += 4; srstorm += 20; break;
 			case SET_KEEPER: smove += 8; shp += rint(26 * k); srfire += 10; srcold += 10; srpois += 10; srstorm += 10; break;
 			case SET_HARNESS: scrit += 6; smove += 6; break;
+			case SET_PARTY: shp += rint(34 * k); srcold += 30; break;
+			case SET_HOUSE: sfire += rint(6 * k); srfire += 30; break;
+			case SET_ACCOUNT: scrit += 7; srfire += 10; srcold += 10; srpois += 10; srstorm += 10; break;
 			}
 		if (n >= 3)
 			switch (s)
@@ -221,6 +251,9 @@ void Set_Stats(entity p)
 			case SET_SHEPHERD: sfeast += rint(5 * k); break;
 			case SET_KEEPER: sdmg += 9; sarm += 5; break;
 			case SET_HARNESS: sdmg += 10; sstam += 30; break;
+			case SET_PARTY: sarm += 6; sstam += 40; break;
+			case SET_HOUSE: sspd += 9; scrit += 6; break;
+			case SET_ACCOUNT: sdmg += 10; sleech += 3; break;
 			}
 		if (n >= 4)
 			p.st_set = p.st_set | pow(2, s);
@@ -237,7 +270,7 @@ void Set_Reword(entity p)
 			Item_Describe(e);
 	if (p.set_seen != p.st_set)
 	{
-		for (s = 1; s <= SETS; s++)
+		for (s = 1; s <= SETS_ALL; s++)
 			if ((p.st_set & pow(2, s)) && !(p.set_seen & pow(2, s)) && time > 5)
 			{
 				centerprint(p, strcat(Set_Name(s), "\n\nis whole again\n", Set_Text(s, 4)));
@@ -266,6 +299,11 @@ entity Set_Find(float s)
 // The set that is kept in this place
 float Set_Here()
 {
+	// One in a while, one of the epic ones. (Nobody has beaten anything yet? Not even then.)
+	if (Rare_May() && random() < 0.06)
+		return Epic_Here();
+	if (place_num >= PLACE_RIME)
+		return 1 + floor(random() * SETS);
 	if (place_num == PLACE_FAR)
 		return SET_KEEPER;
 	if (place_num >= PLACE_FELL)
@@ -275,9 +313,9 @@ float Set_Here()
 
 void Set_Announce(entity it)
 {
-	if (it.it_rarity != RARITY_SET)
+	if (it.it_rarity != RARITY_SET && it.it_rarity != RARITY_EPIC)
 		return;
-	particle(it.origin, '0 0 5', 56, 200);
+	particle(it.origin, '0 0 5', (it.it_rarity == RARITY_EPIC) ? 44 : 56, 200);
 	sound(it, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
 	Team_Print(strcat(it.netname, "\n\npart of ", Set_Name(Set_Of(it.it_leg))));
 }

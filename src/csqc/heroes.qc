@@ -57,6 +57,10 @@ string Weapon_Model(float b)
 	case 17: return "progs/qdc_nailgun.mdl";
 	case 18: return "progs/qdc_rlauncher.mdl";
 	case FOUND_SHOTGUN: return "progs/qdc_shotgun.mdl";
+	case 40: return "progs/qdc_runeaxe.mdl";
+	case 41: return "progs/qdc_runesword.mdl";
+	case 42: return "progs/qdc_runestaff.mdl";
+	case 43: return "progs/qdc_whalebow.mdl";
 	}
 	return "";
 }
@@ -65,8 +69,9 @@ string Weapon_Model(float b)
 float Weapon_Length(float b)
 {
 	if (b == 13) return 56;
+	if (b == 41) return 50;
 	if (b == 2) return 43;
-	if (b == 3 || b == 4) return 36;
+	if (b == 3 || b == 4 || b == 40) return 36;
 	return 32;
 }
 
@@ -118,7 +123,7 @@ float Hero_Set(float c, float main, float off)
 	if (c == 3) return HA_STAFF;
 	if (c == 4) return HA_GUN;
 	if (off) return HA_DUAL;
-	if (main == 3 || main == 13) return HA_TWO;
+	if (main == 3 || main == 13 || main == 40 || main == 41) return HA_TWO;
 	return HA_ONE;
 }
 
@@ -315,6 +320,9 @@ void Hero_Light(entity e, vector o, float state)
 	vector c = '2 1 0.5';
 	if (e.hv_class == 2) c = '3 0.5 0.5';
 	else if (e.hv_class == 3) c = '0.55 0.55 3';
+	float lv = getstatf(STAT_QDC_LEVEL);
+	if (Place_North(lv))
+		c = (c + '0.5 0.5 0.6') * ((lv == PLACE_RIME) ? 0.42 : 0.62);         // snow throws it all back
 	light_flick = 7 + 2.5 * sin(time * 5.3) + 1.5 * sin(time * 8.9);      // it breathes; it doesn't flicker
 	float mine = (e.hv_ent == player_localentnum);
 	if (autocvar_qdc_shadows > 1 && mine && state != HS_DEAD && !cam_first

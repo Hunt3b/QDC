@@ -195,6 +195,7 @@ TEXTURES = {
     # the burnt country, and what stands over it
     "ash_floor": ("drawn", "ash_floor"),
     "ash_field": ("drawn", "ash_field"),
+    "ash_road": ("drawn", "ash_road"),
     "ash_grass": ("drawn", "ash_grass"),
     "ash_glass": ("drawn", "ash_glass"),
     "kep_carpet": ("drawn", "kep_carpet"),

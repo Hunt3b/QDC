@@ -111,7 +111,7 @@ void Shop_Draw(float w, float h, float u)
 			shop_hover = i;
 		drawfill(p, s, '0 0 0', 0.45, 0);
 		drawfill(p, s, rc, (over ? 0.25 : 0.06), 0);
-		if (shop_base[i] >= 30)
+		if (shop_base[i] >= 30 && shop_base[i] < 40)
 			drawpic(p + [8 * u, 3 * u, 0], Gfx(Shop_Pic(shop_base[i])), [21 * u, 21 * u, 0], '1 1 1', 1, 0);
 		else
 			Item_Art(shop_base[i], p + [2 * u, 1.5 * u, 0], [34 * u, s_y - 3 * u, 0], 20 * u, 1);

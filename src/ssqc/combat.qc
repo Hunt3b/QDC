@@ -12,6 +12,7 @@ void Nem_Remember(entity m, entity p, float damage, float fire, float cold, floa
 float Nem_Takes(entity e, entity p, float damage, float fire, float cold, float heavy);
 float Nem_Deals(entity e, float damage);
 float Has_Part(entity p, float k);
+.float st_set;               // sets this hero wears all of, 1 bit each (sets.qc)
 void Leg_Kill(entity p, entity victim);
 
 // Life steal. However hard you hit, one blow gives back no more than a
@@ -65,6 +66,7 @@ float Res_Through(entity p, float kind)
 
 // Deal damage. dir is the flat direction of the blow (attacker -> target).
 // knockback is speed in units per second. stop is hit stop duration.
+float Beast_Shield(entity e, entity by, float heavy);      // beasts.qc
 void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
 {
 	float kind = hit_kind;
@@ -163,10 +165,25 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 			damage = damage * (1 + Sk(attacker, 6) / 100);
 	}
 
+	if (attacker.classname == "player" && targ.classname == "enemy" && (attacker.st_rune || attacker.st_set))
+		damage = Rune_Strikes(targ, attacker, damage, heavy);
+	if (targ.classname == "player" && attacker != targ && (targ.st_rune || targ.st_set))
+	{
+		damage = Rune_Takes(targ, attacker, damage);
+		if (damage < 0)
+		{
+			Hit_Elements(carried_x, carried_y, carried_z, hv);
+			return;
+		}
+	}
+
 	if (time < targ.ward_until)
 		damage = damage * (1 - targ.ward / 100);
 	if (time < targ.oath_until)
 		damage = damage * (1 - targ.oath / 100);
+
+	if (Beast_Shield(targ, attacker, heavy))
+		damage = damage * 0.12;
 
 	// Armour blocks a share of every hit: 5 blocks 20%, 10 blocks 33%, 20 blocks 50%.
 	if (targ.st_armor > 0)

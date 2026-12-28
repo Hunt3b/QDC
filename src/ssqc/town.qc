@@ -43,8 +43,11 @@ void qdc_tree()
 }
 
 // Map entity: one of the models from make_props.py, standing about for good.
+void Warm_Make(vector o);         // rime.qc: out of the wind here
 void qdc_scenery()
 {
+	if (self.netname == "campfire" || self.netname == "beacon" || self.netname == "firebowl")
+		Warm_Make(self.origin);
 	string s = strcat("progs/qdc_", self.netname, ".mdl");
 	precache_model(s);
 	setmodel(self, s);

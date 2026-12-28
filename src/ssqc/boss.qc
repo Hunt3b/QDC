@@ -309,6 +309,8 @@ void Boss_Die(entity attacker, float overkill, float heavy)
 	float i;
 	for (i = 0; i < 6; i++)
 		Loot_EnemyDrop(self.qdc_pos + [crandom() * 120, crandom() * 60, 16], 1, 0);
+	if (run_num)
+		Epic_Drop(self.qdc_pos + '0 40 16', 0.3);
 	Loot_Drop(Leg_Random(), self.qdc_pos + '0 0 16');        // always: the campaign is won
 	Loot_Drop(Gem_Random(0.6), self.qdc_pos + '0 0 16');
 	Graft_Boss(self.qdc_pos + '0 -60 16', self.netname);

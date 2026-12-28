@@ -103,7 +103,7 @@ float Contents_At(vector o)
 		return pointcontents(o);
 	float c = Grid_AtPoint(o);
 	if (c == '~' && o_z < -7)
-		return (level_num == 4 || level_num == PLACE_PITS) ? CONTENT_LAVA : CONTENT_SLIME;
+		return (level_num == 4 || level_num == PLACE_PITS || Place_Burnt(place_num)) ? CONTENT_LAVA : CONTENT_SLIME;
 	if (c == 'w' && o_z < -2)
 		return CONTENT_WATER;
 	return CONTENT_EMPTY;

@@ -1104,7 +1104,9 @@ float Seat_Height(float t)          // above the mount's own origin
 	case MON_FIEND: return 26;
 	case MON_OGRE: return 40;
 	case MON_VORE: return 38;
-	case MON_SHAMBLER: return 60;
+	case MON_SHAMBLER:
+	case MON_BLOODMANE: return 60;
+	case MON_YETI: return 48;
 	case MON_SCRAG: return 30;
 	}
 	return 34;

@@ -69,6 +69,7 @@ float Text_Fit(string s, float sz, float wide)
 	return sz;
 }
 
+float text_plain;            // dark ink on something light: leave the colour alone
 void Text_Draw(vector pos, string s, vector size, vector rgb, float alpha, float flags)
 {
 	float i, c, w, n = strlen(s), f = Text_Pick(size_x), px = font_size[f];
@@ -78,7 +79,7 @@ void Text_Draw(vector pos, string s, vector size, vector rgb, float alpha, float
 	if (alpha <= 0 || pos_x < -4000)
 		return;
 	// Dull colours were chosen for thick letters: thin ones have to be brighter
-	if (m > 0.05 && m < 0.95)
+	if (m > 0.05 && m < 0.95 && !text_plain)
 		rgb = rgb * (0.4 + 0.6 * 0.95 / m);
 	vector now = rgb;
 	x = floor(pos_x * text_k + 0.5);

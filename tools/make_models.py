@@ -147,6 +147,91 @@ def qdc_stormrod(m):
     m.tube([(28, 0, 0, 1), (37, 0, 0, 0.1)], "root", "spark", 4)
 
 
+# What they forge at Skarhold: old iron with writing in it, and the writing is awake.
+RUNES = ([(0, 0, 0, 6), (0, 6, 3, 4), (0, 4, 3, 2)], [(0, 0, 0, 6), (0, 3, 3, 6), (0, 1, 3, 4)], [(0, 0, 0, 6), (0, 5, 3, 3), (3, 3, 0, 1)],
+         [(0, 0, 0, 6), (3, 0, 3, 6), (0, 4, 3, 2)], [(1.5, 0, 1.5, 6), (0, 4, 1.5, 6), (3, 4, 1.5, 6)], [(0, 0, 3, 3), (3, 3, 0, 6), (3, 0, 0, 3), (0, 3, 3, 6)])
+
+
+def carved(m, x, y, z, k, size=.6, mat="awake", along=True):
+    """One rune, on both faces, reading along the weapon."""
+    for x1, y1, x2, y2 in RUNES[k % len(RUNES)]:
+        a, b = ((y1 * size, (x1 - 1.5) * size), (y2 * size, (x2 - 1.5) * size)) if along else (((x1 - 1.5) * size, y1 * size), ((x2 - 1.5) * size, y2 * size))
+        for s in (1, -1):
+            m.tube([(x + a[0], y + a[1], s * z, .34), (x + b[0], y + b[1], s * z, .34)], "root", mat, 4)
+
+
+def northern(m):
+    metals(m)
+    m.mat("awake", "plain", ["#1868c8", "#58b8ff", "#e0f8ff"], 31, glow=("#a0e0ff", 9))
+    m.mat("old", "metal", ["#14161a", "#34383f", "#5c636c", "#8c949c"], 32)
+    m.mat("hide", "bark", ["#1a130d", "#4a3a2a", "#80705c", "#b0a28c"], 33)
+    m.mat("bone", "bone", ["#2a2018", "#6e5c44", "#a8967a", "#cfc2a6"], 34)
+
+
+@model
+def qdc_runeaxe(m):
+    """A bearded axe. Two hands, and a word in it."""
+    northern(m)
+    grip(m, -16, -5, 1.3)
+    m.tube([(-5, 0, 0, 1.2), (34, 0, 0, 1.35)], "root", "wood", 7)
+    for x in (2, 12):
+        m.tube([(x, 0, 0, 1.8), (x + 3, 0, 0, 1.8)], "root", "hide", 7)
+    m.tube([(22, 0, 0, 2.3), (32, 0, 0, 2.3)], "root", "old", 7)
+    m.blade([(23, 1.4), (22, 6), (16, 9), (10, 15), (18, 18.5), (28, 19), (38, 16), (34.5, 9), (31.5, 1.4)], 1.6, "root", "old")
+    m.blade([(24, -1.4), (31, -1.4), (30, -6), (25, -6)], 2.2, "root", "old")
+    for k, (x, y) in enumerate(((17.2, 12.6), (23.0, 13.0), (28.6, 12.4))):
+        carved(m, x, y, 1.15, k, .72)
+
+
+@model
+def qdc_runesword(m):
+    """Broad, straight and grey, and taller than who made it."""
+    northern(m)
+    grip(m, -11, 4, 1.2)
+    m.tube([(3.5, -7, 0, 1.4), (4.5, 0, 0, 1.9), (3.5, 7, 0, 1.4)], "root", "gold", 6)
+    m.ball((-12.4, 0, 0), (2.0, 3.2, 1.9), "root", "gold", 5, 8)
+    m.blade([(5, -3.8), (42, -2.9), (50, 0), (42, 2.9), (5, 3.8)], 1.1, "root", "old")
+    m.box((6, -1.3, -.95), (40, 1.3, .95), "root", "dark")
+    for k in range(6):
+        carved(m, 9 + k * 5.2, 0, 1.15, k, .56)
+
+
+@model
+def qdc_runestaff(m):
+    """A whale's rib with ice growing out of the end of it."""
+    northern(m)
+    m.mat("ice", "plain", ["#2858a8", "#78b8f0", "#e8faff"], 35, glow=("#b0e0ff", 4))
+    m.tube([(-24, -2, 0, .9), (-10, .2, 0, 1.3), (6, 1.4, 0, 1.6), (18, .8, 0, 1.8), (27, -1.6, 0, 1.4)], "root", "bone", 8)
+    for x, y in ((-7, .5), (4, 1.2), (14, 1.1)):
+        m.tube([(x, y, 0, 2.0), (x + 2, y, 0, 2.0)], "root", "hide", 7)
+    for i in range(5):
+        a = i * math.tau / 5
+        c, s = math.cos(a), math.sin(a)
+        m.tube([(24, -.8 + c * .8, s * .8, 1.5), (30 + (i % 2) * 2, -1 + c * 4.0, s * 4.0, 1.1), (36 + (i * 7 % 4) * 1.6, -1 + c * 5.2, s * 5.2, .05)], "root", "ice", 4, smooth=False)
+    m.tube([(25, -1, 0, 2.2), (33, -1, 0, 1.7), (43, -1, 0, .05)], "root", "ice", 5, smooth=False)
+    for k in range(3):
+        carved(m, -2 + k * 9.6, .9 + (k == 1) * .5, 1.75, k + 2, .42)
+
+
+@model
+def qdc_whalebow(m):
+    """Made to put a spear in a whale, and cut down until one man could lift it."""
+    northern(m)
+    m.mat("coil", "bark", ["#1c1008", "#5c4028", "#a08460"], 37)
+    m.box((-12, -1.5, -3.8), (-3, 1.5, 1.2), "root", "wood", taper=.8); m.tube([(0, 0, 0, 1.2), (-1.5, 0, -4.5, 1.1)], "root", "hide", 6)
+    m.box((-4, -2.0, -.8), (22, 2.0, 2.6), "root", "wood")
+    for y in (1, -1):
+        m.tube([(21, y * 1.4, 1.4, 1.8), (22.5, y * 7, 1.4, 1.5), (18, y * 13.5, 1.4, 1.1), (13, y * 16.5, 1.4, .3)], "root", "bone", 7)
+        m.tube([(14, y * 15.8, 1.4, .4), (3, y * 1.2, 3.2, .4)], "root", "coil", 4)
+        carved(m, 6, y * 0.0, 2.9, 2 if y > 0 else 4, .5)
+    m.tube([(3, 0, 4.4, .9), (32, 0, 4.4, .8)], "root", "old", 5)
+    m.blade([(30, -.9), (41, 0), (30, .9), (26, 3.2), (28, .8), (28, -.8), (26, -3.2)], .8, "root", "old")
+    b, v, t, u, mt = m.parts[-1]
+    m.parts[-1] = (b, v + np.array([0, 0, 4.4]), t, u, mt)
+    for x in (4, 13):
+        m.tube([(x, 0, .9, 2.7), (x + 1.8, 0, .9, 2.7)], "root", "gold", 8)
+
+
 @model
 def qdc_caster(m):
     """The bolt caster: a heavy crossbow, strung with sinew, with a quarrel in it."""

@@ -39,6 +39,17 @@ void Way_Think()
 		return;
 	if (self.qdc_to == PLACE_FELL && place_num == PLACE_TOWN && !Fell_Open())
 		return;
+	if (place_num == PLACE_ASH && self.qdc_to == PLACE_HALLS)
+	{
+		if (!Keep_Open())
+			return;
+		if (deeds & DEED_HALLS)
+		{
+			// Somebody has already fought their way up. The stair is clear
+			self.qdc_to = PLACE_ROOST;
+			self.message = "the top of the castle";
+		}
+	}
 	if (Mon_AudienceAt(self.origin, 900))
 		for (i = 0; i < 2; i++)
 		{

@@ -30,6 +30,12 @@ void Fell_Cleared()
 		Deeds_Set(deeds | DEED_POST);
 	if (place_num == PLACE_MEWS)
 		Deeds_Set(deeds | DEED_MEWS);
+	if (place_num == PLACE_COLD)
+		Deeds_Set(deeds | DEED_COLD);
+	if (place_num == PLACE_UNDER)
+		Deeds_Set(deeds | DEED_UNDER);
+	if (place_num == PLACE_HALLS)
+		Deeds_Set(deeds | DEED_HALLS);
 }
 
 // ---------------------------------------------------------------------------

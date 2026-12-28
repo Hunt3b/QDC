@@ -18,10 +18,10 @@ MACER, BULWARK, CENSER, WYRMLING, HUSK = 30, 31, 32, 33, 13
 REEVE, SHEPHERD, PRIEST, SMITH, SQUIRE = 17, 18, 19, 20, 21       # src/ssqc/ash.qc
 
 MARCH = dict(MOOR,
-    floor="ash_field", floor2="ash_floor", metal="vil_path", side="rim_rock", wall="ash_floor", wall2="rim_rock", trim="rim_rock", pillar="rim_rock", cracked="rim_rock",
-    ambient=150, ambient_color="0.85 0.68 0.6", raised="ash_field", minlight=16, patch=0.46, wall_mix=0.4,
+    floor="ash_floor", floor2="ash_road", metal="ash_road", side="rim_rock", wall="ash_floor", wall2="rim_rock", trim="rim_rock", pillar="rim_rock", cracked="rim_rock",
+    ambient=150, ambient_color="0.85 0.68 0.6", raised="ash_floor", minlight=16, patch=0.3, wall_mix=0.4,
     bank=(48, 60, 74, 54, 86, 66), bank_top="ash_floor",
-    tiles={**GROUND, "y": "vil_dirt", "x": "ash_floor", "k": "mar_plank", "g": "ash_grass", "q": "ash_glass", "f": "ash_field"},
+    tiles={**GROUND, "y": "ash_road", "x": "ash_floor", "k": "mar_plank", "g": "ash_grass", "q": "ash_glass", "f": "ash_field"},
     world=dict(_sunlight=215, _sun_mangle="-130 -30 0", _sunlight_color="1 0.66 0.42", _sunlight2=175, _sunlight2_color="0.62 0.5 0.5"))
 CROWN = dict(MARCH, floor="kep_floor2", floor2="kep_floor", metal="kep_floor", side="kep_wall", wall="kep_wall", wall2="kep_wall2", bank=(40, 52, 40, 64, 40, 46), bank_top="kep_floor2", ambient=170, patch=.3,
              tiles={**GROUND, "y": "kep_floor", "x": "ash_floor", "q": "ash_glass", "k": "mar_plank", "g": "kep_floor2"},
@@ -30,7 +30,7 @@ CROWN = dict(MARCH, floor="kep_floor2", floor2="kep_floor", metal="kep_floor", s
 
 
 class March(High):
-    SWAP = {"fel_rock": "rim_rock", "fel_bank": "ash_floor", "fel_grass": "ash_grass", "wod_rock": "rim_rock", "wod_bank": "ash_floor", "fel_heath": "ash_field"}
+    SWAP = {"vil_dirt": "ash_road", "fel_rock": "rim_rock", "fel_bank": "ash_floor", "fel_grass": "ash_grass", "wod_rock": "rim_rock", "wod_bank": "ash_floor", "fel_heath": "ash_floor"}
 
     def thicket(self):
         r, n = self.rng, 0

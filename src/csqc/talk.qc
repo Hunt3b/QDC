@@ -10,7 +10,7 @@ float talk_since;
 float talk_hover;            // the question under the cursor, 99 = goodbye, -1 = none
 float talk_top;              // where the window begins
 float talk_n, talk_ask[9];   // the questions on show
-float talk_asked[24];        // what has been asked of whom, a bit for each question
+float talk_asked[32];        // what has been asked of whom, a bit for each question
 vector talk_pos, talk_size;
 
 float Talk_Near() { return getstatf(STAT_QDC_TALK) % 32; }
@@ -154,4 +154,58 @@ void Talk_Draw(float w, float h, float u)
 		Inv_Text(p + [4 * u, 2 * u, 0], (i == talk_n) ? strcat(Key_For(ACT_ASK), ". Goodbye.") : strcat(ftos(i + 1), ". ", Lore_Ask(talk_who, talk_ask[i])), fs, c);
 		p_y += row;
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Something somebody wrote. It is up for as long as you stand over it.
+// ---------------------------------------------------------------------------
+string note_title, note_text;
+float note_since, note_gone;
+
+void Note_Read()
+{
+	string a = readstring(), b = readstring();
+	if (a == "")
+	{
+		if (!note_gone)
+			note_gone = time;
+		return;
+	}
+	note_title = strzone(a);
+	note_text = strzone(b);
+	note_since = time;
+	note_gone = 0;
+}
+
+void Note_Draw(float w, float h, float u)
+{
+	if (!note_since || (note_gone && time > note_gone + 0.4) || talk_open || inv_open || set_open || sk_open || sheet_open || shop_open)
+		return;
+	float a = bound(0, (time - note_since) * 5, 1), wide = 250 * u, fs = 7.2 * u, lines, i;
+	if (note_gone)
+		a = bound(0, 1 - (time - note_gone) * 2.5, 1);
+	lines = 5 + ceil(Text_Width(note_text, FALSE, [fs, fs, 0]) / (wide - 34 * u));
+	vector size = [wide, 24 * u + lines * fs * 1.25 - 26 * u, 0];
+	vector p = [(w - wide) / 2, h - size_y - (56 + (1 - a) * 10) * u, 0];
+	drawfill(p + [3 * u, 4 * u, 0], size, '0 0 0', 0.5 * a, 0);
+	drawfill(p, size, '0.6 0.5 0.34', 0.97 * a, 0);
+	// Old paper: darker towards the edges, and folded twice
+	for (i = 1; i < 7; i++)
+	{
+		drawfill(p, [i * 2 * u, size_y, 0], '0.2 0.11 0.05', 0.11 * a, 0);
+		drawfill(p + [wide - i * 2 * u, 0, 0], [i * 2 * u, size_y, 0], '0.2 0.11 0.05', 0.11 * a, 0);
+		drawfill(p, [wide, i * 1.6 * u, 0], '0.2 0.11 0.05', 0.09 * a, 0);
+		drawfill(p + [0, size_y - i * 1.6 * u, 0], [wide, i * 1.6 * u, 0], '0.2 0.11 0.05', 0.09 * a, 0);
+	}
+	for (i = 1; i < 3; i++)
+	{
+		drawfill(p + [wide * i / 3, 0, 0], [max(1, 0.7 * u), size_y, 0], '0.25 0.16 0.08', 0.35 * a, 0);
+		drawfill(p + [wide * i / 3 + max(1, 0.7 * u), 0, 0], [max(1, 0.7 * u), size_y, 0], '0.95 0.86 0.62', 0.3 * a, 0);
+	}
+	if (a < 0.6)
+		return;
+	text_plain = TRUE;
+	Inv_Text(p + [14 * u, 9 * u, 0], note_title, 8.4 * u, '0.36 0.05 0.03');
+	Hud_Wrap(p + [14 * u, 22 * u, 0], substring(note_text, 0, (time - note_since) * 160), fs, wide - 28 * u, '0.13 0.075 0.04');
+	text_plain = FALSE;
 }

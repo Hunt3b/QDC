@@ -114,6 +114,14 @@ vector Part_Options(float mon)
 	case MON_HAND: return [PT_HUNTER, PT_STITCHED, 0];
 	case MON_CARVER: return [PT_SAW, PT_STITCHED, 0];
 	case MON_HOOD: return [PT_HUNTER, PT_WINGS, 0];
+	case MON_WHELP: return [PT_HOUND, PT_HUNTER, 0];
+	case MON_YETI: return [PT_SHAMBLER, PT_STITCHED, 0];
+	case MON_BLOODMANE: return [PT_HEART, PT_HUNTER, 0];
+	case MON_RIMED: return [PT_GUN, PT_SHELL, 0];
+	case MON_MACER: return [PT_SHELL, PT_SAW, 0];
+	case MON_BULWARK: return [PT_SHELL, PT_HEART, 0];
+	case MON_CENSER: return [PT_FURNACE, PT_CLUSTER, 0];
+	case MON_WYRMLING: return [PT_WINGS, PT_FURNACE, 0];
 	case MON_LURE: return [PT_SPINES, PT_SHELL, 0];
 	case MON_PLUMB: return [PT_SHELL, PT_GUN, 0];
 	}

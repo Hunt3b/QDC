@@ -108,7 +108,7 @@ COLD = dict(
     rooms=("hall", "islands", "causeway", "gorge", "quarry", "terrace", "span", "pool", "cloister", "blocks", "split", "arenapit", "commons"))
 LARDER = dict(
     deck=("vil_beam", "vil_beam"), caves=0.85, wall_mix=0.42, rough="ice_wall2", hall=True, shapes=17,
-    floor="ice_floor2", floor2="ice_red", metal="ice_red", side="ice_wall2", wall="ice_wall2", wall2="ice_melt",
+    floor="ice_floor2", floor2="ice_red", metal="rim_rock", side="ice_wall2", wall="ice_wall2", wall2="ice_wall",
     trim="rim_rock", pillar="rim_rock", door="dun_door", door_x="dun_doorx", cracked="ice_crack", raised="rim_rock",
     crate=[("tec_crate", "tec_cratet"), ("crate_a", "crate_c")], hazard="*slime_blood", hazard_light=190, hazard_color="1 0.16 0.12",
     torch_color="1 0.5 0.28", torch=290, ambient=250, ambient_color="0.78 0.62 0.74", minlight=16, patch=0.46,

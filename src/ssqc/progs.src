@@ -25,6 +25,7 @@
 	classes.qc
 	items.qc
 	monsters.qc
+	beasts.qc
 	named.qc
 	legends.qc
 	sets.qc
@@ -51,6 +52,9 @@
 	village.qc
 	town.qc
 	marrow.qc
+	rime.qc
+	ash.qc
+	runes.qc
 	ways.qc
 	shuffle.qc
 	vendor.qc

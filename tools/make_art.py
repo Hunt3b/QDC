@@ -185,6 +185,10 @@ WEAPONS = {
     "stormrod": lambda: model("stormrod", 1, 3, **UP),
     "repeater": lambda: model("repeater", 2, 2, yaw=72, pitch=14, roll=24),
     "grenades": lambda: model("glauncher", 3, 2, yaw=68, pitch=16, roll=10),
+    "runeaxe": lambda: model("runeaxe", 2, 3, 0.05, **UP),
+    "runesword": lambda: model("runesword", 1, 4, 0.05, **UP),
+    "runestaff": lambda: model("runestaff", 1, 4, **UP),
+    "whalebow": lambda: model("whalebow", 2, 2, 0.04, yaw=62, pitch=38, roll=24),
     "shotgun": lambda: model("shotgun", 3, 2, yaw=68, pitch=16, roll=10),
     "nailgun": lambda: model("nailgun", 3, 2, yaw=68, pitch=16, roll=10),
     "rockets": lambda: model("rlauncher", 4, 2, yaw=72, pitch=14, roll=6),
@@ -266,6 +270,35 @@ def belt():
     a.rect(17, 6, 30, 20, "iron", 3, bright=0.12)
     a.rect(20, 9, 27, 17, "dark", 1, outline=False)
     a.rect(22.5, 8, 24.5, 18, "rust", 1, bright=0.15, outline=False)
+    return a
+
+
+def talisman():
+    """A disc of whalebone on a cord, with one rune in it."""
+    a = Art(C, C)
+    for i in range(13):
+        t = math.pi * (1 + i / 12)
+        a.oval(12 + math.cos(t) * 8 - 1, 9 + math.sin(t) * 8 - 1, 12 + math.cos(t) * 8 + 1, 9 + math.sin(t) * 8 + 1, "leather", 1, bright=0.1)
+    a.oval(3.5, 7, 20.5, 23.5, "bone", 4)
+    a.line([(12, 10), (12, 21)], 1.8, "blue", 1, bright=.3, outline=False)
+    a.line([(12, 10.5), (16, 14)], 1.8, "blue", 1, bright=.3, outline=False)
+    a.line([(12, 15), (16, 18)], 1.8, "blue", 1, bright=.3, outline=False)
+    return a
+
+
+def pelt():
+    """A white hide with the paws still on, and a silver clasp."""
+    a = Art(C * 2, C * 3)
+    a.poly([(12, 5), (36, 5), (46, 16), (44, 30), (40, 34), (43, 58), (37, 68), (32, 60), (24, 69), (16, 60), (11, 68), (5, 58), (8, 34), (4, 30), (2, 16)], "bone", 5, bright=.12, grain=.13)
+    for x, y, l in [(int(a.rng.integers(7, 41)), int(a.rng.integers(12, 58)), int(a.rng.integers(4, 9))) for _ in range(90)]:
+        a.line([(x, y), (x + a.rng.uniform(-1.5, 1.5), y + l)], .9, "bone", 1, bright=float(a.rng.uniform(-.35, .3)), outline=False)
+    a.poly([(16, 4), (32, 4), (28, 13), (24, 24), (20, 13)], "dark", 3)
+    a.oval(20, 18, 28, 26, "iron", 3, bright=.25)
+    a.oval(22.5, 20.5, 25.5, 23.5, "blue", 1, bright=.4, outline=False)
+    for x in (11, 37):
+        a.oval(x - 4, 60, x + 4, 69, "bone", 3, bright=-.05)
+        for k in (-2.4, 0, 2.4):
+            a.line([(x + k, 67), (x + k, 70.5)], 1.2, "dark", 1)
     return a
 
 
@@ -973,6 +1006,7 @@ def main():
     pics.update({f"item{19 + i}": rune(i, m) for i, m in enumerate(("blood", "blue", "green", "gold", "violet", "steel"))})
     pics["item25"] = belt()
     pics["item26"] = WEAPONS["shotgun"]()        # not a thing to pick up: everybody has it
+    pics.update(item40=WEAPONS["runeaxe"](), item41=WEAPONS["runesword"](), item42=WEAPONS["runestaff"](), item43=WEAPONS["whalebow"](), item44=talisman(), item45=pelt())
     pics.update({f"num{c}": numeral(c, "bone") for c in STROKES})
     pics.update({f"numr{c}": numeral(c, "blood") for c in STROKES})
     pics.update({f"ab{i + 1}": ability(i + 1) for i in range(16)})

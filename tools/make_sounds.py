@@ -338,7 +338,101 @@ def hawking():
     save("jess", room(rng, x, .6, .25))
 
 
+def beast(rng, dur, pitch, rough, breathy, vowel):
+    """A throat: a rasping pulse whose pitch follows `pitch`, through a mouth that opens and shuts.
+    pitch and vowel are lists of (when 0..1, Hz)."""
+    n = int(dur * SR)
+    t = np.linspace(0, 1, n)
+    f = np.interp(t, [a for a, _ in pitch], [b for _, b in pitch])
+    wob = np.convolve(rng.normal(0, 1, n), np.ones(900) / 900, "same")
+    f = f * (1 + rough * 6 * wob / (np.abs(wob).max() + 1e-9) * .16)
+    ph = np.cumsum(f) / SR
+    saw = 2 * (ph % 1) - 1
+    sub = 2 * ((ph / 2) % 1) - 1
+    growl = 1 + rough * np.sin(2 * np.pi * np.cumsum(f * .27) / SR)
+    src = np.tanh((saw + .8 * sub) * growl * 1.6) + breathy * rng.normal(0, 1, n)
+    out = np.zeros(n)
+    hop = 1024
+    win = np.hanning(hop * 2)
+    fr = np.fft.rfftfreq(hop * 2, 1 / SR)
+    src = np.concatenate([src, np.zeros(hop * 2)])
+    out = np.zeros(n + hop * 2)
+    for a in range(0, n, hop):
+        k = min(1, a / n)
+        f1 = np.interp(k, [q for q, _ in vowel], [q for _, q in vowel])
+        g = np.exp(-((fr - f1) / (f1 * .38)) ** 2) + .6 * np.exp(-((fr - f1 * 2.3) / (f1 * .5)) ** 2) + .25 * np.exp(-((fr - f1 * 4.1) / (f1 * .9)) ** 2) + .02
+        out[a:a + hop * 2] += np.fft.irfft(np.fft.rfft(src[a:a + hop * 2] * win) * g, hop * 2)
+    return out[:n]
+
+
+def shape(n, up, down):
+    s = np.arange(n) / SR
+    return np.clip(s / up, 0, 1) * np.clip((n / SR - s) / down, 0, 1)
+
+
+def ice(rng, dur, big):
+    """Something that has been frozen a long time gives way."""
+    x = np.zeros(int(dur * SR))
+    for i in range(int(26 * big)):
+        at = rng.uniform(0, dur * .55) ** 1.4
+        put(x, at, click(rng, rng.uniform(900, 5200), .09, rng.uniform(.15, .7)))
+    for i in range(int(3 * big)):
+        put(x, rng.uniform(0, .25), click(rng, rng.uniform(180, 420), .3, .9))
+    return x
+
+
+def country():
+    """The mountain and the burnt march: yetis, the dragon, ice, wind, oil."""
+    rng = np.random.default_rng(81)
+    x = beast(rng, 1.9, [(0, 95), (.25, 150), (.7, 120), (1, 62)], .8, .35, [(0, 380), (.3, 760), (1, 330)])
+    save("yeti", room(rng, x * shape(len(x), .06, .8), 1.5, .45, 80, 3000))
+    x = beast(rng, .7, [(0, 210), (.4, 170), (1, 90)], .9, .4, [(0, 820), (1, 420)])
+    save("yetihurt", room(rng, x * shape(len(x), .02, .4), .7, .25, 100, 3000))
+    x = beast(rng, 2.4, [(0, 120), (.2, 96), (1, 38)], 1, .5, [(0, 700), (1, 210)])
+    save("yetidie", room(rng, x * shape(len(x), .03, 1.6), 1.6, .4, 70, 2600))
+    # Small and shrill, and there are always more of them
+    x = beast(rng, .8, [(0, 330), (.3, 520), (1, 260)], .6, .3, [(0, 900), (.4, 1500), (1, 800)])
+    save("whelp", room(rng, x * shape(len(x), .03, .4), .8, .25, 200, 4500))
+    # The dragon: two throats, one a good deal further down than the other
+    a = beast(rng, 4.2, [(0, 70), (.12, 150), (.5, 118), (1, 40)], .9, .5, [(0, 300), (.2, 900), (.7, 640), (1, 240)])
+    b = beast(rng, 4.2, [(0, 38), (.2, 62), (1, 28)], 1, .3, [(0, 160), (.3, 320), (1, 130)])
+    x = (a / np.abs(a).max() + .8 * b / np.abs(b).max()) * shape(len(a), .12, 2.0)
+    save("roar", room(rng, np.tanh(x * 1.5), 3.6, .7, 50, 2400))
+    x = beast(rng, 1.1, [(0, 130), (.3, 170), (1, 60)], 1, .5, [(0, 700), (1, 300)])
+    save("roarhurt", room(rng, x * shape(len(x), .03, .6), 1.6, .45, 60, 2600))
+    n = int(3.0 * SR)
+    t = np.arange(n) / SR
+    y = rng.normal(0, 1, n)
+    x = band(y, 60, 700) * 1.2 + band(y, 700, 5200) * (.45 + .25 * np.sin(2 * np.pi * 13 * t + 3 * np.sin(9 * t)))
+    save("breath", x * shape(n, .12, .9))
+    n = int(.62 * SR)
+    t = np.arange(n) / SR
+    x = band(rng.normal(0, 1, n), 50, 520) * np.sin(np.pi * np.clip(t / .42, 0, 1)) ** 2
+    put(x, .08, thud(46, .4, 1.2 * np.abs(x).max()))
+    save("wing", x * shape(n, .02, .2))
+    save("icecrack", room(rng, ice(rng, 1.0, .7), .9, .35, 200, 6000))
+    save("icebreak", room(rng, ice(rng, 1.7, 2.4), 1.4, .45, 150, 7000))
+    n = int(5.5 * SR)
+    t = np.arange(n) / SR
+    y = rng.normal(0, 1, n)
+    x = band(y, 180, 700) * (1 + .5 * np.sin(2.1 * t)) + band(y, 700, 1500) * (.4 + .4 * np.sin(1.3 * t + 1))
+    save("gust", x * np.sin(np.pi * t / 5.5) ** 1.2)
+    # Hot oil: it bubbles, then it is out
+    x = np.zeros(int(2.2 * SR))
+    for i in range(44):
+        q = np.arange(int(.09 * SR)) / SR
+        f0 = rng.uniform(160, 420)
+        put(x, rng.uniform(0, 1.9), rng.uniform(.2, .6) * np.sin(2 * np.pi * (f0 * q + f0 * 3 * q * q)) * np.sin(np.pi * q / .09) ** 2)
+    n = len(x)
+    x += band(rng.normal(0, 1, n), 1500, 7000) * .25 * shape(n, .5, .9)
+    save("oil", room(rng, x, .5, .25))
+
+
 def main():
+    if sys.argv[1:] == ["country"]:
+        os.makedirs(OUT, exist_ok=True)
+        country()
+        return
     if sys.argv[1:] == ["hawking"]:
         os.makedirs(OUT, exist_ok=True)
         hawking()

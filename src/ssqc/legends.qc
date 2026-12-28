@@ -276,6 +276,7 @@ entity Leg_Random()
 void Leg_Kill(entity p, entity victim)
 {
 	Set_Kill(p);
+	Rune_Kill(p);
 	if (p.st_leg & LP_FRENZY)
 	{
 		p.frenzy = (time < p.frenzy_until) ? min(8, p.frenzy + 1) : 1;
@@ -330,6 +331,7 @@ void Leg_Heavy(entity p, vector dir)
 		Power_Heavy(p, p.st_pow2, dir);
 	if (p.st_fleshpow && p.st_fleshpow != p.st_pow && p.st_fleshpow != p.st_pow2)
 		Power_Heavy(p, p.st_fleshpow, dir);
+	Rune_Heavy(p, dir);
 	if (p.st_leg & LP_NOVA)
 		Frost_Nova(p, 200, max(10, p.st_cold));
 	if (p.st_leg & LP_SKULLS)
