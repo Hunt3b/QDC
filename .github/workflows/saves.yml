@@ -1,0 +1,22 @@
+# Tries, on real Windows, how a round keeps saves and heroes between folders.
+name: Saves
+on:
+  push:
+    branches: [installer]
+    paths: [".github/workflows/saves.yml", "installer/tests/keep.ps1"]
+permissions:
+  contents: read
+jobs:
+  keep:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          # The newest round, byte for byte as players get it.
+          $n = (git ls-remote origin "refs/heads/round-*" | ForEach-Object { if ($_ -match 'round-(\d+)$') { [int]$Matches[1] } } | Measure-Object -Maximum).Maximum
+          "round $n"
+          Invoke-WebRequest "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/round-$n/tools/keep.bat" -OutFile "$env:RUNNER_TEMP\keep.bat"
+          powershell -NoProfile -ExecutionPolicy Bypass -File installer/tests/keep.ps1 "$env:RUNNER_TEMP\keep.bat"
+          exit $LASTEXITCODE
