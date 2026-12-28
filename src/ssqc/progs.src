@@ -73,6 +73,8 @@
 	vendor.qc
 	stash.qc
 	quests.qc
+	../shared/herofile.qc
+	heroes.qc
 	save.qc
 	title.qc
 	client.qc

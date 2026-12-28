@@ -18,5 +18,5 @@ echo If Windows asks about the firewall, tick both boxes and choose Allow.
 echo Your game has to stay open while friends play. This window closes by itself
 echo when you stop: it keeps a copy of your settings and saved game.
 <nul set /p "=%ROOM%" | clip
-start "" /wait "%FTE%" +maxplayers 4 +sv_public /%ROOM% +map qdc_village
+start "" /wait "%FTE%" +maxplayers 4 +sv_public /%ROOM% +map qdc_title
 call tools\keep.bat

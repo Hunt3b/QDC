@@ -1,8 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 41)
+# QDC: Quake Dungeon Crawler (prototype, round 42)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 41:**
+**New in round 42:**
+
+- **Your heroes live on your own computer now.** Pick one on the title screen, make a new one, give them a name, or delete them. There is room for twelve, in any mix of classes. The hero you picked goes with you into any friend's game, and what they find there comes home with you.
+- **The story stays with the host.** How far the campaign is, its jobs and its Nightmare step are saved on the computer that hosts.
+- **Your old heroes move by themselves.** The host's own are on the title screen the first time the game starts. Each friend's come over the first time they join the old host's game, so host once for everybody. Whoever hasn't come yet can wait as long as they like. The old save is copied first, to `qdc\data\qdc_save_before42.txt`.
+- **What you had put aside for another class is a hero of its own now**, with the same level.
+- **A hero keeps their class.** To play another one, make another hero.
+- **The porch is still there.** Your heroes stand in front of it.
+
+**From round 41:**
 
 - **Ask people if they have any work.** Somebody with something on their mind has a mark over their head. A team can have three jobs at once. They are listed on the left, marked on the map and saved with the campaign. When a job is paid, everybody in the team picks one of three things, and it isn't always a thing.
 - **The country outside Hallowmere is wider**, and what lies about in it changes with every trip. Look into holes. Some of them have a floor, and some of them have another floor.
@@ -193,7 +202,6 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | W A S D + left click | Walk one way and attack toward the cursor |
 | H (hold) | Cut the part off and sew it into the weapon in your hand instead |
 | C | Your character: drag to turn them, wheel to come closer |
-| B | In the first town, before you set out: go on with the saved game |
 | Ctrl + left click | Attack where you stand, toward the cursor |
 | V | First person on or off |
 | Left click on a loot label | Walk over and pick it up. Gold, ammo and medkits are picked up just by walking over them |
@@ -268,7 +276,8 @@ out. A better or different part in the same place drops the old one.
 
 ## Classes
 
-Pick one in the town: click its card, press 1 to 4, or step onto its shrine.
+Pick one when you make a hero on the title screen. If you join a friend without having a hero, pick one
+in the town: click its card, press 1 to 4, or step onto its shrine. That makes your first hero.
 Then step into the portal in the middle of the square.
 
 | Class | Weapons | How it plays | Health | Extra |
@@ -312,7 +321,7 @@ an ability does.
 
 Click on somebody to talk to them, or press **X** beside them. Elder Maren, by the portal, tells the story
 from the start. Click a question or press its number, or ask what else is on their mind. **Esc**, **X** or walking away ends it.
-Stepping onto another class's shrine asks whether you want to change. Every class keeps its own weapons and skills.
+A hero keeps the class they started with. For another class, make another hero on the title screen.
 
 You are safe inside the walls: the wards on the gates strike down anything that
 follows you in. Outside, every direction is different: farms to the south, marsh
@@ -452,16 +461,28 @@ gate again. Each new run is harder than the last, and what drops is better.
 
 ## Saved games
 
-The computer that hosts saves the game by itself: when a level begins, every 15 seconds and when
-you leave. It keeps the run and level you are on, and every hero with what they
-wear, carry and have learned. The level itself is dealt again when you come back.
+Everything is saved by itself: when a level begins, every 15 seconds, soon after you pick something up and when you leave.
 
-- To go on, start the game as usual and press **B** in the town. A card there says what is waiting.
-- To begin again, choose a class instead. The old game moves to
+**Heroes** are saved on the computer of whoever plays them: level, skills, gold, what they wear and carry, and their chest.
+
+- The title screen shows them. Choose with the arrow keys or the mouse. **New hero** makes one: pick a class and
+  type a name. **Delete hero** asks first.
+- Each is a file, `qdc\data\qdc_hero1.txt` and so on. The last two versions from before you started playing are beside it, as
+  `qdc_hero1_backup.txt` and `qdc_hero1_backup2.txt`. If a file is damaged, the game goes back to the backup by itself.
+- A deleted hero is kept as `qdc_hero_deleted1.txt`.
+- To take heroes to a new computer, copy the `qdc_hero` files into the same folder there.
+- If your connection drops in a friend's game, what you found last is kept there and comes to you when you join again.
+
+**The campaign** is saved on the host's computer, in `qdc\data\qdc_save.txt`: the level, the run, the jobs and the Nightmare
+step. The level itself is dealt again when you come back.
+
+- **Continue** on the title screen goes on with it, with whichever hero you choose.
+- **New campaign** starts over. Your heroes keep everything. The old campaign moves to
   `qdc\data\qdc_save_old.txt` once the new one is first saved.
-- In co-op the host presses B. Friends get their own hero back when they join, even in the middle
-  of a level, as long as they play from the same computer and folder.
-- The file is `qdc\data\qdc_save.txt`. Copy it somewhere to keep it.
+
+**Heroes from before round 42** wait on the computer that hosted them, and move when their player joins from
+the computer they always played on. If a friend has a new computer, the game can't tell who they are. Then the host opens the
+console and types `cmd qdc_waiting`, which lists the ones still there, and `cmd qdc_handover 2 Dave`, which gives the second to Dave.
 
 ## Exploring
 
@@ -564,7 +585,7 @@ bring a rider on each kind of mount.
 
 ## Co-op
 
-1. The host double-clicks `Host co-op.bat`. It shows a room name, like `qdc123454321`, and copies it.
+1. The host double-clicks `Host co-op.bat`. It shows a room name, like `qdc123454321`, and copies it. Then the host picks a hero on the title screen and starts.
 2. Friends double-click `Join co-op.bat` and type the room name. Nobody has to open any ports:
    FTE's public meeting server introduces the two PCs, and then they talk to each other directly.
    (That server sees your internet addresses. Anyone with the room name can join.)
@@ -613,18 +634,18 @@ The game is written in QuakeC, Quake's own scripting language.
   - `traps.qc`: every trap, with its damage at the top.
   - `generate.qc`: puts each random level together: the route, locks, packs, traps, chests, scenery.
   - `powers.qc`: the strange attacks, launcher twists and riders.
-  - `save.qc`: the saved game. `wardrobe.qc`: what each class keeps. `grafts.qc`: what the parts do. `nemesis.qc`: the one that remembers.
+  - `save.qc`: the saved campaign. `heroes.qc`: heroes on their way from and to each player's computer. `wardrobe.qc`: what was put aside for other classes, in older saves. `grafts.qc`: what the parts do. `nemesis.qc`: the one that remembers.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
   - `sconces.qc`: finds walls for the torches.
   - `village.qc`, `combat.qc`, `gore.qc`: what they say.
-- `src\csqc\` runs on each player's PC: `camera.qc`, `input.qc`, `hud.qc`,
+- `src\csqc\` runs on each player's PC: `title.qc` and `select.qc` (the title screen and your heroes), `herosync.qc` (sending and saving them), `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `glow.qc` (light from
   lamps and candles), `shadows.qc`, `effects.qc` (reflections, shade, colours), `air.qc` (dust), `fog.qc`, `trees.qc`, `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor),
   `fire.qc` (the torches), `notices.qc` (the red announcements), `speech.qc` (what people say, and their faces),
   `text.qc` (the letters), `keys.qc` (which key does what), `signs.qc` (rings, healing, monsters behind walls), `worth.qc` (better or worse),
   `talk.qc` (the window for asking questions). `lore.qc` holds every question and answer: change the words there.
 - `src\menu\` is what you see while no game is on: joining, loading, and the menu on Esc.
-- `src\shared\threat.qc` says how much stronger monsters get from place to place, run to run and with Nightmare. `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
+- `src\shared\herofile.qc` reads and writes the hero files. `src\shared\threat.qc` says how much stronger monsters get from place to place, run to run and with Nightmare. `src\shared\grid.qc` is the level plan that both sides read. `src\shared\skills.qc` holds the
   skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you. `qdc\glsl\qdc_scene.glsl` goes over the finished picture.
 

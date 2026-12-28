@@ -1,4 +1,8 @@
 // wardrobe.qc
+// (Since round 42 a hero has one class for life, and what had been put aside went to
+// a hero of its own: Old_Hero in shared/herofile.qc. This is still here for testing,
+// where a class can be changed.)
+//
 // Every class keeps what is its own. When a hero changes class, the weapons the
 // new one has no use for are put aside with the old class, and so is what that
 // class had learned. Changing back takes it all up again. Armour, rings and the
@@ -115,12 +119,8 @@ void Class_Aside(entity p, float was, float now)
 	Growth_Stats(p);
 }
 
-// "Do you really want to?" The answer is a click (src/csqc/classask.qc).
-void Class_Ask(entity p, float c)
+// Everybody has one class for life
+void Class_Ask(entity p)
 {
-	if (clienttype(p) != CLIENTTYPE_REAL)
-		return;
-	Evt_Begin(EVT_ASKCLASS);
-	WriteByte(MSG_MULTICAST, c);
-	Evt_End(p);
+	centerprint(p, strcat("You are a ", Class_Name(p.qdc_class), "\n\nTo play another class, make a new\nhero on the title screen"));
 }

@@ -79,7 +79,6 @@
 #define EVT_BOSS       6     // the name of the boss
 #define EVT_SAY        7     // somebody in the village speaks: entity number, words
 #define EVT_SENSE      8     // Stitched Eyes: where the monsters are
-#define EVT_SAVED      9     // there is a campaign to go back to: who|where|when
 #define EVT_SHEET      10    // the character screen: everything about you, in lines
 #define EVT_SIGN       11    // something good happened to a hero: what, whom, how much (csqc/signs.qc)
 #define EVT_MARK       12    // a place on the floor to be off, or to be on (csqc/signs.qc)
@@ -88,8 +87,10 @@
 #define EVT_NOTE       15    // something somebody wrote: title, words (no title: put it away)
 #define EVT_STASH_GONE 16    // something you took out of your chest in the town
 #define EVT_STASH_ITEM 17    // and something in it
-#define EVT_ASKCLASS   18    // you have a class already: really change to this one?
 #define EVT_TALK       19    // somebody you spoke to answers: who, whether you asked for more, words, the line about work ("" = none)
+#define HERO_PIECE     700   // letters of a hero that travel at once (ssqc/heroes.qc, csqc/herosync.qc)
+#define EVT_HERO       18    // one piece of a hero for their file: which, of how many, whether it is the one being played, the piece
+#define EVT_HEROASK    9     // the server wants this piece of that hero
 #define EVT_QUESTS     20    // the jobs the team has, and where on this map to go (csqc/quests.qc)
 
 // Things on a vendor's shelf that aren't ordinary items

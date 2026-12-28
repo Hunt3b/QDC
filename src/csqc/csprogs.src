@@ -18,6 +18,8 @@
 	../shared/threat.qc
 	fontdata.qc
 	text.qc
+	../shared/herofile.qc
+	herosync.qc
 	keys.qc
 	worth.qc
 	camera.qc
@@ -47,7 +49,6 @@
 	settings.qc
 	lore.qc
 	talk.qc
-	classask.qc
 	input.qc
 	skilltree.qc
 	sheet.qc
@@ -55,6 +56,7 @@
 	notices.qc
 	madness.qc
 	hud.qc
+	select.qc
 	title.qc
 	main.qc
 #endlist

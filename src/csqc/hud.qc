@@ -62,37 +62,12 @@ vector card_pos(float i, float w, float h, float u)
 	return [x0 + i * (cdw + gap), h - (CARD_H + 12) * u, 0];
 }
 
-#define CARD_SAVED 9
 void Class_Cards_Draw(float w, float h, float u)
 {
 	card_hover = 0;
-	if (saved_game && !getstatf(STAT_QDC_LEVEL) && !inv_open && !set_open && !sk_open && !sheet_open)
-	{
-		if (getstatf(STAT_QDC_CLASS))
-		{
-			string back = "Press B to go back to your saved game instead";
-			Inv_Text([(w - Text_Width(back, FALSE, [6 * u, 6 * u, 0])) / 2, h - 66 * u, 0], back, 6 * u, '0.72 0.66 0.56');
-			return;
-		}
-		tokenizebyseparator(saved_game, "|");
-		vector sp = [w / 2 - 128 * u, h - (CARD_H + 76) * u, 0], ss = [256 * u, 42 * u, 0];
-		float on = Inv_CursorIn(sp, ss);
-		if (on)
-			card_hover = CARD_SAVED;
-		drawfill(sp, ss, on ? '0.2 0.09 0.05' : '0.08 0.045 0.035', 0.94, 0);
-		drawfill(sp, [ss_x, u, 0], '0.8 0.5 0.25', 1, 0);
-		drawfill(sp + [0, ss_y - u, 0], [ss_x, u, 0], '0.8 0.5 0.25', 1, 0);
-		drawfill(sp, [u, ss_y, 0], '0.8 0.5 0.25', 1, 0);
-		drawfill(sp + [ss_x - u, 0, 0], [u, ss_y, 0], '0.8 0.5 0.25', 1, 0);
-		Inv_Text(sp + [9 * u, 6 * u, 0], "CONTINUE YOUR GAME", 9 * u, on ? '1 0.85 0.55' : '1 0.72 0.4');
-		Inv_Text(sp + [ss_x - 9 * u - Text_Width("click, or press B", FALSE, [5.4 * u, 5.4 * u, 0]), 30 * u, 0], "click, or press B", 5.4 * u, '0.62 0.53 0.4');
-		Inv_Text(sp + [9 * u, 19 * u, 0], argv(0), 6.6 * u, '0.86 0.79 0.67');
-		Inv_Text(sp + [9 * u, 29.5 * u, 0], argv(1), 6.2 * u, '0.66 0.59 0.49');
-		Inv_Text(sp + [ss_x - 9 * u - Text_Width(argv(2), FALSE, [6 * u, 6 * u, 0]), 19 * u, 0], argv(2), 6 * u, '0.66 0.59 0.49');
-	}
-	if (getstatf(STAT_QDC_CLASS) || inv_open || set_open || sk_open)
+	if (getstatf(STAT_QDC_CLASS) || inv_open || set_open || sk_open || Hero_OnTheWay())
 		return;
-	string t = saved_game ? "Or begin a new one: click a card, press 1-4, or step onto a shrine" : "Choose your class: click a card, press 1-4, or step onto a shrine";
+	string t = "Choose your class: click a card, press 1-4, or step onto a shrine";
 	Inv_Text([(w - Text_Width(t, FALSE, [8 * u, 8 * u, 0])) / 2, h - (CARD_H + 26) * u, 0], t, 8 * u, '0.87 0.76 0.57');
 	float i;
 	for (i = 0; i < 4; i++)
@@ -121,13 +96,6 @@ float Class_CardClick()
 {
 	if (!card_hover)
 		return FALSE;
-	if (card_hover == CARD_SAVED)
-	{
-		cvar_set("qdc_newgame", "0");
-		localcmd("cmd qdc_continue\n");
-		saved_game = __NULL__;
-		return TRUE;
-	}
 	localcmd(strcat("cmd qdc_class ", ftos(card_hover), "\n"));
 	return TRUE;
 }
@@ -610,11 +578,10 @@ void Hud_Draw(float w, float h)
 	Class_Cards_Draw(w, h, u);
 	Sk_Draw(w, h, u);
 	Talk_Draw(w, h, u);
-	Ask_Draw(w, h, u);
 	Note_Draw(w, h, u);
 	Shop_Draw(w, h, u);
 	// Above the bar, or above whatever else is down there, but under what is said about an item
-	Notices_Draw(w, talk_open ? talk_top - 4 * u : (getstatf(STAT_QDC_CLASS) ? h - 74 * u : h - (saved_game ? 176 : 118) * u), u);
+	Notices_Draw(w, talk_open ? talk_top - 4 * u : (getstatf(STAT_QDC_CLASS) ? h - 74 * u : h - 118 * u), u);
 	Inv_Draw(w, h, u);
 	Body_Draw(u);
 	Shop_Tip(w, h, u);

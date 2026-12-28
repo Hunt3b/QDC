@@ -99,7 +99,7 @@ float Input_Key(float k)
 	float act = Key_Act(k), cl = getstatf(STAT_QDC_CLASS);
 	if (Set_Key(k))
 		return TRUE;
-	if (Ask_Key(k) || Sheet_Key(k, act) || Talk_Key(k, act))
+	if (Sheet_Key(k, act) || Talk_Key(k, act))
 		return TRUE;
 	if (k == K_ESCAPE && (set_open || inv_open || sk_open))
 	{
@@ -111,13 +111,6 @@ float Input_Key(float k)
 	if (!cl && k >= '1' && k <= '4')
 	{
 		localcmd(strcat("cmd qdc_class ", ftos(k - '0'), "\n"));
-		return TRUE;
-	}
-	if ((k == 'b' || (k == 'c' && !cl)) && saved_game && !getstatf(STAT_QDC_LEVEL))
-	{
-		cvar_set("qdc_newgame", "0");
-		localcmd("cmd qdc_continue\n");
-		saved_game = __NULL__;
 		return TRUE;
 	}
 	switch (act)
@@ -223,7 +216,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				return TRUE;
 			if (Set_Click(b))
 				return TRUE;
-			if (Ask_Click() || Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
+			if (Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
 			if (b == 2)
 				return Input_Key(scanx);

@@ -213,6 +213,7 @@ void Hero_Hand(float hand, float fa, float fb, float lf, float yaw, float sc)
 }
 
 entity hv_wep;
+float hv_dim;                  // on the title screen: weapons lit by what is there, this strongly
 void Hero_Weapon(float base, float look, float hand, float fa, float fb, float lf, vector o, float yaw, float sc, float a)
 {
 	string mdl = Weapon_Model(base);
@@ -226,9 +227,11 @@ void Hero_Weapon(float base, float look, float hand, float fa, float fb, float l
 	e.origin = o + hw_org;
 	e.angles = vectoangles(hw_fwd, crossproduct(hw_fwd, hw_left));
 	e.scale = sc * 1.08;
-	e.colormod = Weapon_Tint(look) * 0.85;
+	e.colormod = Weapon_Tint(look) * (hv_dim ? hv_dim : 0.85);
 	e.alpha = a;
-	e.effects = EF_FULLBRIGHT;
+	e.effects = hv_dim ? 0 : EF_FULLBRIGHT;
+	e.drawflags = hv_dim ? 6 : 0;
+	e.abslight = hv_dim ? 0.3 : 0;
 	Hero_ViewEnt(e, hw_fwd, crossproduct(hw_fwd, hw_left));
 	addentity(e);
 	if (look >= 3)

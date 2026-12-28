@@ -43,3 +43,9 @@ qdc/data/qdc_save.txt
 qdc/data/qdc_save_old.txt
 qdc/data/qdc_save_before39*.txt
 qdc/data/qdc_seen_*.txt
+qdc/data/qdc_save_before42*.txt
+qdc/data/qdc_hero*.txt
+qdc/data/qdc_last_hero.txt
+qdc/data/qdc_old_heroes.txt
+qdc/data/qdc_left.txt
+qdc/data/qdc_here.txt

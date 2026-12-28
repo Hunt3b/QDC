@@ -96,6 +96,7 @@ void ClientConnect()
 {
 	if (place_num == PLACE_TITLE)
 		return;
+	Hero_Blank(self);
 	Hero_FromParms();
 	bprint(self.netname, " joined\n");
 }
@@ -104,7 +105,7 @@ void ClientDisconnect()
 {
 	if (place_num == PLACE_TITLE)
 		return;
-	// Their gear goes with them, but the saved game remembers it.
+	// They have their hero as they were at the last save, and what is newer waits here.
 	Save_Write();
 	entity e;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))

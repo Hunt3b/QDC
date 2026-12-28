@@ -93,6 +93,25 @@ def porch():
             x, z = 74 + i * 6.6 + row * 3.3, DECK + row * 5.6
             D.append(prism([(x, 74), (x + 6, 74), (x + 6, 104 - r.uniform(0, 5)), (x, 104)], z, z + 5.4, "vil_beam", scale=.4))
     D.append(prism([(-196 + 12 * q[0], 88 + 12 * q[1]) for q in ((1, 0), (.707, .707), (0, 1), (-.707, .707), (-1, 0), (-.707, -.707), (0, -1), (.707, -.707))], DECK, DECK + 32, "mar_plank", scale=.4))
+    # --- the landing at the foot of the steps, where your heroes stand (src/csqc/select.qc)
+    L = 8
+    y = -64
+    while y > -128:                                                      # out from the steps
+        w = r.choice((11, 12, 14))
+        k = r.uniform(-.5, .3)
+        D.append(box(34 + r.uniform(-3, 2), max(-128, y - w) + .6, L - 4 + k, 92 + r.uniform(-2, 3), y, L + k, "mar_plank", scale=.5, ofs=(r.randrange(64), r.randrange(64))))
+        y -= w
+    x = -150
+    while x < 262:                                                       # and along the water
+        w = r.choice((11, 13, 14, 16))
+        k = r.uniform(-.6, .4)
+        D.append(box(x, -196 + r.uniform(-4, 3), L - 4 + k, min(262, x + w) - .6, -128 + r.uniform(-1, 3), L + k, "mar_plank", scale=.5, ofs=(r.randrange(64), r.randrange(64))))
+        x += w
+    D += [box(-148, -190, L - 12, 260, -184, L - 4, "vil_beam", scale=.6), box(-148, -140, L - 12, 260, -134, L - 4, "vil_beam", scale=.6)]
+    for x, tall in ((-146, 60), (-40, 14), (66, 13), (166, 15), (252, 60)):
+        D.append(box(x - 4, -200, -88, x + 4, -192, 15 if tall > 50 else tall, "vil_beam", scale=.5))
+        D.append(box(x - 4, -132, -88, x + 4, -124, tall, "vil_beam", scale=.5))
+        D.append(box(x - 5, -133, tall - 5, x + 5, -123, tall - 3, "qdc_metal", scale=.4))
     # --- light: the window, and a little of the moon
     m.ents += [("info_player_start", (-20, -300, 40), dict(angle=90)),
                ("light", (-140, wall - 10, DECK + 50), dict(light=150, _color="1 0.62 0.26")),

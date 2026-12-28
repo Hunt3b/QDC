@@ -1367,6 +1367,7 @@ float Inv_Give(entity p, entity it, float equip)
 {
 	entity own = it.owner;
 	string cls = it.classname;
+	Save_Soon();
 	it.owner = p;
 	it.classname = "invitem";
 	it.it_equip = 0;
@@ -2086,6 +2087,7 @@ void Inv_Move(entity p, entity it, float gx, float gy)
 
 void Inv_Drop(entity p, entity it)
 {
+	Save_Soon();
 	makevectors([0, p.angles_y, 0]);
 	it.loot_kind = LOOT_ITEM;
 	Loot_Place(it, p.origin + v_forward * 40 + '0 0 8');
@@ -2136,7 +2138,7 @@ void Class_Arm(entity p)
 }
 
 void Class_Aside(entity p, float was, float now);     // wardrobe.qc
-void Class_Ask(entity p, float c);
+void Class_Ask(entity p);
 
 // Starting weapon for each class, already in hand. Not for one who has a weapon.
 void Class_GiveStarter(entity p)
@@ -2162,17 +2164,13 @@ void Class_GiveStarter(entity p)
 	it.it_equip = SLOT_OFF;
 }
 
+float Hero_Expected(entity p);        // heroes.qc
 void Player_SetClass(entity p, float c)
 {
 	float was = p.qdc_class;
 	if (c < CLASS_WARDEN || c > CLASS_STALKER)
 		return;
-	if (p.in_dungeon && was)
-	{
-		sprint(p, "You can only change class in the village\n");
-		return;
-	}
-	if (was == c)
+	if (was == c || Hero_Expected(p))
 		return;
 	p.qdc_class = c;
 	p.qdc_classstat = c;
@@ -2183,7 +2181,7 @@ void Player_SetClass(entity p, float c)
 	Inv_Changed(p);              // (brings the health down to what they have)
 	sound(p, CHAN_AUTO, "items/protect.wav", 1, ATTN_NORM);
 	particle(p.origin, '0 0 4', 15, 80);
-	centerprint(p, strcat("You are a ", Class_Name(c), (place_num != PLACE_TOWN) ? "" : (was ? strcat("\nWhat the ", Class_Name(was), " held is kept for them") : "\nStep into the gate to begin")));
+	centerprint(p, strcat("You are a ", Class_Name(c), (place_num != PLACE_TOWN) ? "" : "\nStep into the gate to begin"));
 }
 
 void Shop_Buy(entity p, float n);
@@ -2191,10 +2189,9 @@ void Shop_Sell(entity p, float n);
 void Stash_Put(entity p, entity it, float gx, float gy);     // stash.qc
 void Stash_Take(entity p, entity it);
 void Skill_Cast(entity p, float n);
-void Save_Hello(entity p, string id);
+void Hero_Handover(entity host, float n, string whom);     // heroes.qc
 void Save_Write();
 void Rule_Set(entity p, string what, float v);        // rules.qc
-void Save_Continue(entity p);
 
 // Client console commands ("cmd ...") sent by the client code.
 // Testing: the plan of the place you're standing, in the console.
@@ -2306,21 +2303,19 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_hello")
 	{
-		string who = argv(1);
 		Inv_Unsent(self);            // their screen has only just begun
 		Inv_Send(self);
-		Save_Hello(self, who);
 		return;
 	}
-	if (c == "qdc_continue")
+	if (c == "qdc_waiting" || c == "qdc_handover")
 	{
-		Save_Continue(self);
+		Hero_Handover(self, stof(argv(1)), argv(2));
 		return;
 	}
 	if (c == "qdc_class")
 	{
-		if (self.qdc_class && argv(2) != "yes")
-			Class_Ask(self, stof(argv(1)));
+		if (self.qdc_class)
+			Class_Ask(self);
 		else
 			Player_SetClass(self, stof(argv(1)));
 		return;

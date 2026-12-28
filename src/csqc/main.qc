@@ -136,8 +136,7 @@ float CSQC_ConsoleCommand(string cmd)
 	tokenize(cmd);
 	if (argv(0) == "qdc_adopt")
 	{
-		cvar_set("qdc_me", argv(1));
-		Set_Save();
+		Hero_Choose(argv(1));
 		return TRUE;
 	}
 	if (argv(0) == "qdc_opensettings")
@@ -176,7 +175,8 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	if (!said_hello && player_localentnum)
 	{
 		said_hello = TRUE;
-		localcmd(strcat("cmd qdc_hello ", cvar_string("qdc_me"), "\n"));
+		localcmd("cmd qdc_hello\n");
+		Hero_Hello();
 	}
 	// Black background: anything the camera sees outside the level stays dark.
 	drawfill('0 0 0', [vwidth, vheight, 0], '0 0 0', 1, 0);

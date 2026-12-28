@@ -448,7 +448,14 @@ void Title_Scene(float w, float h)
 	vector lean = [cursor_pos_x / w - 0.5, cursor_pos_y / h - 0.5, 0];
 	player_org = [0, 40, 72];
 	cam_origin = [74 + 7 * sin(t * 0.11) + lean_x * 9, -352 + 6 * sin(t * 0.07), 66 + 2.2 * sin(t * 0.43) - lean_y * 4];
-	vector ang = vectoangles([44, 60, 95] - cam_origin);
+	vector at = [44, 60, 95];
+	if (se_glide > 0)                                                   // back and up, till the landing is in front of us
+	{
+		k = se_glide * se_glide * (3 - 2 * se_glide);
+		cam_origin = cam_origin * (1 - k) + (SE_EYE + [5 * sin(t * 0.11) + lean_x * 7, 0, 1.4 * sin(t * 0.43) - lean_y * 3]) * k;
+		at = at * (1 - k) + SE_LOOK * k;
+	}
+	vector ang = vectoangles(at - cam_origin);
 	ang_x = -ang_x;
 	ang_z = 0.35 * sin(t * 0.31);
 	cam_first = FALSE;
@@ -488,6 +495,7 @@ void Title_Scene(float w, float h)
 		Title_Thing((q_x == 1) ? "title/cypress1.iqm" : "title/cypress2.iqm", ti_tree[i], q_z, q_y, t / 9 + i * 0.37, 48, '0.8 0.95 1.1');
 	}
 
+	Sel_Scene();
 	Title_Falls();
 	Title_Dragon();
 	Title_Mist(7, 0.5, 0);
@@ -526,12 +534,18 @@ void Title_Scene(float w, float h)
 #define TM_QUIT 6
 #define TM_BACK 7
 #define TM_CONNECT 8
+#define TM_PLAY 9
+#define TM_HERO 10
+#define TM_DELETE 11
+#define TM_CREATE 12
+#define TM_REALLY 13
+#define TM_KEEP 14
 
-float ti_page;                  // 0 the menu, 1 hosting, 2 joining
+// ti_page (select.qc): the title is 0, the heroes 3. Hosting and joining go back to the heroes.
 float ti_pick, ti_over;         // the line the arrow keys are on, and the one under the pointer
 float ti_many;                  // how many lines
-float ti_what[8];
-string ti_saved;                // "Warden, level 12|The Tithewood|Dec 27, 21:14"
+float ti_what[10];
+string ti_saved;                // where the campaign on this computer has got to
 float ti_looked;
 string ti_room, ti_typed, ti_said;
 
@@ -568,28 +582,15 @@ void Title_Why()
 string Level_Title(float n);    // hud.qc
 string Class_Title(float c);
 
-// The saved game lies on the host's own computer, so it can be read here
+// The saved campaign lies on the host's own computer, so it can be read here
 void Title_Look()
 {
-	float f = fopen("qdc_save.txt", FILE_READ), n = 0;
-	string s, where = "", who = "", mine = cvar_string("qdc_me");
+	string all = File_All(SAVE_FILE), s;
+	float n = 0;
 	ti_looked = TRUE;
-	if (f < 0)
-		return;
-	while ((s = fgets(f)))
-	{
+	while ((s = Block_Line(all, n++)) != "")
 		if (substring(s, 0, 2) == "C|" && tokenizebyseparator(s, "|") > 3)
-			where = strcat(Level_Title(stof(argv(1))), stof(argv(2)) ? strcat(", run ", ftos(stof(argv(2)) + 1)) : "", stof(argv(5)) ? strcat(", Nightmare ", argv(5)) : "", "    ", argv(3));
-		if (substring(s, 0, 2) == "H|" && tokenizebyseparator(s, "|") > 10)
-		{
-			n++;
-			if (argv(1) == mine || n == 1)
-				who = strcat(Class_Title(stof(argv(2))), ", level ", argv(9));
-		}
-	}
-	fclose(f);
-	if (n && where != "")
-		ti_saved = strzone(strcat(who, (n > 2) ? strcat(", and ", ftos(n - 1), " others") : ((n > 1) ? ", and one other" : ""), "|", where));
+			ti_saved = strzone(strcat(Level_Title(stof(argv(1))), stof(argv(2)) ? strcat(", run ", ftos(stof(argv(2)) + 1)) : "", stof(argv(5)) ? strcat(", Nightmare ", argv(5)) : "", "    ", argv(3)));
 }
 
 string Title_Line(float k)
@@ -597,7 +598,13 @@ string Title_Line(float k)
 	switch (k)
 	{
 	case TM_CONTINUE: return "Continue";
-	case TM_NEW: return ti_saved ? "New game" : "Start game";
+	case TM_NEW: return ti_saved ? "New campaign" : "Begin";
+	case TM_PLAY: return "Play";
+	case TM_HERO: return "New hero";
+	case TM_DELETE: return "Delete hero";
+	case TM_CREATE: return "Create";
+	case TM_REALLY: return "Yes, delete";
+	case TM_KEEP: return "No, keep";
 	case TM_HOST: return "Host co-op";
 	case TM_JOIN: return "Join a friend";
 	case TM_SETTINGS: return "Settings";
@@ -607,27 +614,49 @@ string Title_Line(float k)
 	return "Back";
 }
 
+void Title_Add(float k) { ti_what[ti_many++] = k; }
 void Title_List()
 {
 	ti_many = 0;
-	if (ti_page == 2)
+	switch (ti_page)
 	{
-		ti_what[ti_many++] = TM_CONNECT;
-		ti_what[ti_many++] = TM_BACK;
+	case PG_TITLE:
+		Title_Add(TM_PLAY);
+		Title_Add(TM_SETTINGS);
+		Title_Add(TM_QUIT);
 		return;
-	}
-	if (ti_saved)
-		ti_what[ti_many++] = TM_CONTINUE;
-	ti_what[ti_many++] = TM_NEW;
-	if (ti_page == 1)
-	{
-		ti_what[ti_many++] = TM_BACK;
+	case PG_JOIN:
+		Title_Add(TM_CONNECT);
+		break;
+	case PG_CREATE:
+		Title_Add(TM_CREATE);
+		break;
+	case PG_DELETE:
+		Title_Add(TM_KEEP);
+		Title_Add(TM_REALLY);
 		return;
+	case PG_HEROES:
+		if (se_n)
+		{
+			if (ti_saved)
+				Title_Add(TM_CONTINUE);
+			Title_Add(TM_NEW);
+			Title_Add(TM_HOST);
+			Title_Add(TM_JOIN);
+		}
+		else
+			Title_Add(TM_JOIN);             // a hero of theirs may be waiting there
+		if (se_n < SE_MAKE)
+			Title_Add(TM_HERO);
+		if (se_n)
+			Title_Add(TM_DELETE);
+		break;
+	case PG_HOST:
+		if (ti_saved)
+			Title_Add(TM_CONTINUE);
+		Title_Add(TM_NEW);
 	}
-	ti_what[ti_many++] = TM_HOST;
-	ti_what[ti_many++] = TM_JOIN;
-	ti_what[ti_many++] = TM_SETTINGS;
-	ti_what[ti_many++] = TM_QUIT;
+	Title_Add(TM_BACK);
 }
 
 void Title_Right(float x, float y, string s, float sz, vector rgb, float a)
@@ -651,11 +680,9 @@ void Title_Shade(float x0, float x1, float y0, float y1, float whole, float left
 #define TI_SEATS 4
 string Title_Name(float i)
 {
-	string s = getplayerkeyvalue(i, "name"), low = strtolower(s);
-	if (substring(low, 0, 1) == "(" && substring(low, 2, 1) == ")")
-		low = substring(low, 3, -1);          // the second "player" to join is "(1)player"
-	if (low == "player" || low == "unnamed" || low == "lq player" || substring(low, 0, 8) == "player (")
-		return i ? strcat("Player ", ftos(i + 1)) : "Host";       // most people never set a name
+	string s = getplayerkeyvalue(i, "name");
+	if (Name_Plain(s))
+		return i ? strcat("Player ", ftos(i + 1)) : "Host";
 	return s;
 }
 
@@ -707,13 +734,15 @@ void Title_Menu(float w, float h, float u)
 		return;
 	if (player_localnum > 0)
 	{
+		if (ti_page == PG_TITLE && se_n)
+			ti_page = PG_HEROES;             // time to think again about whom to take
 		Title_Who(right, h - 40 * u, u, TRUE);
 		Title_Right(right, h - 30 * u, "Waiting for your host to begin", sz, '1 0.82 0.55', 0.7 + 0.3 * sin(cltime * 2));
 		ti_many = 0;
 		return;
 	}
 	// Who is here: while hosting, and also when somebody came in by address without that
-	float over = 0, crowd = (ti_page == 1 || (!ti_page && Title_Crowd() > 1));
+	float over = 0, crowd = (ti_page == PG_HOST || ((!ti_page || ti_page == PG_HEROES) && Title_Crowd() > 1));
 	if (crowd)
 		over = Title_Who(right, 0, u, FALSE);
 	top -= over;
@@ -740,6 +769,10 @@ void Title_Menu(float w, float h, float u)
 		float fs = Text_Fit(t, 8.4 * u, 120 * u);
 		Text_Draw(bp + [5 * u, 4.5 * u, 0], t, [fs, fs, 0], '1 0.95 0.82', 1, 0);
 	}
+	if (ti_what[0] == TM_CONTINUE && ti_page == PG_HEROES && !crowd)
+	{
+		Title_Right(right, top - 11 * u, ti_saved, 6.2 * u, '0.75 0.76 0.74', 1);
+	}
 	for (i = 0; i < ti_many; i++)
 	{
 		string s = Title_Line(ti_what[i]);
@@ -753,13 +786,6 @@ void Title_Menu(float w, float h, float u)
 		Title_Right(right, y, s, sz, a ? '1 0.78 0.36' : '0.84 0.82 0.76', 1);
 		if (a)
 			drawfill([right + 5 * u, y + 1 * u, 0], [2 * u, 10 * u, 0], '1 0.5 0.16', 0.7 + 0.3 * sin(cltime * 4), 0);
-		if (a && ti_what[i] == TM_CONTINUE)
-		{
-			tokenizebyseparator(ti_saved, "|");
-			string who = argv(0), where = argv(1);
-			Title_Right(right - wide - 12 * u, y - 1 * u, who, 6.4 * u, '1 0.86 0.62', 1);
-			Title_Right(right - wide - 12 * u, y + 7 * u, where, 6 * u, '0.75 0.76 0.74', 1);
-		}
 		y += row;
 	}
 	if (ti_why && !ti_gone)
@@ -780,13 +806,51 @@ void Title_Do(float k)
 	localsound("misc/menu2.wav");
 	ti_said = __NULL__;
 	ti_why = ti_why2 = __NULL__;
+	if (k == TM_CONTINUE || k == TM_NEW || k == TM_CONNECT)
+		Sel_Commit();
+	if (k == TM_CONTINUE || k == TM_NEW)
+		cvar_set("qdc_newgame", (k == TM_NEW) ? "1" : "0");
 	switch (k)
 	{
 	case TM_CONTINUE:
 	case TM_NEW:
 		ti_gone = cltime;
 		return;
+	case TM_PLAY:
+		Sel_Read();
+		ti_page = PG_HEROES;
+		ti_pick = 0;
+		return;
+	case TM_HERO:
+		Sel_New();
+		ti_page = PG_CREATE;
+		ti_pick = 0;
+		return;
+	case TM_CREATE:
+		if (Sel_Create())
+		{
+			ti_page = PG_HEROES;
+			ti_pick = 0;
+		}
+		else
+			ti_said = "Give them a name first";
+		return;
+	case TM_DELETE:
+		ti_page = PG_DELETE;
+		ti_pick = 0;
+		return;
+	case TM_REALLY:
+		Sel_Delete();
+		ti_page = PG_HEROES;
+		ti_pick = 0;
+		return;
+	case TM_KEEP:
+		ti_page = PG_HEROES;
+		ti_pick = 0;
+		return;
 	case TM_HOST:
+		if (!ti_room && substring(cvar_string("sv_public"), 0, 1) == "/" && strlen(cvar_string("sv_public")) > 1)
+			ti_room = strzone(substring(cvar_string("sv_public"), 1, -1));      // Host co-op.bat has one
 		if (!ti_room)
 			ti_room = strzone(sprintf("qdc%d%d", 1000 + floor(random() * 8999), 1000 + floor(random() * 8999)));
 		localcmd(strcat("sv_public /", ti_room, "\n"));
@@ -816,10 +880,10 @@ void Title_Do(float k)
 		localcmd("quit force\n");
 		return;
 	case TM_BACK:
-		if (ti_page == 1)
+		if (ti_page == PG_HOST)
 			localcmd("sv_public 0\n");
 		ti_pick = 0;
-		ti_page = 0;
+		ti_page = (ti_page == PG_HEROES) ? PG_TITLE : PG_HEROES;
 	}
 }
 
@@ -862,12 +926,16 @@ float Title_Key(float k, float c)
 	{
 		if (ti_over >= 0)
 			Title_Do(ti_what[ti_over]);
+		else
+			Sel_Click();
 		return TRUE;
 	}
+	if (player_localnum > 0)
+		return Sel_Key(k, c) || k == K_ESCAPE;
 	if (k == K_ESCAPE)
 	{
 		if (ti_page)
-			Title_Do(TM_BACK);
+			Title_Do((ti_page == PG_DELETE) ? TM_KEEP : TM_BACK);
 		return TRUE;                    // Quake's own menu has nothing to add here
 	}
 	if (k == K_UPARROW || k == K_DOWNARROW)
@@ -882,6 +950,8 @@ float Title_Key(float k, float c)
 			Title_Do(ti_what[ti_pick]);
 		return TRUE;
 	}
+	if (Sel_Key(k, c))
+		return TRUE;
 	if (ti_page == 2)
 	{
 		if (k == K_BACKSPACE)
@@ -1034,7 +1104,8 @@ void Title_QuakeDraw(vector p, float wide, vector off, vector rgb, float lit)
 
 void Title_Logo(float w, float h, float u)
 {
-	vector sz = [h * 0.92, h * 0.46, 0], p = [(w - sz_x) / 2, h * 0.035, 0];
+	float near = 1 - 0.54 * se_glide * se_glide * (3 - 2 * se_glide);     // smaller when the heroes are out
+	vector sz = [h * 0.92, h * 0.46, 0] * near, p = [(w - sz_x) / 2, h * (0.035 - 0.03 * se_glide), 0];
 	float t = cltime, i, from = 0, glow = 0.50 + 0.12 * sin(t * 1.1) + 0.06 * sin(t * 2.7);
 	if (tq_n)
 	{
@@ -1044,7 +1115,7 @@ void Title_Logo(float w, float h, float u)
 			wide = wide * 1.5 / tq_tall;
 		vector o = [p_x + sz_x * 0.215 - wide / 2, p_y + sz_y * 0.19, 0];
 		for (i = 0; i < 6; i++)
-			Title_QuakeDraw(o, wide, [cos(i * 1.047), sin(i * 1.047) + 0.5, 0] * u * 1.1, '0.03 0.02 0.015', FALSE);
+			Title_QuakeDraw(o, wide, [cos(i * 1.047), sin(i * 1.047) + 0.5, 0] * u * 1.1 * near, '0.03 0.02 0.015', FALSE);
 		Title_QuakeDraw(o, wide, '0 0 0', '1 1 1', TRUE);
 	}
 	drawsubpic(p + [sz_x * from, 0, 0], [sz_x * (1 - from), sz_y, 0], "title/logo.tga", [from, 0, 0], [1 - from, 1, 0], '1 1 1', 1, 0);
@@ -1062,10 +1133,12 @@ void Title_View(float w, float h)
 	drawfill('0 0 0', [w, h, 0], '0 0 0', 1, 0);
 	if (cvar_string("r_postprocshader") != "")
 		cvar_set("r_postprocshader", "");
+	Sel_Frame();
 	Title_Scene(w, h);
 	float u = h / 400;
 	Text_Frame(h);
 	Title_Logo(w, h, u);
+	Sel_Draw(w, h, u);
 	Title_Menu(w, h, u);
 	Set_Draw(w, h, u);
 	// Out of the dark, and into it again

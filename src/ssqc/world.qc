@@ -66,7 +66,6 @@ void worldspawn()
 	level_deep = Place_Cave(place_num) ? 3 : level_num;
 	Delve_Read();
 	registercvar("qdc_from", "0");
-	registercvar("qdc_takeup", "0");
 	registercvar("qdc_wood", "");
 	registercvar("qdc_trip", "0");
 	registercvar("qdc_deeds", "0");
@@ -242,6 +241,7 @@ void StartFrame()
 		Sight_Frame();
 	Riders_Frame();
 	Save_Frame();
+	Heroes_Frame();
 	Worth_Frame();
 	Rules_Frame();
 	Nem_Frame();

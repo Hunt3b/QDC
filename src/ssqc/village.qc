@@ -4,7 +4,7 @@
 
 // ---------------------------------------------------------------------------
 // Class shrines. Each shows a statue of its class (drawn by the client code)
-// and makes you that class when you step onto it. Somebody who has one is asked first.
+// and makes you that class when you step onto it. Somebody who has one keeps it.
 // ---------------------------------------------------------------------------
 
 float Shrine_Send(entity to, float sendflags)
@@ -44,7 +44,7 @@ void Shrine_Think()
 			else if (e.shrine_at != self)
 			{
 				e.shrine_at = self;
-				Class_Ask(e, self.qdc_class);
+				Class_Ask(e);
 			}
 		}
 		e = e.chain;

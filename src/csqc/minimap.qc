@@ -218,19 +218,9 @@ void Map_Recall()
 	fclose(f);
 }
 
-// A new campaign: all of it is unknown again. Picking a class begins one, but it
-// only counts once you leave the town, since until then you can still go back
-// to the old one.
+// A new campaign: all of it is unknown again. The title screen says when one begins, but
+// it only counts once you leave the town.
 var float autocvar_qdc_newgame = 0;
-float bare_for, bare_last;
-void Map_NewGame()
-{
-	if (getstatf(STAT_QDC_CLASS) && bare_for > 1.5 && mapname == "qdc_village")
-		cvar_set("qdc_newgame", "1");
-	bare_for = getstatf(STAT_QDC_CLASS) ? 0 : bare_for + bound(0, time - bare_last, 0.1);
-	bare_last = time;
-}
-
 void Map_Forget()
 {
 	float i, f, n = tokenize(SEEN_PLACES);
@@ -482,7 +472,6 @@ void Map_Update()
 	float e, i, x, y, found = FALSE;
 	vector o;
 	entity h;
-	Map_NewGame();
 	if (!mm_loaded)
 		Map_Load();
 	if (mm_loaded != 1)

@@ -7,7 +7,7 @@ void Title_World()
 	precache_model("progs/player.mdl");
 	clientstat(STAT_QDC_CLASS, EV_FLOAT, qdc_classstat);
 	clientstat(STAT_QDC_TALK, EV_FLOAT, qdc_talk);           // here: who has arrived, one bit each
-	string cv = "qdc_from qdc_wood qdc_deeds qdc_party qdc_run qdc_saved qdc_tier qdc_takeup qdc_dry qdc_marks qdc_quests";
+	string cv = "qdc_from qdc_wood qdc_deeds qdc_party qdc_run qdc_saved qdc_tier qdc_dry qdc_marks qdc_quests";
 	float n = tokenize(cv), i;
 	for (i = 0; i < n; i++)
 		registercvar(argv(i), (argv(i) == "qdc_wood" || argv(i) == "qdc_quests") ? "" : ((argv(i) == "qdc_party") ? "1" : "0"));
@@ -78,7 +78,6 @@ void Title_Go(entity p, string what)
 		if (to >= 0)
 		{
 			cvar_set("qdc_saved", "1");
-			cvar_set("qdc_takeup", "1");
 			cvar_set("qdc_from", "1");          // as if from the town
 		}
 	}

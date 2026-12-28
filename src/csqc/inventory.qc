@@ -45,7 +45,6 @@ vector inv_panel_size;
 float inv_cell;
 
 string sheet_text;          // sheet.qc
-string saved_game;          // the campaign we could go back to: who|where|when
 
 // The server tells which things are in the pack now. What we know of those stays; what is
 // new or different follows by itself.
@@ -89,7 +88,8 @@ void Inv_Keep(float n)
 void Stash_Read();              // stash.qc
 void Quests_Read();             // quests.qc
 void Talk_Read();               // talk.qc
-void Ask_Read();                // classask.qc
+void Hero_Piece();              // herosync.qc
+void Hero_Asked();
 void Stash_Remove(float ent);
 float stash_count;
 
@@ -135,8 +135,6 @@ void CSQC_Parse_Event()
 		Talk_Read();
 	else if (type == EVT_QUESTS)
 		Quests_Read();
-	else if (type == EVT_ASKCLASS)
-		Ask_Read();
 	else if (type == EVT_SAY)
 		Say_Read();
 	else if (type == EVT_SENSE)
@@ -151,8 +149,10 @@ void CSQC_Parse_Event()
 		Note_Read();
 	else if (type == EVT_HUNTERS)
 		Hunters_Read();
-	else if (type == EVT_SAVED)
-		saved_game = strzone(readstring());
+	else if (type == EVT_HERO)
+		Hero_Piece();
+	else if (type == EVT_HEROASK)
+		Hero_Asked();
 	else if (type == EVT_BOSS)
 		boss_name = strtoupper(readstring());
 	else if (type == EVT_TARGET)
