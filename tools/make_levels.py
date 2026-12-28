@@ -119,14 +119,14 @@ UNDER = dict(
     floor="und_floor", floor2="und_floor2", metal="und_floor2", side="und_wall", wall="und_wall", wall2="und_wall2",
     trim="vil_castle", pillar="vil_castle", door="dun_door", door_x="dun_doorx", cracked="und_crack", raised="vil_slab",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_oil", hazard_light=230, hazard_color="1 0.6 0.2",
-    torch_color="1 0.6 0.24", torch=350, ambient=250, ambient_color="0.62 0.74 0.7", minlight=16, patch=0.3,
+    torch_color="1 0.6 0.24", torch=400, ambient=330, ambient_color="0.62 0.74 0.7", minlight=22, patch=0.3,
     rooms=("cells", "crypt", "wards", "maze", "nooks", "canal", "trenches", "keep", "flooded", "hall", "well", "spine", "catwalk"))
 HALLS = dict(
     deck=("vil_beam", "vil_beam"), wall_mix=0.28,
     floor="kep_floor", floor2="kep_floor2", metal="kep_carpet", side="kep_wall", wall="kep_wall", wall2="kep_wall2",
     trim="kep_trim", pillar="kep_pillar", door="kep_door", door_x="kep_doorx", cracked="kep_crack", raised="kep_floor2",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_oil", hazard_light=250, hazard_color="1 0.6 0.2",
-    torch_color="1 0.62 0.26", torch=380, ambient=290, ambient_color="0.72 0.68 0.8", minlight=18, patch=0.26,
+    torch_color="1 0.62 0.26", torch=460, ambient=400, ambient_color="0.72 0.68 0.8", minlight=26, patch=0.26,
     decor=dict(tex="dun_books", w=112, d=22, h=112, at=(4.5, 7, 9, 11.5)),
     rooms=("hall", "commons", "nave", "throne", "colonnade", "cloister", "towers", "keep", "altar", "gantry", "perches", "arena", "wards", "terrace"))
 

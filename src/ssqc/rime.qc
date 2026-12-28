@@ -458,7 +458,7 @@ void qdc_drop()
 #define HF_C 6
 #define HF_TIRED 7
 #define HF_DIE 8
-#define HF_HEALTH 8800
+#define HF_HEALTH 7800
 
 .float hf_form, hf_next, hf_mark, lk_form;
 

@@ -114,7 +114,7 @@ string Set_Text(float s, float n)
 	case 83: return "+9% attack speed, +6% critical chance";
 	case 84: return "Below half your health you are alight: 30% more damage, and what is near you burns. Medkits give you half";
 	case 92: return "+7% critical chance, 10% to all resistances";
-	case 93: return "+10% damage, +3% life steal";
+	case 93: return "+16% damage, +3% life steal";
 	case 94: return "Half of every wound is written down and paid over five seconds, and each kill strikes out a third of what you owe. A fifth of your health is the deposit";
 	case 42: return "+8% damage, +4% critical chance, 20% lightning resistance";
 	case 43: return strcat("+", ftos(rint(5 * k)), " health for every kill");
@@ -253,7 +253,7 @@ void Set_Stats(entity p)
 			case SET_HARNESS: sdmg += 10; sstam += 30; break;
 			case SET_PARTY: sarm += 6; sstam += 40; break;
 			case SET_HOUSE: sspd += 9; scrit += 6; break;
-			case SET_ACCOUNT: sdmg += 10; sleech += 3; break;
+			case SET_ACCOUNT: sdmg += 16; sleech += 3; break;
 			}
 		if (n >= 4)
 			p.st_set = p.st_set | pow(2, s);

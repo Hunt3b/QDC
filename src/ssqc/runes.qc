@@ -196,7 +196,7 @@ void Rune_Heavy(entity p, vector dir)
 // ---------------------------------------------------------------------------
 // From T_Damage. A hero strikes a monster: how hard, after all?
 // ---------------------------------------------------------------------------
-.float rune_ice, rune_icetime, rune_next, rune_crowd, rune_look, rune_ward;
+.float rune_ice, rune_icetime, rune_next, rune_crowd, rune_look, rune_ward, rune_fehu;
 
 float Rune_Strikes(entity e, entity p, float damage, float heavy)
 {
@@ -209,8 +209,11 @@ float Rune_Strikes(entity e, entity p, float damage, float heavy)
 		return damage;
 	if (p.st_rune & RUNE_BIT(RUNE_UR))
 		damage = damage * (1 + 0.05 * p.rune_crowd);
-	if ((p.st_rune & RUNE_BIT(RUNE_FEHU)) && p.health < p.max_health * 0.34 && p.health > 0)
-		Hero_Heal(p, min(damage * 0.1, p.max_health * 0.04));
+	if ((p.st_rune & RUNE_BIT(RUNE_FEHU)) && p.health < p.max_health * 0.34 && p.health > 0 && time > p.rune_fehu)
+	{
+		p.rune_fehu = time + 0.35;             // however fast the blows come
+		Hero_Heal(p, min(damage * 0.1, p.max_health * 0.035));
+	}
 	if (rune_busy)
 		return damage;
 	if ((p.st_rune & RUNE_BIT(RUNE_TYR)) && e.health >= e.max_health)
@@ -228,7 +231,7 @@ float Rune_Strikes(entity e, entity p, float damage, float heavy)
 	}
 	if ((p.st_rune & RUNE_BIT(RUNE_ISA)) && time > e.rune_icetime)
 	{
-		e.rune_icetime = time + 0.14;
+		e.rune_icetime = time + 0.25;
 		e.rune_ice += 1;
 		e.fx_cold_until = max(e.fx_cold_until, time + 1.5);
 		particle(e.origin + '0 0 8', '0 0 1', 44, 8 * e.rune_ice);

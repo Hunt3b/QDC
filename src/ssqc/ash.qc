@@ -191,7 +191,7 @@ void qdc_keepdoor()
 #define DR_FOLD 10
 #define DR_CALLED 11
 #define DR_DIE 12
-#define DR_HEALTH 12600
+#define DR_HEALTH 9800
 #define DR_IN 560            // on the ground it stays inside the ring of stumps
 #define DR_UP 250
 
