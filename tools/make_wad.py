@@ -19,6 +19,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+from cold import cold_drawn
+
 # name in the wad -> file inside LibreQuake/texture-wads
 # Names starting with * are liquids, +0/+a are the two states of a switch.
 TEXTURES = {
@@ -174,13 +176,53 @@ TEXTURES = {
     "mew_floor": ("drawn", "mew_floor"),
     "mew_floor2": ("drawn", "mew_floor2"),
     "mew_crack": ("drawn", "mew_crack"),
+    # the far north, and the ice under it (cold.py)
+    "rim_snow": ("drawn", "rim_snow"),
+    "rim_snow2": ("drawn", "rim_snow2"),
+    "rim_path": ("drawn", "rim_path"),
+    "rim_red": ("drawn", "rim_red"),
+    "rim_rock": ("drawn", "rim_rock"),
+    "rim_log": ("drawn", "rim_log"),
+    "rim_roof": ("drawn", "rim_roof"),
+    "rim_carve": ("drawn", "rim_carve"),
+    "ice_floor": ("drawn", "ice_floor"),
+    "ice_floor2": ("drawn", "ice_floor2"),
+    "ice_wall": ("drawn", "ice_wall"),
+    "ice_red": ("drawn", "ice_red"),
+    "ice_wall2": ("drawn", "ice_wall2"),
+    "ice_crack": ("drawn", "ice_crack"),
+    "*slime_melt": ("drawn", "ice_melt"),
+    # the burnt country, and what stands over it
+    "ash_floor": ("drawn", "ash_floor"),
+    "ash_field": ("drawn", "ash_field"),
+    "ash_grass": ("drawn", "ash_grass"),
+    "ash_glass": ("drawn", "ash_glass"),
+    "kep_carpet": ("drawn", "kep_carpet"),
+    "*lava_oil": ("drawn", "kep_oil"),
+    "kep_wall": "lq_medieval/med_csl_brk8_1c.png",
+    "kep_wall2": "lq_medieval/med_csl_brk9_1.png",
+    "kep_floor": "lq_medieval/med_csl_flr4_4.png",
+    "kep_floor2": "lq_medieval/med_csl_flr4_5.png",
+    "kep_trim": "lq_medieval/med_dbrick5.png",
+    "kep_pillar": "lq_medieval/med_csl_brk19_t.png",
+    "kep_door": "lq_medieval/med_dr1b.png",
+    "kep_doorx": "lq_medieval/med_door4.png",
+    "kep_crack": ("lq_medieval/med_csl_brk8_1c.png", "cracks"),
+    "kep_glass": "lq_medieval/med_glass2.png",
+    "und_wall": "lq_medieval/med_csl_brk5.png",
+    "und_wall2": "lq_medieval/med_dbrick6.png",
+    "und_floor": "lq_medieval/med_csl_flr2_2.png",
+    "und_floor2": "lq_medieval/med_csl_flr4_4.png",
+    "und_crack": ("lq_medieval/med_csl_brk5.png", "cracks"),
 }
 
 
 # colours mixed in, and how much of the old colour goes: LibreQuake's gravel is blue
 TINT = {"tec_floor": ((0.6, 0.54, 0.47), 0.6), "tec_floor2": ((0.8, 0.78, 0.74), 0.3), "cav_floor": ((1.42, 1.2, 0.98), 0.75), "cav_wall": ((1.12, 1.05, 0.98), 0.35), "cav_crack": ((1.12, 1.05, 0.98), 0.35),
         "pst_wall": ((1.5, 1.62, 1.42), 0.6), "pst_crack": ((1.5, 1.62, 1.42), 0.6), "pst_wall2": ((0.86, 0.94, 0.84), 0.6), "pst_floor": ((1.5, 1.6, 1.46), 0.6), "pst_floor2": ((1.3, 1.36, 1.26), 0.5), "pst_trim": ((0.8, 0.86, 0.78), 0.6),
-        "mew_wall2": ((1.35, 1.2, 1.1), 0.3)}
+        "mew_wall2": ((1.35, 1.2, 1.1), 0.3),
+        "kep_wall": ((0.86, 0.84, 0.76), 0.35), "kep_crack": ((0.86, 0.84, 0.76), 0.35), "kep_wall2": ((0.9, 0.86, 0.76), 0.3), "kep_floor": ((1.5, 1.4, 1.2), 0.2), "kep_floor2": ((0.66, 0.6, 0.54), 0.45),
+        "kep_pillar": ((0.8, 0.76, 0.68), 0.4), "und_wall": ((1.5, 1.42, 1.2), 0.5), "und_crack": ((1.5, 1.42, 1.2), 0.5), "und_wall2": ((1.2, 1.2, 1.06), 0.3), "und_floor": ((1.7, 1.6, 1.4), 0.5), "und_floor2": ((1.15, 1.1, 1.0), 0.3)}
 
 BRIGHTEN = {"*slime_qdc": 2.3, "*slime_blood": 1.2, "*water_qdc": 1.5, "tec_floor2": 1.5}
 
@@ -673,6 +715,8 @@ def drawn(what):
     out = lambda rgb, glow=False: (Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), glow)
     if what[:4] == "far_":
         return far_drawn(what, out)
+    if what[:4] in ("rim_", "ice_", "ash_", "kep_"):
+        return cold_drawn(what, out, sys.modules[__name__])
     if what[:4] in ("fel_", "mew_"):
         return fell_drawn(what, out)
     if what[:4] in ("wod_", "bar_", "gro_", "pit_", "mar_"):
@@ -893,7 +937,7 @@ def drawn(what):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
 
 
-CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall", "pst_wall", "mew_wall")
+CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall", "pst_wall", "mew_wall", "ice_wall2", "und_wall", "kep_wall")
 
 
 def tinted(img, colour, grey):
