@@ -217,7 +217,10 @@ void worldspawn()
 void StartFrame()
 {
 	if (place_num == PLACE_TITLE)
+	{
+		Title_Frame();
 		return;
+	}
 	if (level_num && !gen_done)
 		Gen_Level();
 	if (!shuffled)

@@ -24,6 +24,7 @@ maps/*.bsp
 maps/*.lit
 qdc/ssqccore.txt
 qdc/csqccore.txt
+# (the one that belongs to csprogs.dat is added by hand: tools/keep_csprogs.py)
 qdc/csprogsvers/
 qdc/data/qdc_settings.txt
 __pycache__/

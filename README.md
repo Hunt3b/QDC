@@ -1,8 +1,13 @@
-# QDC: Quake Dungeon Crawler (prototype, round 37)
+# QDC: Quake Dungeon Crawler (prototype, round 38)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 37:**
+**New in round 38:**
+
+- **See who has joined.** **Host co-op** on the title screen lists everybody who is connected, by room name or by address, and who is still loading. Your friends see the same list while they wait.
+- **Joining at the title screen is quick.** Friends no longer fetch a file from the host that they already have, which could leave them on the red loading screen.
+
+**From round 37:**
 
 - **The Hoarfell and the other new country are slightly harder**, a clear step above the older late places. They suit heroes of about level 13 to 15 at the foot of the mountain, and get more dangerous from there.
 - **What you find there gets better to match**, a little with every place, on the ground and in the shops.
@@ -591,6 +596,7 @@ To rebuild after an edit:
   [TrenchBroom](https://trenchbroom.github.io) too.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
 - `tools\make_font.py` turns the font in `tools\fonts` into pictures and `src\csqc\fontdata.qc`.
+- `tools\keep_csprogs.py` has to run after every build of `src\csqc`, or friends who join wait for a file they already have.
 - `tools\make_portraits.py` sculpts and paints the faces of the townsfolk and vendors.
 - `tools\sharpen_textures.py` makes the finer walls and floors in `qdc\sharp` out of the maps' own textures (also needs scipy). Run it again after changing a texture.
 - `tools\make_models.py` builds the weapons and the bare trees out of tubes and balls, and has what the others share.

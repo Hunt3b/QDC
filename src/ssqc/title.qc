@@ -6,6 +6,7 @@ void Title_World()
 	place_num = PLACE_TITLE;
 	precache_model("progs/player.mdl");
 	clientstat(STAT_QDC_CLASS, EV_FLOAT, qdc_classstat);
+	clientstat(STAT_QDC_TALK, EV_FLOAT, qdc_talk);           // here: who has arrived, one bit each
 	string cv = "qdc_from qdc_wood qdc_deeds qdc_party qdc_run qdc_saved qdc_tier qdc_takeup";
 	float n = tokenize(cv), i;
 	for (i = 0; i < n; i++)
@@ -26,6 +27,17 @@ void Title_Player()
 	setorigin(self, e.origin);
 	self.view_ofs = '0 0 22';
 	self.velocity = '0 0 0';
+}
+
+// Everybody is told who is here, and not only on the way in
+void Title_Frame()
+{
+	entity p;
+	float here = 0;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		here |= pow(2, num_for_edict(p) - 1);
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		p.qdc_talk = here;
 }
 
 // The host has chosen (csqc/title.qc): a new game, or the saved one. Everybody who is

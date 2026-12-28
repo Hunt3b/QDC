@@ -613,6 +613,55 @@ void Title_Shade(float x0, float x1, float y0, float y1, float whole, float left
 	R_EndPolygon();
 }
 
+// Whoever is connected, by room name or by address: the first of them is the host.
+// Returns how high the list is; at the bottom of it is y. (draw = FALSE only measures.)
+#define TI_SEATS 4
+string Title_Name(float i)
+{
+	string s = getplayerkeyvalue(i, "name"), low = strtolower(s);
+	if (substring(low, 0, 1) == "(" && substring(low, 2, 1) == ")")
+		low = substring(low, 3, -1);          // the second "player" to join is "(1)player"
+	if (low == "player" || low == "unnamed" || low == "lq player" || substring(low, 0, 8) == "player (")
+		return i ? strcat("Player ", ftos(i + 1)) : "Host";       // most people never set a name
+	return s;
+}
+
+float Title_Crowd()
+{
+	float i, n = 0;
+	for (i = 0; i < TI_SEATS; i++)
+		if (getplayerkeyvalue(i, "name") != "")
+			n++;
+	return n;
+}
+
+float Title_Who(float right, float y, float u, float draw)
+{
+	float i, n = Title_Crowd(), here = getstatf(STAT_QDC_TALK), high = (n + 1) * 10 * u;
+	if (!draw)
+		return high;
+	y -= high;
+	Title_Right(right, y, sprintf("Connected: %g of %g", n, TI_SEATS), 6.6 * u, '0.8 0.78 0.7', 1);
+	for (i = 0; i < TI_SEATS; i++)
+	{
+		string s = getplayerkeyvalue(i, "name");
+		if (s == "")
+			continue;
+		y += 10 * u;
+		float in = floor(here / pow(2, i)) % 2, fs;
+		s = Title_Name(i);
+		if (i == player_localnum)
+			s = strcat(s, " (you)");
+		else if (!in)
+			s = strcat(s, ", still loading");
+		else if (!i)
+			s = strcat(s, " (host)");
+		fs = Text_Fit(s, 7.6 * u, 150 * u);
+		Title_Right(right, y, s, fs, in ? '1 0.86 0.62' : '0.6 0.6 0.58', 1);
+	}
+	return high;
+}
+
 void Title_Menu(float w, float h, float u)
 {
 	if (!ti_looked)
@@ -625,15 +674,24 @@ void Title_Menu(float w, float h, float u)
 		return;
 	if (player_localnum > 0)
 	{
+		Title_Who(right, h - 40 * u, u, TRUE);
 		Title_Right(right, h - 30 * u, "Waiting for your host to begin", sz, '1 0.82 0.55', 0.7 + 0.3 * sin(cltime * 2));
 		ti_many = 0;
 		return;
 	}
+	// Who is here: while hosting, and also when somebody came in by address without that
+	float over = 0, crowd = (ti_page == 1 || (!ti_page && Title_Crowd() > 1));
+	if (crowd)
+		over = Title_Who(right, 0, u, FALSE);
+	top -= over;
 	// A shade under it, for the sake of the letters
 	Title_Shade(w - 200 * u, w - 60 * u, top - 60 * u, top + 24 * u, 0, 0, 0.5);
 	Title_Shade(w - 60 * u, w, top - 60 * u, top + 24 * u, 0, 0.5, 0.5);
 	Title_Shade(w - 200 * u, w - 60 * u, top + 24 * u, h, 1, 0, 0.5);
 	Title_Shade(w - 60 * u, w, top + 24 * u, h, 1, 0.5, 0.5);
+	top += over;
+	if (crowd)
+		Title_Who(right, top - ((ti_page == 1) ? 42 : 8) * u, u, TRUE);
 	if (ti_page == 1)
 	{
 		Title_Right(right, top - 33 * u, strcat("Room name: ", ti_room), 9 * u, '1 0.82 0.45', 1);
