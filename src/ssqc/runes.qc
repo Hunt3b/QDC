@@ -60,6 +60,17 @@ float Rune_For(float kind)
 	return RUNE_ALGIZ + floor(random() * 2.99);
 }
 
+// For the rack at the smith's: what each of the four fights with, those who are here first
+float Rune_Weapon(float n)
+{
+	entity p;
+	float i = 0;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.qdc_class && i++ == n)
+			return ITEM_RUNEAXE + p.qdc_class - 1;
+	return ITEM_RUNEAXE + n;
+}
+
 float Rune_Base()
 {
 	float n = 0, cls = 1 + floor(random() * 4);

@@ -1,10 +1,10 @@
 // lore.qc
 // What the townsfolk can be asked, and what they answer (the window is talk.qc).
-// To change a line, change it here: only these nine have anything to say, and
+// To change a line, change it here: only these have anything to say, and
 // Folk_Asks in src/ssqc/town.qc says who they are. An answer should stay under about
 // 330 letters or it runs out of the window.
-// who: FOLK_* (src/ssqc/town.qc), and 10 more for the people of Marrowby
-// and the two on the high ground.
+// who: FOLK_* (src/ssqc/town.qc), and 10 more for the people of Marrowby,
+// the two on the high ground, and those of Skarhold and Emberley (src/ssqc/folk.qc).
 
 string Lore_Name(float who)
 {
@@ -19,6 +19,16 @@ string Lore_Name(float who)
 	case 13: return "The Tallyman";
 	case 20: return "Sergeant Ondry Kesh";
 	case 21: return "Perrin";
+	case 22: return "Hild Nine-Finger";
+	case 23: return "Blind Orm";
+	case 24: return "Yrsa, the Skald";
+	case 25: return "Ketil One-Arm";
+	case 26: return "Private Dahl";
+	case 27: return "Reeve Aldith";
+	case 28: return "Wystan, a Shepherd";
+	case 29: return "Father Odo";
+	case 30: return "Joan, the Smith";
+	case 31: return "Piers, a Squire";
 	}
 	return "";
 }
@@ -37,6 +47,16 @@ string Lore_Face(float who)
 	case 13: return "m3";
 	case 20: return "f10";
 	case 21: return "f11";
+	case 22: return "n12";
+	case 23: return "n13";
+	case 24: return "n14";
+	case 25: return "n15";
+	case 26: return "n16";
+	case 27: return "a17";
+	case 28: return "a18";
+	case 29: return "a19";
+	case 30: return "a20";
+	case 31: return "a21";
 	}
 	return "h1";
 }
@@ -54,6 +74,16 @@ string Lore_Greeting(float who)
 	case 13: return "Four hundred and six. And you. Kindly stand still while you ask, it makes you easier to write.";        // The Tallyman
 	case 20: return "Keep your hands where I can count your fingers. Five. Good. Sorry. Ask what you like, I've had nobody to brief for a very long time.";        // Kesh
 	case 21: return "You're allowed to ask things if you whisper. I like questions. He only ever asks if I'm warm enough.";        // Perrin
+	case 22: return "You want something explained. Good. It is a long winter and I have already heard everybody else's questions.";        // Hild Nine-Finger
+	case 23: return "Ask. But put down whatever you are holding, it is interrupting.";        // Blind Orm
+	case 24: return "Oh, good, an audience. Sit on the one that isn't wet.";        // Yrsa, the Skald
+	case 25: return "I'll tell you what I know. It won't take long and you'll wish I hadn't.";        // Ketil One-Arm
+	case 26: return "You can ask me things. I'd like it. I've been answering the same ones all winter and there wasn't anybody asking them.";        // Private Dahl
+	case 27: return "Be quick, or be useful. If you're both you can stay to supper. It's turnips.";        // Reeve Aldith
+	case 28: return "Ask, if you like. I've nothing to be getting on with.";        // Wystan, a Shepherd
+	case 29: return "Sit, sit. There were pews. Forgive me, I am a little out of practice with people who can answer.";        // Father Odo
+	case 30: return "Talk while I work. I'll hear you between.";        // Joan, the Smith
+	case 31: return "I don't know if I'm allowed. I don't know who I'd ask, though. So, yes.";        // Piers, a Squire
 	}
 	return "";
 }
@@ -135,6 +165,67 @@ string Lore_Ask(float who, float i)
 	case 214: return "What are the three stones on the moor?";
 	case 215: return "What does he want?";
 	case 216: return "Who taught him?";
+	// Hild Nine-Finger
+	case 220: return "What is Skarhold?";
+	case 221: return "What is the Hoar-Father?";
+	case 222: return "What happened to the men in green?";
+	case 223: return "How do I get up there?";
+	case 224: return "What is so special about your iron?";
+	case 225: return "Did he always kill?";
+	// Blind Orm
+	case 230: return "What is a rune?";
+	case 231: return "Which of them do you cut?";
+	case 232: return "What is the rune you will not cut?";
+	case 233: return "Who made the mark?";
+	case 234: return "How did you lose your eyes?";
+	// Yrsa, the Skald
+	case 240: return "How do the songs say he is killed?";
+	case 241: return "Then how does he fight?";
+	case 242: return "Why do the old songs call him a pup?";
+	case 243: return "Who put him there?";
+	case 244: return "Is there a song about us?";
+	// Ketil One-Arm
+	case 250: return "How do I fight the small ones?";
+	case 251: return "What should I watch for underfoot?";
+	case 252: return "What happened to your arm?";
+	case 253: return "He was sorry?";
+	case 254: return "What is in the bottom cave?";
+	// Private Dahl
+	case 260: return "Who are you?";
+	case 261: return "What were you sent to do?";
+	case 262: return "Who was whistling?";
+	case 263: return "What happened at the base?";
+	case 264: return "How did you get out?";
+	case 265: return "Did the captain know?";
+	// Reeve Aldith
+	case 270: return "What happened here?";
+	case 271: return "Why does it burn the fields?";
+	case 272: return "What about your lord?";
+	case 273: return "How do I get into the castle?";
+	case 274: return "How do I fight it?";
+	case 275: return "Did your lord call it here?";
+	// Wystan, a Shepherd
+	case 280: return "What did you see?";
+	case 281: return "You walked up to it?";
+	case 282: return "What does it wear on its neck?";
+	case 283: return "How do I stay alive out there?";
+	// Father Odo
+	case 290: return "Why were you in a cell?";
+	case 291: return "A message from whom?";
+	case 292: return "What was on the tag?";
+	case 293: return "What walks the halls?";
+	case 294: return "Can they be saved?";
+	case 295: return "Is God in any of this?";
+	// Joan, the Smith
+	case 300: return "You made their armour?";
+	case 301: return "Where are they weak?";
+	case 302: return "What can you tell me about the dragon?";
+	case 303: return "Who could make a collar like that?";
+	// Piers, a Squire
+	case 310: return "What is inside the castle?";
+	case 311: return "Are there any secrets in it?";
+	case 312: return "Who is Sir Aldous?";
+	case 313: return "Who is the second chair for?";
 	}
 	return "";
 }
@@ -184,6 +275,38 @@ float Lore_After(float who, float i)
 	case 213: return 2;
 	case 215: return 0;
 	case 216: return 5;
+	case 222: return 0;
+	case 223: return 1;
+	case 224: return 2;
+	case 225: return 1;
+	case 231: return 0;
+	case 232: return 0;
+	case 233: return 2;
+	case 234: return 1;
+	case 241: return 0;
+	case 242: return 0;
+	case 243: return 2;
+	case 252: return 0;
+	case 253: return 2;
+	case 254: return 1;
+	case 261: return 0;
+	case 262: return 1;
+	case 264: return 3;
+	case 265: return 2;
+	case 271: return 0;
+	case 273: return 2;
+	case 274: return 1;
+	case 275: return 3;
+	case 281: return 0;
+	case 282: return 1;
+	case 291: return 0;
+	case 292: return 1;
+	case 294: return 3;
+	case 295: return 2;
+	case 301: return 0;
+	case 303: return 2;
+	case 311: return 0;
+	case 313: return 0;
 	}
 	return -1;
 }
@@ -264,6 +387,67 @@ string Lore_Answer(float who, float i)
 	case 214: return "They were here first. They're birds somebody else had, before. They've bells on. If you ring all three, she comes, the one that got away from him. He goes quite white if you even say it. I did two once. I ran and ran.";
 	case 215: return "To see a good flight. That's all it is. He lets them go at something big, and he stands and watches with his hat off, and sometimes he cries. He's not cross with anybody. He never even noticed there were people on it till one of them shouted.";
 	case 216: return "He had a letter once. It came down the chimney. He read it standing up, and he said, yes sir, out loud, to nobody, and then he put his best coat on. I'd never seen him do his buttons up wrong before.";
+	// Hild Nine-Finger
+	case 220: return "The last fire before the top. My people came here in ships, when there was sea at the foot of the hill, and the sea went and we did not. We trade in hide, bone and iron with words in it. We keep one rule: whoever comes to the gate cold is let in. It has cost us, and we keep it.";
+	case 221: return "He was here before the hall. White, tall as a mast, and never the same twice. My grandmother left a sheep out for him each midwinter and he left the sheep alone and took the rope. We never knew what he wanted with rope. Ask Ketil how he fights. Ask Orm what he is.";
+	case 222: return "The Winter Party. Polite, well fed, and in love with a box that listened. They wanted a base in the cave. I told their captain that the cave was somebody's bed. He wrote it down. He was a man who thought a thing was dealt with once he had written it down.";
+	case 223: return "The back gate, north, and keep climbing. Three camps, all of theirs, all empty. When the wind stops, stand by a fire. The mouth of the cave is at the top. There is a long hall of ice first, and then a rope, and nobody I sent has told me what is at the bottom of the rope.";
+	case 224: return "Orm puts a word in it. One word, and it goes on saying it. Ice that grows, thunder that comes when it is called. You cannot buy that in the south, and he will not teach it, and if you prise the word out it dies. So look after it. It is better company than most.";
+	case 225: return "No. That is what I lie awake with. He was a bad neighbour, no worse. Then two winters ago somebody whistled on the mountain, just once, very high. The dogs all sat down. And he came to the edge of the trees and stood there shaking, like a child who has heard his father's boots.";
+	// Blind Orm
+	case 230: return "A word that does not wait for somebody to say it. You carve 'ice', and it goes on being ice, all night, whether you are listening or not. That is why we use few of them, and short ones. Imagine a long word that would not stop.";
+	case 231: return "For iron: ice, thunder, hail, and the first blow. For bone and hide: the shield, the blood, and the bull. Choose two that talk to one another. Ice and the bull, for someone who likes a crowd. The first blow and thunder, for someone who does not like to stay.";
+	case 232: return "A hand, held out, open. My master showed me it once, in flour, on a table, and wiped it away. She said that it does not do anything. It is only answered. Every beast we have a name for has that mark somewhere on it, under the hair, very small, very old.";
+	case 233: return "Nobody is said to have made it. It is said whose it is. We say 'the Hand' because we have to say something. There was a glove on it, in the oldest carving. And there is a boy in that carving, holding the glove's other end, looking up. Everyone asks about the Hand. I wonder about the boy.";
+	case 234: return "I did not lose them. I gave them back. I looked up, one clear night, to see what was making the stars go out, one, and one, and one, in a line. It was a long way off, and it was a bird, and it had not seen me. I decided at once that I would rather not be able to be sure of that again.";
+	// Yrsa, the Skald
+	case 240: return "They don't. There are eleven songs about people going up to kill the Hoar-Father, and they all have the same last verse, and it's about the weather. But they do agree on how he fights, and I'll give you that for nothing.";
+	case 241: return "In four coats. He stops, and shakes himself, and comes up different. White: frost and falling ice. Sparks: he calls the storm, so get off the open floor. Red: he takes hold of you and drinks. Black: he's everywhere at once, so keep moving. Then round again, and never in the order you'd like.";
+	case 242: return "Because in the oldest one he's little. Somebody comes over the ice with a basket, and puts him down on the mountain, and says 'stay'. And he stays. That's the whole song. We use it to get children to sleep. I stopped singing it when I grew up and listened to it.";
+	case 243: return "The song only says 'a gentleman'. It's an odd word for us. We haven't got gentlemen. I asked my teacher where it came from, and she said the song isn't ours, it was left here. Someone sang it at the door one night while my people were still building the door.";
+	case 244: return "There will be. I need a few things first. What do you shout? Did anyone cry? What was the worst bit? And if you could bring me back something he's worn, I'll have you in the first verse with your real name spelled right, and that's more than Ketil ever got.";
+	// Ketil One-Arm
+	case 250: return "Whelps go for the legs, three and four together, so keep a wall behind you. The grown ones throw ice, then come in behind it. The ones with the red mane, don't let them eat: they get up better than they went down. And there's dead men in the ice up there who'll swing if you get near.";
+	case 251: return "Dark ice with a shine: it'll take your weight once. Teeth of ice over a doorway: they come down when you walk under, so throw something first or run. And listen for the wind stopping. When it starts again it'll have you off your feet unless you're by a fire.";
+	case 252: return "I got a spear in him. Good one, right through. He looked at it. Then he took hold of my arm, not hard, and pulled, and had a look at how it worked. And then he tried to put it back. I've never told Hild that part. He tried for quite a while. He was so sorry about it.";
+	case 253: return "He made a noise like a dog that's broken a cup. I've hunted all my life. There's beasts that kill to eat, and there's beasts that are bad. He's neither. Somebody taught him a game when he was small, and went away, and he's been playing it on his own ever since, and it needs two.";
+	case 254: return "A larder. That's what I'd call it. All hung up neat, every one of them, and none of it eaten. I've seen a jackdaw keep buttons that way. He's saving them. I think he's got it in his head that somebody's coming back, and will want to see how many he's got.";
+	// Private Dahl
+	case 260: return "Imre Dahl, Private, Winter Party, attached to Fourth Survey. I carried the relay. There's fourteen of us. I say 'there's'. Hild says I can say 'there's' for as long as I like.";
+	case 261: return "Third Survey went through a door after a man in a grey coat, and stopped answering. Then a signal came up on this mountain, on their channel, dead regular. We were sent to find it, put a base beside it and wait. Marsh worked out what it was at Camp Two. It's a whistle. It's somebody whistling, very slowly.";
+	case 262: return "That's just it. It came from inside the cave, and there was nobody in the cave. There was a hole at the back no wider than my hand, and it came up out of that. And when the beast heard it he'd go and lie down with his nose against the hole, and be good. He'd be so good. For hours.";
+	case 263: return "It didn't break in. It learned the door. It did the knock, and Cook opened up. After that it wasn't like being hunted, it was like being kept. It brought us presents. It tucked us in. Every time one of us stopped moving it would sit there, and wait, and then hang them up with the rest.";
+	case 264: return "I got up and walked. It watched me go. I think I'd have been dead if I'd run. I got as far as the ice hall, and it made this noise, and I looked back, and it was holding out my hat. I left it holding my hat. I think about that hat more than I think about Okoro, and I hate that.";
+	case 265: return "He had orders none of us saw. I looked over his shoulder once. It said: 'You are not looking for Vail. You are looking for whoever Vail writes to.' I said, sir, who's that? And he said, Dahl, if you ever find out, for God's sake don't write back.";
+	// Reeve Aldith
+	case 270: return "A fortnight ago this was the best corn in the county. Then it came over from the north, very high up, and went round my lord's tower three times, and came down on the top field like the end of the world. It does one field a day. It's very thorough. We've eleven left.";
+	case 271: return "I thought hunger, but it doesn't eat. I thought spite, but it doesn't care about us. It burns a field, and it lands, and it looks up at the empty sky as if somebody ought to be there. Then it does another one. I've had dogs like that. I've had one or two husbands like that.";
+	case 272: return "Sir Emeric Vambrace. Quiet man. Fair, mostly. Kept hawks. He had a letter at harvest that made him sit down on the stairs. After that he had the great hall scrubbed, and called up the household one at a time, and none of them came home. Then he barred the doors. The kitchen still smokes.";
+	case 273: return "Not by the front. There's a stair by the east wall, down to the cellars. Cells, kitchens, worse. It comes up inside. After that it's the hall, and the way up from the hall is the tower, and you'll know who lives at the top of the tower. Take someone with you. Take several.";
+	case 274: return "Wystan's been nearest and lived. It breathes a long line, so run across it, not away. When it goes up, watch the ground: it burns where you're going to be. And when it lands it's got to fold itself up, and it's slow about it. That's the only time I've seen it look like something you could hit.";
+	case 275: return "I've asked myself. I don't believe he called it. I believe he was told that it was coming, and who was coming after it, and that he'd better have a nice clean house. He used to say there were older families than his. He said it the way you'd say there was damp in the walls.";
+	// Wystan, a Shepherd
+	case 280: return "All of it. I was on the hill. It came down the valley lower than the church, and it never roared nor anything, not till after. It did the hay, and the byre, and the flock. And it was careful. That's the thing. It went round the scarecrow. It thought the scarecrow might be somebody.";
+	case 281: return "It was sat in the ashes, with its wings folded, sort of puffing. I'd my stick. I thought, well, they were my sheep. And I got as near as I am to you, and it put its head down flat on the ground, like that, and shut its eyes. And waited. I didn't know what it wanted. I went home.";
+	case 282: return "A collar, grown in at the edges. It's got a tag, like you'd put on a hound, big as a barn door. I can't read. I drew it for the Father in the ash, what I could remember, and he went grey and scuffed it out with his foot. He said it was only somebody's initials.";
+	case 283: return "Keep off the straw. When the grass leans toward it, it's breathing in, and you've about as long as it takes to say so. Go sideways. There's the little ones too, in the low fields: they spit, and they come at you in a bunch. Get them near a wall. They're not clever yet.";
+	// Father Odo
+	case 290: return "I told my lord that the dragon was not a dragon. It is, of course, it is very much one. But I said that it was chiefly a message, and that he knew it, and that he knew from whom. He was quite kind. He asked me to go down by myself, so that nobody would have to be rough.";
+	case 291: return "I do not have a name. I have a kind of hole, in a great many books, all the same shape. A guest who hunts. He hunted here before there was a castle, and he stopped, and nobody dared to ask why. Lords have kept a glove ready ever since. I had taken it for a figure of speech.";
+	case 292: return "Wystan told you. It is a hand, held out, and under it two words. I will give you the words, since they are only words. 'Return to.' And then nothing. The rest has been rubbed quite smooth, by somebody's thumb, I think, over a very long time. The way one does with a coin.";
+	case 293: return "My lord put the household into armour, and shut the visors, and something said thank you. There is nobody inside. They will bow before they strike, and I beg you not to bow back. The great shields only guard the front. The censers must be broken first, or the smoke will hold you for the rest.";
+	case 294: return "I have tried. I called them by their names through the grating, all one night. One of them stopped. The under-cook, Matty. She put her gauntlet up to the visor as though to lift it. Then someone rang for dinner. So strike hard, and say a name if you know one. It is the best we have.";
+	case 295: return "I used to say that He was everywhere. I now say that He is in this village, on buckets. I find I believe it a good deal more.";
+	// Joan, the Smith
+	case 300: return "Greaves, gorgets, the lot. Six years of it. Every buckle on the outside, so you'd need a squire to get you in. I thought that was fashion. It's so they can't get out on their own. I've not slept well since I worked that out.";
+	case 301: return "Bulwark's all front: get round him, or hit him so hard his arm drops, and then he's open a good three breaths. The mace-man winds up two and commits on the third, so be elsewhere for the third. Censer's nothing but a pot on a chain, only don't stand and breathe it.";
+	case 302: return "From one scale? It's old, it's been hot a very long time, and somebody's looked after it. There's file marks. Someone's trimmed them, tidy, the way you'd do a horse's feet. You don't do that for a monster. You do that for something you're proud of and take out at weekends.";
+	case 303: return "Nobody. It isn't forged. There's no seam and no weld. I went up there at dawn with a glass and I looked, and it's got the marks of a hand in it. Squeezed. Like you'd close clay round something's neck. Big hand, but not that big. About the size of mine. That's what I don't like.";
+	// Piers, a Squire
+	case 310: return "Down below there's the cells, and the kitchens, and a room we weren't to go in. Then the armoury, and the chapel, and the long gallery, and the hall with the two thrones. There used to be one throne. He had the other one made to measure, only he wouldn't say whose measure.";
+	case 311: return "Everybody had one! Cook kept her brandy behind a wall that sounded hollow. There's walls like that all over, if they're cracked you can hit them, and if they're not there's usually a stone that goes in. And don't stand under the pots by the gates. If you see a lever, that's Cook's as well.";
+	case 312: return "My knight. He's the only one who said no. He said, my lord, I will not wear it unless you tell me who it is for. So my lord told him, in his ear. And Sir Aldous went white, and held his arms out for the straps. If you meet him he'll be the one who doesn't bow. Tell him I polished the other sword.";
+	case 313: return "He practised. I heard him through the door. He'd say, 'It has been a long time, sir,' and stop, and then say it again a bit differently. And once he said, 'I've kept the house just as you left it.' But it's his house. It's been his family's for four hundred years.";
 	}
 	return "";
 }

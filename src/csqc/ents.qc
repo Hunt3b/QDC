@@ -196,6 +196,10 @@ string Vendor_Title(float k)
 	if (k == 4) return "Hob Tarrow, the Tanner";
 	if (k == 5) return "Mother Sexton, Relics";
 	if (k == 6) return "Pike, the Eel-wife";
+	if (k == 7) return "Asta Ash-Hand, the Rune-Smith";
+	if (k == 9) return "Bersi, Hides and Harpoons";
+	if (k == 10) return "Marget, Burnt Goods";
+	if (k == 11) return "Tobb, What's Left";
 	if (k == VENDOR_STASH) return "Your chest";
 	return "Old Wen, the Alchemist";
 }
@@ -225,6 +229,10 @@ void Vendor_Update(float isnew)
 		else if (self.vendor_kind == 4) { setmodel(self, "progs/qdc_farmer.mdl"); self.idle_count = 8; self.colormod = '0.95 0.8 0.65'; }
 		else if (self.vendor_kind == 5) { setmodel(self, "progs/qdc_elder.mdl"); self.idle_count = 8; self.colormod = '0.7 0.75 0.95'; }
 		else if (self.vendor_kind == 6) { setmodel(self, "progs/qdc_maid.mdl"); self.idle_count = 8; self.colormod = '0.7 0.95 0.95'; }
+		else if (self.vendor_kind == 7) { setmodel(self, "progs/qdc_joan.mdl"); self.idle_count = 8; self.colormod = '0.85 0.95 1.15'; }
+		else if (self.vendor_kind == 9) { setmodel(self, "progs/qdc_viking.mdl"); self.idle_count = 8; self.colormod = '1.1 1 0.9'; }
+		else if (self.vendor_kind == 10) { setmodel(self, "progs/qdc_maid.mdl"); self.idle_count = 8; self.colormod = '0.8 0.62 0.55'; }
+		else if (self.vendor_kind == 11) { setmodel(self, "progs/qdc_farmer.mdl"); self.idle_count = 8; self.colormod = '0.7 0.66 0.62'; }
 		else if (self.vendor_kind == 1) { setmodel(self, "progs/ogre.mdl"); self.idle_count = 9; self.colormod = '1.2 1 0.85'; }
 		else if (self.vendor_kind == 2) { setmodel(self, "progs/wizard.mdl"); self.idle_count = 15; self.colormod = '1.2 0.8 1.6'; }
 		else { setmodel(self, "progs/zombie.mdl"); self.idle_count = 15; self.colormod = '0.8 1.35 0.8'; }

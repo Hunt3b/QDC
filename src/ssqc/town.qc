@@ -4,10 +4,6 @@
 // (The map itself is drawn by tools/town.py.)
 
 #define RUMOURS 7
-#define FOLK_FARMER 1
-#define FOLK_MAID 2
-#define FOLK_MONK 3
-#define FOLK_GUARD 4
 #define FOLK_ELDER 5
 #define FOLK_SEXTON 6        // Marrowby's own: see marrow.qc
 #define FOLK_BURNER 7
@@ -262,6 +258,10 @@ string Folk_Name(float k)
 		return Marrow_Name(k);
 	if (place_num == PLACE_FELL)
 		return Fell_Name(k);
+	if (place_num == PLACE_RIME)
+		return North_Name(k);
+	if (place_num == PLACE_ASH)
+		return Ash_Name(k);
 	if (k == FOLK_FARMER) return "Farmhand";
 	if (k == FOLK_MAID) return "Goodwife";
 	if (k == FOLK_MONK) return "Brother of the Lamp";
@@ -295,6 +295,10 @@ string Folk_Line(float k, float n, float runs)
 		return Marrow_Line(k, n, deeds & DEED_BELL);
 	if (place_num == PLACE_FELL)
 		return Fell_Line(k, n);
+	if (place_num == PLACE_RIME)
+		return North_Line(k, n);
+	if (place_num == PLACE_ASH)
+		return Ash_Line(k, n);
 	if (k == FOLK_ELDER)
 		return Elder_Line(n);
 	// Every other thing they say is about the wood
@@ -402,11 +406,22 @@ float Folk_Face(float k)
 	return k;
 }
 
+// And the letter before it: whose people they are
+string Folk_Town(float k)
+{
+	if (place_num == PLACE_MARROW) return "m";
+	if (place_num == PLACE_FELL) return "f";
+	if (place_num == PLACE_RIME) return "n";
+	return (place_num == PLACE_ASH && k >= FOLK_ALDITH) ? "a" : "h";
+}
+
 // Some of them can be asked things (src/csqc/lore.qc)
 float Folk_Asks(float k)
 {
 	if (place_num == PLACE_FELL)
 		return TRUE;
+	if (place_num >= PLACE_RIME)
+		return k >= FOLK_JARL;
 	if (place_num == PLACE_MARROW)
 		return (k == FOLK_REEVE || k == FOLK_WIDOW || k == FOLK_BURNER || k == FOLK_MONK);
 	return (k == FOLK_ELDER || k == FOLK_MONK || k == FOLK_GUARD);
@@ -457,7 +472,7 @@ void Say_At(entity who, string name, string line, float secs)
 		WriteByte(MSG_MULTICAST, secs * 10);
 		WriteString(MSG_MULTICAST, name);
 		WriteString(MSG_MULTICAST, line);
-		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat((place_num == PLACE_MARROW) ? "m" : ((place_num == PLACE_FELL) ? "f" : "h"), ftos(Folk_Face(who.qdc_kind))) : "");
+		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat(Folk_Town(who.qdc_kind), ftos((place_num == PLACE_RIME && who.qdc_kind == FOLK_GUARD) ? 1 : ((place_num == PLACE_ASH) ? who.qdc_kind : Folk_Face(who.qdc_kind)))) : "");
 		Evt_End(p);
 	}
 }
@@ -562,6 +577,7 @@ void qdc_townsfolk()
 	if (self.qdc_kind == FOLK_SEXTON) m = "progs/qdc_monk.mdl";
 	if (self.qdc_kind == 10) m = "progs/qdc_kesh.mdl";
 	if (self.qdc_kind == 11) m = "progs/qdc_perrin.mdl";
+	if (place_num >= PLACE_RIME && Folk_Model(self.qdc_kind) != "") m = Folk_Model(self.qdc_kind);
 	self.classname = "townsfolk";
 	precache_model(m);
 	setmodel(self, m);
@@ -588,6 +604,11 @@ void qdc_townsfolk()
 		self.colormod = '0.45 0.5 0.65';
 	if (self.qdc_kind == FOLK_SEXTON)
 		self.colormod = '0.6 0.62 0.5';
+	if (self.qdc_kind >= FOLK_JARL)
+	{
+		self.colormod = Folk_Cloth(self.qdc_kind);
+		self.fk_say = 0;
+	}
 	droptofloor();
 	self.think = Folk_Think;
 	self.nextthink = time + 0.5 + random();

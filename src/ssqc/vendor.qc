@@ -11,6 +11,13 @@
 //   Hob Tarrow, the tanner  armour, and a weapon or two
 //   Mother Sexton           relics: rings, amulets, a gem, and one piece of a set
 //   Pike, the eel-wife      medkits, ammunition, parcels
+//
+// Skarhold has two, and what the first one sells is sold nowhere else (runes.qc):
+//   Asta Ash-Hand           weapons with a rune in them, and she cuts sockets
+//   Bersi                   talismans, pelts, medkits, nails
+// And so has Emberley:
+//   Marget                  armour that has been through a fire, rings, a piece of a set
+//   Tobb                    launchers and what goes in them, medkits, parcels
 
 #define SHOP_MAX 10
 
@@ -21,6 +28,10 @@ string Vendor_Name(float k)
 	if (k == 4) return "Hob Tarrow, the Tanner";
 	if (k == 5) return "Mother Sexton, Relics";
 	if (k == 6) return "Pike, the Eel-wife";
+	if (k == 7) return "Asta Ash-Hand, the Rune-Smith";
+	if (k == 9) return "Bersi, Hides and Harpoons";
+	if (k == 10) return "Marget, Burnt Goods";
+	if (k == 11) return "Tobb, What's Left";
 	if (k == VENDOR_STASH) return "Your Chest";
 	return "Old Wen, the Alchemist";
 }
@@ -32,6 +43,10 @@ string Vendor_Greeting(float k)
 	if (k == 4) return "It's leather. Don't ask off what.";
 	if (k == 5) return "Buried once. We thought better of it.";
 	if (k == 6) return "It'll keep you alive, mostly.";
+	if (k == 7) return "Orm cuts the word. I give it something to be angry in.";
+	if (k == 9) return "Warm, that one. It's still a bit cross, but it's warm.";
+	if (k == 10) return "It's only singed. Rub it and it comes off. Mostly.";
+	if (k == 11) return "Everything here survived a dragon. That's a guarantee, that is.";
 	if (k == VENDOR_STASH) return "Only you can see or take what you leave in here.";
 	return "Drink it. Don't smell it first.";
 }
@@ -159,6 +174,60 @@ void Vendor_Stock()
 			Shop_Add(it, Item_Value(it));
 		}
 		Shop_AddPrise();
+	}
+	else if (self.qdc_kind == 7)
+	{
+		for (i = 0; i < 5; i++)
+		{
+			// One for whoever is here, and after that whatever she has
+			it = Rune_Create((i < 4) ? Rune_Weapon(i) : Rune_Base(), (random() < 0.15 + 0.3 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			Shop_Add(it, Item_Value(it));
+		}
+		for (i = 0; i < 2; i++)
+		{
+			it = Gem_Random(0.25);
+			Shop_Add(it, Item_Value(it));
+		}
+		Shop_AddKind(SHOP_SOCKET, "Cut a Socket", "Adds one socket to the weapon\nyou are holding (3 at most)", 380);
+		Shop_AddPrise();
+	}
+	else if (self.qdc_kind == 9)
+	{
+		for (i = 0; i < 5; i++)
+		{
+			it = Rune_Create((i & 1) ? ITEM_PELT : ITEM_TALISMAN, (random() < 0.15 + 0.3 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			Shop_Add(it, Item_Value(it));
+		}
+		it = Item_Create(ITEM_BELT, RARITY_ENCHANTED);
+		Shop_Add(it, Item_Value(it));
+		Shop_AddKind(SHOP_POTION, "Medkit", "Restores 60 health,\nor two fifths if that is more", 35);
+		Shop_AddKind(SHOP_NAILS, "50 Nails", "For the nailgun", 40);
+		Shop_AddKind(SHOP_ROCKETS, "5 Rockets", "For grenade and rocket launchers", 50);
+	}
+	else if (self.qdc_kind == 10)
+	{
+		it = Set_Find(1 + floor(random() * SETS));
+		Shop_Add(it, Item_Value(it));
+		for (i = 0; i < 8; i++)
+		{
+			it = Item_Create((i < 4) ? ITEM_HELM + i : ((i < 6) ? ITEM_RING : ((i == 6) ? ITEM_BELT : Item_RandomBase())), (random() < 0.15 + 0.35 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			Shop_Add(it, Item_Value(it));
+		}
+	}
+	else if (self.qdc_kind == 11)
+	{
+		Shop_AddKind(SHOP_POTION, "Medkit", "Restores 60 health,\nor two fifths if that is more", 35);
+		Shop_AddKind(SHOP_ROCKETS, "5 Rockets", "For grenade and rocket launchers", 50);
+		Shop_AddKind(SHOP_NAILS, "50 Nails", "For the nailgun", 40);
+		for (i = 0; i < 3; i++)
+		{
+			it = Item_Create(ITEM_GRENADES + i, (random() < 0.4) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			Shop_Add(it, Item_Value(it));
+		}
+		it = Gem_Random(0.3);
+		Shop_Add(it, Item_Value(it));
+		Shop_AddPrise();
+		Shop_AddKind(SHOP_MYSTERY, "Something In A Bucket", "He says it was moving when he found it.\nCould be anything. Even a legendary.", 320);
 	}
 	else if (self.qdc_kind == 6)
 	{

@@ -33,9 +33,16 @@ void Faces_Load()
 	}
 	precache_pic(Gfx("who_f10"));
 	precache_pic(Gfx("who_f11"));
+	for (i = 12; i <= 21; i++)
+		precache_pic(Gfx(strcat((i <= 16) ? "who_n" : "who_a", ftos(i))));
+	for (i = 1; i <= 2; i++)
+		precache_pic(Gfx(strcat("who_n", ftos(i))));
+	for (i = 7; i <= 11; i++)
+		if (i != VENDOR_STASH)
+			precache_pic(Gfx(strcat("who_v", ftos(i))));
 }
 
-// who: h, m, v or f and a number (Hallowmere, Marrowby, the vendors, the high ground)
+// who: h, m, v, f, n or a and a number (Hallowmere, Marrowby, the vendors, the high ground, Skarhold, Emberley)
 void Face_Draw(vector p, string who, float size, float u, float a)
 {
 	drawpic(p, Gfx(strcat("who_", who)), [size, size, 0], '1.15 1.12 1.08', a, 0);

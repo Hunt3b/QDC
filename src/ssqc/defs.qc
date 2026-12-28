@@ -525,3 +525,9 @@ float shuffled, shuffle_count;
 #define SET_ACCOUNT 9
 #define SETS_ALL 9
 #define SET_PIECES 4
+
+// Townsfolk (town.qc, marrow.qc, folk.qc)
+#define FOLK_FARMER 1
+#define FOLK_MAID 2
+#define FOLK_MONK 3
+#define FOLK_GUARD 4
