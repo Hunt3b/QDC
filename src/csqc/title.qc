@@ -65,6 +65,8 @@ void Title_Mist(float z, float a, float k)
 		y = floor(i / 6) * 260 - 60;
 		vector sc = [t * 0.006 * (1 + k) + k * 0.3, t * 0.002 - k * 0.6, 0];
 		float a0 = a * bound(0.12, (y + 60) / 420, 1), a1 = a * bound(0.12, (y + 320) / 420, 1);
+		if (i >= 18)
+			a1 = 0;                                                  // no hard edge at the far end
 		R_BeginPolygon("qdc_mist", 0);
 		R_PolygonVertex([x, y, z], [x / 700, y / 420, 0] + sc, '0.22 0.33 0.38', a0);
 		R_PolygonVertex([x, y + 260, z], [x / 700, (y + 260) / 420, 0] + sc, '0.22 0.33 0.38', a1);
@@ -211,8 +213,8 @@ void Title_Falls()
 		{
 			o = to + back * 560 * (1 - k / TI_FALLTIME);
 			a = min(1, k * 2);
-			for (j = 0; j < 16; j++)                                 // its tail, thinner and redder
-				Title_Halo(o + back * j * j * 0.62, 10 - j * 0.5, [1, 0.62 - j * 0.03, 0.3 - j * 0.018], a * (0.5 - j * 0.03));
+			for (j = 0; j < 34; j++)                                 // its tail, thinner and redder
+				Title_Halo(o + back * j * (3 + j * 0.05), 13 - j * 0.3, [1, 0.62 - j * 0.014, 0.3 - j * 0.008], a * (0.42 - j * 0.012));
 			Title_Halo(o, 7, '1 0.95 0.8', a);
 			Title_Halo(o, 42, '1 0.5 0.18', a * 0.55);
 			continue;
@@ -248,8 +250,10 @@ void Title_Falls()
 			a = a * 0.45;
 		if (a > 0)
 		{
-			Title_Halo(to, 620, '0.9 0.62 0.42', a * 0.7);
-			Title_Halo(to + '0 0 6', 170, '1 0.9 0.72', a);
+			Title_Halo(to + '0 0 70', 520, '0.8 0.36 0.16', a * 0.28);
+			Title_Halo(to + '0 0 34', 220, '0.6 0.2 0.08', a * 0.5);
+			Title_Halo(to + '0 0 26', 90, '0.6 0.2 0.08', a * 0.8);
+			Title_Halo(to + '0 0 26', 52, '0.55 0.5 0.45', a);
 			dynamiclight_add([to_x * 0.5, 480, 330], 1100, '1.5 1.0 0.62' * a);
 			dynamiclight_add([to_x * 0.3 + 60, -200, 260], 620, '0.75 0.5 0.32' * a);
 		}
@@ -273,7 +277,7 @@ void Title_Life()
 		ti_bats = t + 17;
 		ti_swims = t + 34;
 		ti_over_moon = t + 7;
-		ti_fall[0] = t + 4;
+		ti_fall[0] = t + 10.3;
 		ti_fall[1] = t + 19;
 		for (i = 0; i < TI_FALLS; i++)
 			ti_fallto[i] = Title_FallAt(i);
@@ -598,6 +602,17 @@ void Title_Right(float x, float y, string s, float sz, vector rgb, float a)
 	Text_Draw([x - Text_Width(s, FALSE, [sz, sz, 0]), y, 0], s, [sz, sz, 0], rgb, a, 0);
 }
 
+// From nothing at the left and the top to its full strength
+void Title_Shade(float x0, float x1, float y0, float y1, float whole, float left, float right)
+{
+	R_BeginPolygon("qdc_shade", 0, 1);
+	R_PolygonVertex([x0, y0, 0], '0 0 0', '0 0.01 0.02', left * whole);
+	R_PolygonVertex([x1, y0, 0], '1 0 0', '0 0.01 0.02', right * whole);
+	R_PolygonVertex([x1, y1, 0], '1 1 0', '0 0.01 0.02', right);
+	R_PolygonVertex([x0, y1, 0], '0 1 0', '0 0.01 0.02', left);
+	R_EndPolygon();
+}
+
 void Title_Menu(float w, float h, float u)
 {
 	if (!ti_looked)
@@ -615,8 +630,10 @@ void Title_Menu(float w, float h, float u)
 		return;
 	}
 	// A shade under it, for the sake of the letters
-	for (i = 0; i < 12; i++)
-		drawfill([w - (190 - i * 11) * u, top - 40 * u, 0], [11 * u + ((i == 11) ? 60 * u : 0), h - top + 40 * u, 0], '0 0.01 0.02', 0.045 * i, 0);
+	Title_Shade(w - 200 * u, w - 60 * u, top - 60 * u, top + 24 * u, 0, 0, 0.5);
+	Title_Shade(w - 60 * u, w, top - 60 * u, top + 24 * u, 0, 0.5, 0.5);
+	Title_Shade(w - 200 * u, w - 60 * u, top + 24 * u, h, 1, 0, 0.5);
+	Title_Shade(w - 60 * u, w, top + 24 * u, h, 1, 0.5, 0.5);
 	if (ti_page == 1)
 	{
 		Title_Right(right, top - 33 * u, strcat("Room name: ", ti_room), 9 * u, '1 0.82 0.45', 1);

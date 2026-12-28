@@ -60,3 +60,15 @@ qdc_rust
 		map $reflection
 	}
 }
+
+// The shade under the choices: colour and strength from the corners alone
+qdc_shade
+{
+	cull disable
+	{
+		map $whiteimage
+		blendfunc blend
+		rgbgen vertex
+		alphagen vertex
+	}
+}
