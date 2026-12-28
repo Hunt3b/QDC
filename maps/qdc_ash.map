@@ -4,11 +4,11 @@
 "wad" "qdc.wad"
 "message" "The Scorched March"
 "qdc_zone" "17"
-"_minlight" "16"
-"_sunlight" "215"
+"_minlight" "24"
+"_sunlight" "265"
 "_sun_mangle" "-130 -30 0"
 "_sunlight_color" "1 0.66 0.42"
-"_sunlight2" "175"
+"_sunlight2" "225"
 "_sunlight2_color" "0.62 0.5 0.5"
 {
 ( 1533.4 -3433 0 ) ( 1533.4 -3432 0 ) ( 1533.4 -3433 1 ) clip 0 0 0 1 1
@@ -39337,7 +39337,7 @@
 }
 {
 "classname" "qdc_breakable"
-"_minlight" "26"
+"_minlight" "34"
 "origin" "666.665 -928.127 22"
 "qdc_kind" "0"
 {
@@ -39351,7 +39351,7 @@
 }
 {
 "classname" "qdc_breakable"
-"_minlight" "26"
+"_minlight" "34"
 "origin" "728.615 -923.358 24.2"
 "qdc_kind" "0"
 {
@@ -39365,7 +39365,7 @@
 }
 {
 "classname" "qdc_breakable"
-"_minlight" "26"
+"_minlight" "34"
 "origin" "-857.065 -934.86 22"
 "qdc_kind" "0"
 {
@@ -39379,7 +39379,7 @@
 }
 {
 "classname" "qdc_breakable"
-"_minlight" "26"
+"_minlight" "34"
 "origin" "864 -864 24"
 "qdc_kind" "1"
 {
@@ -39393,7 +39393,7 @@
 }
 {
 "classname" "qdc_breakable"
-"_minlight" "26"
+"_minlight" "34"
 "origin" "352 -1632 24"
 "qdc_kind" "1"
 {
@@ -39407,7 +39407,7 @@
 }
 {
 "classname" "qdc_breakable"
-"_minlight" "26"
+"_minlight" "34"
 "origin" "-736 -1568 24"
 "qdc_kind" "1"
 {
@@ -39421,7 +39421,7 @@
 }
 {
 "classname" "qdc_breakable"
-"_minlight" "26"
+"_minlight" "34"
 "origin" "-544 -1376 18"
 "qdc_kind" "3"
 {
@@ -39451,7 +39451,7 @@
 }
 {
 "classname" "qdc_breakable"
-"_minlight" "26"
+"_minlight" "34"
 "origin" "800 -1312 18"
 "qdc_kind" "3"
 {

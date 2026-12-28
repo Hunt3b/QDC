@@ -312,6 +312,9 @@ def rime():
     m.banks("rim_snow")
     m.thicket()
     m.finish()
+    for e in m.ents:                                # snow gives it all back: a fire needs far less here than on earth
+        if e[0] == "light":
+            e[2]["light"] = round(e[2]["light"] * .68)
     return m
 
 

@@ -63965,13 +63965,13 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "-128 -2686 60"
-"light" "230"
+"light" "156"
 "_color" "1 0.6 0.25"
 }
 {
 "classname" "light"
 "origin" "-128 -2906 70"
-"light" "300"
+"light" "204"
 "_color" "1 0.62 0.28"
 "style" "1"
 }
@@ -63982,13 +63982,13 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "-992 -2622 60"
-"light" "230"
+"light" "156"
 "_color" "1 0.6 0.25"
 }
 {
 "classname" "light"
 "origin" "-992 -2778 70"
-"light" "300"
+"light" "204"
 "_color" "1 0.62 0.28"
 "style" "1"
 }
@@ -63999,13 +63999,13 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "800 -2622 60"
-"light" "230"
+"light" "156"
 "_color" "1 0.6 0.25"
 }
 {
 "classname" "light"
 "origin" "800 -2778 70"
-"light" "300"
+"light" "204"
 "_color" "1 0.62 0.28"
 "style" "1"
 }
@@ -64016,13 +64016,13 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "-992 -3198 60"
-"light" "230"
+"light" "156"
 "_color" "1 0.6 0.25"
 }
 {
 "classname" "light"
 "origin" "-992 -3354 70"
-"light" "300"
+"light" "204"
 "_color" "1 0.62 0.28"
 "style" "1"
 }
@@ -64033,13 +64033,13 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "1056 -3134 60"
-"light" "230"
+"light" "156"
 "_color" "1 0.6 0.25"
 }
 {
 "classname" "light"
 "origin" "1056 -3290 70"
-"light" "300"
+"light" "204"
 "_color" "1 0.62 0.28"
 "style" "1"
 }
@@ -64050,13 +64050,13 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "-928 -3742 60"
-"light" "230"
+"light" "156"
 "_color" "1 0.6 0.25"
 }
 {
 "classname" "light"
 "origin" "-928 -3866 70"
-"light" "300"
+"light" "204"
 "_color" "1 0.62 0.28"
 "style" "1"
 }
@@ -64067,13 +64067,13 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "928 -3742 60"
-"light" "230"
+"light" "156"
 "_color" "1 0.6 0.25"
 }
 {
 "classname" "light"
 "origin" "928 -3866 70"
-"light" "300"
+"light" "204"
 "_color" "1 0.62 0.28"
 "style" "1"
 }
@@ -64084,7 +64084,7 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "32 -3360 70"
-"light" "520"
+"light" "354"
 "_color" "1 0.58 0.24"
 "style" "1"
 }
@@ -64095,28 +64095,28 @@ There is a fire. Wipe the blood off first."
 {
 "classname" "light"
 "origin" "-326.4 -3526.4 40"
-"light" "150"
+"light" "102"
 "_color" "1 0.25 0.12"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "403.2 -3526.4 40"
-"light" "150"
+"light" "102"
 "_color" "1 0.25 0.12"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "-390.4 -3142.4 40"
-"light" "150"
+"light" "102"
 "_color" "1 0.25 0.12"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "467.2 -3142.4 40"
-"light" "150"
+"light" "102"
 "_color" "1 0.25 0.12"
 "style" "1"
 }
@@ -64129,56 +64129,56 @@ Carried here by forty. Set down by eleven."
 {
 "classname" "light"
 "origin" "-288 -2982.4 74"
-"light" "260"
+"light" "177"
 "_color" "1 0.6 0.26"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "352 -2982.4 74"
-"light" "260"
+"light" "177"
 "_color" "1 0.6 0.26"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "-134.4 -3878.4 74"
-"light" "260"
+"light" "177"
 "_color" "1 0.6 0.26"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "198.4 -3878.4 74"
-"light" "260"
+"light" "177"
 "_color" "1 0.6 0.26"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "-134.4 -2368 74"
-"light" "260"
+"light" "177"
 "_color" "1 0.6 0.26"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "198.4 -2368 74"
-"light" "260"
+"light" "177"
 "_color" "1 0.6 0.26"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "-672 -3200 74"
-"light" "260"
+"light" "177"
 "_color" "1 0.6 0.26"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "736 -3328 74"
-"light" "260"
+"light" "177"
 "_color" "1 0.6 0.26"
 "style" "1"
 }
@@ -64195,7 +64195,7 @@ Carried here by forty. Set down by eleven."
 {
 "classname" "light"
 "origin" "-454.4 -3704.4 90"
-"light" "320"
+"light" "218"
 "_color" "1 0.5 0.25"
 "style" "1"
 }
@@ -64207,7 +64207,7 @@ Carried here by forty. Set down by eleven."
 {
 "classname" "light"
 "origin" "-761.6 -3051.6 90"
-"light" "320"
+"light" "218"
 "_color" "0.6 0.8 1"
 "style" "1"
 }
@@ -64308,7 +64308,7 @@ Carried here by forty. Set down by eleven."
 {
 "classname" "light"
 "origin" "32 -3774 90"
-"light" "260"
+"light" "177"
 "_color" "1 0.7 0.35"
 }
 {
@@ -64330,21 +64330,21 @@ Top: do not."
 {
 "classname" "light"
 "origin" "-2080 -1632 60"
-"light" "200"
+"light" "136"
 "_color" "1 0.85 0.45"
 "style" "0"
 }
 {
 "classname" "light"
 "origin" "697.6 -569.6 86"
-"light" "360"
+"light" "245"
 "_color" "1 0.95 0.8"
 "style" "0"
 }
 {
 "classname" "light"
 "origin" "672 -710.4 56"
-"light" "200"
+"light" "136"
 "_color" "1 0.5 0.2"
 "style" "1"
 }
@@ -64357,7 +64357,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "1056 -582.4 104"
-"light" "260"
+"light" "177"
 "_color" "1 0.25 0.15"
 "style" "10"
 }
@@ -64368,27 +64368,27 @@ Top: do not."
 {
 "classname" "light"
 "origin" "416 -1022 106"
-"light" "260"
+"light" "177"
 "_color" "1 0.7 0.35"
 }
 {
 "classname" "light"
 "origin" "-1120 889.6 112"
-"light" "420"
+"light" "286"
 "_color" "0.62 0.45 1"
 "style" "12"
 }
 {
 "classname" "light"
 "origin" "-710.4 774.4 102"
-"light" "360"
+"light" "245"
 "_color" "1 0.95 0.8"
 "style" "0"
 }
 {
 "classname" "light"
 "origin" "-736 633.6 72"
-"light" "200"
+"light" "136"
 "_color" "1 0.5 0.2"
 "style" "1"
 }
@@ -64401,7 +64401,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "-1504 697.6 120"
-"light" "260"
+"light" "177"
 "_color" "1 0.25 0.15"
 "style" "10"
 }
@@ -64422,21 +64422,21 @@ Top: do not."
 {
 "classname" "light"
 "origin" "-1312 569.6 92"
-"light" "200"
+"light" "136"
 "_color" "1 0.85 0.45"
 "style" "0"
 }
 {
 "classname" "light"
 "origin" "953.6 2118.4 118"
-"light" "360"
+"light" "245"
 "_color" "1 0.95 0.8"
 "style" "0"
 }
 {
 "classname" "light"
 "origin" "928 1977.6 88"
-"light" "200"
+"light" "136"
 "_color" "1 0.5 0.2"
 "style" "1"
 }
@@ -64453,20 +64453,20 @@ Top: do not."
 {
 "classname" "light"
 "origin" "736 1602 138"
-"light" "260"
+"light" "177"
 "_color" "1 0.7 0.35"
 }
 {
 "classname" "light"
 "origin" "505.6 2528 152"
-"light" "240"
+"light" "163"
 "_color" "1 0.25 0.15"
 "style" "10"
 }
 {
 "classname" "light"
 "origin" "32 4372 140"
-"light" "360"
+"light" "245"
 "_color" "0.5 0.75 1"
 "style" "1"
 }
@@ -64532,14 +64532,14 @@ Top: do not."
 {
 "classname" "light"
 "origin" "-121.6 3616 138"
-"light" "240"
+"light" "163"
 "_color" "1 0.55 0.24"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "185.6 3616 154"
-"light" "240"
+"light" "163"
 "_color" "1 0.55 0.24"
 "style" "1"
 }
@@ -64556,7 +64556,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "160 3266 154"
-"light" "260"
+"light" "177"
 "_color" "1 0.7 0.35"
 }
 {
@@ -64571,7 +64571,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "2246.4 390.4 92"
-"light" "200"
+"light" "136"
 "_color" "1 0.85 0.45"
 "style" "0"
 }
@@ -64587,7 +64587,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "-2144 2041.6 108"
-"light" "200"
+"light" "136"
 "_color" "1 0.85 0.45"
 "style" "0"
 }
@@ -64603,7 +64603,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "2400 1222.4 108"
-"light" "200"
+"light" "136"
 "_color" "1 0.85 0.45"
 "style" "0"
 }
@@ -64619,7 +64619,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "-2016 3961.6 140"
-"light" "200"
+"light" "136"
 "_color" "1 0.85 0.45"
 "style" "0"
 }
@@ -64635,7 +64635,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "2080 3833.6 140"
-"light" "200"
+"light" "136"
 "_color" "1 0.85 0.45"
 "style" "0"
 }
@@ -64651,7 +64651,7 @@ Top: do not."
 {
 "classname" "light"
 "origin" "1440 -1632 60"
-"light" "200"
+"light" "136"
 "_color" "1 0.85 0.45"
 "style" "0"
 }
@@ -64664,63 +64664,63 @@ Top: do not."
 {
 "classname" "light"
 "origin" "-288 -1664 60"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "928 -128 92"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "96 192 92"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "-608 448 92"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "-352 1280 92"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "480 1664 108"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "1120 2368 108"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "288 2880 124"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
 {
 "classname" "light"
 "origin" "-96 3136 124"
-"light" "230"
+"light" "156"
 "_color" "1 0.7 0.32"
 "style" "1"
 }
