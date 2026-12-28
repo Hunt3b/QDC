@@ -5,6 +5,7 @@
 // surprise: somebody has to stand there a moment.
 
 float Fell_Open();           // fell.qc
+float Vendor_Send(entity to, float sendflags);     // vendor.qc
 .float qdc_to;               // PLACE_*
 
 // Map entity, several for each way in: where the team stands when it comes
@@ -88,6 +89,120 @@ void qdc_way()
 	self.pain_finished = time + 4;       // you've only just come out of it
 	self.think = Way_Think;
 	self.nextthink = time + 1;
+}
+
+// ---------------------------------------------------------------------------
+// The way home: in every town but Hallowmere there is a portal back to its square.
+// ---------------------------------------------------------------------------
+void Home_Think()
+{
+	float i, a;
+	Way_Think();
+	if (level_ending)
+	{
+		if (next_level == PLACE_TOWN && self.count > WAY_WAIT)
+			by_portal = TRUE;
+		return;
+	}
+	if (!Mon_AudienceAt(self.origin, 1000))
+		return;
+	for (i = 0; i < 2; i++)
+	{
+		a = time * 4 + i * 3.1416;
+		particle(self.origin + [cos(a) * 40, sin(a) * 40, -20 + random() * 56], '0 0 1', 145, 3);
+	}
+}
+
+float Home_Fits(vector o)
+{
+	entity e;
+	traceline(o + '0 0 40', o - '0 0 80', MOVE_NOMONSTERS, world);
+	if (trace_startsolid || trace_fraction == 1 || trace_plane_normal_z < 0.9 || Contents_At(trace_endpos + '0 0 3') != CONTENT_EMPTY)
+		return FALSE;
+	o = trace_endpos;
+	tracebox(o + '0 0 30', '-52 -52 -26', '52 52 60', o + '0 0 30', MOVE_NORMAL, world);
+	if (trace_startsolid || trace_allsolid)
+		return FALSE;
+	for (e = findradius(o, 150); e; e = e.chain)
+		if (e.classname == "vendor" || e.classname == "way" || e.classname == "arrive" || e.classname == "chest" || e.classname == "note" || (e.classname == "townsfolk" && FlatDist(e.origin, o) < 90))
+			return FALSE;
+	return TRUE;
+}
+
+// near: about where. It takes the nearest place with room for it.
+void Home_Portal(vector near)
+{
+	float r, a;
+	vector o;
+	entity e, v;
+	for (r = 0; r < 700; r += 32)
+		for (a = 0; a < 6.28; a += 0.3927)
+		{
+			o = near + [cos(a) * r, sin(a) * r, 0];
+			if (!Home_Fits(o))
+				continue;
+			traceline(o + '0 0 40', o - '0 0 80', MOVE_NOMONSTERS, world);
+			o = trace_endpos + '0 0 24';
+			e = spawn();
+			e.classname = "way";
+			e.solid = SOLID_NOT;
+			e.movetype = MOVETYPE_NOCLIP;
+			setmodel(e, "progs/qdc_whorl.mdl");
+			e.scale = 0.62;
+			e.colormod = '1.1 0.75 1.8';
+			e.effects = EF_FULLBRIGHT | EF_DIMLIGHT;
+			e.avelocity = '0 -90 0';
+			e.pvsflags = PVSF_IGNOREPVS;
+			setorigin(e, o);
+			e.qdc_to = PLACE_TOWN;
+			e.message = "Hallowmere";
+			e.height = 58;                // (all of what turns there)
+			e.pain_finished = time + 3;
+			e.think = Home_Think;
+			e.nextthink = time + 0.5;
+			// Its name, and its mark on the map
+			v = spawn();
+			v.classname = "homename";
+			v.qdc_kind = VENDOR_PORTAL;
+			setmodel(v, "progs/player.mdl");
+			setsize(v, VEC_HULL_MIN, VEC_HULL_MAX);
+			setorigin(v, o);
+			v.SendEntity = Vendor_Send;
+			v.SendFlags = 1;
+			v.pvsflags = PVSF_IGNOREPVS;
+			dprint(sprintf("portal home at %v\n", o));
+			return;
+		}
+	dprint("no room for a portal home\n");
+}
+
+// The middle of the town, or beside whoever lives there
+void Home_Place()
+{
+	entity e, w = self;
+	vector o = (town_min + town_max) * 0.5;
+	if (place_num == PLACE_MARROW || place_num == PLACE_FELL)
+	{
+		for (e = find(world, classname, "townsfolk"); e; e = find(e, classname, "townsfolk"))
+			if (e.qdc_kind == ((place_num == PLACE_FELL) ? 10 : FOLK_REEVE))
+				o = e.origin;
+	}
+	else
+		for (e = find(world, classname, "townsfolk"); e; e = find(e, classname, "townsfolk"))
+			if (In_Town(e.origin))
+				o_z = e.origin_z;
+	Home_Portal(o);
+	remove(w);
+}
+
+void Home_Soon()
+{
+	if (place_num != PLACE_MARROW && place_num != PLACE_FELL && place_num != PLACE_RIME && place_num != PLACE_ASH)
+		return;
+	precache_model("progs/qdc_whorl.mdl");
+	entity e = spawn();
+	e.think = Home_Place;
+	e.nextthink = time + 1.2;
 }
 
 // Map entity: somebody painted this on a board. Key: message.

@@ -501,6 +501,14 @@ void Player_HoverFirst()
 	self.qdc_hover = best ? num_for_edict(best) : 0;
 	self.qdc_hoveropen = (best && best.classname == "chest");
 	self.qdc_lockrad = 0;
+	if (!best)
+		for (e = findradius(eye, 170); e; e = e.chain)
+			if (e.classname == "townsfolk" && normalize(e.origin + '0 0 10' - eye) * look > 0.95)
+			{
+				self.qdc_hover = num_for_edict(e);
+				self.qdc_hoveropen = 2;
+				return;
+			}
 	if (best)
 		self.cursor_trace_endpos = best.origin;
 }
@@ -516,13 +524,13 @@ void Player_UpdateHover()
 	}
 	vector p = self.cursor_trace_endpos;
 	entity best = world;
-	float bestd = 52;
+	float bestd = 52, d;
 	entity e = findradius(p, 220);
 	while (e)
 	{
 		if (e.clickable && e.health > 0 && !(e.mi_shoot && !self.qdc_rangedstat) && fabs(e.absmin_z - p_z) < 110)
 		{
-			float d = FlatDist(BoxNearest(e, p), p);
+			d = FlatDist(BoxNearest(e, p), p);
 			if (e.classname == "chest") d += 12;       // (the cursor is often on its lid, not at its foot)
 			else d += e.qdc_solidprop ? 40 : 0;   // prefer monsters over crates
 			if (d < bestd)
@@ -535,6 +543,23 @@ void Player_UpdateHover()
 	}
 	self.qdc_hover = best ? num_for_edict(best) : 0;
 	self.qdc_hoveropen = (best && best.classname == "chest");
+	if (!best)
+	{
+		// Nothing to fight or to open: somebody to talk to? The cursor may be on their
+		// head, which from up here is over the ground some way behind them.
+		bestd = 28;
+		for (e = findradius(p, 110); e; e = e.chain)
+			if (e.classname == "townsfolk")
+			{
+				d = FlatDist(e.origin + [0, bound(0, p_y - e.origin_y, 44), 0], p);
+				if (d < bestd)
+				{
+					bestd = d;
+					self.qdc_hover = num_for_edict(e);
+					self.qdc_hoveropen = 2;
+				}
+			}
+	}
 	if (autocvar_qdc_debug && time > self.debug_time) { self.debug_time = time + 0.5; dprint("cursor ", vtos(p), " org ", vtos(self.origin)); dprint(" hover ", ftos(self.qdc_hover), " lock ", ftos(num_for_edict(self.cursor_trace_ent)), "\n"); }
 
 	// Tell the client when its locked target has died, so it stops chasing.
@@ -570,6 +595,8 @@ void PlayerPreThink()
 	Player_UpdateHover();
 	Player_UpdateTarget();
 	Player_CheckPick();
+	if (self.inv_more && !isbackbuffered(self))
+		Inv_Send(self);
 	if (self.st_leg)
 		Leg_Frame();
 	Set_Frame();

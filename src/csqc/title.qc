@@ -106,9 +106,12 @@ float ti_gone;                  // when something was chosen
 float ti_hush;                  // it has been heard, this time
 float ti_loud;                  // how far the music has come up
 
+void Title_Why();
 void Title_Init()
 {
 	float i;
+	registercvar("qdc_why", "");
+	Title_Why();
 	registercvar("qdc_ring0", "0 0 0");
 	registercvar("qdc_ring1", "0 0 0");
 	registercvar("qdc_ring2", "0 0 0");
@@ -532,6 +535,36 @@ string ti_saved;                // "Warden, level 12|The Tithewood|Dec 27, 21:14
 float ti_looked;
 string ti_room, ti_typed, ti_said;
 
+// We were brought back here: src/menu says why in the cvar qdc_why.
+string ti_why, ti_why2;
+void Title_Why()
+{
+	string s = cvar_string("qdc_why"), kind, whom, more;
+	if (s == "")
+		return;
+	tokenizebyseparator(s, "|");
+	kind = argv(0);
+	whom = argv(1);
+	more = argv(2);
+	cvar_set("qdc_why", "");
+	if (kind == "lost")
+		ti_why = "The game you were in has ended, or the connection to it was lost";
+	else
+	{
+		if (substring(whom, 0, 1) == "/")
+			whom = substring(whom, 1, -1);
+		ti_page = 2;                       // to correct it, or to try again
+		ti_typed = strzone(whom);
+		if (kind != "join")
+			return;
+		ti_why = strzone(strcat("No answer from ", whom));
+		ti_why2 = "Check the name, and that your friend's game is still open. If the name is right, try their address.";
+	}
+	// The engine's own reason, where it says more than that it gave up
+	if (more != "" && strstrofs(more, "giving up", 0) < 0 && strstrofs(more, "Unable to connect", 0) < 0 && strstrofs(more, "Server disconnected", 0) < 0)
+		ti_why2 = strzone(more);
+}
+
 string Level_Title(float n);    // hud.qc
 string Class_Title(float c);
 
@@ -729,6 +762,13 @@ void Title_Menu(float w, float h, float u)
 		}
 		y += row;
 	}
+	if (ti_why && !ti_gone)
+	{
+		float wy = top - over - ((ti_page == 2) ? 82 : ((ti_page == 1) ? 66 : 32)) * u, ws = Text_Fit(ti_why2, 6.6 * u, w - 40 * u);
+		Title_Right(right, wy, ti_why, 8 * u, '1 0.6 0.35', 1);
+		if (ti_why2)
+			Title_Right(right, wy + 11 * u, ti_why2, ws, '0.88 0.84 0.76', 1);
+	}
 	if (ti_said)
 		Title_Right(right, h - 13 * u, ti_said, 6 * u, '1 0.6 0.4', 1);
 }
@@ -739,6 +779,7 @@ void Title_Do(float k)
 		return;
 	localsound("misc/menu2.wav");
 	ti_said = __NULL__;
+	ti_why = ti_why2 = __NULL__;
 	switch (k)
 	{
 	case TM_CONTINUE:

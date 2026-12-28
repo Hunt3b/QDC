@@ -34,7 +34,7 @@
 #define STAT_QDC_SECRETS    59  // secret rooms found
 #define STAT_QDC_SECRETMAX  60  // secret rooms on this level
 #define STAT_QDC_BOSSHP     61  // boss health, 0 to 1 (0 = no boss awake)
-#define STAT_QDC_HOVEROPEN 94  // 1 = what is under the cursor is a chest: a click opens it
+#define STAT_QDC_HOVEROPEN 94  // under the cursor: 1 = a chest, a click opens it, 2 = somebody to talk to
 #define STAT_QDC_LOCKRAD    62  // half-width of the target under the cursor (big monsters)
 #define STAT_QDC_LEVEL      63  // which place this is (PLACE_*)
 #define STAT_QDC_RANGED     64  // 1 if this class attacks from a distance
@@ -68,7 +68,9 @@
 #define STAT_QDC_SEEN3      80
 #define STAT_QDC_MADNESS    77  // the last level gets into your head: 0 to 1
 
-// Messages from the server to one player's client (first byte)
+// Messages from the server to one player's client (first byte). All of them are here,
+// in order, because no two may have the same number: a client that reads one as the
+// other loses its place in what the server sent, and that ends the game.
 #define EVT_INV_BEGIN  1     // item count, stats text; the items follow
 #define EVT_INV_ITEM   2
 #define EVT_TARGET     3     // name and powers of the monster under the cursor
@@ -76,6 +78,18 @@
 #define EVT_SHOP_ITEM  5
 #define EVT_BOSS       6     // the name of the boss
 #define EVT_SAY        7     // somebody in the village speaks: entity number, words
+#define EVT_SENSE      8     // Stitched Eyes: where the monsters are
+#define EVT_SAVED      9     // there is a campaign to go back to: who|where|when
+#define EVT_SHEET      10    // the character screen: everything about you, in lines
+#define EVT_SIGN       11    // something good happened to a hero: what, whom, how much (csqc/signs.qc)
+#define EVT_MARK       12    // a place on the floor to be off, or to be on (csqc/signs.qc)
+#define EVT_DOWN       13    // somebody is down for good unless a friend comes: who, seconds left, how far along
+#define EVT_HUNTERS    14    // monsters that are after somebody
+#define EVT_NOTE       15    // something somebody wrote: title, words (no title: put it away)
+#define EVT_STASH_GONE 16    // something you took out of your chest in the town
+#define EVT_STASH_ITEM 17    // and something in it
+#define EVT_ASKCLASS   18    // you have a class already: really change to this one?
+#define EVT_TALK       19    // somebody you spoke to answers: who, whether you asked for more, words
 
 // Things on a vendor's shelf that aren't ordinary items
 #define SHOP_POTION  30
@@ -93,14 +107,11 @@
 #define STAT_QDC_BEAST      85  // you are the beast until this time
 #define STAT_QDC_BEASTCD    86  // it can be let out again at this time
 
-#define STAT_QDC_TALK       95  // who is near enough to be asked something: entity * 32 + FOLK_*, 10 more in Marrowby (0 = nobody)
+#define STAT_QDC_TALK       95  // who is near enough to be asked something: entity * 64 + who, see Folk_Who in town.qc (0 = nobody)
 #define STAT_QDC_DREAD      93  // the Tithewood: how thick the fog is, 0 to 1
 #define CSENT_CARCASS 6     // something named, dead, with a part worth taking
 #define CSENT_WORN 7        // what a monster wears that isn't its own
 
-#define EVT_SENSE    8      // Stitched Eyes: where the monsters are
-#define EVT_SHEET    10     // the character screen: everything about you, in lines
-#define EVT_SAVED    9      // there is a campaign to go back to: who|where|when
 
 // Every map has a number (qdc_zone in the map). 1-4 are the way down through
 // the portal; the caves are what the Tithewood grew over.
@@ -156,24 +167,18 @@
 // Round 33: the team's rules, giving things away, getting friends back on their feet
 #define STAT_QDC_RULES      96  // 1 = heroes pass through each other, + 2 x the difficulty, + 256 for the host
 #define TIER_MAX 100
-#define EVT_SIGN     11     // something good happened to a hero: what, whom, how much (csqc/signs.qc)
 #define SIGN_HEAL 1
 #define SIGN_BUFF 2
 #define SIGN_RAISE 3
-#define EVT_MARK     12     // a place on the floor to be off, or to be on (csqc/signs.qc)
 #define MARK_FIRE 1         // something is about to come down here
 #define MARK_STORM 2
 #define MARK_PULL 3         // a void: how far its pull reaches
 #define MARK_BLADE 4
 #define MARK_GOOD 5         // stand here
-#define EVT_DOWN     13     // somebody is down for good unless a friend comes: who, seconds left, how far along
-#define EVT_NOTE     15     // something somebody wrote: title, words (no title: put it away)
-#define EVT_HUNTERS  14     // monsters that are after somebody
-#define EVT_STASH_ITEM 15   // something in your chest in the town
-#define EVT_STASH_GONE 16   // which you took out
 
 // The chest is a "vendor" of this kind. How many squares it has:
 #define VENDOR_STASH 8
+#define VENDOR_PORTAL 20     // not a vendor at all: the way home (ssqc/ways.qc)
 #define STASH_W 10
 #define STASH_H 10
 #define FOUND_SHOTGUN 26    // STAT_QDC_FOUND when it is the old shotgun's turn

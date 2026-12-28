@@ -201,6 +201,7 @@ string Vendor_Title(float k)
 	if (k == 10) return "Marget, Burnt Goods";
 	if (k == 11) return "Tobb, What's Left";
 	if (k == VENDOR_STASH) return "Your chest";
+	if (k == VENDOR_PORTAL) return "To Hallowmere";
 	return "Old Wen, the Alchemist";
 }
 
@@ -225,7 +226,7 @@ void Vendor_Update(float isnew)
 		self.drawmask = MASK_QDC;
 		self.predraw = Vendor_Predraw;
 		self.angles = '0 270 0';
-		if (self.vendor_kind == VENDOR_STASH) self.drawmask = 0;          // only a name: the chest is an ordinary thing
+		if (self.vendor_kind == VENDOR_STASH || self.vendor_kind == VENDOR_PORTAL) self.drawmask = 0;          // only a name: the thing itself is an ordinary one
 		else if (self.vendor_kind == 4) { setmodel(self, "progs/qdc_farmer.mdl"); self.idle_count = 8; self.colormod = '0.95 0.8 0.65'; }
 		else if (self.vendor_kind == 5) { setmodel(self, "progs/qdc_elder.mdl"); self.idle_count = 8; self.colormod = '0.7 0.75 0.95'; }
 		else if (self.vendor_kind == 6) { setmodel(self, "progs/qdc_maid.mdl"); self.idle_count = 8; self.colormod = '0.7 0.95 0.95'; }

@@ -125,6 +125,9 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	}
 	registercommand("qdc_togglehelp");
 	registercommand("qdc_adopt");
+	registercommand("qdc_opensettings");
+	registercvar("qdc_attitle", "0");
+	cvar_set("qdc_attitle", title_on ? "1" : "0");
 	print("QDC client code loaded\n");
 }
 
@@ -135,6 +138,12 @@ float CSQC_ConsoleCommand(string cmd)
 	{
 		cvar_set("qdc_me", argv(1));
 		Set_Save();
+		return TRUE;
+	}
+	if (argv(0) == "qdc_opensettings")
+	{
+		set_open = TRUE;
+		inv_open = sk_open = FALSE;
 		return TRUE;
 	}
 	if (argv(0) == "qdc_togglehelp")

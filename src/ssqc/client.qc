@@ -111,6 +111,7 @@ void ClientDisconnect()
 		if (e.owner == self)
 			remove(e);
 	Stash_Clear(self);
+	Aside_Clear(self);
 	bprint(self.netname, " fled\n");
 }
 

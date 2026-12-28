@@ -236,13 +236,12 @@ void Star_Sky()
 }
 
 // ---------------------------------------------------------------------------
-// Townsfolk. They wander near where they live; stop beside one and they talk.
+// Townsfolk. They wander near where they live; click on one and they talk.
 // ---------------------------------------------------------------------------
 .float fk_say;             // which line comes next
-.float fk_next;            // won't speak again before this
+.float fk_next;            // won't speak again before this (alatreon.qc)
 .float fk_until;           // standing still, talking, until this
 .vector fk_home, fk_to;
-.float fk_met;
 .float fk_walk;            // walking until, or resting until
 
 string Rumour(float k, float n, float after);
@@ -254,6 +253,8 @@ string Fell_Line(float k, float n);
 
 string Folk_Name(float k)
 {
+	if (k == FOLK_ARCHER)
+		return "Alatreon";
 	if (place_num == PLACE_MARROW)
 		return Marrow_Name(k);
 	if (place_num == PLACE_FELL)
@@ -371,7 +372,7 @@ string Folk_Taint(float parts, float n)
 	{
 		switch (n % 5)
 		{
-		case 0: return "Don't come any closer. The wards can smell it on you. So can I.";
+		case 0: return "Don't come any closer. The wards let you by. I wouldn't have.";
 		case 1: return "I knew whoever you used to be. I liked them.";
 		case 2: return "Lock the doors. Lock the doors. It's asking for bread.";
 		case 3: return "The bell rang by itself when you came through the gate.";
@@ -385,7 +386,7 @@ string Folk_Taint(float parts, float n)
 		case 0: return "Which of those hands do I shake?";
 		case 1: return "The traders have put their prices up. For you. You know why.";
 		case 2: return "The children have a song about you now. It isn't a nice one.";
-		case 3: return "One more and the wards won't know you from the rest of them.";
+		case 3: return "One more and I won't know you from the rest of them.";
 		}
 		return "Keep it covered when you pass the church. Please.";
 	}
@@ -432,25 +433,30 @@ float Folk_Asks(float k)
 	return (k == FOLK_ELDER || k == FOLK_MONK || k == FOLK_GUARD);
 }
 
-// Tell everyone who is near that they may. TRUE while somebody is asking.
+// Their number in src/csqc/lore.qc, and in STAT_QDC_TALK (below 64)
+float Folk_Who(float k)
+{
+	if (k == FOLK_ARCHER)
+		return 14;
+	return k + ((place_num == PLACE_TOWN) ? 0 : 10);
+}
+
+// Tell everyone who is near that they may ask something. TRUE while somebody is asking.
 float Folk_Listen()
 {
 	entity p;
-	float busy = FALSE, me = num_for_edict(self) * 32 + self.qdc_kind + ((place_num == PLACE_TOWN) ? 0 : 10);
-	if (self.qdc_kind == FOLK_ARCHER)
-		me = num_for_edict(self) * 32 + 14;           // (only 32 of them fit; 14 was nobody)
-	float near = (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) ? 190 : 110;      // as near as they start talking (Folk_Think)
+	float busy = FALSE, me = num_for_edict(self) * 64 + Folk_Who(self.qdc_kind);
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
 		float far = FlatDist(p.origin, self.origin);
 		if (p.qdc_talk != me)
 		{
-			if (far > near || p.health <= 0 || (p.qdc_talk && time < p.talk_seen + 0.5))
+			if (far > 110 || p.health <= 0 || (p.qdc_talk && time < p.talk_seen + 0.5))
 				continue;                // with somebody else
 			p.qdc_talk = me;
 			p.qdc_asking = FALSE;
 		}
-		else if (far > near + 30 || p.health <= 0)
+		else if (far > 140 || p.health <= 0)
 		{
 			p.qdc_talk = p.qdc_asking = 0;
 			continue;
@@ -484,55 +490,101 @@ void Say_At(entity who, string name, string line, float secs)
 	}
 }
 
+// What they say next to this hero, of their own accord
+string Folk_Next(entity p)
+{
+	float parts = Graft_Count(p);
+	string s = Folk_Line(self.qdc_kind, self.fk_say, p.qdc_runs);
+	if ((parts && self.fk_say % 4 == 2) || (place_num == PLACE_TOWN && nem_on && self.qdc_kind != FOLK_ELDER && self.fk_say % 6 == 4))
+		s = Folk_Taint(parts, floor(self.fk_say / 2) + self.qdc_kind);
+	self.fk_say += 1;
+	if (self.qdc_kind == FOLK_ELDER && self.fk_say > 11)
+		self.fk_say = 0;
+	return s;
+}
+
+// Somebody came up to them and spoke. (Nobody says anything unless they are spoken to.)
+// Those who can be asked things get a window (src/csqc/talk.qc), the others say a line.
+// more: they are talking already, and want to hear another thing.
+string Archer_Next(entity p);          // alatreon.qc
+void Folk_Address(entity p, entity f, float more)
+{
+	entity oself = self;
+	self = f;
+	string s = (f.qdc_kind == FOLK_ARCHER) ? Archer_Next(p) : Folk_Next(p);
+	f.ideal_yaw = vectoyaw(p.origin - f.origin);
+	if (Folk_Asks(f.qdc_kind))
+	{
+		p.qdc_talk = num_for_edict(f) * 64 + Folk_Who(f.qdc_kind);
+		p.qdc_asking = TRUE;
+		p.talk_seen = time;
+		if (clienttype(p) == CLIENTTYPE_REAL)
+		{
+			Evt_Begin(EVT_TALK);
+			WriteByte(MSG_MULTICAST, Folk_Who(f.qdc_kind));
+			WriteByte(MSG_MULTICAST, more);
+			WriteString(MSG_MULTICAST, s);
+			Evt_End(p);
+		}
+	}
+	else if (time > f.fk_until)
+	{
+		float secs = 2.4 + strlen(s) * 0.045;
+		f.fk_until = time + secs;
+		f.enemy = p;
+		Say_At(f, Folk_Name(f.qdc_kind), s, secs);
+	}
+	self = oself;
+}
+
+// n: 0 goodbye, 1 the key to speak to whoever is nearest, 2 "anything else?"
+void Folk_Command(entity p, float n)
+{
+	entity e, best = world;
+	float d, near = 130;
+	if (p.health <= 0)
+		return;
+	if (!n)
+	{
+		p.qdc_asking = FALSE;
+		return;
+	}
+	if (n == 2)
+	{
+		best = p.qdc_talk ? edict_num(floor(p.qdc_talk / 64)) : world;
+		if (best.classname == "townsfolk" && p.qdc_asking)
+			Folk_Address(p, best, TRUE);
+		return;
+	}
+	for (e = findradius(p.origin, 170); e; e = e.chain)
+		if (e.classname == "townsfolk" && (d = FlatDist(e.origin, p.origin)) < near)
+		{
+			best = e;
+			near = d;
+		}
+	if (best)
+		Folk_Address(p, best, FALSE);
+}
+
 void Folk_Think()
 {
 	self.nextthink = time + 0.1;
 	self.m_f += 1;
 	if (Folk_Asks(self.qdc_kind) && Folk_Listen())
 	{
-		// Being asked something: they say nothing of their own accord
 		self.frame = 16 + self.m_f % 8;
 		self.yaw_speed = 14;
 		changeyaw();
-		self.fk_until = 0;
-		self.fk_next = time + 6;
 		return;
 	}
-	entity p = Player_Near(self.origin, (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) ? 190 : 110);
 	if (time < self.fk_until)
 	{
 		// Talking
 		self.frame = 16 + self.m_f % 8;
-		if (p)
-		{
-			self.ideal_yaw = vectoyaw(p.origin - self.origin);
-			self.yaw_speed = 14;
-			changeyaw();
-		}
-		return;
-	}
-	if (p && !self.fk_met)
-	{
-		self.fk_met = TRUE;
-		if (self.qdc_kind == FOLK_ELDER)
-			self.fk_next = time + 3.5;       // let them look around first
-	}
-	if (p && time > self.fk_next)
-	{
-		float parts = Graft_Count(p);
-		string s = Folk_Line(self.qdc_kind, self.fk_say, p.qdc_runs);
-		if ((parts && self.fk_say % 4 == 2) || (place_num == PLACE_TOWN && nem_on && self.qdc_kind != FOLK_ELDER && self.fk_say % 6 == 4))
-			s = Folk_Taint(parts, floor(self.fk_say / 2) + self.qdc_kind);
-		float secs = 2.4 + strlen(s) * 0.045;
-		self.fk_until = time + secs;
-		self.fk_next = self.fk_until + ((self.qdc_kind == FOLK_ELDER) ? 0.4 : 5 + random() * 4);
-		self.fk_say += 1;
-		if (self.qdc_kind == FOLK_ELDER && self.fk_say > 11)
-		{
-			self.fk_say = 0;
-			self.fk_next = time + 60;
-		}
-		Say_At(self, Folk_Name(self.qdc_kind), s, secs);
+		if (self.enemy && self.enemy.classname == "player")
+			self.ideal_yaw = vectoyaw(self.enemy.origin - self.origin);
+		self.yaw_speed = 14;
+		changeyaw();
 		return;
 	}
 	// They stop and stare at what you've become, and back away from the worst of it.

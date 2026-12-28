@@ -171,8 +171,8 @@ void Stash_Think()
 		if (p.shop != self)
 			continue;
 		busy = TRUE;
-		n = 0;
-		for (e = find(world, classname, "stashitem"); e && n < 4; e = find(e, classname, "stashitem"))
+		n = isbackbuffered(p) ? 16 : 0;        // (what they were sent last has to get there first)
+		for (e = find(world, classname, "stashitem"); e && n < 16; e = find(e, classname, "stashitem"))
 			if (e.owner == p && !e.stash_told)
 			{
 				Stash_Tell(p, e);

@@ -169,7 +169,7 @@ void Plan_Update()
 // kept in a file until somebody starts a new campaign: one letter for every
 // six tiles.
 float seen_changed, seen_save;
-#define SEEN_PLACES "qdc_village qdc_woods qdc_marrow qdc_far"
+#define SEEN_PLACES "qdc_village qdc_woods qdc_marrow qdc_far qdc_fell qdc_rime qdc_ash qdc_roost"
 
 float Map_Kept() { return strstrofs(strcat(" ", SEEN_PLACES, " "), strcat(" ", mapname, " ")) >= 0; }
 
@@ -562,6 +562,15 @@ void Map_Symbols(float u, float a, float grow)
 		case 'B': if (!(keys & 2)) Map_Lock(x, y, '1 0.75 0.15', grow, bright); break;
 		case 'L': Map_Lock(x, y, '1 0.45 0.15', grow, bright); break;
 		}
+	}
+	// The portal home isn't in the map's file: the server puts it there (ssqc/ways.qc)
+	entity e;
+	for (e = findfloat(world, vendor_kind, VENDOR_PORTAL); e; e = findfloat(e, vendor_kind, VENDOR_PORTAL))
+	{
+		x = floor((e.base_org_x - mm_ox) / QDC_TILE);
+		y = floor((e.base_org_y - mm_oy) / QDC_TILE);
+		if (Map_Seen(x, y))
+			Map_Fill(x - 0.8 * grow, y - 0.8 * grow, 1.6 * grow, 1.6 * grow, '0.7 0.4 1' * (0.8 + 0.2 * sin(time * 5)), bright);
 	}
 }
 

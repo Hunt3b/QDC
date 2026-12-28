@@ -208,6 +208,8 @@ void Pack_Forget(entity e)
 	e.pack_of = world;
 }
 
+string Aside_Save(entity p);             // wardrobe.qc
+float Aside_Load(entity p, string s);
 string Stash_Save(entity p);             // stash.qc
 float Stash_Load(entity p, string s);
 void Pack_Load(entity p, string s)
@@ -222,7 +224,7 @@ void Pack_Load(entity p, string s)
 			to = len;
 		l = substring(s, at, to - at);
 		at = to + 1;
-		if (l != "" && !Hero_Load(p, l) && !Graft_Load(p, l) && !Stash_Load(p, l))
+		if (l != "" && !Hero_Load(p, l) && !Graft_Load(p, l) && !Stash_Load(p, l) && !Aside_Load(p, l))
 			Item_Load(p, l);
 	}
 }
@@ -257,14 +259,14 @@ void SetChangeParms()
 		parm3 = max(2, self.saved_stuff_y);
 		parm4 = self.saved_ammo_x;
 		parm5 = self.saved_ammo_y;
-		parm_string = strcat(Hero_Save(self), Graft_Save(self), Stash_Save(self), self.saved_pack);     // what you learned stays learned
+		parm_string = strcat(Hero_Save(self), Graft_Save(self), Aside_Save(self), Stash_Save(self), self.saved_pack);     // what you learned stays learned
 		return;
 	}
 	parm2 = self.qdc_gold;
 	parm3 = max(2, self.qdc_potions);
 	parm4 = self.qdc_rockets;
 	parm5 = self.qdc_nails;
-	parm_string = strcat(Hero_Save(self), Graft_Save(self), Stash_Save(self), Pack_Save(self));
+	parm_string = strcat(Hero_Save(self), Graft_Save(self), Aside_Save(self), Stash_Save(self), Pack_Save(self));
 }
 
 // How many times the team has beaten the campaign: monsters, loot and prices
@@ -345,6 +347,7 @@ string Wood_Remember()
 	return s;
 }
 
+float by_portal;           // they are coming home by one, and land in the square (ways.qc)
 void Nem_Wounds();
 void Level_Change()
 {
@@ -363,7 +366,7 @@ void Level_Change()
 	else if (!Place_Cave(place_num) || next_level != Place_Above(place_num))
 		if (!(level_restart && Place_Cave(place_num)))
 			cvar_set("qdc_wood", "");
-	cvar_set("qdc_from", ftos((level_restart ? came_from : place_num) + 1));
+	cvar_set("qdc_from", ftos((level_restart ? came_from : (by_portal ? -1 : place_num)) + 1));
 	cvar_set("qdc_party", ftos(n));
 	cvar_set("qdc_run", ftos(r));
 	changelevel(Level_Map(next_level));

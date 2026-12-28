@@ -4,7 +4,7 @@
 // the host can change, and the keys (keys.qc). While it's open you can also drag the
 // minimap anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 32
+#define SET_COUNT 33
 #define SET_FILE "qdc_settings.txt"
 
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);   // hud.qc
@@ -52,6 +52,7 @@ string Set_Name(float i)
 	case 30: return "Monsters behind walls";
 	case 31: return "Good and bad effects";
 	case 32: return "Keep mouse in the window";
+	case 33: return "Screen";
 	}
 	return "";
 }
@@ -91,11 +92,12 @@ string Set_Cvar(float i)
 	case 30: return "qdc_xray";
 	case 31: return "qdc_signs";
 	case 32: return "qdc_mouselock";
+	case 33: return "vid_fullscreen";        // the engine's own: 0 a window, 1 fullscreen, 2 borderless
 	}
 	if (i == SET_COUNT + 4) return "qdc_pass";          // the host's rule (ssqc/rules.qc)
 	return (i == SET_COUNT + 1) ? "qdc_map_x" : ((i == SET_COUNT + 2) ? "qdc_map_y" : "qdc_me");     // the last four have no slider
 }
-// Lowest value, highest value, 1 if it's an on/off switch, 2 for a few steps
+// Lowest value, highest value, 1 if it's an on/off switch, 2 for a few steps, 3 for the screen
 vector Set_Range(float i)
 {
 	switch (i)
@@ -117,12 +119,14 @@ vector Set_Range(float i)
 	case 24: return '0.1 1 0';
 	case 25: return '30 120 0';
 	case 29: return '0.85 1.3 0';
+	case 33: return '0 2 3';
 	}
 	return '0 1 1';
 }
 string Set_Value(float i, float v)
 {
 	vector r = Set_Range(i);
+	if (r_z == 3) return (v == 2) ? "Borderless" : (v ? "Fullscreen" : "Window");
 	if (r_z == 2) return (v > 1) ? "Full" : (v ? "Simple" : "Off");
 	if (r_z) return v ? "On" : "Off";
 	if (i == 5) return sprintf("%d deg", v);
@@ -149,6 +153,15 @@ void Set_Save()
 
 float sharp_was, sharp_until;     // see Sharp_Cover
 
+// A window, the whole screen, or a window without edges as large as the screen (which
+// lets you go to another program and back without the screen going black).
+void Set_Screen(float v)
+{
+	if (cvar("vid_fullscreen") == v)
+		return;
+	localcmd(sprintf("vid_fullscreen %g\nvid_restart\n", v));
+}
+
 void Set_Load()
 {
 	sharp_was = cvar("qdc_sharp") + 1;
@@ -170,7 +183,12 @@ void Set_Load()
 		}
 		for (i = 1; i <= SET_COUNT + 4; i++)
 			if (argv(0) == Set_Cvar(i))
-				cvar_set(argv(0), argv(1));
+			{
+				if (i == 33)
+					Set_Screen(stof(argv(1)));
+				else
+					cvar_set(argv(0), argv(1));
+			}
 	}
 	fclose(f);
 }
@@ -245,7 +263,7 @@ string Tab_Rows(float t)
 	case TAB_VIEW: return "6 5 7 12 13";
 	case TAB_MAP: return "1 2 3 4 24 25";
 	case TAB_SCREEN: return "29 15 16 17 8 11";
-	case TAB_GRAPHICS: return "10 28 19 20 21 22 23 26 27";
+	case TAB_GRAPHICS: return "33 10 28 19 20 21 22 23 26 27";
 	case TAB_PLAY: return "14 32 30 31 18 9";
 	}
 	return "";
@@ -490,7 +508,7 @@ void Set_Draw(float w, float h, float u)
 			Inv_Text([set_left, p_y, 0], Set_Name(i), 7.4 * u, over ? '1 0.95 0.8' : '0.88 0.8 0.67');
 			drawfill(p - [u, u, 0], s + [2 * u, 2 * u, 0], '0.36 0.28 0.19', 1, 0);
 			drawfill(p, s, '0.05 0.04 0.04', 1, 0);
-			float fr = (rg_z == 1) ? (v ? 1 : 0) : bound(0, (v - rg_x) / (rg_y - rg_x), 1);
+			float fr = (rg_z == 3) ? ((v == 2) ? 0.5 : v) : (rg_z == 1) ? (v ? 1 : 0) : bound(0, (v - rg_x) / (rg_y - rg_x), 1);
 			drawfill(p, [s_x * fr, s_y, 0], over ? '0.8 0.45 0.18' : '0.58 0.32 0.14', 1, 0);
 			if (!rg_z)
 				drawfill(p + [s_x * fr - 1.5 * u, -2 * u, 0], [3 * u, s_y + 4 * u, 0], '0.95 0.84 0.62', 1, 0);
@@ -544,7 +562,9 @@ float Set_Click(float button)
 			if (!Inv_CursorIn([set_left, p_y - 4 * u, 0], [Set_Wide(), set_row, 0]))
 				continue;
 			vector r = Set_Range(i);
-			if (r_z == 2)
+			if (r_z == 3)
+				Set_Screen((cvar("vid_fullscreen") == 2) ? 1 : (cvar("vid_fullscreen") ? 0 : 2));
+			else if (r_z == 2)
 				cvar_set(Set_Cvar(i), ftos((cvar(Set_Cvar(i)) + 1) % 3));
 			else if (r_z)
 				cvar_set(Set_Cvar(i), cvar(Set_Cvar(i)) ? "0" : "1");

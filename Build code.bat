@@ -21,6 +21,12 @@ pushd src\csqc
 if errorlevel 1 goto failed
 popd
 echo.
+echo === Menu code (src\menu) ===
+pushd src\menu
+"%QCC%" menu.src
+if errorlevel 1 goto failed
+popd
+echo.
 echo Build OK. Start the game again to try your change.
 pause
 goto :eof

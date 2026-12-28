@@ -15,6 +15,9 @@ string font_pic[FONT_SIZES];
 float font_pick[90];            // the best height for every number of pixels
 vector text_mark = '0.45 1 0.4';
 float text_k;                   // pixels of the screen to one of ours
+#ifdef MENU
+vector me_screen;
+#endif
 
 void Text_Init()
 {
@@ -37,7 +40,11 @@ void Text_Init()
 // Once a frame, before anything is written
 void Text_Frame(float h)
 {
+#ifdef MENU
+	vector scr = me_screen;               // (src/menu)
+#else
 	vector scr = getproperty(VF_SCREENPSIZE);
+#endif
 	text_k = (scr_y > 0 && h > 0) ? scr_y / h : 1;
 }
 

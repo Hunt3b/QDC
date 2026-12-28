@@ -43,6 +43,7 @@
 	player.qc
 	rules.qc
 	campaign.qc
+	wardrobe.qc
 	far.qc
 	fell.qc
 	generate.qc

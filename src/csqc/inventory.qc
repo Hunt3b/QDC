@@ -87,6 +87,8 @@ void Inv_Keep(float n)
 }
 
 void Stash_Read();              // stash.qc
+void Talk_Read();               // talk.qc
+void Ask_Read();                // classask.qc
 void Stash_Remove(float ent);
 float stash_count;
 
@@ -128,6 +130,10 @@ void CSQC_Parse_Event()
 	}
 	else if (type == EVT_SHEET)
 		sheet_text = strzone(readstring());
+	else if (type == EVT_TALK)
+		Talk_Read();
+	else if (type == EVT_ASKCLASS)
+		Ask_Read();
 	else if (type == EVT_SAY)
 		Say_Read();
 	else if (type == EVT_SENSE)

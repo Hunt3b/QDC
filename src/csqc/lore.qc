@@ -354,7 +354,7 @@ string Lore_Answer(float who, float i)
 	case 31: return "Names. Each stone has the name of somebody who died here in their own bed, of nothing in particular. It cannot abide that. An ordinary death is the one thing it has no use for, and it will not step over one.";
 	case 32: return "Thoughts, I think. When it turns over in its sleep one works loose, and falls, and lands in somebody's barley. Then it hatches, because a thought down here has to have legs. Stand clear of the light on the ground.";
 	case 33: return "Yes. I read it. It is not hard to read, that is the horror of it. It is your own name, in your own hand, and the ink is wet. Everybody who looks sees theirs. I have told the children it says 'Keep Out'.";
-	case 34: return "You mean the grafts. Flesh remembers whom it belonged to. One piece is a tool. Two is a habit. At four the wards no longer read you as one of ours, and I am sorry, but they will burn. Cut them out while you can still feel the knife.";
+	case 34: return "You mean the grafts. Flesh remembers whom it belonged to. One piece is a tool. Two is a habit. At four the wards no longer read you as one of ours. They will not harm you, I have seen to that, but I cannot answer for the people. Cut them out while you can still feel the knife.";
 	case 35: return "Every hour. I used to pray that somebody was listening. Now I pray that it is only the one I meant.";
 	case 36: return "I did, once. I had the chalk in my hand and the wall in front of me, and I was a good way through the second C. I do not know the letters of it. I know that my arm did. I put the chalk down, brother, and when I turned round to call the others it had gone from the wall, and from my sleeve.";
 	// Watchman

@@ -197,7 +197,7 @@ void Hud_Target(float w, float u, float y)
 	Inv_Text([(w - Text_Width(tgt_name, FALSE, [fs, fs, 0])) / 2, p_y, 0], tgt_name, fs, col);
 	p_y += fs + 3 * u;
 	if (getstatf(STAT_QDC_HOVEROPEN))
-		bh = 0;                    // a chest: nothing to hurt
+		bh = 0;                    // a chest, or somebody to talk to: nothing to hurt
 	else
 	{
 		drawfill(p - [u, u, 0], [bw + 2 * u, bh + 2 * u, 0], '0.32 0.25 0.17', 0.9, 0);
@@ -495,7 +495,7 @@ void Hud_Draw(float w, float h)
 	if (lock_ent && (float)getentity(lock_ent, GE_ACTIVE))
 		Hud_Ring((vector)getentity(lock_ent, GE_ORIGIN) - '0 0 23', 26 + getstatf(STAT_QDC_LOCKRAD), '1 0.15 0.1', 0.9, 3);
 	if (hover && hover != lock_ent && (float)getentity(hover, GE_ACTIVE))
-		Hud_Ring((vector)getentity(hover, GE_ORIGIN) - '0 0 23', 24, '1 0.5 0.3', 0.5 * pulse + 0.3, 2);
+		Hud_Ring((vector)getentity(hover, GE_ORIGIN) - '0 0 23', 24, (getstatf(STAT_QDC_HOVEROPEN) == 2) ? '1 0.85 0.5' : '1 0.5 0.3', 0.5 * pulse + 0.3, 2);
 
 	// First person: a small cross, red over something you can hit.
 	if (cam_look)
@@ -603,6 +603,7 @@ void Hud_Draw(float w, float h)
 	Class_Cards_Draw(w, h, u);
 	Sk_Draw(w, h, u);
 	Talk_Draw(w, h, u);
+	Ask_Draw(w, h, u);
 	Note_Draw(w, h, u);
 	Shop_Draw(w, h, u);
 	// Above the bar, or above whatever else is down there, but under what is said about an item
