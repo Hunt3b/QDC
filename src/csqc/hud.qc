@@ -153,6 +153,7 @@ string Level_Title(float n)
 	if (n == PLACE_UNDER) return "Below Vambrace";
 	if (n == PLACE_HALLS) return "Vambrace";
 	if (n == PLACE_ROOST) return "The Broken Crown";
+	if (n == PLACE_ASK) return "The Asking";
 	return "The Hollow Star";
 }
 

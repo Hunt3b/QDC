@@ -277,6 +277,19 @@ float deeds;                 // DEED_*: what the team has done above ground
 #define DEED_UNDER 8192       // and up from below the castle: ash.qc
 #define DEED_HALLS 16384
 #define DEED_WYRM 32768
+#define DEED_W 65536          // the three old runes (wcc.qc): held,
+#define DEED_C1 131072
+#define DEED_C2 262144
+#define DEED_SETW 524288      // on their stands,
+#define DEED_SETC1 1048576
+#define DEED_SETC2 2097152
+#define DEED_ANSWER 4194304   // and answered
+#define DEED_ASK (DEED_W | DEED_C1 | DEED_C2 | DEED_SETW | DEED_SETC1 | DEED_SETC2 | DEED_ANSWER)
+void Letter_Drop(vector o, float n);
+void Save_Soon();
+string Wcc_Sheet();
+void Wcc_Precache();
+string Wcc_Rumour(float k, float n);
 float team_keys;             // 1 silver, 2 gold
 float team_lives;
 float secrets_found, secrets_total;

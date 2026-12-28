@@ -121,7 +121,8 @@
 #define PLACE_UNDER 18
 #define PLACE_HALLS 19
 #define PLACE_ROOST 20
-#define PLACE_LAST 20
+#define PLACE_ASK 21         // where it answers (src/ssqc/wcc.qc)
+#define PLACE_LAST 21
 #define PLACE_TITLE 90       // the title screen (src/ssqc/title.qc, src/csqc/title.qc): nobody plays here
 // Dug out of the rock or under a roof: made of rooms, with solid tops between them
 #define PLACE_ROOMS(l) Place_Random(l)
@@ -133,7 +134,7 @@
 #define Place_Next(n) (((n) == PLACE_COLD || (n) == PLACE_UNDER || (n) == PLACE_HALLS) ? (n) + 1 : Place_Above(n))      // and where its far end leads
 #define Place_North(n) ((n) >= PLACE_RIME && (n) <= PLACE_LARDER)
 #define Place_Burnt(n) ((n) >= PLACE_ASH && (n) <= PLACE_ROOST)
-#define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR || (n) == PLACE_FELL || (n) == PLACE_RIME || (n) == PLACE_ASH || (n) == PLACE_ROOST)
+#define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR || (n) == PLACE_FELL || (n) == PLACE_RIME || (n) == PLACE_ASH || (n) == PLACE_ROOST || (n) == PLACE_ASK)
 
 // Round 22: what is helping a hero just now. Each is the time it ends.
 #define STAT_QDC_CRY        87  // War Cry

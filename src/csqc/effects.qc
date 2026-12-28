@@ -50,6 +50,7 @@ void Effects_Place(float lv)
 	case PLACE_ASH: fx_wet = '0 1 0'; fx_dark = '1.05 0.96 0.92'; fx_light = '1.1 0.99 0.86'; return;
 	case PLACE_UNDER: fx_wet = '0.68 0.8 0'; fx_dark = '0.9 1 0.98'; fx_light = '1.1 1 0.84'; return;
 	case PLACE_HALLS: fx_wet = '0.79 0.9 0'; fx_dark = '0.98 0.96 1.04'; fx_light = '1.1 1 0.84'; return;
+	case PLACE_ASK: fx_wet = '0.72 1 0'; fx_dark = '0.94 0.92 1.14'; fx_light = '1.1 1 0.88'; return;
 	case PLACE_ROOST: fx_wet = '0 1 0'; fx_dark = '1.06 0.94 0.92'; fx_light = '1.12 0.98 0.82'; return;
 	case PLACE_MARROW: fx_wet = '0.76 1 0'; fx_dark = '0.93 0.98 1.1'; fx_light = '1.03 1.01 0.96'; return;
 	}

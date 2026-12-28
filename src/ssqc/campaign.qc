@@ -19,6 +19,7 @@ string Level_Map(float n)
 	if (n == PLACE_RIME) return "qdc_rime";
 	if (n == PLACE_ASH) return "qdc_ash";
 	if (n == PLACE_ROOST) return "qdc_roost";
+	if (n == PLACE_ASK) return "qdc_ask";
 	return "qdc_village";
 }
 
@@ -44,6 +45,7 @@ string Level_Name(float n)
 	if (n == PLACE_UNDER) return "Below Vambrace";
 	if (n == PLACE_HALLS) return "Vambrace";
 	if (n == PLACE_ROOST) return "The Broken Crown";
+	if (n == PLACE_ASK) return "The Asking";
 	return "Hallowmere";
 }
 
@@ -454,7 +456,7 @@ void Exit_Think()
 		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 			q.qdc_runs = run_num + 1;
 		to = 0;
-		Deeds_Set(deeds & (DEED_MARROW | DEED_LAMPS | DEED_FELL | DEED_POST | DEED_MEWS | DEED_HAGGARD | DEED_COLD | DEED_UNDER | DEED_HALLS));
+		Deeds_Set(deeds & (DEED_MARROW | DEED_LAMPS | DEED_FELL | DEED_POST | DEED_MEWS | DEED_HAGGARD | DEED_COLD | DEED_UNDER | DEED_HALLS | DEED_ASK));
 	}
 	else if (level_num)
 		{

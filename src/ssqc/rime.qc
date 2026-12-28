@@ -1146,6 +1146,7 @@ void HF_Die(entity attacker, float overkill, float heavy)
 	sound(self, CHAN_VOICE, "qdc/yetidie.ogg", 1, 0);
 	Lair_Spoils(attacker, o, 6);
 	Rune_Drop(o + '-40 20 16', 3);
+	Letter_Drop(o + '0 -90 16', 0);
 	Epic_Drop(o + '0 -50 16', (deeds & DEED_FATHER) ? 0.4 : 1);
 	Graft_Boss(o + '-60 -40 16', "The Hoar-Father");
 	Team_Print((deeds & DEED_FATHER) ? "The Hoar-Father is dead\n\nagain. There was another one waiting" : "The Hoar-Father is dead\n\nThe strap on its leg has a ring on it, and\nthe ring has a name on it, and somebody\nhas gone to the trouble of filing it off");

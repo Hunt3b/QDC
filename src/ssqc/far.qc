@@ -688,6 +688,7 @@ void KP_Die(entity attacker, float overkill, float heavy)
 	Loot_Item(o + '40 0 16', RARITY_LEGENDARY);
 	Loot_Drop(Gem_Random(0.6), o + '0 30 16');
 	Graft_Boss(o + '-60 -40 16', "The Keeper");
+	Letter_Drop(o + '0 -90 16', 2);
 	Team_Print((deeds & DEED_KEEPER) ? "The Keeper is dead\n\nagain" : "The Keeper is dead\n\nFar out, you hear the sea turn round");
 	Deeds_Set(deeds | DEED_KEEPER);
 }

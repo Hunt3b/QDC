@@ -798,6 +798,7 @@ void DR_Die(entity attacker, float overkill, float heavy)
 	Lair_Spoils(attacker, o, 8);
 	Epic_Drop(o + '0 -50 16', (deeds & DEED_WYRM) ? 0.5 : 1);
 	Epic_Drop(o + '-30 -50 16', 0.15);
+	Letter_Drop([o_x, o_y - 150, self.bw_lair.origin_z], 1);
 	Graft_Boss(o + '-60 -40 16', "The Dragon of Vambrace");
 }
 

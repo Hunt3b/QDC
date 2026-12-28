@@ -17,6 +17,7 @@ void Precache_All()
 		s = strcat("progs/", argv(i), ".mdl");
 		precache_model(s);
 	}
+	Wcc_Precache();
 	Gore_Precache();
 	precache_model("progs/qdc_carcass.mdl");
 	precache_sound("qdc/heartbeat.ogg");
@@ -238,6 +239,7 @@ void StartFrame()
 		Fell_Frame();
 	if (place_num == PLACE_RIME)
 		Rime_Frame();
+	Wcc_Frame();
 	Gent_Frame();
 	// Share the team's progress with every player's HUD.
 	entity p;

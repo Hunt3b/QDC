@@ -93,7 +93,7 @@ void Save_Write()
 	if (f < 0)
 		return;
 	fputs(f, "QDC save 1\n");
-	fputs(f, sprintf("C|%g|%g|", place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), sprintf("|%g|%g\n", deeds, tier_num));
+	fputs(f, sprintf("C|%g|%g|", place_num, run_num), strftime(TRUE, "%b %d, %H:%M"), "|", ftos(deeds), sprintf("|%g\n", tier_num));
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class && p.save_id != "")
 			fputs(f, Save_Hero(p));

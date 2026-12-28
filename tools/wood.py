@@ -309,11 +309,15 @@ def tithewood():
                     (12, 122, 3), (90, 119, 3), (66, 85, 2.6), (31, 44, 3), (93, 33, 2.8), (9, 13, 3), (64, 29, 2.6), (6, 80, 2.4), (94, 72, 2.4), (30, 120, 2.6), (42, 79, 3.2)):
         m.cut_disc(FLOOR, x, y, k, .7)
     from ash import gap, gap_things
+    from asking import stand_things, stands
     gap(m)
     m.trail((50, 135), (50, 128), (45, 118), (54, 108), (50, 98), (39, 90), (42, 79), (52, 69), (61, 58), (54, 47), (48, 38), (48, 27), (48, 15), (50, 4), r=1.1, sway=1.2, ch="y", only=(FLOOR,))
     m.set_start(49, 128)
     m.exit = (50, 6)
-    m.clearings(((48, 27, 12.6), (50, 6, 6), (50, 135, 5.5), (17, 110, 5), (84, 96, 5), (17, 54, 5)))
+    m.clearings(((48, 27, 12.6), (50, 6, 6), (50, 135, 5.5), (17, 110, 5), (84, 96, 5), (17, 54, 5), (91, 13, 8), (92, 24, 5)))
+    dice = m.rng.getstate()
+    stands(m)
+    m.rng.setstate(dice)
     m.fill_pockets()
     m.arrive(49, 130, HALLOWMERE)
     m.way(50, 135.4, HALLOWMERE, "the south road to Hallowmere", 86)
@@ -334,6 +338,7 @@ def tithewood():
     m.scenery("skulls", 53.4, 96.8, 1.2, 270, 20)
     m.lantern(47.4, 95.6, 260)
     gap_things(m)
+    stand_things(m)
     m.board(49.4, 101.6, "West, the barrow. East, the mere.\nSouth, nothing that is yours.")
 
     # --- west: the barrow ----------------------------------------------------------------

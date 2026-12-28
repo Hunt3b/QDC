@@ -36,7 +36,7 @@ void Sheet_Send(entity p)
 
 	s = strcat(s, "#RESISTANCES\n", sprintf("Fire|%g%%\n", p.st_rfire), sprintf("Cold|%g%%\n", p.st_rcold), sprintf("Poison|%g%%\n", p.st_rpois), sprintf("Lightning|%g%%\n", p.st_rstorm));
 
-	s = strcat(s, "#SO FAR\n", sprintf("Portal run|%g\n", run_num + 1), sprintf("Killed|%g\n", p.qdc_kills), sprintf("Gold|%g\n", p.qdc_gold));
+	s = strcat(s, "#SO FAR\n", sprintf("Portal run|%g\n", run_num + 1), sprintf("Killed|%g\n", p.qdc_kills), sprintf("Gold|%g\n", p.qdc_gold), Wcc_Sheet());
 
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 	{

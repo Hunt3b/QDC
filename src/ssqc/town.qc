@@ -291,6 +291,8 @@ string Elder_Line(float n)
 
 string Folk_Line(float k, float n, float runs)
 {
+	if (n % 5 == 3 && k != FOLK_ELDER && place_num != PLACE_FELL)
+		return Wcc_Rumour(k, floor(n / 5) + k * 5);        // everybody has heard something
 	if (place_num == PLACE_MARROW)
 		return Marrow_Line(k, n, deeds & DEED_BELL);
 	if (place_num == PLACE_FELL)
