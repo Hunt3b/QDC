@@ -4,14 +4,15 @@
 // you come the better you hear him. He stops to give anybody he meets a verse or two. When
 // there is a monster he goes another way, at some speed.
 //
-// The song is tools/make_prince.py's, the look of him tools/make_folk.py's.
+// The songs are tools/make_prince.py's, the look of him tools/make_folk.py's.
 
 var float autocvar_qdc_prince = 0.25;      // how often he is about, from 0 to 1
 
-#define PR_BREATH 5          // seconds between the end of the song and the beginning
+#define PR_BREATH 5          // seconds between the end of one song and the beginning of the next
 
 entity prince;
-.float pr_since;             // him: when the song began, or would have, had nothing got in the way
+.float pr_since;             // him: when his song began, or would have, had nothing got in the way
+.float pr_song;             // which one (shared/songs.qc)
 .float pr_lost;              // how much of it he had sung when something did (-1: he is singing)
 .float pr_rest;              // no more verses for anybody before this
 .float pr_verse;             // singing to somebody until this
@@ -56,11 +57,14 @@ void Prince_Sing()
 {
 	entity p;
 	float on = self.pr_lost < 0;
-	if (on && time - self.pr_since > BARD_SONG + PR_BREATH)
+	if (on && time - self.pr_since > Bard_Long(self.pr_song) + PR_BREATH)
+	{
 		self.pr_since = time;
+		self.pr_song = (self.pr_song + 1) % BARD_SONGS;
+	}
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
-		p.qdc_bardstat = (on && !p.qdc_tavernstat) ? num_for_edict(self) : 0;
+		p.qdc_bardstat = (on && !p.qdc_tavernstat) ? num_for_edict(self) + 65536 * self.pr_song : 0;
 		p.qdc_bardsince = self.pr_since;
 	}
 }
@@ -148,7 +152,7 @@ void Prince_Think()
 	if (time < self.fk_flee)
 	{
 		if (self.pr_lost < 0)
-			self.pr_lost = min(time - self.pr_since, BARD_SONG);
+			self.pr_lost = min(time - self.pr_since, Bard_Long(self.pr_song));
 		if (time > self.fk_next && Player_Near(self.origin, 620))
 		{
 			string c = Prince_Charge(self.pr_n);
@@ -215,6 +219,7 @@ entity Prince_Make(vector org)
 	e.fk_home = e.fk_to = org;
 	e.fk_say = floor(random() * 12);
 	e.pr_n = floor(random() * 7);
+	e.pr_song = floor(random() * BARD_SONGS * 0.9999);
 	e.pr_since = time - random() * 60;
 	e.pr_lost = -1;
 	e.flags |= FL_ONGROUND;

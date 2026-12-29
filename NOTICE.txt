@@ -19,7 +19,7 @@ engine itself.
 
 Spoken voices: made with the speech synthesiser Kokoro. They are nobody's real voice.
 
-The Prince of Mirkwood's song (qdc/sound/qdc/prince.ogg): QDC's own words, sung and
+The Prince of Mirkwood's songs (qdc/sound/qdc/prince*.ogg): QDC's own words, sung and
 played by the music model ACE-Step 1.5, by ACE Studio and StepFun (MIT licence). He is
 nobody's real voice either.
 
