@@ -154,6 +154,19 @@ float CSQC_ConsoleCommand(string cmd)
 	return FALSE;
 }
 
+// Quake's first level in our own id1 folder: how big the file is, -1 = we haven't got it.
+// The gate in the fields (src/ssqc/classic.qc) only takes a team that all have the same.
+float Slip_File()
+{
+	float h = search_begin("maps/e1m1.bsp", 0, TRUE), n = -1;
+	if (h < 0)
+		return n;
+	if (search_getsize(h) > 0)
+		n = search_getfilesize(h, 0);
+	search_end(h);
+	return n;
+}
+
 float said_hello;
 void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 {
@@ -177,6 +190,8 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 		said_hello = TRUE;
 		localcmd("cmd qdc_hello\n");
 		Hero_Hello();
+		if (mapname == "qdc_village")
+			localcmd(sprintf("cmd qdc_slip %g\n", Slip_File()));
 	}
 	// Black background: anything the camera sees outside the level stays dark.
 	drawfill('0 0 0', [vwidth, vheight, 0], '0 0 0', 1, 0);

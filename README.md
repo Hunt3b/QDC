@@ -7,6 +7,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **A large chest at the end of every dungeon.** There is one by the way out, or where the boss at the bottom has died. It holds a piece of gear for every hero in the team, picked for them and stronger than what else drops there, with runes, gold and a real chance of something rarer. The best corners of the country have a smaller share of the same.
 - **Every boss leaves one too**, on top of what it dropped before.
 - **Bosses last longer.** How much health they have now also goes by how hard your team hits, so strong heroes no longer end a fight in seconds. Good gear still makes it shorter. They hit a tenth harder as well. `qdc_boss_time` (below) turns it up or down.
+- **The slipgate in the fields outside Hallowmere has started to hum.** Nobody there built it. Bring your own copy of Quake.
 - **Somebody has been singing in the open country.** You hear him before you see him. He would like it known that he is very brave.
 
 **New in round 51:**
@@ -716,6 +717,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `growth.qc`: how fast monsters, loot and heroes grow. `skills.qc`: the abilities.
   - `town.qc`: the townsfolk and everything they say, the wards, the falling stars. `marrow.qc`: the rumours, and everyone in Marrowby.
   - `prince.qc`: the Prince of Mirkwood and what he says. His song is played by `bard.qc` in `src\csqc`.
+  - `classic.qc`: the slipgate in the fields, and what is needed behind it. It reads id Software's own file from the player's `id1`: nothing of theirs belongs in this repository.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
   - `props.qc`: crates, barrels, cracked walls, doors, lifts, switches, keys. `decor.qc`: chests and scenery. `hoard.qc`: the large chests.
   - `traps.qc`: every trap, with its damage at the top.

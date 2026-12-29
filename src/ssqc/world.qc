@@ -60,7 +60,7 @@ void worldspawn()
 		Title_World();
 		return;
 	}
-	place_num = self.qdc_zone;      // set in the map
+	place_num = (mapname == "e1m1") ? PLACE_SLIP : self.qdc_zone;      // set in our own maps
 	registercvar("qdc_delve", "");
 	registercvar("qdc_delved", "0");
 	level_num = Place_Random(place_num) ? place_num : 0;
@@ -124,7 +124,10 @@ void worldspawn()
 	precache_model("progs/gib3.mdl");
 
 	if (place_num == PLACE_TOWN)
+	{
 		Stash_Spawn();
+		Slip_Gate();
+	}
 	Home_Soon();
 	Thimble_Soon();
 	Tavern_Soon();
@@ -236,6 +239,8 @@ void worldspawn()
 	lightstyle(12, "jjkkllmmnnooppqqrrrqqppoonnmmllkkj");      // something breathing
 	lightstyle(10, "mmmmjmmmmmjjmjmjmmmmmmmmmmmmmjmjjjmmmmmmmmm");   // a dying lamp: it dips, never goes out
 	lightstyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
+	if (place_num == PLACE_SLIP)
+		Slip_World();
 }
 
 void StartFrame()
@@ -295,8 +300,16 @@ void StartFrame()
 }
 
 // Player start points
-void info_player_start() {}
-void info_player_coop() {}
+void info_player_start()
+{
+	if (place_num == PLACE_SLIP)
+		Slip_Arrive();
+}
+void info_player_coop()
+{
+	if (place_num == PLACE_SLIP)
+		Slip_Arrive();
+}
 void info_player_deathmatch() { self.classname = "info_player_coop"; }
 
 // Lights are baked into the map when it is compiled; the entities aren't needed.

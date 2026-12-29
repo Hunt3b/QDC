@@ -55,6 +55,7 @@ void Effects_Place(float lv)
 	case PLACE_MINE: fx_wet = '0.8 0.94 0'; fx_dark = '0.96 0.96 1.08'; fx_light = '1.1 1 0.84'; return;
 	case PLACE_PANS: fx_wet = '0.72 1 0'; fx_dark = '0.98 0.94 1.06'; fx_light = '1.08 1 0.94'; return;
 	case PLACE_SALT: fx_wet = '0.66 0.9 0'; fx_dark = '1 0.92 1.04'; fx_light = '1.08 0.99 0.92'; return;
+	case PLACE_SLIP: fx_wet = '0 1 0'; fx_dark = '0.92 0.98 1.12'; fx_light = '1.05 1 0.94'; return;
 	case PLACE_MARROW: fx_wet = '0.76 1 0'; fx_dark = '0.93 0.98 1.1'; fx_light = '1.03 1.01 0.96'; return;
 	}
 	// the village, which is dry

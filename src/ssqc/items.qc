@@ -2256,6 +2256,11 @@ void SV_ParseClientCommand(string cmd)
 		Player_Give(self, stof(argv(1)));
 		return;
 	}
+	if (c == "qdc_slip")
+	{
+		Slip_Said(self, stof(argv(1)));
+		return;
+	}
 	if (c == "qdc_rule")
 	{
 		Rule_Set(self, argv(1), stof(argv(2)));
@@ -2420,6 +2425,13 @@ void SV_ParseClientCommand(string cmd)
 					setorigin(self, [po_x, po_y, Grid_Height(Grid_AtPoint(po)) + 30]);
 				}
 			Goto_Plan();
+			return;
+		}
+		if (wanted == "at")
+		{
+			// or anywhere:  qdc_goto at 100 200 30
+			setorigin(self, [nth, stof(argv(3)), stof(argv(4))]);
+			self.velocity = '0 0 0';
 			return;
 		}
 		if (wanted == "tile")

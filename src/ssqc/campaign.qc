@@ -22,6 +22,7 @@ string Level_Map(float n)
 	if (n == PLACE_ROOST) return "qdc_roost";
 	if (n == PLACE_ASK) return "qdc_ask";
 	if (n == PLACE_PANS) return "qdc_pans";
+	if (n == PLACE_SLIP) return "e1m1";
 	return "qdc_village";
 }
 
@@ -52,6 +53,7 @@ string Level_Name(float n)
 	if (n == PLACE_MINE) return "The Long Want";
 	if (n == PLACE_PANS) return "The Pans";
 	if (n == PLACE_SALT) return "The Cellarage";
+	if (n == PLACE_SLIP) return "The Slipgate Complex";
 	return "Hallowmere";
 }
 
@@ -436,6 +438,12 @@ void Level_Change()
 		cvar_set("qdc_delve", "");
 	cvar_set("qdc_party", ftos(n));
 	cvar_set("qdc_beaten", ftos(r));
+	if (next_level == PLACE_SLIP)
+	{
+		// The engine leaves out what a Quake map keeps for other skills and for deathmatch
+		cvar_set("deathmatch", "0");
+		cvar_set("skill", (n > 1) ? "2" : "1");
+	}
 	changelevel(Level_Map(next_level));
 }
 

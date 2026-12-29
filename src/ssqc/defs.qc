@@ -325,6 +325,7 @@ float dmg_explosive;
 .string save_id;                 // which hero this is
 .string hero_name;
 .float qdc_drinkstat, qdc_drunkstat, qdc_tavernstat;
+void Slip_Said(entity p, float n);           // classic.qc
 float Tavern_In(vector o);                   // tavern.qc
 float Tavern_Kind(float k);
 #define FOLK_HOME 60           // and up: those who live in the houses (homes.qc)

@@ -127,6 +127,7 @@ string Level_Title(float n)
 	if (n == PLACE_MINE) return "The Long Want";
 	if (n == PLACE_PANS) return "The Pans";
 	if (n == PLACE_SALT) return "The Cellarage";
+	if (n == PLACE_SLIP) return "The Slipgate Complex";
 	return "The Hollow Star";
 }
 
@@ -539,7 +540,7 @@ void Hud_Draw(float w, float h)
 		vector ti = [12 * u, 10 * u, 0];
 		Inv_Text(ti, strcat((lv <= 4) ? strcat("Level ", ftos(lv), ": ") : "", Level_Title(lv), getstatf(STAT_QDC_RUN) ? strcat("  (run ", ftos(getstatf(STAT_QDC_RUN) + 1), ")") : "", Rule_Tier() ? strcat("   ", Tier_Name(Rule_Tier())) : ""), 9 * u, Rule_Tier() ? '1 0.55 0.35' : '0.85 0.68 0.46');
 		drawpic(ti + [0, 11 * u, 0], Gfx("skull"), [12 * u, 12 * u, 0], '1 1 1', 0.9, 0);
-		Inv_Text(ti + [14 * u, 14 * u, 0], (lv == PLACE_MARROW) ? "None, they say" : strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left", Place_Random(lv) ? strcat("    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))) : ""), 6.5 * u, '0.74 0.65 0.52');
+		Inv_Text(ti + [14 * u, 14 * u, 0], (lv == PLACE_MARROW) ? "None, they say" : strcat(ftos(getstatf(STAT_QDC_ALIVE)), " left", (Place_Random(lv) || lv == PLACE_SLIP) ? strcat("    Secrets ", ftos(getstatf(STAT_QDC_SECRETS)), "/", ftos(getstatf(STAT_QDC_SECRETMAX))) : ""), 6.5 * u, '0.74 0.65 0.52');
 	}
 
 	// What still has to be found before every door here opens

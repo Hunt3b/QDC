@@ -149,6 +149,7 @@
 #define PLACE_PANS 23        // where the sea was (src/ssqc/pans.qc)
 #define PLACE_SALT 24        // and what is under that
 #define PLACE_LAST 24
+#define PLACE_SLIP 60        // the first level of Quake itself (src/ssqc/classic.qc). Never saved, so not counted above
 #ifndef CSQC
 float delve_hall;            // the level a random dungeon ends on (src/ssqc/delve.qc)
 #endif
