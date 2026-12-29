@@ -2,7 +2,11 @@
 """Packs the finished maps, as the last step before a round is published.
 
     python3 installer/pack_maps.py [folder of QDC]          pack what isn't packed yet
+    python3 installer/pack_maps.py --since round-37         leave maps alone that are as in round 37
     python3 installer/pack_maps.py --check [folder of QDC]  only say whether all are packed
+
+Publish with --since round-37. Packing a map that nobody has to download anyway would only
+make everybody download it once more. Those maps get packed when they next change.
 
 qdc/maps/*.bsp keep their names, but hold an .xz stream inside. FTEQW looks at the first
 bytes of a map, not at its name, and unpacks it by itself. It doesn't do that for .lit
@@ -12,9 +16,11 @@ the size. The same map always gives the same packed file, so an unchanged map is
 sent again. Pictures must stay as they are: the engine doesn't unpack those either.
 """
 import glob
+import hashlib
 import lzma
 import os
 import struct
+import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
@@ -67,17 +73,48 @@ def pack(path):
     return path, before, len(small)
 
 
+def unchanged_since(root, ref):
+    """The maps that are exactly as they were in that round, light and all."""
+    names = {}
+    for r in (ref, "refs/remotes/origin/" + ref):
+        out = subprocess.run(["git", "-C", root, "ls-tree", r, "qdc/maps/"], capture_output=True, text=True)
+        if out.returncode == 0:
+            names = {line.split("\t")[1]: line.split()[2] for line in out.stdout.splitlines()}
+            break
+    if not names:
+        raise SystemExit("git doesn't know %s here. Try: git fetch origin %s:refs/remotes/origin/%s" % (ref, ref, ref))
+
+    def same(path):
+        name = "qdc/maps/" + os.path.basename(path)
+        if not os.path.exists(path) or name not in names:
+            return not os.path.exists(path) and name not in names
+        with open(path, "rb") as f:
+            data = f.read()
+        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == names[name]
+    return lambda bsp: same(bsp) and same(bsp[:-4] + ".lit")
+
+
 def main():
     args = sys.argv[1:]
+    since = None
+    if "--since" in args:
+        i = args.index("--since")
+        since = args[i + 1]
+        del args[i:i + 2]
     check = "--check" in args
     args = [a for a in args if a != "--check"]
     root = args[0] if args else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     files = sorted(glob.glob(os.path.join(root, "qdc", "maps", "*.bsp")))
     if not files:
         raise SystemExit("no maps in " + root)
+    if since:
+        old = unchanged_since(root, since)
+        left = [f for f in files if old(f)]
+        files = [f for f in files if f not in left]
+        print("%d maps are as in %s and stay as they are" % (len(left), since))
     if check:
         plain = [f for f in files if open(f, "rb").read(6) != MAGIC or os.path.exists(f[:-4] + ".lit")]
-        print("\n".join(plain) or "all %d are packed" % len(files))
+        print("\n".join(plain) or "%d are packed" % len(files))
         raise SystemExit(1 if plain else 0)
     before = after = 0
     with ProcessPoolExecutor() as ex:
