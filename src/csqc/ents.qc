@@ -229,13 +229,36 @@ void Vendor_Update(float isnew)
 // The roof of a house you can go into (ssqc/homes.qc). Once our hero is inside it breaks open from where they
 // stand until it is gone (glsl/defaultwall.glsl goes by how solid it is), and closes again
 // behind them. In first person it stays on: there it is a ceiling.
+// Is any of it in the picture, or near enough for its shadow to be? A roof that isn't
+// would still be drawn into the shadows of every lamp around the hero.
+#define ROOF_SHADE 320
+float Roof_Seen()
+{
+	float i, left = 0, right = 0, over = 0, under = 0, back = 0;
+	vector lo = self.roof_in1 - [ROOF_SHADE, ROOF_SHADE, 40], hi = self.roof_in2 + [ROOF_SHADE, ROOF_SHADE, 340];
+	vector lens = getproperty(VF_FOV);
+	float w = tan(lens_x * M_PI / 360), h = tan(lens_y * M_PI / 360);
+	makevectors(getproperty(VF_ANGLES));
+	for (i = 0; i < 8; i++)
+	{
+		vector p = [(i & 1) ? hi_x : lo_x, (i & 2) ? hi_y : lo_y, (i & 4) ? hi_z : lo_z] - cam_origin;
+		float f = p * v_forward, r = p * v_right, u = p * v_up;
+		left += (r < -f * w);
+		right += (r > f * w);
+		over += (u > f * h);
+		under += (u < -f * h);
+		back += (f < 0);
+	}
+	return left < 8 && right < 8 && over < 8 && under < 8 && back < 8;
+}
+
 float Roof_Predraw()
 {
 	vector o = player_org;
 	float gone = (!cam_first && o_x > self.roof_in1_x && o_x < self.roof_in2_x && o_y > self.roof_in1_y && o_y < self.roof_in2_y);
 	self.roof_on = bound(0, self.roof_on + (gone ? -1.6 : 1.6) * frametime, 1);
 	self.alpha = self.roof_on;
-	if (self.roof_on > 0)
+	if (self.roof_on > 0 && Roof_Seen())
 		addentity(self);
 	return PREDRAW_NEXT;
 }

@@ -1,8 +1,12 @@
-# QDC: Quake Dungeon Crawler (prototype, round 47)
+# QDC: Quake Dungeon Crawler (prototype, round 48)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 47:**
+**New in round 48:**
+
+- **The towns run faster.** They had slowed down when the houses opened, because the game drew every pot and roof near you, seen or not, and drew them again for the shadow of every lamp. Now it leaves out what you can't see. Shadows can go back to Full (**O**, Graphics) if you had turned them down.
+
+**From round 47:**
 
 - **You can read what people left behind.** The pages lying about, and what is written on boards and in books, come up in larger, light letters on a dark panel. They used to be dark on brown, and hard to make out.
 - **You don't have to stand still for it.** It stays up long enough to read while you walk on or fight, and waits while another window is open. **X** puts it away.

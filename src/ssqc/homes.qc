@@ -286,6 +286,33 @@ void Pot_Die(entity attacker, float overkill, float heavy)
 	Say_At(who, Folk_Name(who.qdc_kind), s, secs);
 }
 
+// The pots in a shut house are nobody's business, and there are dozens of them, each
+// drawn again for every lamp that throws a shadow. So a player only hears about a pot
+// once they are inside or nearly (from further off if they look through the hero's eyes,
+// because then there are doors to see through).
+#define POT_NEAR 64
+#define POT_NEAR_EYES 320
+.entity pot_roof;         // the house it stands in: world if it stands outside
+.float pot_asked;
+
+float Pot_Shown()
+{
+	if (!self.pot_asked)
+	{
+		self.pot_asked = TRUE;
+		vector o = self.origin;
+		for (entity e = find(world, classname, "openroof"); e; e = find(e, classname, "openroof"))
+			if (o_x > e.qdc_in1_x && o_x < e.qdc_in2_x && o_y > e.qdc_in1_y && o_y < e.qdc_in2_y)
+				self.pot_roof = e;
+	}
+	entity h = self.pot_roof;
+	if (!h)
+		return TRUE;
+	vector p = other.origin;
+	float dx = max(h.qdc_in1_x - p_x, p_x - h.qdc_in2_x, 0), dy = max(h.qdc_in1_y - p_y, p_y - h.qdc_in2_y, 0);
+	return max(dx, dy) < (other.first_person ? POT_NEAR_EYES : POT_NEAR);
+}
+
 void qdc_pot()
 {
 	precache_model("progs/qdc_pot.mdl");
@@ -309,6 +336,7 @@ void qdc_pot()
 	self.qdc_tint = self.colormod;
 	self.th_die = Pot_Die;
 	self.th_pain = Break_Pain;
+	self.customizeentityforclient = Pot_Shown;
 	self.think = Break_Think;
 	Think_In(0.1 + random() * 0.1);
 }
@@ -373,6 +401,7 @@ float Roof_Send(entity to, float flags)
 void qdc_openroof()
 {
 	setmodel(self, self.model);
+	self.classname = "openroof";
 	self.solid = SOLID_NOT;
 	self.movetype = MOVETYPE_NONE;
 	self.SendEntity = Roof_Send;

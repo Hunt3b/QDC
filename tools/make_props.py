@@ -1946,7 +1946,7 @@ def qdc_wagon(m):
 
 
 # How much rounder than drawn. 1 for things with straight edges.
-FINE = dict()
+FINE = dict(qdc_pot=1)                                # (there are dozens in a town)
 # Skins finer than 128 pixels a side
 SKINS = dict(qdc_meteor1=256, qdc_meteor2=256, qdc_meteor3=256)
 
