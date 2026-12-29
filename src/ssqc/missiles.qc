@@ -63,7 +63,7 @@ float Melee_Level(entity a, entity b)
 	ao_z += 12;
 	bo_z = bound(b.origin_z + b.mins_z + 6, ao_z, b.origin_z + b.maxs_z - 6);
 	traceline(ao, bo, MOVE_NOMONSTERS, a);
-	return trace_fraction == 1 || trace_ent == b || CanSee(ao, b);
+	return trace_fraction == 1 || trace_ent == b || (b.owner && trace_ent == b.owner) || CanSee(ao, b);   // (its owner: a loose panel is part of a door)
 }
 
 // Explosion damage. Elements set with Hit_Elements reach everything it hits.

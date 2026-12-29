@@ -2256,6 +2256,11 @@ void SV_ParseClientCommand(string cmd)
 		Player_Give(self, stof(argv(1)));
 		return;
 	}
+	if (c == "qdc_slip")
+	{
+		Slip_Said(self, stof(argv(1)));
+		return;
+	}
 	if (c == "qdc_rule")
 	{
 		Rule_Set(self, argv(1), stof(argv(2)));

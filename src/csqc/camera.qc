@@ -46,6 +46,8 @@ void Camera_Init()
 	registercvar("qdc_seen_wide", "0");
 	registercvar("qdc_seen_high", "0");
 	registercvar("qdc_cut_open", "0");
+	registercvar("qdc_cut_storeys", "0");
+	cvar_set("qdc_cut_storeys", (mapname == "e1m1") ? "1" : "0");
 }
 float shake;               // current shake strength, 0..1, decays quickly
 float flash_alpha;         // full-screen hit flash
@@ -213,6 +215,24 @@ void Camera_Update(float w, float h)
 	setproperty(VF_DRAWENGINESBAR, FALSE);
 }
 
+// Is this spot in the hole that the wall shader makes in the storeys above the hero?
+// (window() in glsl/defaultwall.glsl, for a Quake level: src/ssqc/classic.qc)
+float cut_open;
+float Camera_Storey(vector p)
+{
+	float high = p_z - cam_floor - 24;
+	return cut_open > 0.5 && high > 130 && mapname == "e1m1"
+		&& vlen([(p_x - player_org_x) * 1.05, p_y - player_org_y + high * 0.84 - 24, 0]) < 235;
+}
+
+// Nothing there but the dark outside a Quake level: then it's the spot level with the hero
+vector Camera_Nothing(vector near, vector dir, vector end)
+{
+	if (mapname != "e1m1" || dir_z > -0.1)
+		return end;
+	return near + dir * ((player_org_z - 24 - near_z) / dir_z);
+}
+
 // World point under a screen position.
 // The trace starts where the walls have faded out and skips any surface that faces
 // away from the camera (ceilings, the backs of walls), since those are
@@ -243,13 +263,13 @@ vector Camera_ScreenToWorld(vector scr)
 			continue;
 		}
 		if (trace_fraction >= 1)
-			return end;
-		if (trace_plane_normal * dir > 0)
+			return Camera_Nothing(near, dir, end);
+		if (trace_plane_normal * dir > 0 || Camera_Storey(trace_endpos))
 		{
 			start = trace_endpos + dir * 2;
 			continue;
 		}
 		return trace_endpos;
 	}
-	return end;
+	return Camera_Nothing(near, dir, end);
 }

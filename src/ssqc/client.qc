@@ -73,7 +73,8 @@ void Player_Respawn()
 	Player_RecalcStats(self);
 	self.health = self.max_health;
 	self.qdc_potions = max(1, self.qdc_potions);
-	self.protect_until = time + 3;      // a moment to find your feet
+	// a moment to find your feet (longer at the slipgate in the fields: there is a crowd round it)
+	self.protect_until = time + ((place_num == PLACE_TOWN && came_from == PLACE_SLIP) ? 9 : 3);
 	Graft_Hands(self);
 	Player_RecalcStats(self);
 	Inv_Send(self);

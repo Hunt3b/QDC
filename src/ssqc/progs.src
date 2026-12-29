@@ -84,6 +84,7 @@
 	fishing.qc
 	../shared/herofile.qc
 	heroes.qc
+	classic.qc
 	save.qc
 	title.qc
 	client.qc

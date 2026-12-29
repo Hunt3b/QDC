@@ -50,3 +50,7 @@ qdc/data/qdc_old_heroes.txt
 qdc/data/qdc_left.txt
 qdc/data/qdc_offered.txt
 qdc/data/qdc_here.txt
+
+# Quake's own first level (src/ssqc/classic.qc). It is read from id1. An engine that fetched
+# it from a friend would leave it here, and it is id Software's: never commit it.
+qdc/maps/e1m*

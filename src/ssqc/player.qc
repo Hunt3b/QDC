@@ -583,7 +583,7 @@ void Player_UpdateHover()
 		{
 			d = FlatDist(BoxNearest(e, p), p);
 			if (e.classname == "chest") d += 12;       // (the cursor is often on its lid, not at its foot)
-			else d += e.qdc_solidprop ? 40 : 0;   // prefer monsters over crates
+			else d += (e.classname == "handle") ? 10 : e.qdc_solidprop ? 40 : 0;   // prefer monsters over crates (handle: a loose panel, classic.qc)
 			if (d < bestd)
 			{
 				best = e;

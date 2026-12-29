@@ -29,6 +29,7 @@ string Music_Place(float lv)
 {
 	if (getstatf(STAT_QDC_TAVERN)) return (getstatf(STAT_QDC_TAVERN) == 2) ? "qdc_brawl" : "qdc_tavern";
 	if (lv == 0) return (getstatf(STAT_QDC_INVILLAGE) == 2) ? "qdc_wilds" : "qdc_village";
+	if (lv == PLACE_SLIP) return "qdc_e1";
 	if (Place_North(lv)) return "qdc_rime";
 	if (lv == PLACE_UNDER || lv == PLACE_HALLS) return "qdc_vambrace";
 	if (Place_Burnt(lv)) return "qdc_ash";
