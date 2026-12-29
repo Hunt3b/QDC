@@ -182,6 +182,14 @@ string Home_Grumble(float k)
 			case 2: return "A mighty foe! Shall Yrsa sing of it?";
 			default: return "It took four of us to carry that up here.";
 			}
+		case PLACE_CLINTS:
+			switch (floor(random() * 4))
+			{
+			case 0: return "...";
+			case 1: return "(He writes it down, and underlines it.)";
+			case 2: return "Forty years of quiet, and then you.";
+			default: return "It answered. Did you hear? You broke that, and down there something BROKE.";
+			}
 		}
 	return Home_Moan(FOLK_HOME + HOMES, 2);
 }

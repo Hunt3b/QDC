@@ -29,6 +29,8 @@
 	rangerfit.qc
 	heroes.qc
 	ranger.qc
+	../shared/rope.qc
+	ropes.qc
 	ents.qc
 	shop.qc
 	speech.qc

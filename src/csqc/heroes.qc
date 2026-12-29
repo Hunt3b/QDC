@@ -362,7 +362,9 @@ float Hero_Predraw()
 		return PREDRAW_NEXT;
 	vector o = (vector)getentity(e.hv_ent, GE_ORIGIN), an = (vector)getentity(e.hv_ent, GE_ANGLES), tint = (vector)getentity(e.hv_ent, GE_COLORMOD);
 	float state = (float)getentity(e.hv_ent, GE_FRAME), sc = (float)getentity(e.hv_ent, GE_SCALE);
-	if (e.hv_ent == player_localentnum)
+	if (Rope_Holds(e.hv_ent))
+		o = Rope_Where();
+	else if (e.hv_ent == player_localentnum)
 		o = player_org;
 	if (!sc)
 		sc = 1;

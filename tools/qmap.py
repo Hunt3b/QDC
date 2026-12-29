@@ -495,8 +495,8 @@ class Level:
                 W.append(box(x1, y1, BASE, x2, y2, k[0], t["side"], top=k[1]))
         for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("l",) if self.at(x, y) == HAZARD else None):
             W.append(box(x1, y1, PIT, x2, y2, LIQUID, t["hazard"]))
-        for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w",) if self.at(x, y) == WATER else None):
-            W.append(box(x1, y1, -16, x2, y2, -7, t.get("water", "*water_qdc")))
+        for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w", self.height(x, y)) if self.at(x, y) == WATER else None):
+            W.append(box(x1, y1, k[1], x2, y2, k[1] + 9, t.get("water", "*water_qdc")))
 
         def wall_key(x, y):
             c = self.at(x, y)
@@ -519,7 +519,7 @@ class Level:
                 W.append(box(x1 + 2, y1 + 2, H - 40, x2 - 2, y2 - 2, H, t["trim"]))
             elif t.get("bank"):
                 W.append(box(x1, y1, BASE, x2, y2, k[2], k[1], top=t["bank_top"]))
-                W.append(box(x1, y1, k[2], x2, y2, min(H, 240), "clip"))
+                W.append(box(x1, y1, k[2], x2, y2, min(H, t.get("rail", 240)), "clip"))
             else:
                 W.append(box(x1, y1, BASE, x2, y2, H, k[1]))
         # Lid over everything that's open.

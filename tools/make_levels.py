@@ -21,6 +21,8 @@ from fell import fell
 from rime import rime
 from ash import ash, roost
 from pans import pans
+from clints import clints
+from grike import grike
 from asking import ask
 from wood import marrowby, tithewood
 
@@ -185,7 +187,7 @@ def main():
         m.check()
         m.build()
         m.write(os.path.join(root, "maps", m.name + ".map"), os.path.join(data, m.name + ".txt"))
-    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall)), ("qdc_far", far), ("qdc_fell", fell), ("qdc_rime", rime), ("qdc_ash", ash), ("qdc_roost", roost), ("qdc_pans", pans), ("qdc_ask", ask)):
+    for name, make in (("qdc_woods", tithewood), ("qdc_marrow", lambda: marrowby(stall)), ("qdc_far", far), ("qdc_fell", fell), ("qdc_rime", rime), ("qdc_ash", ash), ("qdc_roost", roost), ("qdc_pans", pans), ("qdc_clints", clints), ("qdc_grike", grike), ("qdc_ask", ask)):
         if want(name):
             m = make()
             m.check()

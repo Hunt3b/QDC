@@ -31,7 +31,7 @@ float Threat()
 // run) to 1 (late in the third). The way down is lined with plain good gear the
 // first time. What bends the rules comes the second time around, or now and
 // then from the country outside, which is harder and off the road.
-float Off_Road() { return Place_Wild(place_num) || Place_Cave(place_num); }
+float Off_Road() { return Place_Wild(place_num) || Place_Hole(place_num); }
 float Riches() { return bound(0, (Threat() + Off_Road() * 0.6) / 8, 1); }
 float Rare_May() { return run_num > 0 || Off_Road(); }      // legendaries at all
 float Threat_Loot(float t) { return 1 + 0.08 * t + 0.015 * max(0, t - 3); }      // a little faster once the campaign is beaten

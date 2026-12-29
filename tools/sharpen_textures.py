@@ -63,6 +63,7 @@ def do(name,o,seed,depth=1.0,shine=.12,fine=1.0,wear=1.0,span=20,soft=1.4,plain=
 SPEC={'vil_timber':dict(depth=-.6,wear=.7),'tec_wall':dict(shine=.4,depth=.7),'tec_trim':dict(shine=.4,depth=.7),'tec_pillar':dict(shine=.4,depth=.7),'tec_floor2':dict(shine=.4,depth=.7),'tec_metal':dict(shine=.35,depth=.6),
  'tec_floor':dict(shine=.25),**{n:dict(depth=.42,soft=3.2,plain=.85) for n in('cav_floor','fle_floor2','far_sand','far_sand2','far_mud','vil_soil','vil_blight','vil_scar','vil_grass','vil_moss','vil_dirt','wod_floor','wod_floor2','wod_ash','fel_heath','fel_grass','rim_snow','rim_snow2','rim_path','rim_red','ash_floor','ash_road','ash_field','ash_grass')},**{n:dict(shine=.55,depth=.4,soft=2.4) for n in('ice_floor','ice_floor2','ice_wall','ice_wall2','ice_melt','ash_glass')},'ice_red':dict(shine=.4,depth=.4,soft=2.4),'wod_mud':dict(depth=.42,soft=3.2,plain=.85,shine=.25),'fel_peat':dict(depth=.42,soft=3.2,plain=.85,shine=.3),'pst_wall':dict(shine=.35,depth=.7),'pst_wall2':dict(shine=.35,depth=.7),'vil_path':dict(plain=.85,depth=.8),**{n:dict(depth=.3,wear=.4) for n in('pit_wall','pit_wall2','pit_floor','pit_crack','vil_glass','vil_window','tec_lamp','fle_eye','vil_star','vil_slag','vil_banner','vil_wheat')},'dun_books':dict(depth=.6,wear=.6),
  'dun_floor':dict(depth=.6,plain=.8,fine=.7,soft=2.2)}
+SPEC.update({n:dict(depth=.42,soft=3.2,plain=.85) for n in('clt_grass','clt_turf','clt_meadow','clt_gravel','clt_path','grk_floor')},water_fall=dict(depth=0,plain=1))
 GLOW={}             # what shines in the dark: the last two rows of the palette
 def old():
     """every texture in the maps' wad, but for the liquids, the sky, the gates and the switches"""
@@ -70,7 +71,7 @@ def old():
     pal=np.frombuffer(open(TOP+'/tools/palette.lmp','rb').read(),np.uint8).reshape(-1,3)
     for i in range(n):
         p=struct.unpack('<i',b[o+32*i:o+32*i+4])[0]; k=b[o+32*i+16:o+32*i+32].split(b'\0')[0].decode().lower()
-        if k[0] in '*+#' or k.startswith('sky') or k in('skip','qdc_black'): continue
+        if k[0] in '*+#' or k.startswith('sky') or k in('skip','qdc_black','water_fall'): continue
         w,h,m=struct.unpack('<iii',b[p+16:p+28]); q=np.frombuffer(b[p+m:p+m+w*h],np.uint8).reshape(h,w); T[k]=pal[q]
         if (q>=224).any(): GLOW[k]=np.dstack([pal[q]*(q>=224)[...,None],(q>=224)*np.uint8(255)]).astype(np.uint8)
     return T

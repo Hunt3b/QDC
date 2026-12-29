@@ -147,11 +147,15 @@ void Lure_Hide(entity e)
 {
 	e.lure_hid = TRUE;
 	e.clickable = FALSE;
-	setmodel(e, "progs/qdc_lurelight.mdl");
-	e.effects = e.effects | EF_DIMLIGHT;
+	setmodel(e, (e.qdc_mon == MON_WETHER) ? "progs/qdc_wetherlie.mdl" : "progs/qdc_lurelight.mdl");
+	if (e.qdc_mon == MON_LURE)
+		e.effects = e.effects | EF_DIMLIGHT;
+	else
+		e.frame = 0;
 	Mon_Size(e);
 }
 
+void Wether_Up();            // clints.qc
 void Lure_Up()
 {
 	self.lure_hid = FALSE;
@@ -159,9 +163,14 @@ void Lure_Up()
 	self.effects = self.effects - (self.effects & EF_DIMLIGHT);
 	if (self.qdc_elite)
 		self.effects = self.effects | EF_DIMLIGHT;
-	setmodel(self, Mon_Model(MON_LURE));
+	setmodel(self, Mon_Model(self.qdc_mon));
 	Mon_Size(self);
 	Debris_Throw(self.origin, '30 30 10', 8, '0.7 0.65 0.5', '0 0 260', 0);
+	if (self.qdc_mon == MON_WETHER)
+	{
+		Wether_Up();
+		return;
+	}
 	particle(self.origin - '0 0 16', '0 0 6', 100, 90);
 	particle(self.origin - '0 0 16', '0 0 9', 109, 60);
 	sound(self, CHAN_VOICE, "demon/djump.wav", 1, ATTN_NORM);

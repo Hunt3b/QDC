@@ -30,6 +30,10 @@
 #define MARKS_KING 256        // qdc_marks: these have been beaten,
 #define MARKS_MERIDIAN 512    // and below that a bit for each town whose traders know you
 
+#define MARKS_CREEL_S 1024    // the Priory's baskets go as far as the south end,
+#define MARKS_OFFICE 2048     // the cairns have been seen to once,
+#define MARKS_CREEL_N 4096    // and as far as the north (clints.qc)
+
 #define TAG_TARGET 100        // .qu_tag: 1 and up a guard of that job, and 100 more the one with the name
 
 float qu_kind[QUESTS];        // 0 = nothing here
@@ -64,6 +68,7 @@ string Quest_Where(float place)
 	case PLACE_RIME: return "the Hoarfell";
 	case PLACE_ASH: return "the Scorched March";
 	case PLACE_PANS: return "the Pans";
+	case PLACE_CLINTS: return "the Clints";
 	}
 	return "the dark";
 }
@@ -73,6 +78,7 @@ string Quest_Town(float place)
 	if (place == PLACE_RIME) return "Skarhold";
 	if (place == PLACE_ASH) return "Emberley";
 	if (place == PLACE_PANS) return "Lastwater";
+	if (place == PLACE_CLINTS) return "the Priory";
 	return Level_Name(place);
 }
 
@@ -83,6 +89,7 @@ string Quest_Folk(float place, float k)
 	if (place == PLACE_RIME) return North_Name(k);
 	if (place == PLACE_ASH) return Ash_Name(k);
 	if (place == PLACE_PANS) return Pans_Name(k);
+	if (place == PLACE_CLINTS) return Clint_Name(k);
 	if (k == FOLK_MONK) return "the Brother of the Lamp";
 	if (k == FOLK_GUARD) return "the Watchman";
 	return "Elder Maren";
@@ -238,6 +245,7 @@ float Quest_Favour(float place)
 	if (place == PLACE_RIME) return 4;
 	if (place == PLACE_ASH) return 8;
 	if (place == PLACE_PANS) return 16;
+	if (place == PLACE_CLINTS) return 8192;
 	return (place == PLACE_TOWN) ? 1 : 0;
 }
 
@@ -512,7 +520,8 @@ void Quest_Think_Of(entity f)
 		who = (random() < 0.5) ? FOLK_ELDER : FOLK_MONK;
 	}
 	else if (place_num == PLACE_FELL) { dest = PLACE_TOWN; who = FOLK_ELDER; }
-	else if (place_num == PLACE_RIME) { dest = PLACE_MARROW; who = FOLK_WIDOW; }
+	else if (place_num == PLACE_CLINTS) { dest = PLACE_TOWN; who = (random() < 0.5) ? FOLK_MONK : FOLK_ELDER; }
+	else if (place_num == PLACE_RIME) { dest = (random() < 0.5) ? PLACE_CLINTS : PLACE_MARROW; who = (dest == PLACE_CLINTS) ? FOLK_CUDDY + floor(random() * 3) : FOLK_WIDOW; }
 	else if (place_num == PLACE_ASH) { dest = PLACE_RIME; who = (random() < 0.5) ? FOLK_CARVER : FOLK_SKALD; }
 	else if (place_num == PLACE_PANS) { dest = PLACE_ASH; who = (random() < 0.5) ? FOLK_SMITH : FOLK_PRIEST; }
 	else

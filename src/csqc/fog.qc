@@ -67,6 +67,13 @@ void Fog_Place(float lv)
 		return;
 	case PLACE_ROOST: fog_dense = 0.36; fog_col = '0.3 0.15 0.08'; mist_dense = 0.2; mist_col = '0.42 0.27 0.2'; return;
 	case PLACE_MINE: fog_dense = 0.24; fog_col = '0.075 0.06 0.045'; mist_dense = 0.14; mist_col = '0.3 0.24 0.17'; return;
+	case PLACE_CLINTS:
+		fog_dense = 0.22 + 0.8 * fog_dread;
+		fog_col = '0.36 0.42 0.44';
+		mist_dense = 0.1 + 0.5 * fog_dread;
+		mist_col = '0.62 0.7 0.72';
+		return;
+	case PLACE_GRIKE: fog_dense = 0.24; fog_col = '0.05 0.08 0.09'; mist_dense = 0.16; mist_col = '0.3 0.4 0.42'; return;
 	case PLACE_SALT: fog_dense = 0.32; fog_col = '0.12 0.07 0.075'; mist_dense = 0.26; mist_col = '0.44 0.32 0.33'; return;
 	case PLACE_PANS:
 		fog_dense = 0.38 + 0.8 * fog_dread;

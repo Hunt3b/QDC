@@ -416,7 +416,7 @@ void Wcc_Frame()
 		wcc_drawn = TRUE;
 		if (level_num)
 			Scrawl_Rooms();
-		else if (place_num == PLACE_WOODS || place_num == PLACE_FELL || place_num == PLACE_RIME || place_num == PLACE_ASH || place_num == PLACE_FAR)
+		else if (place_num == PLACE_WOODS || place_num == PLACE_FELL || place_num == PLACE_RIME || place_num == PLACE_ASH || place_num == PLACE_FAR || place_num == PLACE_CLINTS)
 			Scrawl_Wild();
 	}
 	if (time < wcc_pull)

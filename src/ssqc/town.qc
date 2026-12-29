@@ -274,6 +274,8 @@ string Marrow_Name(float k);
 string Marrow_Line(float k, float n, float after);
 string Pans_Name(float k);
 string Pans_Line(float k, float n);
+string Clint_Name(float k);
+string Clint_Line(float k, float n);
 string Fell_Name(float k);
 string Fell_Line(float k, float n);
 
@@ -297,6 +299,8 @@ string Folk_Name(float k)
 		return Ash_Name(k);
 	if (place_num == PLACE_PANS)
 		return Pans_Name(k);
+	if (place_num == PLACE_CLINTS)
+		return Clint_Name(k);
 	if (k == FOLK_FARMER) return "Farmhand";
 	if (k == FOLK_MAID) return "Goodwife";
 	if (k == FOLK_MONK) return "Brother of the Lamp";
@@ -330,7 +334,7 @@ string Folk_Line(float k, float n, float runs)
 		return Tavern_Line(k, n);
 	if (Home_Kind(k))
 		return Home_Line(k, n);
-	if (n % 5 == 3 && k != FOLK_ELDER && place_num != PLACE_FELL)
+	if (n % 5 == 3 && k != FOLK_ELDER && place_num != PLACE_FELL && k != FOLK_PRIOR && k != FOLK_BROTHER)
 		return Wcc_Rumour(k, floor(n / 5) + k * 5);        // everybody has heard something
 	if (place_num == PLACE_MARROW)
 		return Marrow_Line(k, n, deeds & DEED_BELL);
@@ -342,6 +346,8 @@ string Folk_Line(float k, float n, float runs)
 		return Ash_Line(k, n);
 	if (place_num == PLACE_PANS)
 		return Pans_Line(k, n);
+	if (place_num == PLACE_CLINTS)
+		return Clint_Line(k, n);
 	if (k == FOLK_ELDER)
 		return Elder_Line(n);
 	// Every other thing they say is about the wood
@@ -460,6 +466,7 @@ string Folk_Town(float k)
 	if (place_num == PLACE_FELL) return "f";
 	if (place_num == PLACE_RIME) return "n";
 	if (place_num == PLACE_PANS && k >= 32) return "p";
+	if (place_num == PLACE_CLINTS) return "c";
 	return (place_num == PLACE_ASH && k >= FOLK_ALDITH) ? "a" : "h";
 }
 
@@ -475,7 +482,7 @@ float Folk_Asks(float k)
 	if (place_num == PLACE_FELL)
 		return TRUE;
 	if (place_num >= PLACE_RIME)
-		return k >= FOLK_JARL;
+		return k >= FOLK_JARL && k != FOLK_BROTHER;
 	if (place_num == PLACE_MARROW)
 		return (k == FOLK_REEVE || k == FOLK_WIDOW || k == FOLK_BURNER || k == FOLK_MONK || k == FOLK_ANGLER);
 	return (k == FOLK_ELDER || k == FOLK_MONK || k == FOLK_GUARD);
@@ -533,7 +540,7 @@ void Say_At(entity who, string name, string line, float secs)
 		WriteByte(MSG_MULTICAST, secs * 10);
 		WriteString(MSG_MULTICAST, name);
 		WriteString(MSG_MULTICAST, line);
-		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat(Folk_Town(who.qdc_kind), ftos((place_num == PLACE_RIME && who.qdc_kind == FOLK_GUARD) ? 1 : ((place_num == PLACE_ASH || place_num == PLACE_PANS) ? who.qdc_kind : Folk_Face(who.qdc_kind)))) : "");
+		WriteString(MSG_MULTICAST, (who.classname == "townsfolk") ? strcat(Folk_Town(who.qdc_kind), ftos((place_num == PLACE_RIME && who.qdc_kind == FOLK_GUARD) ? 1 : ((place_num == PLACE_ASH || place_num == PLACE_PANS || place_num == PLACE_CLINTS) ? who.qdc_kind : Folk_Face(who.qdc_kind)))) : "");
 		Evt_End(p);
 	}
 }
@@ -564,7 +571,7 @@ float Quest_Owes(entity p, entity f);
 // there is one who doesn't mind.
 float Folk_Brave(float k)
 {
-	return k == FOLK_ARCHER || k == FOLK_PRINCE || Tavern_Kind(k) || (k == FOLK_MONK && place_num == PLACE_TOWN) || (k == FOLK_WIDOW && place_num == PLACE_MARROW) || k == 10 || k == FOLK_CARVER || k == FOLK_PRIEST || k == FOLK_TIDE;
+	return k == FOLK_ARCHER || k == FOLK_PRINCE || Tavern_Kind(k) || (k == FOLK_MONK && place_num == PLACE_TOWN) || (k == FOLK_WIDOW && place_num == PLACE_MARROW) || k == 10 || k == FOLK_CARVER || k == FOLK_PRIEST || k == FOLK_TIDE || k == FOLK_LULL;
 }
 float Folk_Fears(float k, entity p) { return Graft_Count(p) >= CORRUPT_BEAST && !Folk_Brave(k); }
 

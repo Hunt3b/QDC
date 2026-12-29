@@ -46,6 +46,8 @@
 	grafts.qc
 	sheet.qc
 	nemesis.qc
+	../shared/rope.qc
+	ropes.qc
 	player.qc
 	rules.qc
 	campaign.qc
@@ -75,6 +77,7 @@
 	vendor.qc
 	stash.qc
 	quests.qc
+	clints.qc
 	calls.qc
 	tavern.qc
 	homes.qc

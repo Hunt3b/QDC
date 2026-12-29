@@ -77,7 +77,7 @@ void Way_Think()
 	if (self.count < WAY_WAIT + 4)
 		return;
 	Team_Print(strcat("To ", self.message));
-	sound(p, CHAN_AUTO, Place_Cave(self.qdc_to) ? "doors/stndr1.wav" : "misc/r_tele1.wav", 0.7, ATTN_NONE);
+	sound(p, CHAN_AUTO, Place_Hole(self.qdc_to) ? "doors/stndr1.wav" : "misc/r_tele1.wav", 0.7, ATTN_NONE);
 	Level_Goto(self.qdc_to, FALSE, 1.2);
 }
 
@@ -197,7 +197,7 @@ void Home_Place()
 
 void Home_Soon()
 {
-	if (place_num != PLACE_MARROW && place_num != PLACE_FELL && place_num != PLACE_RIME && place_num != PLACE_ASH && place_num != PLACE_PANS)
+	if (place_num != PLACE_MARROW && place_num != PLACE_FELL && place_num != PLACE_RIME && place_num != PLACE_ASH && place_num != PLACE_PANS && place_num != PLACE_CLINTS)
 		return;
 	precache_model("progs/qdc_whorl.mdl");
 	entity e = spawn();

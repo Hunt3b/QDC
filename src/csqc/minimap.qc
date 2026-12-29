@@ -169,7 +169,7 @@ void Plan_Update()
 // kept in a file until somebody starts a new campaign: one letter for every
 // six tiles.
 float seen_changed, seen_save;
-#define SEEN_PLACES "qdc_village qdc_woods qdc_marrow qdc_far qdc_fell qdc_rime qdc_ash qdc_roost qdc_pans"
+#define SEEN_PLACES "qdc_village qdc_woods qdc_marrow qdc_far qdc_fell qdc_rime qdc_ash qdc_roost qdc_pans qdc_clints qdc_grike"
 
 float Map_Kept() { return strstrofs(strcat(" ", SEEN_PLACES, " "), strcat(" ", mapname, " ")) >= 0; }
 

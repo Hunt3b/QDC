@@ -736,7 +736,7 @@ void PlayerPostThink()
 		self.angles_y = vectoyaw(self.swing_dir);
 	if (self.dash_until)
 		self.frame = HS_DASH;
-	else if (!(self.flags & FL_ONGROUND) && fabs(self.velocity_z) > 60)
+	else if (self.rope_on || (!(self.flags & FL_ONGROUND) && fabs(self.velocity_z) > 60))
 		self.frame = HS_AIR;
 	else if (time < self.pain_anim_end)
 		self.frame = HS_PAIN;
@@ -807,6 +807,8 @@ void SV_RunClientCommand()
 	}
 	if (self.health > 0)
 		Player_Stamina(input_timelength);
+	if (Rope_Rides(self, input_buttons))
+		return;
 	float grounded = self.flags & FL_ONGROUND;
 	runstandardplayerphysics(self);
 

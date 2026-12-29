@@ -21,6 +21,7 @@ string Archer_Line(float n)
 	case 3: return "I had a map. I gave it to a boy who was lost. Then we were both better off, in a way.";
 	case 4:
 		if (place_num == PLACE_RIME) return "They asked me to leave my bow at the door. I left the door open instead. We compromised on shouting.";
+		if (place_num == PLACE_CLINTS) return "They've taken a vow of silence. I've told them all about it. I don't believe I've ever been listened to so well.";
 		if (place_num == PLACE_ASH) return "I shot at the dragon. It looked at me the way you'd look at a child with a spoon. I waved.";
 		if (place_num == PLACE_WOODS) return "I like these woods. They don't like me. That's all right, I can like enough for two.";
 		if (place_num == PLACE_FELL) return "Good wind up here. An arrow goes for miles. I've lost eleven, and I regret none of them.";
@@ -289,7 +290,7 @@ void Archer_Place()
 float Archer_Country()
 {
 	// (in Hallowmere he is in the Goose & Gallows, where he isn't allowed)
-	return place_num == PLACE_WOODS || place_num == PLACE_FELL || place_num == PLACE_RIME || place_num == PLACE_ASH;
+	return place_num == PLACE_WOODS || place_num == PLACE_FELL || place_num == PLACE_RIME || place_num == PLACE_ASH || place_num == PLACE_CLINTS;
 }
 
 float ar_drawn;             // 1: about, and waiting for a bad moment. 2: come, or not coming

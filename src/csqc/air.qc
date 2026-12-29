@@ -41,6 +41,8 @@ void Air_Draw()
 	case PLACE_ROOST: drift = '30 -12 22'; c = '1.3 0.5 0.15'; size = 1.2; glow = 0.8; n = 130; break;
 	case PLACE_MINE: drift = '3 2 -6'; c = '0.95 0.72 0.35'; size = 0.8; n = 70; break;                             // gold, or near enough
 	case PLACE_PANS: drift = '54 12 -4'; c = '0.95 0.86 0.84'; size = 0.9; glow = 0.6; n = 110; break;              // salt
+	case PLACE_CLINTS: drift = '26 -8 3'; c = '0.95 0.95 0.72'; size = 1.05; glow = 0.55; n = 70; break;           // seed, going somewhere
+	case PLACE_GRIKE: drift = '1 1 -88'; c = '0.5 0.72 0.8'; size = 0.7; n = 60; break;
 	case PLACE_SALT: drift = '2 2 -14'; c = '0.9 0.72 0.72'; n = 60; break;
 	case PLACE_MARROW: drift = '-14 4 -14'; c = '0.55 0.6 0.65'; n = 50; break;
 	}

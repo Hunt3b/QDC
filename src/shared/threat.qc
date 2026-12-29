@@ -32,6 +32,8 @@ float Threat_Of(float place, float run, float tier)
 		t = 6.3;
 	else if (place == PLACE_MINE)
 		t = 4.6;
+	else if (place >= PLACE_CLINTS)
+		t = 3.1 + (place - PLACE_CLINTS) * 0.5;
 	else if (place >= PLACE_PANS)
 		t = 5.5 + (place - PLACE_PANS) * 0.4;
 	else if (place >= PLACE_UNDER)

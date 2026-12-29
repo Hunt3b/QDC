@@ -13,6 +13,12 @@
 #define FOLK_PRIEST 19
 #define FOLK_SMITH 20
 #define FOLK_SQUIRE 21
+#define FOLK_PRIOR 25         // the Priory of Saint Hush: clints.qc
+#define FOLK_CUDDY 26
+#define FOLK_TOBIT 27
+#define FOLK_LULL 28
+#define FOLK_WREN 29
+#define FOLK_BROTHER 30       // any of the others
 #define FOLK_TIDE 35            // (Lastwater: pans.qc)
 #define FOLK_ARCHER 22          // (in no town: alatreon.qc)
 #define FOLK_PRINCE 23          // (nor is he: prince.qc)
@@ -279,6 +285,12 @@ string Folk_Model(float k)
 	case 33: return "progs/qdc_joan.mdl";
 	case 34: return "progs/qdc_maid.mdl";
 	case 35: return "progs/qdc_elder.mdl";
+	case FOLK_PRIOR: return "progs/qdc_prior.mdl";
+	case FOLK_CUDDY:
+	case FOLK_TOBIT:
+	case FOLK_LULL:
+	case FOLK_WREN:
+	case FOLK_BROTHER: return "progs/qdc_brother.mdl";
 	}
 	if (place_num == PLACE_RIME)
 		return (k == FOLK_MAID) ? "progs/qdc_jarl.mdl" : "progs/qdc_viking.mdl";
@@ -300,6 +312,10 @@ vector Folk_Cloth(float k)
 	case 33: return '1.1 0.9 0.7';
 	case 34: return '0.8 0.75 0.85';
 	case 35: return '0.95 0.8 0.8';
+	case FOLK_CUDDY: return '0.72 0.66 0.58';
+	case FOLK_TOBIT: return '0.95 0.78 0.62';
+	case FOLK_LULL: return '0.72 0.85 0.72';
+	case FOLK_WREN: return '1.12 1.12 1.05';
 	}
 	return '1 1 1';
 }

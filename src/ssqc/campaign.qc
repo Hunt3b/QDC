@@ -22,6 +22,8 @@ string Level_Map(float n)
 	if (n == PLACE_ROOST) return "qdc_roost";
 	if (n == PLACE_ASK) return "qdc_ask";
 	if (n == PLACE_PANS) return "qdc_pans";
+	if (n == PLACE_CLINTS) return "qdc_clints";
+	if (n == PLACE_GRIKE) return "qdc_grike";
 	return "qdc_village";
 }
 
@@ -52,6 +54,8 @@ string Level_Name(float n)
 	if (n == PLACE_MINE) return "The Long Want";
 	if (n == PLACE_PANS) return "The Pans";
 	if (n == PLACE_SALT) return "The Cellarage";
+	if (n == PLACE_CLINTS) return "The Clints";
+	if (n == PLACE_GRIKE) return "The Grike";
 	return "Hallowmere";
 }
 
@@ -408,9 +412,12 @@ float by_portal;           // they are coming home by one, and land in the squar
 #define FROM_PORTAL 99       // no place has it. (Not -1: that is a fresh start, and world.qc forgets the story then)
 void Nem_Wounds();
 void Prize_Leave();        // quests.qc
+void Clints_Leave();       // clints.qc
+float Place_Bottom();      // ropes.qc
 void Level_Change()
 {
 	Prize_Leave();
+	Clints_Leave();
 	Drinks_Keep();
 	Nem_Wounds();
 	// Monsters are placed before anyone has joined the new level, so leave
@@ -424,12 +431,12 @@ void Level_Change()
 	}
 	if (Place_Kept(place_num))
 	{
-		if (!Place_Cave(next_level) || (!delve_go && Place_Above(next_level) != place_num))
+		if (!Place_Hole(next_level) || (!delve_go && Place_Above(next_level) != place_num))
 			cvar_set("qdc_delved", "0");
-		cvar_set("qdc_wood", (Place_Cave(next_level) && (delve_go || Place_Above(next_level) == place_num)) ? Wood_Remember() : "");
+		cvar_set("qdc_wood", (Place_Hole(next_level) && (delve_go || Place_Above(next_level) == place_num)) ? Wood_Remember() : "");
 	}
-	else if (!Place_Cave(place_num) || next_level != (delve_on ? delve_from : Place_Above(place_num)))
-		if (!Place_Cave(place_num) || !Place_Cave(next_level))
+	else if (!Place_Hole(place_num) || next_level != (delve_on ? delve_from : Place_Above(place_num)))
+		if (!Place_Hole(place_num) || !Place_Hole(next_level))
 			cvar_set("qdc_wood", "");
 	cvar_set("qdc_from", ftos((level_restart ? came_from : ((delve_on && delve_mouth >= 0 && next_level == delve_from) ? DELVE_CAME + delve_mouth : (by_portal ? FROM_PORTAL : place_num))) + 1));
 	if (!delve_go && !level_restart)
@@ -623,7 +630,7 @@ void qdc_trigger()
 void Player_CheckHazard()
 {
 	float c = Contents_At(self.origin - '0 0 20');
-	float fell = (self.origin_z < -600);
+	float fell = (self.origin_z < Place_Bottom());
 	if (c == CONTENT_LAVA || c == CONTENT_SLIME || fell)
 	{
 		if (c == CONTENT_LAVA)

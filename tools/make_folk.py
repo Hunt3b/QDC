@@ -306,6 +306,37 @@ def qdc_monk(m):
     person_anims(m, 9, robe=True)
 
 
+def brother(m, seed, wool, old, stout=1.0):
+    """One of the ones on the Clints: washed, for a start."""
+    pale = ["#2a1a13", "#5c4033", "#8c6a56", "#b08d76", "#caa990"]
+    common(m, seed, wool, wool[:3], pale, .0, .25)
+    m.mat("rope", "bark", ["#2a2114", "#62512f", "#948058", "#b8a67c"], seed + 3); m.mat("wood", "wood", ["#160d07", "#382414", "#5c3f24", "#7e5c38"], seed + 4)
+    person(m, "top", "top", 1.05 * stout, bare=False, robe="top", boots=False)
+    for y in (1, -1):
+        m.tube([(-1, y * 3.7, -22.6, 1.4), (3, y * 3.9, -22.8, 1.5), (7.6, y * 4.4, -23.4, .8)], "shin" + ("l" if y > 0 else "r"), "hands", 7, flat=.7)
+        m.tube([(-1.8, y * 2.4, 20, 2.0), (-.6, y * 6.4, 19, 2.6), (.2, y * 8.4, 15.4, 2.6)], "chest", "top", 9)
+    head(m, seed + 2, .3, old, "#8c8478" if old > .6 else "#4a3422", .97, pale, at=(.2, 0, 26.2))
+    if old < .9:
+        hood(m, "top", cut=2.6)
+    cloth(m, [(-2, 7.4, 20), (-4.8, 3, 20.6), (-4.8, -3, 20.6), (-2, -7.4, 20)], 13, "chest", "top", 6, 13, 6)
+    m.tube([(5.1 * .78 * stout * math.cos(a) + .1, 5.1 * stout * math.sin(a), 1.4 + .5 * math.sin(a * 2), .7) for a in np.linspace(0, math.tau, 17)], "chest", "rope", 5, smooth=False)
+    m.tube([(4.2, -1.4, 1.2, .6), (5.4, -1.8, -6, .6), (6.4, -1.4, -13, .7), (6.6, -1.4, -15, .9)], "hips", "rope", 5)
+    for y in (1, -1):
+        m.tube([(5.0, y * .5, 10, .3), (4.4, y * 2.6, 17, .3), (.6, y * 4.8, 20.6, .3)], "chest", "rope", 4)
+    m.box((4.8, -1.3, 6.6), (6.1, 1.3, 10.4), "chest", "wood")          # a wooden clapper: they don't use bells
+    person_anims(m, 9, robe=True)
+
+
+@model
+def qdc_brother(m):
+    brother(m, 231, ["#1c1710", "#4c4130", "#7c6d53", "#a49474"], .3)
+
+
+@model
+def qdc_prior(m):
+    brother(m, 241, ["#2c2820", "#6e6552", "#a29880", "#c8bfa6"], .95, .97)
+
+
 @model
 def qdc_guard(m):
     common(m, 41, ["#090909", "#1f1e1f", "#393738", "#565252"], ["#0c0706", "#2a1713", "#472a22", "#5f3e32"], blood=.3)

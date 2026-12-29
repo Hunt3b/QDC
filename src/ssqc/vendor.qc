@@ -47,6 +47,8 @@ string Vendor_Name(float k)
 	if (k == 11) return "Tobb, What's Left";
 	if (k == 12) return "Goody Cask, Dry Goods";
 	if (k == 13) return "Eli Sparrow, Salvage";
+	if (k == VENDOR_CHEESE) return "Brother Odo, Cheeses";
+	if (k == VENDOR_FOUND) return "Brother Fold, Things Dropped";
 	if (k == VENDOR_ALLEY) return "Mr. Thimble";
 	if (k == VENDOR_CARTER) return "Tam Wick, Carrier";
 	if (k == VENDOR_STASH) return "Your Chest";
@@ -66,6 +68,8 @@ string Vendor_Greeting(float k)
 	if (k == 11) return "Everything here survived a dragon. That's a guarantee, that is.";
 	if (k == 12) return "It's all dry. That's not a boast, love, that's the trouble.";
 	if (k == 13) return "Whoever had it has finished with it. I did check. Mostly I checked.";
+	if (k == VENDOR_CHEESE) return "The blue one is meant to be. The other blue one isn't.";
+	if (k == VENDOR_FOUND) return "It came down the gorge. We listened a while, and nobody came down after it.";
 	if (k == VENDOR_ALLEY) return "There you are. Let me look at you. Oh, that's lovely work. Family price.";
 	if (k == VENDOR_CARTER) return "You've saved the lot, so it's cheap. It's only a bit chewed.";
 	if (k == VENDOR_STASH) return "Only you can see or take what you leave in here.";
@@ -271,6 +275,32 @@ void Vendor_Stock()
 			it = Item_Create((i < 4) ? Item_RandomBase() : ITEM_HELM + (i & 3), (random() < 0.12 + 0.35 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
 			Shop_Add(it, Item_Value(it));
 		}
+		Shop_AddKind(SHOP_SOCKET, "Cut a Socket", "Adds one socket to the weapon\nyou are holding (3 at most)", 380);
+		Shop_AddPrise();
+	}
+	else if (self.qdc_kind == VENDOR_CHEESE)
+	{
+		Shop_AddKind(SHOP_POTION, "Medkit", "Restores 60 health,\nor two fifths if that is more", 35);
+		Shop_AddKind(SHOP_ROCKETS, "5 Rockets", "For grenade and rocket launchers", 50);
+		Shop_AddKind(SHOP_NAILS, "50 Nails", "For the nailgun", 40);
+		for (i = 0; i < 4; i++)
+		{
+			it = Item_Create((i & 1) ? ITEM_AMULET : ITEM_RING, (random() < 0.12 + 0.35 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			Shop_Add(it, Item_Value(it));
+		}
+		it = Rune_Create((random() < 0.5) ? ITEM_PELT : ITEM_TALISMAN, (random() < 0.15 + 0.3 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+		Shop_Add(it, Item_Value(it));
+		Shop_AddKind(SHOP_MYSTERY, "Something In The Rind", "He heard it move in the spring, and wrote it down.\nCould be anything. Even a legendary.", 320);
+	}
+	else if (self.qdc_kind == VENDOR_FOUND)
+	{
+		for (i = 0; i < 7; i++)
+		{
+			it = Item_Create((i < 4) ? Item_RandomBase() : ITEM_HELM + (i & 3), (random() < 0.12 + 0.35 * Riches()) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			Shop_Add(it, Item_Value(it));
+		}
+		it = Gem_Random(0.3);
+		Shop_Add(it, Item_Value(it));
 		Shop_AddKind(SHOP_SOCKET, "Cut a Socket", "Adds one socket to the weapon\nyou are holding (3 at most)", 380);
 		Shop_AddPrise();
 	}
@@ -653,7 +683,7 @@ void Thimble_Place()
 // Not in every town, and not always in the same one
 void Thimble_Soon()
 {
-	if ((place_num != PLACE_TOWN && place_num != PLACE_MARROW && place_num != PLACE_RIME && place_num != PLACE_ASH && place_num != PLACE_PANS) || (random() < 0.4 && !cvar("qt_work")))
+	if ((place_num != PLACE_TOWN && place_num != PLACE_MARROW && place_num != PLACE_RIME && place_num != PLACE_ASH && place_num != PLACE_PANS && place_num != PLACE_CLINTS) || (random() < 0.4 && !cvar("qt_work")))
 		return;
 	entity e = spawn();
 	e.think = Thimble_Place;

@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from cold import cold_drawn
+from stone import stone_drawn
 from salt import salt_drawn
 
 # name in the wad -> file inside LibreQuake/texture-wads
@@ -209,6 +210,33 @@ TEXTURES = {
     "sal_wall2": ("drawn", "sal_wall2"),
     "sal_crack": ("drawn", "sal_crack"),
     "*slime_brine": ("drawn", "sal_brine"),
+    # the Clints (tools/stone.py), the Priory, and the cave
+    "clt_grass": ("drawn", "clt_grass"),
+    "clt_turf": ("drawn", "clt_turf"),
+    "clt_meadow": ("drawn", "clt_meadow"),
+    "clt_gravel": ("drawn", "clt_gravel"),
+    "clt_path": ("drawn", "clt_path"),
+    "clt_slab": ("drawn", "clt_slab"),
+    "clt_rock": ("drawn", "clt_rock"),
+    "clt_bank": ("drawn", "clt_bank"),
+    "clt_rope": ("drawn", "clt_rope"),
+    "grk_floor": ("drawn", "grk_floor"),
+    "grk_top": ("drawn", "grk_top"),
+    "grk_wall": ("drawn", "grk_wall"),
+    "grk_wall2": ("drawn", "grk_wall2"),
+    "grk_crack": ("drawn", "grk_crack"),
+    "pri_wall": ("drawn", "pri_wall"),
+    "pri_wall2": ("drawn", "pri_wall2"),
+    "pri_floor": ("drawn", "pri_floor"),
+    "pri_roof": ("drawn", "pri_roof"),
+    "pri_glass": ("drawn", "pri_glass"),
+    "pri_cloth": ("drawn", "pri_cloth"),
+    "water_fall": ("drawn", "water_fall"),
+    "*water_clints": ("drawn", "clt_water"),
+    "*water_run_s": ("drawn", "clt_water"),
+    "*water_run_n": ("drawn", "clt_water"),
+    "*water_run_e": ("drawn", "clt_water"),
+    "*water_run_w": ("drawn", "clt_water"),
     "min_wall": ("drawn", "min_wall"),
     "min_wall2": ("drawn", "min_wall2"),
     "min_crack": ("drawn", "min_crack"),
@@ -735,6 +763,8 @@ def drawn(what):
         return far_drawn(what, out)
     if what[:4] in ("rim_", "ice_", "ash_", "kep_"):
         return cold_drawn(what, out, sys.modules[__name__])
+    if what[:4] in ("clt_", "grk_", "pri_") or what == "water_fall":
+        return stone_drawn(what, out, sys.modules[__name__])
     if what[:4] in ("sal_", "min_"):
         return salt_drawn(what, out, sys.modules[__name__])
     if what[:4] in ("fel_", "mew_"):
@@ -957,7 +987,7 @@ def drawn(what):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)), True
 
 
-CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall", "pst_wall", "mew_wall", "ice_wall2", "und_wall", "kep_wall", "min_wall", "sal_wall")
+CEILINGS = ("cav_wall", "dun_wall2", "fle_wall", "voi_wall", "bar_wall", "gro_wall", "pit_wall", "pst_wall", "mew_wall", "ice_wall2", "und_wall", "kep_wall", "min_wall", "sal_wall", "grk_wall")
 
 
 def tinted(img, colour, grey):

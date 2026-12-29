@@ -52,7 +52,8 @@
 #define MON_IRONCLAD 36
 #define MON_CURED    37
 #define MON_FLENSER  38
-#define MON_COUNT    38
+#define MON_WETHER   39    // a stone in a field, until you are near enough: clints.qc
+#define MON_COUNT    39
 .float puff_next;
 float Beast_Leaps(float t);
 float Beast_Slow(float t);
@@ -169,6 +170,7 @@ string Mon_Name(float t)
 	case MON_WOSE: return "Woodwose";
 	case MON_HAND: return "Drowned Hand";
 	case MON_LURE: return "Lantern-Jaw";
+	case MON_WETHER: return "Grey Wether";
 	case MON_PLUMB: return "Deep Walker";
 	case MON_CARVER: return "Carver";
 	case MON_HOOD: return "Hooded One";
@@ -214,6 +216,7 @@ string Mon_Model(float t)
 	case MON_WOSE: return "progs/qdc_woodwose.mdl";
 	case MON_HAND: return "progs/qdc_hand.mdl";
 	case MON_LURE: return "progs/qdc_lure.mdl";
+	case MON_WETHER: return "progs/qdc_wether.mdl";
 	case MON_PLUMB: return "progs/qdc_plumb.mdl";
 	case MON_CARVER: return "progs/qdc_carver.mdl";
 	case MON_HOOD: return "progs/qdc_hood.mdl";
@@ -237,7 +240,7 @@ string Mon_Model(float t)
 // Big monsters use a wider body.
 float Mon_Big(float t)
 {
-	return (t == MON_OGRE || t == MON_FIEND || t == MON_VORE || t == MON_SHAMBLER || t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB || t == MON_YETI || t == MON_BLOODMANE);
+	return (t == MON_OGRE || t == MON_FIEND || t == MON_VORE || t == MON_SHAMBLER || t == MON_TREANT || t == MON_WOSE || t == MON_PLUMB || t == MON_YETI || t == MON_BLOODMANE || t == MON_WETHER);
 }
 
 // All the numbers for one kind of monster.
@@ -1455,7 +1458,7 @@ entity Mon_Create(float t, vector org, float elite, float arrive)
 	else
 		droptofloor();
 	self = oself;
-	if (t == MON_LURE && !arrive && !elite)
+	if ((t == MON_LURE || t == MON_WETHER) && !arrive && !elite)
 		Lure_Hide(e);
 
 	if (arrive)

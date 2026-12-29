@@ -15,13 +15,18 @@
 void Team_Shake(vector o, float far, float pow);
 void Debris_Throw(vector org, vector size, float n, vector col, vector dir, float force);
 
+void Wether_Setup(entity e);        // clints.qc
+float Wether_Melee(float f);
+float Wether_Shoot(float f);
 float Beast_Leaps(float t) { return (t == MON_WHELP || t == MON_BLOODMANE || t == MON_MACER); }
-float Beast_Slow(float t) { return (t == MON_YETI || t == MON_BLOODMANE || t == MON_BULWARK); }
+float Beast_Slow(float t) { return (t == MON_YETI || t == MON_BLOODMANE || t == MON_BULWARK || t == MON_WETHER); }
 
 void Beast_Setup(entity e, float t)
 {
 	if (Deep_One(t))
 		Deep_Setup(e, t);
+	if (t == MON_WETHER)
+		Wether_Setup(e);
 	switch (t)
 	{
 	case MON_WHELP:
@@ -237,6 +242,8 @@ float Beast_Melee(float t, float f)
 	vector gr;
 	if (Deep_One(t))
 		return Deep_Melee(t, f);
+	if (t == MON_WETHER)
+		return Wether_Melee(f);
 	switch (t)
 	{
 	case MON_WHELP:
@@ -304,6 +311,8 @@ float Beast_Shoot(float t, float f)
 	vector at = self.enemy.origin + '0 0 4';
 	if (Deep_One(t))
 		return Deep_Shoot(t, f);
+	if (t == MON_WETHER)
+		return Wether_Shoot(f);
 	switch (t)
 	{
 	case MON_YETI:

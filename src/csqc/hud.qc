@@ -127,6 +127,8 @@ string Level_Title(float n)
 	if (n == PLACE_MINE) return "The Long Want";
 	if (n == PLACE_PANS) return "The Pans";
 	if (n == PLACE_SALT) return "The Cellarage";
+	if (n == PLACE_CLINTS) return "The Clints";
+	if (n == PLACE_GRIKE) return "The Grike";
 	return "The Hollow Star";
 }
 

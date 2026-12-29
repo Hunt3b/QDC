@@ -35,7 +35,7 @@ void Precache_All()
 	for (i = 0; i < n; i++)
 		precache_sound(strcat("qdc/", argv(i), ".ogg"));
 	// Chests, traps and scenery (tools/make_props.py)
-	mdls = "sconce chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker perch dish mewsbow beam lurelight harpoon roast block hooks cauldron feast totem kneeler icicle icespire icebody runestone campfire antlers beacon nest icehung throne maiden wheel racked armour firebowl oilpot eggs tapestry shard yeti whelp bloodmane rimed macer bulwark censer wyrmling mace thinice icehole page keg dwarfking vein vein0 mineprop orecart pitprop anvil goldpile saltspire fishrack delve1 delve2 hulk meridian meridian0 wagon";
+	mdls = "sconce chest1 chest2 chest3 chest4 spit1 spit2 spit3 spit4 plate holes slit boulder press vent coil snap blood1 blood2 cross xcross hung skin impaled pile ribs tendrils sac wallface downcross crawler bleed1 bleed2 bleed3 drip gibbet skulls tomb stocks pod console fallen drums obelisk charred valve servers worklamp banner statue candles altar heart crystal idol sigil bunk mess slab reactor rack pew shelf font watcher monolith pilgrim lonedoor hands orrery bed bones drill fungus stalag deadfall wicker perch dish mewsbow beam lurelight harpoon roast block hooks cauldron feast totem kneeler icicle icespire icebody runestone campfire antlers beacon nest icehung throne maiden wheel racked armour firebowl oilpot eggs tapestry shard yeti whelp bloodmane rimed macer bulwark censer wyrmling mace thinice icehole page keg dwarfking wether wetherlie prior brother swingrope creel cairn vein vein0 mineprop orecart pitprop anvil goldpile saltspire fishrack delve1 delve2 hulk meridian meridian0 wagon";
 	n = tokenize(mdls);
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_", argv(i), ".mdl"));
@@ -73,6 +73,7 @@ void worldspawn()
 	registercvar("qdc_dry", "0");
 	registercvar("qdc_quests", "");
 	registercvar("qdc_marks", "0");
+	registercvar("qdc_office", "0");
 	registercvar("qt_work", "0");
 	registercvar("qdc_calls", "0");
 	registercvar("qt_call", "0");
@@ -267,6 +268,8 @@ void StartFrame()
 		Fell_Frame();
 	if (place_num == PLACE_RIME)
 		Rime_Frame();
+	if (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE)
+		Clints_Frame();
 	Wcc_Frame();
 	Archer_Frame();
 	Prince_Frame();

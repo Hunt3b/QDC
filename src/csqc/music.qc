@@ -34,6 +34,8 @@ string Music_Place(float lv)
 	if (Place_Burnt(lv)) return "qdc_ash";
 	if (lv == PLACE_ASK) return "qdc_far";
 	if (lv == PLACE_MINE) return "qdc_mine";
+	if (lv == PLACE_CLINTS) return "qdc_clints";
+	if (lv == PLACE_GRIKE) return "qdc_caves";
 	if (lv == PLACE_PANS || lv == PLACE_SALT) return "qdc_pans";
 	if (lv >= PLACE_FELL) return "qdc_fell";
 	if (lv == PLACE_WOODS) return "qdc_woods";

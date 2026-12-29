@@ -67,6 +67,8 @@ string Note_Title(float n)
 	case 14: return "Chalked inside a hull";
 	case 15: return "Harbour log, the last page";
 	case 16: return "A caulker's tally";
+	case 17: return "In a dead man's collecting tin";
+	case 18: return "Scratched on the wall by the last rope";
 	}
 	return "";
 }
@@ -91,6 +93,8 @@ string Note_Text(float n)
 	case 14: return "Three nights aground. The mate says stay with the ship, it's what the ship is for. Last night something walked round us, slowly, and leaned on the side, and then it knocked. The way you'd knock on a melon.";
 	case 15: return "Low water 6.10. Low water 6.20. Low water 6.30. Low water. All vessels aground, all hands walking in, no loss. Forty hulls at the deep end. Meridian lying oddly. Nobody has come in from the Meridian.";
 	case 16: return "Sound hulls left out east: three. Would have been four. I went to knock on it, and it had turned round. If I had a team and a cart of powder I'd break up those three before I went anywhere near the other one. You don't leave good boots out for a thing with cold feet.";
+	case 17: return "Notes upon the Grey Wethers. That they are sandstone. That they lie with the grass and all face up the hill. That there are eleven in this field, where on Tuesday there were nine. That the shepherd, when asked, said he does not count them, because they do not like it.";
+	case 18: return "Three swings and let go at the top. Not before the top. Brother Anselm let go before the top. If you can read this you are across, and it is only the other thing now. It was asleep when I came past it. I have been past it four times, and I do not think it is ever asleep.";
 	}
 	return "";
 }

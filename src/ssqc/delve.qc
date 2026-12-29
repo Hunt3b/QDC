@@ -166,6 +166,7 @@ float Delve_Kit(float place)
 	case PLACE_WOODS: return (r == 0) ? PLACE_BARROW : ((r == 1) ? PLACE_CHAPEL : PLACE_PITS);
 	case PLACE_FAR: return (r == 0) ? PLACE_CHAPEL : PLACE_SALT;
 	case PLACE_FELL: return (r == 0) ? PLACE_CHAPEL : PLACE_BARROW;
+	case PLACE_CLINTS: return (r == 0) ? PLACE_BARROW : ((r == 1) ? PLACE_CHAPEL : PLACE_MINE);
 	case PLACE_RIME: return (r == 0) ? PLACE_MINE : PLACE_COLD;
 	case PLACE_ASH: return (r == 0) ? PLACE_PITS : PLACE_UNDER;
 	}
