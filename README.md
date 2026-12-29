@@ -782,7 +782,7 @@ To rebuild after an edit:
 - `tools\shapes.py` gives the rooms their outlines.
 - `tools\make_voices.py` made the voices in the Flesh Temple (kept in `tools\voices`). They come from a speech
   synthesiser, [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), and are nobody's real voice.
-- `tools\make_prince.py` makes the Prince of Mirkwood sing: his words are at the top. The singer and the band are
+- `tools\make_prince.py` makes the Prince of Mirkwood sing: his words are at the top. The singer and his lute are
   [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5)'s, a music model, and he is nobody's real voice either.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
   Python with numpy, and ffmpeg), and `tools\make_sounds.py` the whispers. To use your own, replace the files in `qdc\music`.
