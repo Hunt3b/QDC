@@ -4,7 +4,7 @@
 // Folk_Asks in src/ssqc/town.qc says who they are. An answer should stay under about
 // 330 letters or it runs out of the window.
 // who: FOLK_* (src/ssqc/town.qc), and 10 more for the people of Marrowby,
-// the two on the high ground, 14 for Alatreon, who lives nowhere, those of Skarhold and Emberley (src/ssqc/folk.qc) and Lastwater (pans.qc).
+// the two on the high ground, 14 for Alatreon, who lives nowhere, those of Skarhold and Emberley (src/ssqc/folk.qc) and Lastwater (pans.qc), and the Priory (clints.qc).
 
 string Lore_Name(float who)
 {
@@ -41,6 +41,12 @@ string Lore_Name(float who)
 	case 52: return "Bet Sorrel";
 	case 53: return "Mrs. Quill";
 	case 54: return "Brother Pascoe, Lapsed";
+	// The Priory of Saint Hush (src/ssqc/clints.qc)
+	case 35: return "Prior Ambrose";
+	case 36: return "Brother Cuddy";
+	case 37: return "Brother Tobit";
+	case 38: return "Brother Lull";
+	case 39: return "Wren, on Trial";
 	}
 	return "";
 }
@@ -80,6 +86,11 @@ string Lore_Face(float who)
 	case 52: return "t52";
 	case 53: return "t53";
 	case 54: return "t54";
+	case 35: return "c25";
+	case 36: return "c26";
+	case 37: return "c27";
+	case 38: return "c28";
+	case 39: return "c29";
 	}
 	return "h1";
 }
@@ -118,6 +129,11 @@ string Lore_Greeting(float who)
 	case 52: return "Is it a drink question? No? Oh, that's nice. I'll put my elbow down for this.";        // Bet Sorrel
 	case 53: return "Questions are free, dear. It's the answers that keep a roof over us.";        // Mrs. Quill
 	case 54: return "Confession, or dice? I still do both. I'm better at one of them.";        // Brother Pascoe, Lapsed
+	case 35: return "Ask, by all means. If I stop in the middle, I am not being rude. I am listening to hear whether anything else has.";        // Prior Ambrose
+	case 36: return "If it's about the bridges, yes, it'll hold. If it's about anything else, make it short, I've planks to talk to.";        // Brother Cuddy
+	case 37: return "Oh, thank heaven. Sit down. Do you know how long it's been since anybody asked me anything? You can have cheese with it.";        // Brother Tobit
+	case 38: return "Come in, sit, show me where it hurts. No? Then ask. That's usually where it hurts.";        // Brother Lull
+	case 39: return "I'm allowed to answer if I'm asked! I looked it up. Please ask me lots.";        // Wren, on Trial
 	}
 	return "";
 }
@@ -324,6 +340,32 @@ string Lore_Ask(float who, float i)
 	case 541: return "What if I put my armour on it?";
 	case 542: return "Do you cheat?";
 	case 543: return "Why did you leave the Lamp?";
+	// Prior Ambrose
+	case 350: return "Who was Saint Hush?";
+	case 351: return "Why does nobody speak?";
+	case 352: return "What does it say?";
+	case 353: return "Is it the thing below?";
+	case 354: return "What are the five cairns?";
+	// Brother Cuddy
+	case 360: return "Did you build the bridges?";
+	case 361: return "What happened to the old bridge?";
+	case 362: return "How deep is it?";
+	case 363: return "What do I do if I fall?";
+	// Brother Tobit
+	case 370: return "What is in the cave?";
+	case 371: return "How do the ropes work?";
+	case 372: return "Is there treasure?";
+	case 373: return "Why the waterfall?";
+	// Brother Lull
+	case 380: return "What are the grey stones?";
+	case 381: return "How do I tell which will get up?";
+	case 382: return "Who is Brother Anselm?";
+	case 383: return "Do you mind what I've had sewn on?";
+	// Wren, on Trial
+	case 390: return "Why did you come here?";
+	case 391: return "What is the best thing here?";
+	case 392: return "What do you shout?";
+	case 393: return "Have you seen it?";
 	}
 	return "";
 }
@@ -423,6 +465,14 @@ float Lore_After(float who, float i)
 	case 512: return 1;
 	case 521: return 0;
 	case 541: return 0;
+	case 352: return 1;
+	case 353: return 2;
+	case 363: return 2;
+	case 371: return 0;
+	case 372: return 0;
+	case 373: return 0;
+	case 381: return 0;
+	case 392: return 1;
 	}
 	return -1;
 }
@@ -628,6 +678,32 @@ string Lore_Answer(float who, float i)
 	case 541: return "Then it's one throw, for keeps. If you win, you get something as good or better. If I win, I've a new coat, and you've a brisk walk home. I won't take the famous stuff. It has people attached.";
 	case 542: return "I'm a man of God! ...Which is to say, I believe in helping things along. If you ever happen to see something you shouldn't in my sleeve, say so, and I'll give you your money back. Everybody else'll hear you say it, mind.";
 	case 543: return "We rang the hours to keep them in order. I rang them for fourteen years. One night I dozed, and never rang three. And there wasn't one. It went two, and then it went four. I've been playing for what was in it ever since.";
+	// Prior Ambrose
+	case 350: return "Nobody knows. That's what he is the saint of. A man came up here to get away from noise, and sat down by the edge, and said nothing for forty years. When they found him he had a finger to his lips. We took it for a blessing. I think now that it was advice.";
+	case 351: return "Because of the echo. All gorges have one. Ours used to give you back what you'd sung, a little late and a little sweet. Then it began to answer. Then it began to ask. We stopped giving it words, you see. It only had the ones we gave it.";
+	case 352: return "Our names, mostly. Then the names of the brothers we had buried. It does the voices very well. On Tuesday it said good evening, Ambrose, in mine, before I had.";
+	case 353: return "The Brother of the Lamp writes to me that something in Hallowmere listens. I wrote back that something here repeats. I think it is one creature. I think Hallowmere has the ear, God help them, and we have the mouth.";
+	case 354: return "The Office of Stones. One for each hour of the day that isn't fit to be up in. We said the hours at them, when we said things, and they kept the road ours. Now the top stones are off and I am too old to go round. Put them back on. There was something laid by for whoever did, in the old ring.";
+	// Brother Cuddy
+	case 360: return "The stone one and the ropes. The log fell there. I took the credit, and I'll thank you to leave it where it is.";
+	case 361: return "It went in the comet year, with nobody on it, on a night with no wind. We went and looked with lanterns. It hadn't broken. All the nails had been taken out. They were in a pile, on this side, sorted.";
+	case 362: return "I let a line down once. Two hundred fathoms and a lead weight. It went slack, so I hauled up, and there was the weight, and somebody had polished it.";
+	case 363: return "You'll be put back. Everybody is. You'll be bruised, and you'll be standing where you last stood, and you'll not remember the bit between. Don't try to remember the bit between.";
+	// Brother Tobit
+	case 370: return "The Grike! Our cheese cellar. Steady cold, bit of damp, nobody to disturb it. There's a hole in the floor you could lose a church in, so we hung ropes. Then one of the big stones in the end room got up. We haven't been back for the cheese.";
+	case 371: return "Take a run and jump at it, and you've got it. It'll swing. Let it swing! Everybody lets go too soon. When it's going your way and it's nearly at the top, jump. Two ropes over the second one, so you go from the one to the other, like a bun going down a table.";
+	case 372: return "There's the plate, and what pilgrims left, and what we took in for safe keeping from people who then didn't come back for it. All in the one big chest. And four wheels of the ten-year. If you only have two hands, I know what I'd leave.";
+	case 373: return "To keep people out. Nobody looks behind water. You did, though, didn't you, or you will now. I should have put that better.";
+	// Brother Lull
+	case 380: return "Wethers. Sandstone, by the thousand, lying about in the grass like sheep. The old shepherds said they were a flock, once, and the shepherd told them to lie down and wait for him. Then the stars fell, and I suppose they thought that was him.";
+	case 381: return "Moss. The ones that have never moved are mossy on the north side. The others have three tidy cushions of it, on top, as if somebody had stroked them. They're slow. When one draws itself up, don't be next to it. When it reaches behind itself, don't be where you were.";
+	case 382: return "He was cellarer before Tobit. He fell from the last rope. He called up to us for three days, very cheerful, asking to be let down some supper. On the first day we buried him. I'd like you to think about the order I said that in.";
+	case 383: return "I'm an infirmarian. I've sewn on worse, and with worse thread. Come here to me if the others stare. They stare because they aren't allowed to say anything.";
+	// Wren, on Trial
+	case 390: return "My mum said I talked too much. She said there was a place for people like me, and I thought she meant with other people like me.";
+	case 391: return "The ropes. And the big fall, by the basin, if you stand right under it you can shout anything you like and nobody hears, not even the gorge. I go there on Sundays and shout all of it.";
+	case 392: return "Names of birds, mostly. And hello. And once I shouted what I thought of Brother Tobit's singing, and the water STOPPED. Only for a second. Everybody looked at me.";
+	case 393: return "What, the thing that answers? No. But I did a drawing of what I think it looks like and I left it on the edge with a stone on it. And in the morning somebody had corrected it.";
 	}
 	return "";
 }

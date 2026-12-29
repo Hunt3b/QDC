@@ -9,6 +9,8 @@
 .float rope_free;            // won't take hold again before this
 .float rope_jump;            // the key is still down from the jump that got them here
 .float rope_told;
+.vector rope_from;           // where they caught it,
+.float rope_since;           // and when
 
 float Rope_Send(entity to, float flags)
 {
@@ -34,7 +36,7 @@ float Rope_Send(entity to, float flags)
 	return TRUE;
 }
 
-float Place_Bottom() { return (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE) ? -330 : -600; }
+float Place_Bottom() { return (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE) ? -230 : -600; }
 
 // Somebody has taken hold, or let go
 void Rope_Weigh(entity r)
@@ -71,7 +73,10 @@ void Rope_LetGo(entity p, float leap)
 void Rope_Take(entity p, entity r)
 {
 	p.rope_on = r;
+	if (cvar("qt_rope")) bprint(sprintf("T%g took at %v rope end %v\n", time, p.origin, Rope_End(r, time))); // TEST
 	p.rope_jump = TRUE;
+	p.rope_from = p.origin;
+	p.rope_since = time;
 	p.movetype = MOVETYPE_NONE;
 	p.flags -= p.flags & FL_ONGROUND;
 	p.velocity = '0 0 0';
@@ -91,6 +96,11 @@ void Rope_Think()
 	vector e = Rope_End(self, time), d;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
+		if (p.rope_on == self && cvar("qt_rope")) // TEST
+		{
+			float th = Rope_Reach(self, time) * sin(time * Rope_Rate(self) + self.rp_phase), vv = cos(time * Rope_Rate(self) + self.rp_phase);
+			if (vv > 0 && th > cvar("qt_rope")) { bprint(sprintf("T%g go at %v amp %g\n", time, p.origin, Rope_Reach(self, time))); Rope_LetGo(p, TRUE); bprint(sprintf("  v %v\n", p.velocity)); continue; }
+		}
 		if (p.rope_on == self)
 		{
 			if (p.health <= 0 || p.deadflag)
@@ -98,17 +108,19 @@ void Rope_Think()
 				Rope_LetGo(p, FALSE);
 				continue;
 			}
-			setorigin(p, e - ROPE_HANDS);
+			d = e - ROPE_HANDS;
+			if (time < p.rope_since + ROPE_SLIP)
+				d = p.rope_from + (d - p.rope_from) * ((time - p.rope_since) / ROPE_SLIP);
+			setorigin(p, d);
 			p.velocity = '0 0 0';
 			continue;
 		}
 		if (p.rope_on || p.health <= 0 || time < p.rope_free || (p.flags & FL_ONGROUND) || p.origin_z < self.origin_z - self.rp_len - 90)
 			continue;
-		// Anywhere along the last arm's length of it
-		d = p.origin + ROPE_HANDS - e;
-		if (d_z > 0)
-			d_z = max(0, d_z - 70);
-		if (fabs(d_x) < 46 && fabs(d_y) < 42 && fabs(d_z) < 44)
+		// Anywhere on the lower half of it, and they slide down to the knot
+		d = p.origin + ROPE_HANDS;
+		d = d - (e + (self.origin - e) * bound(0, (d_z - e_z) / max(1, self.origin_z - e_z), 0.62));
+		if (fabs(d_x) < 48 && fabs(d_y) < 48 && fabs(d_z) < 48)
 			Rope_Take(p, self);
 	}
 	if (floor(time * Rope_Rate(self) / 3.1416) != self.count)
@@ -134,6 +146,7 @@ float Rope_Rides(entity p, float buttons)
 	return TRUE;
 }
 
+float rope_n;
 // Map entity: what it is tied to. height: how long it is
 void qdc_rope()
 {
@@ -141,7 +154,10 @@ void qdc_rope()
 	self.solid = SOLID_NOT;
 	self.movetype = MOVETYPE_NONE;
 	self.rp_len = self.height;
-	self.rp_phase = self.origin_y * 0.013;
+	// They keep time, all being the same length, so each is hung to be on its way back
+	// for you about when you arrive from the one before (from the south, as the map has them)
+	self.rp_phase = 40 - rope_n * 2.3;
+	rope_n++;
 	self.rp_was = self.rp_to = ROPE_IDLE;
 	self.pvsflags = PVSF_IGNOREPVS;
 	setmodel(self, "progs/qdc_swingrope.mdl");

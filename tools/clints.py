@@ -87,6 +87,13 @@ class Gorge(High):
             self.g[y][x] = SPAN
         qmap.BASE, qmap.PIT, qmap.LIQUID = had
 
+    def fill_pockets(self):
+        # (nobody can walk to the bottom of a gorge, and that is no reason to fill it in)
+        deep = [(x, y) for y in range(self.h) for x in range(self.w) if self.g[y][x] == HAZARD]
+        super().fill_pockets()
+        for x, y in deep:
+            self.g[y][x] = HAZARD
+
     def ledges(self):
         """Nothing breaks off in squares. Beds of rock along both sides of every gorge, each with its own idea of where the edge is."""
         r, W = self.rng, self.detail
@@ -246,7 +253,7 @@ class Gorge(High):
         print(f"  {self.name}: {n} things to get behind")
 
     def thicket(self):
-        r, n, had = self.rng, 0, len(self.ents)
+        r, n, n2, had = self.rng, 0, 0, len(self.ents)
         near = lambda x, y, k: any(not self.solid(i, j) for i in range(max(0, x - k), min(self.w, x + k + 1)) for j in range(max(0, y - k), min(self.h, y + k + 1)))
         for y in range(1, self.h - 1):
             for x in range(1, self.w - 1):
@@ -263,6 +270,13 @@ class Gorge(High):
                     continue
                 if (x, y) in self.used_tiles:
                     continue
+                if c in ("y", "g", "x"):                    # the grass doesn't stop in a straight line
+                    for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        if self.at(x + i, y + j) in (FLOOR, ALT, "q"):
+                            for _ in range(2):
+                                if r.random() < .8:
+                                    o = r.uniform(-.5, .5)
+                                    self.grow_at(r.choice(("tuft", "tuft", "tussock")), x + i * .5 + o * abs(j), y + j * .5 + o * abs(i), 0, .55, 1); n2 += 1
                 if c == "q":
                     kind = ("oxeye", "cowslip", "cranesbill")[int(self.soft(x + 40, y, 7) * 2.99)] if r.random() < .8 else r.choice(("oxeye", "cowslip", "cranesbill"))
                     if r.random() < .5:
@@ -363,11 +377,11 @@ def choir(R):
         R.thing("candles", c + s * 46, -42, .5, z=54)
         R.thing("saint", c + s * 104, -44, .95, 270, z=14)
         R.thing("candles", x, 96, .9)
-        R.light(x, 90, 60, 230)
-        R.light(c + s * 46, -70, 90, 260)
-        R.light(x, R.d / 2 + 40, 80, 190, "1 0.72 0.4", 0)
+        R.light(x, 90, 60, 150)
+        R.light(c + s * 46, -74, 96, 105)
+        R.light(x, R.d / 2 + 40, 80, 120, "1 0.72 0.4", 0)
     R.pots((16, 18), (-16, 18), (16, 44), (-16, 44))
-    R.light(c, R.d - 120, 110, 300, "1 0.85 0.6", 0)
+    R.light(c, R.d - 160, 120, 130, "0.8 0.9 1", 0)
     R.folk(PRIOR, c, -118)
     R.folk(BROTHER, c - 90, R.d / 2 + 20)
     R.folk(BROTHER, c + 90, R.d / 2 - 34)

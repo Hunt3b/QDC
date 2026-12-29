@@ -2019,11 +2019,56 @@ def boss12():
           ("0-----xx3-2-0-xx", "0-----xx7-6-5-3-", "0-----xx3-2-0-xx", "8---7---5---3-xx"), (four(SHAN_A), four(SHAN_B)), (SHAN_U, SHAN_V), 38, lambda m, d, r: reed(m, d, r, 1.2), sea)
 
 
+# The Clints: the brothers' tune, in G with the seventh flat, eight bars of three. They
+# don't sing it any more. They hum, and leave a gap at the end of each line, and wait.
+HUSH_A = [((0, 67, 2), (2, 69, 1)), ((0, 71, 2), (2, 69, 1)), ((0, 67, 1), (1, 65, 1), (2, 67, 1)), ((0, 62, 3),),
+          ((0, 65, 1.5), (1.5, 67, .5), (2, 69, 1)), ((0, 72, 2), (2, 71, 1)), ((0, 69, 1), (1, 67, 1), (2, 65, 1)), ((0, 67, 3),)]
+HUSH_B = [((0, 74, 2), (2, 72, 1)), ((0, 71, 1), (1, 72, 1), (2, 74, 1)), ((0, 69, 2), (2, 67, 1)), ((0, 65, 3),),
+          ((0, 64, 1), (1, 65, 1), (2, 67, 1)), ((0, 69, 1.5), (1.5, 71, .5), (2, 72, 1)), ((0, 71, 1), (1, 69, 1), (2, 65, 1)), ((0, 67, 3),)]
+HUSH_U = (43, 43, 48, 50, 53, 48, 50, 43)
+HUSH_V = (43, 55, 50, 53, 48, 53, 50, 43)
+
+
+def clints():
+    beat = 60 / 84
+    form = [("air", None, HUSH_U), ("lute", HUSH_A, HUSH_U), ("both", HUSH_B, HUSH_V), ("hum", HUSH_A, HUSH_U), ("both", HUSH_A, HUSH_U), ("lute", HUSH_B, HUSH_V), ("echo", HUSH_A, HUSH_U), ("hum", HUSH_B, HUSH_V)]
+    tr = Track(len(form) * 8 * 3 * beat, 431); r = tr.rng; L = tr.len
+    tr.bed(drone(tr, 49, (1, 1.5, 2.0, 3.0), cycles=5, bright=240, drive=1.1), .22, .4)
+    tr.bed(band(tr.noise(), 500, 3200) * tr.lfo(5, .5, 1), .09, .6)                       # water, falling off something
+    tr.bed(band(tr.noise(), 200, 800) * tr.lfo(9, .1, 1) ** 2, .12, .5)
+    for part, (kind, tune, under) in enumerate(form):
+        for bar in range(8):
+            t0 = (part * 8 + bar) * 3 * beat
+            at = lambda b: t0 + b * beat
+            u = under[bar] + (12 if under[bar] < 45 else 0)
+            for b, up in ((0, 0), (.5, 7), (1, 12), (1.5, 16 if u % 12 in (7, 0, 5) else 15), (2, 19), (2.5, 12)) if kind in ("lute", "both") else ((0, 0), (1.5, 7)):
+                tr.add(pluck(u + up, r, .7 if b else .9), at(b) + r.normal(0, .010), .22 if not b else .12, -.3 + b * .15, .5)
+            if kind == "both" and bar % 2 == 0:
+                tr.add(skin(r, 78, .5, .15), at(0), .12, .1, .5)
+            if kind in ("hum", "air", "echo"):
+                for up, g, pan in ((0, .20, -.45), (7, .14, .45), (12, .07, 0)):
+                    if bar % 4 != 3:                                                 # the gap
+                        tr.add(monk(u + up, 3 * beat * 1.08, r, "u"), at(0), g, pan, .92)
+            for b, m, d in tune[bar] if tune else ():
+                j = r.normal(0, .013)
+                if kind == "hum":
+                    tr.add(monk(m - 12, d * beat * 1.1, r, "o"), at(b) + j, .20, .1, .85)
+                else:
+                    tr.add(pluck(m, r, 1.05), at(b) + j, .27, .2, .5)
+                if kind == "both":
+                    tr.add(flute(m + 12, d * beat * 1.05, r), at(b) + j, .13, .4, .8)
+                if kind == "echo":                                                   # ... and what comes back is nearly right
+                    tr.add(flute(m + (11 if bar in (2, 6) else 12), d * beat, r, .5), at(b + 1.5), .09, (-.8, .8)[bar % 2], .98)
+    scatter(tr, lambda: toll(r, 392, 7), [L * x for x in (.004, .377, .753)], .10, .9, .6)
+    scatter(tr, lambda: whistled(r, ((88, .16), (91, .12), (88, .3))), [L * x for x in (.06, .21, .33, .48, .59, .71, .9)], .045, .9)
+    tr.render("qdc_clints", 5.5, 3800, -18, .9, edge=2)
+
+
 if __name__ == "__main__":
     tracks = dict(qdc_title=title, qdc_village=village, qdc_tavern=tavern, qdc_brawl=brawl, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
                   qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7,
                   qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9, qdc_boss10=boss10,
-                  qdc_mine=mine, qdc_pans=pans, qdc_boss11=boss11, qdc_boss12=boss12)
+                  qdc_mine=mine, qdc_pans=pans, qdc_boss11=boss11, qdc_boss12=boss12, qdc_clints=clints)
     for k, f in tracks.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:
             f()

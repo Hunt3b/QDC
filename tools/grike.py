@@ -14,7 +14,7 @@ from town import GROUND
 HAND, LURE, CRAB = 21, 22, 14
 DARK = dict(LIME,
     floor="grk_floor", floor2="clt_gravel", side="grk_wall", wall="grk_wall", wall2="grk_wall2", trim="grk_wall", pillar="grk_wall", cracked="grk_wall",
-    hazard="*water_clints", ceil=760, patch=.22, ambient=0, ambient_color="0.5 0.6 0.7", light_step=99, minlight=13, wall_mix=.4, sky="grk_wall", rail=700,
+    hazard="*water_clints", ceil=760, patch=.22, ambient=0, ambient_color="0.5 0.6 0.7", light_step=99, minlight=20, wall_mix=.4, sky="grk_wall", rail=700,
     bank=(150, 190, 230, 170, 210, 250), bank_step=3, bank_top="grk_top",
     tiles={**GROUND, "y": "clt_path", "x": "clt_gravel", "q": "clt_gravel", "g": "clt_gravel", "f": "clt_slab", "k": "mar_plank", "n": "mar_plank"},
     world={})
@@ -57,8 +57,9 @@ class Crack(Gorge):
         px = self.pos(x, 0)[0]
         self.detail += [box(px - 9 * TILE, y - 8, high, px + 9 * TILE, y + 8, high + 15, "vil_beam"), box(px - 12, y - 11, high - 5, px + 12, y + 11, high + 18, "clt_rope", scale=.5)]
         self.ents.append(("qdc_rope", (px, y, high), dict(height=reach)))
-        self.ents.append(("light", (px, y, 96), dict(light=330, _color="0.75 0.9 1")))
-        self.ents.append(("light", (px, y, -330), dict(light=420, _color="0.35 0.7 0.75")))
+        self.ents.append(("light", (px, y, 110), dict(light=560, _color="0.8 0.93 1")))
+        self.ents.append(("light", (px, y, -330), dict(light=620, _color="0.35 0.75 0.8")))
+        self.ents.append(("light", (px, y - 40, high - 30), dict(light=380, _color="0.9 0.97 1")))
 
     def spike(self, x, y, h, w):
         """Up from the floor, for as long as it has been dripping."""
@@ -138,7 +139,7 @@ def grike():
         m.lantern(x, y, 260)
     m.checkpoint(22, 24); m.checkpoint(26.6, 36.6); m.checkpoint(22, 51); m.checkpoint(26, 66.6)
 
-    shaft(m, 25, 16); shaft(m, 21, 43, 560); shaft(m, 24, 75, 640, 330, "1 0.95 0.8"); shaft(m, 33, 45, 380)
+    shaft(m, 25, 16); shaft(m, 21, 43, 560); shaft(m, 24, 75, 460, 330, "1 0.95 0.8"); shaft(m, 33, 45, 380)
     m.scenery("fallen", 14.6, 21.4, 1, 40); m.ent("qdc_note", 16, 21.6, 2, count=18, angle=60)
     m.treasure(34, 47, 2, 90)
     m.crate((31, 42), (32, 42)); m.barrel((35, 43)); m.scenery("orecart", 30.4, 47, 1, 30, 20)
@@ -146,7 +147,7 @@ def grike():
     m.scenery("goldpile", 21.6, 78.6, 1, 250, 0); m.scenery("goldpile", 26.6, 78.8, .9, 300, 0); m.scenery("saint", 20.4, 76, 1.2, 290, 18); m.scenery("saint", 27.8, 76, 1.2, 250, 18)
     m.ent("qdc_chest", 24, 78.6, 0, angle=270, ch_hoard=2)
     m.use(23, 77, 3, 3)
-    m.light_at(24, 77, 70, 340, "1 0.82 0.45")
+    m.light_at(24, 77, 70, 170, "1 0.82 0.45")
     m.scenery("throne", 24, 80.4, 1.1, 270, 20)
 
     m.pack(25, 16, 4, (CRAB, 4, 1), (DELVER, 2, 1)); m.pack(16, 18, 3, (HAND, 1, 0), (CRAB, 2, 1))

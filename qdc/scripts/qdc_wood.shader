@@ -99,3 +99,33 @@ progs/qdc_deadfall.mdl_0.lmp
 		depthwrite
 	}
 }
+
+progs/qdc_fir1.mdl_0.lmp
+{
+	{
+		program qdc_wood
+		map $diffuse
+		blendfunc blend
+		depthwrite
+	}
+}
+
+progs/qdc_fir2.mdl_0.lmp
+{
+	{
+		program qdc_wood
+		map $diffuse
+		blendfunc blend
+		depthwrite
+	}
+}
+
+progs/qdc_fir3.mdl_0.lmp
+{
+	{
+		program qdc_wood
+		map $diffuse
+		blendfunc blend
+		depthwrite
+	}
+}

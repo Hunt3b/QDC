@@ -128,7 +128,7 @@ vector Camera_Ahead()
 }
 
 float Rope_Holds(float n);       // ropes.qc
-vector Rope_Where();
+vector Rope_Where(vector org);
 void Camera_Update(float w, float h)
 {
 	screen_size = [w, h, 0];
@@ -142,7 +142,7 @@ void Camera_Update(float w, float h)
 	if (eye == '0 0 0')
 		player_org = (vector)getentity(player_localentnum, GE_ORIGIN);
 	if (Rope_Holds(player_localentnum))
-		player_org = Rope_Where();
+		player_org = Rope_Where(player_org);
 
 	// Hit feedback from the server: shake, a short freeze, and a flash.
 	float hc = getstatf(STAT_QDC_HITCOUNT);

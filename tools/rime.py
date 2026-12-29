@@ -10,10 +10,10 @@ import re
 from qmap import ALT, FLOOR, HOUSE, SOLID, TILE, WATER, box, prism, roof
 from homes import common, door, feast, open_hall
 from town import GROUND
-from wood import HALLOWMERE, Wood, palisade
+from wood import Wood, palisade
 from fell import MOOR, Moor, hull
 
-RIME, COLD, LARDER = 14, 15, 16
+RIME, COLD, LARDER, CLINTS = 14, 15, 16, 25      # (the last is what lies between here and Hallowmere: tools/clints.py)
 WHELP, YETI, BLOODMANE, RIMED = 26, 27, 28, 29
 JARL, CARVER, SKALD, HUNTER, SOLDIER = 12, 13, 14, 15, 16       # src/ssqc/rime.qc
 
@@ -188,8 +188,8 @@ def rime():
     carve(m)
     m.clearings(((46, 7, 9), (46, 30, 24), (46, 146, 10), (30, 91, 9)), thick=.34, size=10)
     m.fill_pockets()
-    m.arrive(45, 8, HALLOWMERE, 90)
-    m.way(46, 4.4, HALLOWMERE, "the drove road, and Hallowmere", 80)
+    m.arrive(45, 8, CLINTS, 90)
+    m.way(46, 4.4, CLINTS, "green grass, and the Clints", 80)
     m.ents.append(("qdc_haven", (*m.corner(26, 17), 0), dict(qdc_size=f"{41 * TILE} {27 * TILE} 0")))
 
     # --- the road, and the gate -------------------------------------------------------------------
@@ -349,8 +349,8 @@ def drove(m):
     m.use(20, 111, 7, 9)
     m.scenery("antlers", 23, 118, 1, 270, z=146)
     m.scenery("runestone", 19.6, 113.4, 1.2, 290, 15)
-    m.scenery("snowpine1", 27.4, 117.4, 1.2, 40, 10); m.scenery("snowpine2", 18.6, 117.6, 1.3, 80, 10)
+    m.scenery("fir1", 27.4, 117.4, 1.1, 40, 10); m.scenery("fir2", 18.6, 117.6, 1.2, 80, 10)
     m.lamp(26.6, 113)
-    m.board(20.6, 111.4, "THE DROVE ROAD, NORTH\nSkarhold and the Hoarfell. Furs, tar, bad news.\nNot for anybody who hasn't been in a cave or two.")
-    m.way(23, 118.6, RIME, "the drove road, and the Hoarfell", 76)
-    m.arrive(23, 113, RIME, 270)
+    m.board(20.6, 111.4, "THE DROVE ROAD, NORTH\nThe Clints, the Priory, and in the end the snow.\nNot for anybody who hasn't been in a cave or two.")
+    m.way(23, 118.6, CLINTS, "the drove road, and the Clints", 76)
+    m.arrive(23, 113, CLINTS, 270)

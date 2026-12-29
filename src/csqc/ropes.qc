@@ -19,7 +19,19 @@ float Rope_Holds(float n)
 		}
 	return FALSE;
 }
-vector Rope_Where() { return Rope_End(rope_mine, time) - ROPE_HANDS; }
+float rope_got, rope_seen;
+vector rope_was;
+// (org: where we would be without it)
+vector Rope_Where(vector org)
+{
+	if (time > rope_seen + 0.1)
+	{
+		rope_got = time;
+		rope_was = org;
+	}
+	rope_seen = time;
+	return rope_was + (Rope_End(rope_mine, time) - ROPE_HANDS - rope_was) * min(1, (time - rope_got) / ROPE_SLIP);
+}
 
 void Rope_Strand(vector a, vector b, float w, vector c)
 {
@@ -37,7 +49,7 @@ float Rope_Predraw()
 	vector top = self.origin, end = Rope_End(self, time), was = top, p, side;
 	float i, k, n = 26, busy = (self.rp_to > ROPE_IDLE);
 	vector light = getlight(end) * (1 / 255);
-	light = [bound(0.35, light_x, 1.1), bound(0.33, light_y, 1.05), bound(0.3, light_z, 1)];
+	light = '1 1 1' * bound(0.5, max(light_x, light_y, light_z) * 1.3, 1.2);      // (hemp stays the colour of hemp)
 	// It trails a little behind its own end
 	side = [0, -cos(time * Rope_Rate(self) + self.rp_phase), 0] * (busy ? 5 : 9);
 	for (i = 1; i <= n; i++)

@@ -20,5 +20,7 @@ vector Rope_End(entity r, float t)
 	return r.origin + [0, sin(a) * r.rp_len, -cos(a) * r.rp_len];
 }
 
+#define ROPE_SLIP 0.22             // and this is how long it takes to slide down to the knot
+
 // Where somebody hangs who has hold of it
 #define ROPE_HANDS '0 0 26'

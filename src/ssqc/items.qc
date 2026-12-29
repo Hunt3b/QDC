@@ -2434,6 +2434,19 @@ void SV_ParseClientCommand(string cmd)
 			Goto_Plan();
 			return;
 		}
+		// or anywhere, on whatever is highest there:  qdc_goto at 640 -1200
+		if (wanted == "at")
+		{
+			vector gt = [stof(argv(2)), stof(argv(3)), 700];
+			traceline(gt, gt - '0 0 1500', MOVE_NOMONSTERS, self);
+			while (trace_ent && trace_ent != world && trace_ent.classname != "worldspawn" && trace_endpos_z > -600)
+				traceline(trace_endpos - '0 0 2', trace_endpos - '0 0 1500', MOVE_NOMONSTERS, trace_ent);
+			setorigin(self, trace_endpos + '0 0 30');
+			self.velocity = '0 0 0';
+			if (argv(4) != "") self.velocity = [0, stof(argv(4)), 270];
+			Goto_Plan();
+			return;
+		}
 		// or by what it has to do with a job (.qu_tag in quests.qc):  qdc_goto tag 101
 		if (wanted == "tag")
 			g2 = findfloat(world, qu_tag, nth);
