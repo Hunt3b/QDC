@@ -31,6 +31,7 @@ float cam_focus_z;           // smoothed height the camera looks at
 vector player_org;         // feet-ish position of our player
 float cam_pull;              // 0 to 1: stepped back for a boss
 float cam_begun;             // when the camera had found the hero
+vector cam_was;              // where the hero was a frame ago
 float cam_floor;             // height of the floor the hero stands on
 float cut_sent;              // last settings given to the wall shader
 
@@ -180,10 +181,13 @@ void Camera_Update(float w, float h)
 	// the floor instead of the whole floor dropping away
 	if (!cam_begun && player_org != '0 0 0')
 		cam_begun = time + 1;
-	if (fabs(player_org_z - cam_focus_z) > 160 || time < cam_begun)      // (at once when they arrive)
+	// (at once when they arrive, or are put somewhere else: the window in the walls goes by
+	// this height, and would cut a black hole in the higher ground they now stand on)
+	if (fabs(player_org_z - cam_focus_z) > 160 || time < cam_begun || vlen(player_org - cam_was) > 200)
 		cam_focus_z = player_org_z;
 	else
 		cam_focus_z += (player_org_z - cam_focus_z) * min(1, frametime * 2.5);
+	cam_was = player_org;
 	// Step back when something enormous wakes up.
 	float pull = (getstatf(STAT_QDC_BOSSHP) > 0) ? 1 : 0;
 	if (cam_pull != pull)

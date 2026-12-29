@@ -17,6 +17,10 @@ SIL Open Font License 1.1. See tools/fonts/OFL.txt.
 src/shared/fteextensions.qc is a list of the engine's functions, written by the FTEQW
 engine itself.
 
-Voices, spoken and sung: made with the speech synthesiser Kokoro. They are nobody's real voice.
+Spoken voices: made with the speech synthesiser Kokoro. They are nobody's real voice.
+
+The Prince of Mirkwood's song (qdc/sound/qdc/prince.ogg): QDC's own words, sung and
+played by the music model ACE-Step 1.5, by ACE Studio and StepFun (MIT licence). He is
+nobody's real voice either.
 
 Engine: FTEQW by the FTE team, GNU GPL version 2. It is not included here.

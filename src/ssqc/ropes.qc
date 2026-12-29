@@ -114,7 +114,7 @@ void Rope_Think()
 		// Anywhere on the lower half of it, and they slide down to the knot
 		d = p.origin + ROPE_HANDS;
 		d = d - (e + (self.origin - e) * bound(0, (d_z - e_z) / max(1, self.origin_z - e_z), 0.62));
-		if (fabs(d_x) < 54 && fabs(d_y) < 60 && fabs(d_z) < 48)
+		if (fabs(d_x) < 54 && fabs(d_y) < 76 && d_z > -82 && d_z < 48)
 			Rope_Take(p, self);
 	}
 	if (floor(time * Rope_Rate(self) / 3.1416) != self.count)

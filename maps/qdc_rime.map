@@ -80216,32 +80216,32 @@
 {
 "classname" "qdc_arrive"
 "origin" "-992 -4512 25"
-"qdc_to" "0"
+"qdc_to" "25"
 "angle" "90"
 }
 {
 "classname" "qdc_arrive"
 "origin" "-928 -4512 25"
-"qdc_to" "0"
+"qdc_to" "25"
 "angle" "90"
 }
 {
 "classname" "qdc_arrive"
 "origin" "-992 -4448 25"
-"qdc_to" "0"
+"qdc_to" "25"
 "angle" "90"
 }
 {
 "classname" "qdc_arrive"
 "origin" "-928 -4448 25"
-"qdc_to" "0"
+"qdc_to" "25"
 "angle" "90"
 }
 {
 "classname" "qdc_way"
 "origin" "-928 -4742.4 28"
-"qdc_to" "0"
-"message" "the drove road, and Hallowmere"
+"qdc_to" "25"
+"message" "green grass, and the Clints"
 "height" "80"
 }
 {
