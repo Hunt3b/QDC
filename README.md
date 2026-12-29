@@ -2,6 +2,10 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **Somebody has been singing in the open country.** You hear him before you see him. He would like it known that he is very brave.
+
 **New in round 51:**
 
 - **Rename your heroes.** Choose one on the title screen, then **Rename hero**.
@@ -642,6 +646,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_party_damage` | 0.15 | How much harder everything hits, for each hero after the first |
 | `qdc_party_pack` | 0.22 | Chance that a small monster brings a friend, for each hero after the first |
 | `qdc_party_loot` | 0.4 | More loot, for each hero after the first |
+| `qdc_prince` | 0.25 | How often a certain prince is about in the open country, 0 to 1 (the host's) |
 | `qdc_music` | 0.7 | Music volume, 0 to 1 (also on the settings screen) |
 | `qdc_hitstop` / `qdc_hitstop_heavy` | 0.06 / 0.14 | Freeze on hit, in seconds |
 | `qdc_gib_overkill` / `qdc_gib_count` | 30 / 12 | How easily bodies burst, and into how many pieces |
@@ -706,6 +711,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `party.qc`: how the game grows with the number of players.
   - `growth.qc`: how fast monsters, loot and heroes grow. `skills.qc`: the abilities.
   - `town.qc`: the townsfolk and everything they say, the wards, the falling stars. `marrow.qc`: the rumours, and everyone in Marrowby.
+  - `prince.qc`: the Prince of Mirkwood and what he says. His song is played by `bard.qc` in `src\csqc`.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
   - `props.qc`: crates, barrels, cracked walls, doors, lifts, switches, keys. `decor.qc`: chests and scenery.
   - `traps.qc`: every trap, with its damage at the top.
@@ -761,6 +767,7 @@ To rebuild after an edit:
 - `tools\shapes.py` gives the rooms their outlines.
 - `tools\make_voices.py` made the voices in the Flesh Temple (kept in `tools\voices`). They come from a speech
   synthesiser, [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), and are nobody's real voice.
+- `tools\make_prince.py` makes the Prince of Mirkwood sing: his words and his tune are at the top. The voice is Kokoro's too.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
   Python with numpy, and ffmpeg), and `tools\make_sounds.py` the whispers. To use your own, replace the files in `qdc\music`.
 - Textures come from LibreQuake (BSD licence, see

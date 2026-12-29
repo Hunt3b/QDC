@@ -69,6 +69,7 @@
 	wcc.qc
 	ways.qc
 	shuffle.qc
+	prince.qc
 	events.qc
 	vendor.qc
 	stash.qc

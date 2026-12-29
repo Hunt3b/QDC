@@ -188,6 +188,9 @@ float delve_hall;            // the level a random dungeon ends on (src/ssqc/del
 #define STAT_QDC_DRINK      97  // what they had last at the Goose & Gallows (DRINK_* in ssqc/tavern.qc), 0 = it has worn off
 #define STAT_QDC_DRUNK      98  // and when it does
 #define STAT_QDC_TAVERN     99  // 1 = in there, 2 = and there is a fight on
+#define STAT_QDC_BARD      100  // the Prince of Mirkwood, while he sings: which entity he is (ssqc/prince.qc), and
+#define STAT_QDC_BARDSINCE 101  // when he began the song
+#define BARD_SONG 94.66         // how long it is, in seconds (tools/make_prince.py prints it)
 #define TIER_MAX 100
 #define SIGN_HEAL 1
 #define SIGN_BUFF 2

@@ -281,6 +281,8 @@ string Folk_Name(float k)
 {
 	if (k == FOLK_ARCHER)
 		return "Alatreon";
+	if (k == FOLK_PRINCE)
+		return "The Prince of Mirkwood";
 	if (Tavern_Kind(k))
 		return Tavern_Name(k);
 	if (Home_Kind(k))
@@ -452,7 +454,7 @@ float Folk_Face(float k)
 // And the letter before it: whose people they are
 string Folk_Town(float k)
 {
-	if (k == FOLK_ARCHER) return "x";
+	if (k == FOLK_ARCHER || k == FOLK_PRINCE) return "x";
 	if (Tavern_Kind(k)) return "t";
 	if (place_num == PLACE_MARROW) return "m";
 	if (place_num == PLACE_FELL) return "f";
@@ -468,6 +470,8 @@ float Folk_Asks(float k)
 		return k < 55;
 	if (k == FOLK_ARCHER)
 		return TRUE;
+	if (k == FOLK_PRINCE)
+		return FALSE;                    // he has only the one subject
 	if (place_num == PLACE_FELL)
 		return TRUE;
 	if (place_num >= PLACE_RIME)
@@ -551,6 +555,7 @@ string Folk_Next(entity p)
 // Those who can be asked things get a window (src/csqc/talk.qc), the others say a line.
 // more: they are talking already, and want to hear another thing.
 string Archer_Next(entity p);          // alatreon.qc
+string Prince_Line(float n);           // prince.qc
 string Quest_Row(entity p, entity f);  // quests.qc
 void Quest_Asked(entity p, entity f);
 float Quest_Owes(entity p, entity f);
@@ -559,7 +564,7 @@ float Quest_Owes(entity p, entity f);
 // there is one who doesn't mind.
 float Folk_Brave(float k)
 {
-	return k == FOLK_ARCHER || Tavern_Kind(k) || (k == FOLK_MONK && place_num == PLACE_TOWN) || (k == FOLK_WIDOW && place_num == PLACE_MARROW) || k == 10 || k == FOLK_CARVER || k == FOLK_PRIEST || k == FOLK_TIDE;
+	return k == FOLK_ARCHER || k == FOLK_PRINCE || Tavern_Kind(k) || (k == FOLK_MONK && place_num == PLACE_TOWN) || (k == FOLK_WIDOW && place_num == PLACE_MARROW) || k == 10 || k == FOLK_CARVER || k == FOLK_PRIEST || k == FOLK_TIDE;
 }
 float Folk_Fears(float k, entity p) { return Graft_Count(p) >= CORRUPT_BEAST && !Folk_Brave(k); }
 
@@ -594,7 +599,7 @@ void Folk_Address(entity p, entity f, float more)
 	}
 	entity oself = self;
 	self = f;
-	string s = (f.qdc_kind == FOLK_ARCHER) ? Archer_Next(p) : Folk_Next(p);
+	string s = (f.qdc_kind == FOLK_ARCHER) ? Archer_Next(p) : (f.qdc_kind == FOLK_PRINCE) ? Prince_Line(f.fk_say++) : Folk_Next(p);
 	f.ideal_yaw = vectoyaw(p.origin - f.origin);
 	if (Folk_Asks(f.qdc_kind))
 	{

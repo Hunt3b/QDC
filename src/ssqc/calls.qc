@@ -369,7 +369,7 @@ void Wards_Thanks()
 	entity p, f, who = world;
 	float n = 0;
 	for (f = find(world, classname, "townsfolk"); f; f = find(f, classname, "townsfolk"))
-		if (f.qdc_kind != FOLK_ARCHER && random() * ++n < 1)
+		if (f.qdc_kind != FOLK_ARCHER && f.qdc_kind != FOLK_PRINCE && random() * ++n < 1)
 			who = f;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{

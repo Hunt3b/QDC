@@ -28,6 +28,7 @@ void Precache_All()
 	precache_sound("qdc/jess.ogg");
 	precache_sound("qdc/whistle.ogg");
 	precache_model("progs/qdc_austringer.mdl");
+	precache_model("progs/qdc_prince.mdl");
 	precache_model("progs/qdc_shade.mdl");
 	string own = "chest coins tread boulder hiss rubble bow1 bow2 bow3 bowheavy crossbow yeti yetihurt yetidie whelp roar roarhurt breath wing icecrack icebreak gust oil dwarf1 dwarf2 dwarf3 king1 king2 king3 creak";
 	n = tokenize(own);
@@ -195,6 +196,8 @@ void worldspawn()
 	clientstat(STAT_QDC_DRINK, EV_FLOAT, qdc_drinkstat);
 	clientstat(STAT_QDC_DRUNK, EV_FLOAT, qdc_drunkstat);
 	clientstat(STAT_QDC_TAVERN, EV_FLOAT, qdc_tavernstat);
+	clientstat(STAT_QDC_BARD, EV_FLOAT, qdc_bardstat);
+	clientstat(STAT_QDC_BARDSINCE, EV_FLOAT, qdc_bardsince);
 	clientstat(STAT_QDC_DREAD, EV_FLOAT, qdc_dreadstat);
 	clientstat(STAT_QDC_RANGED, EV_FLOAT, qdc_rangedstat);
 
@@ -266,6 +269,7 @@ void StartFrame()
 		Rime_Frame();
 	Wcc_Frame();
 	Archer_Frame();
+	Prince_Frame();
 	Quests_Frame();
 	Calls_Frame();
 	Gent_Frame();

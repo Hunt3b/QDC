@@ -343,10 +343,14 @@ class Model:
         rowsn = (len(self.order) + cols - 1) // cols
         CELL = self.res
         W, H = CELL * cols, CELL * rowsn
-        img = np.zeros((H, W), np.uint8)
+        img, full = np.zeros((H, W), np.uint8), np.zeros((H, W, 3), np.uint8)
         for i, m in enumerate(self.order):
             r, c = divmod(i, cols)
             img[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = quant(*self.mats[m])
+            full[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = np.clip(self.mats[m][0], 0, 255)
+        if getattr(self, "bright", False):          # Quake's 256 colours have next to no green in them: the engine takes this picture instead
+            with open(path + "_0.tga", "wb") as f:
+                f.write(struct.pack("<3B5x4H2B", 0, 0, 2, 0, 0, W, H, 24, 0x20) + full[..., ::-1].tobytes())
         uv, tris, base = [], [], 0
         for bones, verts, tr, u, mat in self.parts:
             r, c = divmod(self.order.index(mat), cols)

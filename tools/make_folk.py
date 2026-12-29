@@ -516,10 +516,10 @@ def qdc_joan(m):
 
 
 # Where an archer's hands are, worked out backwards from where they ought to be
-def reach(side, to, grip=None, pole=(0, 0, -1)):
+def reach(side, to, grip=None, pole=(0, 0, -1), bulk=1.0):
     """Turns for one arm (upper, fore), so that the hand is at `to`, in the chest's own space.
-    grip: which way the fore arm's front should face, for what is held in the hand."""
-    a, e, h = (np.array(v, float) for v in ((0, side * 7.5, 18), (0, side * 9, 9), (1.7, side * 9.2, -1.2)))
+    grip: which way the fore arm's front should face, for what is held in the hand. bulk: person()'s."""
+    a, e, h = (np.array(v, float) for v in ((0, side * 7.5 * bulk, 18), (0, side * 9 * bulk, 9), (1.7, side * 9.2 * bulk, -1.2)))
     to = np.array(to, float)
     l1, l2 = np.linalg.norm(e - a), np.linalg.norm(h - e)
     d = to - a
@@ -651,6 +651,158 @@ def qdc_archer(m):
         return bow(f, 0, 6.5 + (1.5, -.8, 0)[i], 0, np.array((14.9, 15.9, 21.4)) - np.array((math.cos(a), math.sin(a), 0)) * (22 + i))
     m.anim("loose", 3, loose)
     m.show = [0, 10, 18, 28, 31, 34, 42, 46]
+
+
+@model
+def qdc_prince(m):
+    """The Brave Prince of Mirkwood, by his own account. A prince out of a picture book, if
+    the artist had met him: everything is very clean and a little too small, except the nose,
+    the ears, the feather and the chin. A small bird has taken to him. Nobody knows why.
+
+    Frames: 0-7 standing, singing to somebody; 8-15 skipping along; 16-23 talking; 24-31 running for it."""
+    clean = lambda seed: filth(seed, 0, .06)
+    m.fine, m.bright = 1.0, True
+    m.mat("hands", "flesh", ["#4a2618", "#9c6246", "#d69a74", "#f2c4a0"], 201)
+    m.mat("top", "cloth", ["#0a3a10", "#168a24", "#2cc43c", "#74ee6c"], 202, fine_paint=clean(202))
+    m.mat("hose", "cloth", ["#8c8068", "#d0c4a4", "#f0e6c8", "#fffaea"], 203, fine_paint=clean(203))
+    m.mat("trunks", "cloth", ["#063010", "#0e6424", "#1c8e38", "#46b860"], 204, fine_paint=clean(204))
+    m.mat("cape", "cloth", ["#5a0812", "#b01626", "#dc2c38", "#f46a62"], 205, fine_paint=clean(205))
+    m.mat("bird", "plain", ["#1c60c8", "#3c94f0", "#8cc8ff"], 219); m.mat("breast", "plain", ["#e08030", "#ffb060"], 220)
+    m.mat("cap", "cloth", ["#5a0a10", "#c01c24", "#f43c34", "#ff8064"], 206, fine_paint=clean(206))
+    m.mat("white", "cloth", ["#7c7c80", "#c8c8c4", "#f0f0e8", "#ffffff"], 207)
+    m.mat("gold", "metal", ["#5a3a08", "#b07c18", "#ecb834", "#fff0a0"], 208)
+    m.mat("hair", "bark", ["#6a3c0c", "#b87420", "#eca83c", "#ffd878"], 209)
+    m.mat("feather", "plain", ["#1c78c0", "#48b4f0", "#a8e4ff"], 210)
+    m.mat("boot", "worn", ["#1c0f06", "#5a3414", "#8c5624", "#b47c3c"], 211)
+    m.mat("strap", "bark", ["#1c0f06", "#4a2c12", "#7a4c20", "#a06c34"], 212)
+    m.mat("lute", "bark", ["#3a1c08", "#8c4c16", "#cc7e2c", "#f0b058"], 213)
+    m.mat("dark", "plain", ["#120a06", "#2a180e"], 214)
+    m.mat("mouth", "plain", ["#3a0808", "#6a1414"], 215)
+
+    # A thin man with a small round belly
+    person(m, "top", "hose", .86, bare=False, boots=False)
+    m.ball((1.5, 0, 5.2), (4.0, 4.1, 3.9), "chest", "top", 8, 12)
+    m.ball((-.2, 0, -.6), (3.9, 4.8, 3.8), "hips", "trunks", 7, 11)
+    for y, s in ((1, "l"), (-1, "r")):
+        # short breeches, and good tall boots that have never been in a puddle: the toes turn up a little
+        m.tube([(-.1, y * 2.9, 1.0, 3.5), (.2, y * 3.4, -2.6, 4.1), (.3, y * 3.5, -5.6, 3.9), (.3, y * 3.5, -7.2, 3.3)], "leg" + s, "trunks", 12)
+        m.tube([(.3, y * 3.5, -6.8, 3.55), (.3, y * 3.5, -7.8, 3.45)], "leg" + s, "gold", 11)
+        m.tube([(-2.2, y * 3.7, -22.2, 1.8), (1.4, y * 3.8, -22.0, 2.1), (4.6, y * 4.1, -22.4, 1.6), (6.6, y * 4.3, -21.6, .9), (7.4, y * 4.4, -20.6, .25)], "shin" + s, "boot", 8)
+        m.tube([(-.3, y * 3.7, -13.4, 2.75), (-.4, y * 3.7, -17, 2.5), (-.2, y * 3.7, -21.4, 2.0)], "shin" + s, "boot", 10)
+        m.tube([(-.3, y * 3.7, -12.6, 3.3), (-.3, y * 3.7, -14.8, 3.1)], "shin" + s, "strap", 11)
+        # a little fullness at the shoulder, and lace at the wrist
+        m.ball((0, y * 6.7, 16.8), (3.0, 2.8, 3.0), "arm" + s, "top", 7, 11, lumps=.02, seed=6)
+        m.tube([(.2, y * 8.0, 14.0, 2.5), (.2, y * 8.1, 13.3, 2.5)], "arm" + s, "gold", 9)
+        m.ball((1.3, y * 7.9, .9), (2.1, 2.1, 1.1), "fore" + s, "white", 5, 10)
+
+    # The head: large, pink, very pleased with itself
+    def bright(rgb, g):
+        n = rgb.shape[0]
+        v, u = (np.mgrid[0:n, 0:n] + .5) / n
+        a, b = math.pi * np.clip((v - .02) / .96, 0, 1), math.pi - math.tau * np.clip((u - .02) / .96, 0, 1)
+        d = np.stack([np.sin(a) * np.cos(b), np.sin(a) * np.sin(b), np.cos(a)], -1)
+        for s in (1, -1):
+            k = near(d, (.80, s * .56, -.24), .2)[..., None]
+            rgb[:] = rgb * (1 - .55 * k) + np.array(hexc("#f06a5a"), float) * .55 * k          # cheeks
+        k = (near(d, (.92, 0, -.42), .13) * 1.6).clip(0, 1)[..., None]
+        rgb[:] = rgb * (1 - k) + np.array(hexc("#7a1c1c"), float) * k
+    m.mat("face", "flesh", ["#8a5038", "#cc8e6c", "#f0bc98", "#ffdcc0"], 216, fine_paint=bright)
+    c, lat, lon, rows = np.array((.6, 0, 27.0)), 18, 26, []
+    for j in range(lat + 1):
+        a = math.pi * j / lat
+        b = math.pi - math.tau * np.arange(lon) / lon
+        d = np.stack([math.sin(a) * np.cos(b), math.sin(a) * np.sin(b), np.full(lon, math.cos(a))], -1)
+        k = 1 + .08 * sum(near(d, (.74, s * .60, -.2), .22) for s in (1, -1)) + .40 * near(d, (.66, 0, -.80), .2) - .06 * near(d, (.92, 0, -.42), .1)
+        rows.append(list(c + d * k[:, None] * np.array((4.5, 3.7, 5.6))))
+    m._grid(rows, "head", "face", cap=(False, False))
+    m.tube([(-.7, 0, 19.6, 1.4), (-.2, 0, 24.0, 1.3)], "head", "hands", 8)
+    m.mat("nose", "flesh", ["#b0503c", "#e07c60", "#f8a486", "#ffc8b0"], 217)
+    m.tube([(4.3, 0, 28.8, .8), (6.2, 0, 27.6, 1.0), (7.9, 0, 26.6, 1.35), (8.6, 0, 26.4, .5)], "head", "nose", 8)
+    m.mat("eyes", "plain", ["#f0f0e8", "#ffffff"], 218)
+    for y in (1, -1):
+        m.ball((4.3, y * 1.65, 29.2), (1.15, 1.35, 1.6), "head", "eyes", 7, 10)
+        m.ball((5.25, y * 1.35, 29.1), (.4, .55, .7), "head", "dark", 5, 7)          # they don't quite agree
+        m.tube([(4.7, y * .7, 31.6, .3), (4.7, y * 1.8, 32.3, .42), (3.9, y * 3.1, 31.5, .2)], "head", "hair", 5)
+        m.ball((-.2, y * 4.6, 27.6), (1.0, 1.7, 1.9), "head", "nose", 6, 8)         # ears to hang a cloak on
+    # a very thin moustache he is proud of, and a tuft on the chin
+        m.tube([(5.1, y * .3, 25.5, .32), (4.9, y * 1.9, 25.3, .34), (4.1, y * 3.3, 26.2, .24), (3.9, y * 3.5, 27.0, .08)], "head", "hair", 5)
+    m.tube([(4.3, 0, 21.9, .8), (5.0, 0, 20.6, .5), (5.8, 0, 19.9, .06)], "head", "hair", 6)
+    # a pageboy cut
+    for k in range(13):
+        a = math.pi + (k - 6) * .30
+        x, y = 4.3 * math.cos(a) - .1, 3.9 * math.sin(a)
+        m.tube([(x * .9, y * .9, 31.2, 1.3), (x * 1.08, y * 1.10, 27.6, 1.35), (x * 1.18, y * 1.2, 24.6, 1.3), (x * 1.32, y * 1.34, 23.5, .35)], "head", "hair", 6)
+    m.tube([(3.6, y, 32.0 - .05 * y * y, .8) for y in np.linspace(-3.0, 3.0, 7)], "head", "hair", 5)
+    # The little peaked cap: turned up behind, a beak in front, too small for him, over one ear
+    def tilt(p):
+        q = np.array(p[:3], float) - (0, 0, 32.2)
+        r = math.radians(-13)
+        return (q[0], q[1] * math.cos(r) - q[2] * math.sin(r), q[1] * math.sin(r) + q[2] * math.cos(r) + 32.2) + tuple(p[3:])
+    m.tube([tilt(p) for p in ((-.3, 0, 32.0, 4.5), (-.4, 0, 33.6, 4.3), (-.9, 0, 35.6, 3.2), (-1.9, 0, 37.6, 1.9), (-3.4, 0, 39.2, .8), (-4.6, 0, 39.7, .15))], "head", "cap", 13)
+    m.tube([tilt((-.3 + 4.75 * math.cos(a), 4.6 * math.sin(a), 32.4 + 1.1 * max(0, -math.cos(a)), .85)) for a in np.linspace(0, math.tau, 19)], "head", "cap", 6, smooth=False)
+    m.blade([(3.2, -3.4), (3.2, 3.4), (6.8, 2.2), (9.4, 0), (6.8, -2.2)], .7, "head", "cap")
+    b, v, t, u, mt = m.parts[-1]
+    m.parts[-1] = (b, np.array([tilt((p[0], p[1], p[2] + 32.6 - .10 * (p[0] - 3))) for p in v]), t, u, mt)
+    m.tube([tilt(p) for p in ((-.6, 4.4, 33.2, .3), (-2.6, 5.4, 37.0, 1.0), (-5.6, 5.8, 41.6, 1.5), (-10.0, 5.4, 44.0, 1.2), (-13.6, 4.8, 43.4, .7), (-15.4, 4.4, 41.4, .1))], "head", "feather", 6, flat=.35)
+    m.ball(tilt((-.2, 4.9, 33.0)), (1.0, .6, 1.0), "head", "gold", 5, 7)
+    # and round it a very small crown, in case anybody was wondering
+    for k in range(7):
+        a = k * math.tau / 7
+        m.tube([tilt((-.6 + 3.7 * math.cos(a), 3.6 * math.sin(a), 34.0, .75)), tilt((-.7 + 3.9 * math.cos(a), 3.8 * math.sin(a), 36.2, .08))], "head", "gold", 4)
+    m.tube([tilt((-.5 + 3.95 * math.cos(a), 3.85 * math.sin(a), 34.0, .5)) for a in np.linspace(0, math.tau, 17)], "head", "gold", 5, smooth=False)
+
+    # a wide lace collar lying on his shoulders, and on a chain a gold medal with his own face on it
+    n = 30
+    ring = lambda r, z, w: [(-.1 + r * (.86 + w * abs(math.cos(a * 7.5))) * math.cos(a), r * (1 + w * abs(math.cos(a * 7.5))) * math.sin(a), z) for a in -np.arange(n) * math.tau / n]
+    top = [ring(2.0, 22.4, 0), ring(3.6, 21.4, 0), ring(6.3, 19.5, .10)]
+    m._grid(top, "chest", "white", cap=(False, False)); m._grid([q[::-1] for q in top], "chest", "white", cap=(False, False))
+    m.tube([(3.6, 3.4, 18.8, .3), (5.2, 1.8, 15.6, .3), (5.5, 0, 14.4, .3), (5.2, -1.8, 15.6, .3), (3.6, -3.4, 18.8, .3)], "chest", "gold", 4)
+    m.ball((5.6, 0, 13.4), (.5, 1.4, 1.5), "chest", "gold", 5, 10)
+    # buttons, a belt, a skirt to the tunic, and a cape he keeps treading on
+    for z in (8, 10.4):
+        m.ball((4.9 - .03 * (z - 10) ** 2, 0, z), .65, "chest", "gold", 4, 6)
+    belt(m, 4.9, z=1.2, buckle="gold")
+    cloth(m, [(3.4, 4.0, 1.4), (4.6, 0, 1.4), (3.4, -4.0, 1.4)], 4, "hips", "top", 8, 13, 3); cloth(m, [(-3.0, -4.2, 1.4), (-3.6, 0, 1.4), (-3.0, 4.2, 1.4)], 4, "hips", "top", 9, 13, 3)
+    cloth(m, [(-1.6, 6.6, 19.4), (-4.4, 3.2, 20.2), (-4.4, -3.2, 20.2), (-1.6, -6.6, 19.4)], 36, "chest", "cape", 6, 15, 7)
+    q = np.array((.4, -6.4, 21.6))
+    m.ball(q, (1.9, 1.35, 1.45), "chest", "bird", 7, 10); m.ball(q + (1.5, 0, 1.5), 1.15, "chest", "bird", 6, 9); m.ball(q + (.9, 0, -.25), (1.2, 1.1, 1.1), "chest", "breast", 6, 8)
+    m.tube([(*(q + (2.4, 0, 1.5)), .35), (*(q + (3.5, 0, 1.3)), .05)], "chest", "gold", 4)
+    m.tube([(*(q + (-1.4, 0, .3)), .7), (*(q + (-4.4, 0, 1.3)), .35)], "chest", "bird", 5, flat=.4)
+    for y in (1, -1):
+        m.ball(q + (2.2, y * .75, 1.8), .28, "chest", "dark", 4, 5)
+    # the lute hangs in front of him, and both hands go to it. Its bone turns with his chest.
+    lute = m.bone("lute", "chest", (6.6, 0, 6))
+    L = lambda x, y, z: (6.6 + x, y, 6 + z)
+    d = np.array((0, .88, .47))                                   # which way the neck points
+    at = lambda s, x=0.0, side=0.0: L(x, *(d[1:] * s + np.array((-.47, .88)) * side))
+    m.tube([(*at(-7.6), .4), (*at(-6.4), 2.9), (*at(-3.2), 4.5), (*at(0), 3.7), (*at(3.0), 1.7), (*at(4.4), .9)], lute, "lute", 11, flat=.55, up=(1, 0, 0))
+    m.ball(at(-2.4, 2.2), (.5, 1.5, 1.5), lute, "dark", 5, 9)
+    m.tube([(*at(3, .9), .95), (*at(15, .9), .75)], lute, "strap", 6)
+    m.tube([(*at(15, .9), .9), (*at(17.4, -1.8), .7)], lute, "lute", 6)
+    for k in (-.55, 0, .55):
+        m.tube([(*at(-5.4, 2.6, k), .1), (*at(15, 1.8, k * .6), .1)], lute, "white", 3)
+
+    w = lambda t, k=1, p=0: math.sin((t * k + p) * math.tau)
+
+    def ARMS(t, k=1):
+        """One hand up the neck, and the other going across the strings"""
+        f = {}
+        f["arml"], f["forel"] = reach(1, (9.6, 11.2 + 1.0 * w(t), 12.6), (-.3, .5, -.8), (0, 1, -.6), .86)
+        f["armr"], f["forer"] = reach(-1, (10.2, -2.6, 5.4 + 1.9 * w(t, k)), (.3, .8, -.5), (0, -1, -.4), .86)
+        return f
+    HOLD = ARMS(0)
+    sway = lambda t: dict(ARMS(t, 2), root=(0, 0, 0, 0, 0, .5 * abs(w(t))), hips=(3 * w(t), 0, 6 * w(t)), chest=(-4 * w(t), -5 + 2 * w(t, 2), 8 * w(t)),
+                          head=(9 * w(t), -13 + 5 * w(t, 2), 10 * w(t, 1, .1)), legl=(0, -6, 10), legr=(0, 6 - 8 * abs(w(t)), -10), shinr=(0, 14 * abs(w(t)), 0))
+    m.anim("stand", 8, sway)
+    skip = lambda t: dict(ARMS(t, 2), root=(0, 0, 0, 0, 0, 3.4 * abs(w(t))), hips=(0, 0, 10 * w(t)), chest=(0, -4, -9 * w(t)), head=(7 * w(t), -10 + 4 * w(t, 2), 0),
+                          legl=(0, -46 * w(t), 0), legr=(0, 46 * w(t), 0), shinl=(0, max(6, 74 * w(t, 1, .1)), 0), shinr=(0, max(6, 74 * w(t, 1, .6)), 0))
+    m.anim("skip", 8, skip)
+    m.anim("talk", 8, lambda t: dict(chest=(0, -6 + 2 * w(t), 6 * w(t)), head=(6 * w(t), -8 + 5 * w(t, 2), 10 * w(t)), arml=HOLD["arml"], forel=HOLD["forel"],
+                                     armr=(34 + 10 * w(t), -58 + 22 * w(t), 0), forer=(0, -34 + 24 * w(t, 2, .2), 0), legl=(0, -8, 12), legr=(0, 8, -14)))
+    m.anim("flee", 8, lambda t: dict(root=(0, 0, 0, 0, 0, 1.6 * abs(w(t))), hips=(0, 0, 8 * w(t)), chest=(0, 12, -8 * w(t)), head=(0, -18, 24 * w(t, .5)),
+                                     arml=(-28, -150 + 22 * w(t, 2), 0), forel=(0, -20 + 30 * w(t, 2), 0), armr=(28, -150 - 22 * w(t, 2), 0), forer=(0, -20 - 30 * w(t, 2), 0),
+                                     legl=(0, -58 * w(t), 0), legr=(0, 58 * w(t), 0), shinl=(0, max(4, 84 * w(t, 1, .2)), 0), shinr=(0, max(4, 84 * w(t, 1, .7)), 0)))
+    m.show = [0, 10, 18, 26]
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@
 	stash.qc
 	tips.qc
 	grafts.qc
-	music.qc
+	bard.qc	music.qc
 	quests.qc
 	minimap.qc
 	ceiling.qc

@@ -105,7 +105,12 @@ class Face:
     tilt = .06
     extra_eyes = False
     glow = None
+    glow_col = (120, 170, 90)
     blind = False
+    collar = False
+    view = 1.22          # how much of them is in the picture, and
+    up = -.02            # how high up the middle of it is
+    white = (176, 156, 116)
     seed = 1
 
     def __init__(self, **k):
@@ -239,6 +244,21 @@ class Face:
         if h == "cap":
             o = np.maximum(ell(p, (0, .44, -.14), (.93, .76, .98)), -(p[..., 1] - .40 - .12 * p[..., 2])) + weave
             put(o, HAT)
+        if h == "peak":                       # a little cap with a beak, a crown jammed on it, and a feather
+            q2 = p - V(.10, .70, -.12)
+            o = np.maximum(ell(q2, (0, .02, 0), (.70, .62, .74)), -(q2[..., 1] + .02))
+            o = join(o, cap(q2, (0, .45, -.05), (-.22, .92, -.30), .26, .05), .16)
+            o = join(o, ell(q2, (0, .02, .66), (.40, .055, .52)), .06) + weave
+            put(o, HAT)
+            rad = np.hypot(q2[..., 0], q2[..., 2]); a = np.arctan2(q2[..., 0], q2[..., 2])
+            a = (a + np.pi / 9) % (np.pi / 4.5) - np.pi / 9
+            put(np.maximum(np.abs(rad - .72) - .030, np.abs(q2[..., 1] - .12) - .055), TRIM)
+            put(cap(np.stack([a * rad, q2[..., 1], rad], -1), (0, .15, .72), (0, .40, .75), .075, .012), TRIM)
+            put(cap(q2, (.62, .10, .20), (.95, .62, -.05), .045, .11) * .9, GLOW)
+            put(cap(q2, (.95, .62, -.05), (.80, 1.0, -.45), .11, .02) * .9, GLOW)
+        if s.collar:                          # lace, lying flat
+            a = np.arctan2(p[..., 0], p[..., 2] + .1)
+            put(np.maximum(join(ell(p, (0, -1.44, -.12), (.74, .38, .66)), ell(p, (0, -2.0, -.25), (1.30, .82, .80)), .2) - .035, -(p[..., 1] + 1.62 + .06 * np.abs(np.sin(a * 6)) - .30 * np.abs(p[..., 0]))), TOOTH)
         if h == "kettle":
             q2 = p - V(0, .50, -.10)
             rad = np.hypot(q2[..., 0], q2[..., 2])
@@ -311,8 +331,8 @@ def colours(f, p, what, look):
     thread = (.80 + .28 * noise(p * V(60, 8, 60), 9) + .25 * (grime - .5))[:, None]
     for k, col in ((SKIN, sk), (EYE, eyec), (HAIR, hair), (CLOTH, V(*f.cloth) * thread), (HAT, V(*f.hat_col) * thread),
                    (METAL, V(86, 84, 84) * (.65 + .7 * fbm(p * 5, 14))[:, None] * np.where((fbm(p * 4, 15) > .56)[:, None], V(1.05, .72, .5), 1)),
-                   (LIP, sk * V(.92, .66, .62)), (TOOTH, V(176, 156, 116) * (.6 + .6 * noise(p * 14, 3))[:, None]),
-                   (TRIM, V(*f.trim) * thread), (GLOW, V(*(f.glow or (120, 170, 90))) * 1.0)):
+                   (LIP, sk * V(.92, .66, .62)), (TOOTH, V(*f.white) * (.6 + .6 * noise(p * 14, 3))[:, None]),
+                   (TRIM, V(*f.trim) * thread), (GLOW, V(*(f.glow or f.glow_col)) * 1.0)):
         rgb = np.where((what == k)[:, None], col, rgb)
     return rgb
 
@@ -321,8 +341,8 @@ def draw(f, n=SIZE, ss=2):
     n2 = n * ss
     R = turned(f.turn, f.tilt).T                      # the world, as the head sees it
     X, Y = np.meshgrid((np.arange(n2) + .5) / n2 * 2 - 1, 1 - (np.arange(n2) + .5) / n2 * 2)
-    view = 1.22
-    eye = V(0, -.02, 7.0)
+    view = f.view
+    eye = V(0, f.up, 7.0)
     rd = np.stack([X * view / 6.2, Y * view / 6.2, -np.ones_like(X)], -1).astype(np.float32).reshape(-1, 3)
     rd /= np.linalg.norm(rd, axis=1, keepdims=True)
     ro, rd = eye @ R.T, rd @ R.T
@@ -448,6 +468,8 @@ WHO = dict(
     t55=Face(crop=True, hair=(70, 52, 36), stubble=1, old=.6, gaunt=.4, nose=1.25, brow=1.1, lids=.65, frown=.6, scar=True, skin=(158, 98, 72), cloth=(60, 52, 40), dirt=1, seed=113, turn=.40),
     # Alatreon, who is wherever he likes
     x22=Face(hat="hood", hat_col=(38, 74, 34), locks=.55, hair=(96, 62, 32), stubble=.55, old=.22, gaunt=.35, jaw=.98, brow=.85, nose=.95, eyes=1.05, lids=.3, frown=-.15, mouth=.75, skin=(172, 122, 92), cloth=(56, 66, 36), trim=(120, 92, 48), iris=(84, 140, 84), dirt=.25, seed=85, turn=.36),
+    # The Prince of Mirkwood, who is wherever there is an audience
+    x23=Face(hat="peak", view=1.42, up=.22, hat_col=(222, 40, 34), trim=(226, 172, 52), glow_col=(70, 170, 235), collar=True, white=(236, 232, 220), locks=.45, hair=(222, 162, 70), tache=True, old=0, gaunt=0, dirt=0, long=1.14, jaw=.92, brow=.55, nose=1.5, eyes=1.32, lids=-.05, frown=-.55, mouth=1.1, skin=(214, 152, 120), cloth=(36, 150, 56), iris=(70, 130, 190), seed=131, turn=.36, tilt=-.06),
     v7=Face(locks=.6, hair=(28, 24, 24), old=.55, gaunt=.6, burnt=.35, lids=.4, frown=.5, brow=1.0, jaw=.96, skin=(158, 108, 82), cloth=(70, 44, 28), iris=(96, 160, 190), dirt=.8, seed=75, turn=.34),
     v9=Face(hat="cap", hat_col=(110, 104, 94), beard=(1.3, 1.25), hair=(84, 70, 54), old=.55, gaunt=0, jaw=1.2, brow=1.2, nose=1.25, mouth=.6, lids=.5, skin=(170, 108, 80), cloth=(78, 66, 54), dirt=.6, seed=77, turn=-.38),
     v10=Face(hat="shawl", hat_col=(48, 34, 30), locks=.4, hair=(90, 70, 50), old=.7, gaunt=.5, frown=-.2, lids=.5, mouth=.2, jaw=.95, skin=(154, 106, 80), cloth=(66, 40, 34), dirt=1, seed=79, turn=.38),
