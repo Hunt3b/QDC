@@ -1,6 +1,8 @@
 """The Goose & Gallows: down an alley in the south-east corner of Hallowmere, against
-the town wall. The roof fell in some winters ago, so there is a room to look into from
-above, and it is always a bit draughty. Who is in it is src/ssqc/tavern.qc, which has
+the town wall. From outside it is a house like the others. The roof, and what the wall
+towards the camera has above the height of a table, are a brush model of their own
+(qdc_tavernroof): each player's game opens it while their hero is inside
+(Roof_Predraw in src/csqc/ents.qc). Who is in it is src/ssqc/tavern.qc, which has
 the same corners in it (TAVERN_* in src/shared/qdc_shared.qh): change them together.
 """
 from qmap import box, octagon, prism, roof
@@ -27,20 +29,27 @@ def tavern(m):
         D.append(box(x1 - 2, y1 - 2, h, x2 + 2, y2 + 2, h + 6, "vil_beam"))
 
     D.append(box(a + S, b + S, 0, c - S, d - S, 2, "mar_plank"))
-    # The walls. The one towards the camera has mostly gone for firewood
-    wall(a, b, a + S, DOOR[0], 84)
-    wall(a, DOOR[1], a + S, d, 84)
+    # The walls. The one towards the camera is only low here: the rest of it goes with the roof
+    wall(a, b, a + S, DOOR[0], 92)
+    wall(a, DOOR[1], a + S, d, 92)
     wall(a + S, d - S, c, d, 92)
     wall(c - S, b, c, d - S, 92)
     wall(a + S, b, c - S, b + S, 40)
-    D.append(box(a - 2, DOOR[0], 78, a + S + 2, DOOR[1], 90, "vil_beam"))
-    # What still holds the roof that isn't there
+    D.append(box(a - 2, DOOR[0], 78, a + S + 2, DOOR[1], 98, "vil_beam"))
+    top, rise = 98, 118
+    mid = (b + d) / 2
+    thatch = roof(a - 6, b - 14, c + 6, d + 14, top, rise, "vil_thatch", "vil_timber")
+    thatch[0] = thatch[0].replace("vil_thatch", "vil_beam")                # what there is to see of it from inside
+    m.brush_ents.append(("qdc_tavernroof", {}, [thatch,
+        box(a + .5, b + .5, 46, c - .5, b + S - .5, top, "vil_timber", scale=.625),
+        box(c - S - 40, -902, 146, c - S, -808, top + rise + 24, "vil_castle")]))
+    # What holds the roof
     for x in (a + S + 7, 834, 1036, c - S - 7):
         for y in (b + S + 7, d - S - 7):
-            D.append(box(x - 6, y - 6, 2, x + 6, y + 6, 124, "vil_beam"))
-        if x in (834, 1036):                             # what is left of the tie beams: stubs, so the floor can be seen from above
-            D.extend([box(x - 5, b + S, 124, x + 5, b + S + 58, 134, "vil_beam"), box(x - 5, d - S - 44, 124, x + 5, d - S, 134, "vil_beam")])
-    D.append(box(a + S, d - S - 13, 124, c - S, d - S - 1, 134, "vil_beam"))
+            D.append(box(x - 6, y - 6, 2, x + 6, y + 6, 98, "vil_beam"))
+        if x in (834, 1036):                             # the ends of the tie beams: short, so the floor can be seen from above
+            D.extend([box(x - 5, b + S, 88, x + 5, b + S + 40, 98, "vil_beam"), box(x - 5, d - S - 44, 88, x + 5, d - S, 98, "vil_beam")])
+    D.append(box(a + S, d - S - 13, 88, c - S, d - S - 1, 98, "vil_beam"))
     # Seen from the lane and from the alley: lit windows, a sign on an arm, and a gallows' worth of rope
     for x in (760, 900, 1040, 1140):
         D.append(box(x - 13, d, 38, x + 13, d + 3, 64, "vil_window", scale=.81, ofs=(16, 0)))
@@ -72,7 +81,7 @@ def tavern(m):
               box(c - S - 40, -902, 90, c - S, -808, 146, "vil_castle"), box(c - S - 6, -884, 2, c - S, -826, 78, "qdc_black"), box(c - S - 62, -902, 2, c - S - 6, -808, 6, "vil_castle", scale=.6),
               box(c - S - 34, -874, 6, c - S - 14, -836, 13, "vil_beam")])
     m.ents.append(("qdc_bigflame", (c - S - 24, -855, 18), {}))
-    m.ents.append(("qdc_smoke", (c - S - 18, -855, 148), {}))
+    m.ents.append(("qdc_smoke", (c - S - 20, -855, 246), {}))
     light(c - S - 120, -858, 70, 230, "1 0.5 0.2")
     # Somewhere to be sung at from
     D.append(box(1092, -706, 2, c - S, d - S, 12, "crate_a", top="mar_plank"))

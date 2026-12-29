@@ -243,6 +243,19 @@ void main()
 		shade = rim(in_wall);
 	}
 
+	// A roof that is half gone (Roof_Predraw in csqc/ents.qc) isn't glass: it breaks open
+	// from where the hero stands, with the same edge as a window
+	float whole = e_colourident.a;
+	if (whole < 0.999)
+	{
+		vec2 spot = where.xy;
+		float edge = length(vec2(cut_east, cut_north)) - (1.0 - whole) * 820.0
+			+ (broken(spot / 26.0) - 0.5) * 60.0 + (broken(spot / 9.0 + 5.7) - 0.5) * 16.0;
+		if (edge < 0.0)
+			discard;
+		shade *= rim(edge);
+	}
+
 	vec2 at = tc;
 	if (cvar_qdc_madness > 0.0)
 	{
@@ -287,6 +300,6 @@ void main()
 		col.rgb += glow.rgb * glow.a * shade;
 	#endif
 	col.rgb *= room;
-	gl_FragColor = fog4(col * e_colourident);
+	gl_FragColor = fog4(vec4(col.rgb * e_colourident.rgb, col.a));
 }
 #endif

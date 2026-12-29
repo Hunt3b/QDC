@@ -91,7 +91,7 @@ string Tavern_Line(float k, float n)
 		case 0: return "What'll it be? Don't say 'what's good'. Nothing's good.";
 		case 1: return "I've been on since Tuesday. I don't know which Tuesday.";
 		case 2: return "Mind the third stool. It's not broken. It's just had enough.";
-		case 3: return "The roof? It fell in. We looked at it. Then somebody wanted serving.";
+		case 3: return "It leaks, over there. We moved the table. Then it leaked over there. It follows the table.";
 		case 4: return "If there's going to be a fight, could you do it over there? I've just wiped this bit. I've just moved this bit about.";
 		case 5: return "I had a night off once. I stood in my kitchen and asked the cat what it was having.";
 		}
@@ -128,7 +128,7 @@ string Tavern_Line(float k, float n)
 	case 6: return "They hanged a man from that beam. He'd only come in to measure it.";
 	case 7: return "See the fella in the hood? No, me neither. Nobody has. Shh.";
 	case 8: return "Never play Pascoe for your boots. Ask me why I'm standing on a mat.";
-	case 9: return "It's the only roof in town you can see the stars from. You want to watch the stars, these days.";
+	case 9: return "There's no window on the sky side. That's why I come. You don't want to watch the stars, these days.";
 	case 10: return "Say what you like about the end of days, it's good for trade.";
 	case 11: return "I had the red one. I can hear my hair.";
 	case 12: return "I'm not drunk. The floor is. I'm keeping it company.";
@@ -150,7 +150,7 @@ string Tavern_Archer(float n)
 	case 1: return "Barred? For life, yes. But whose? They never said whose.";
 	case 2: return "Osric has a drawing of me. It's not a good likeness. I know, because I've been swapping it.";
 	case 3: return "It was a small fire! It was a small fire, and the goose was already on the roof. I want that understood.";
-	case 4: return "How did I get in? There's no roof! I keep telling people. They look at the door, everybody looks at the door.";
+	case 4: return "How did I get in? The chimney! It was lit. I keep telling people. They look at the door, everybody looks at the door.";
 	case 5: return "If anybody asks, I'm a hatstand. Watch this. ...You see? You nearly put your hat on me.";
 	case 6: return "Mrs. Quill knows I'm here. Mrs. Quill knows how many teeth I've got. She's put me in the book under furniture.";
 	case 7: return "Don't play dice with a man of God. He has inside information.";
@@ -1236,6 +1236,25 @@ void Tavern_Frame()
 		tv_gag_step = 0;
 		tv_gag = time + 70 + random() * 70;
 	}
+}
+
+// The roof, and the upper half of the south wall. Everybody's own game takes it off while
+// they are inside (csqc/ents.qc), so it is nothing but a picture.
+float Roof_Send(entity to, float flags)
+{
+	WriteByte(MSG_ENTITY, CSENT_ROOF);
+	WriteShort(MSG_ENTITY, self.modelindex);
+	return TRUE;
+}
+
+void qdc_tavernroof()
+{
+	setmodel(self, self.model);
+	self.solid = SOLID_NOT;
+	self.movetype = MOVETYPE_NONE;
+	self.SendEntity = Roof_Send;
+	self.SendFlags = 1;
+	self.pvsflags = PVSF_IGNOREPVS;
 }
 
 entity Tavern_Put(float k, vector o, float yaw, string m, float size, vector cloth)

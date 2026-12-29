@@ -160,6 +160,7 @@ vector Class_Color(float c)
 }
 
 .float idle_count;
+.float roof_on;
 
 // ---------------------------------------------------------------------------
 // Vendors
@@ -224,6 +225,33 @@ void Vendor_Update(float isnew)
 	setorigin(self, self.base_org);
 }
 
+// The roof of the Goose & Gallows. Once our hero is inside it breaks open from where they
+// stand until it is gone (glsl/defaultwall.glsl goes by how solid it is), and closes again
+// behind them. In first person it stays on: there it is a ceiling.
+float Roof_Predraw()
+{
+	vector o = player_org;
+	float gone = (!cam_first && o_x > TAVERN_X1 && o_x < TAVERN_X2 && o_y > TAVERN_Y1 && o_y < TAVERN_Y2);
+	self.roof_on = bound(0, self.roof_on + (gone ? -1.6 : 1.6) * frametime, 1);
+	self.alpha = self.roof_on;
+	if (self.roof_on > 0)
+		addentity(self);
+	return PREDRAW_NEXT;
+}
+
+void Roof_Update(float isnew)
+{
+	self.modelindex = readshort();
+	if (!isnew)
+		return;
+	self.classname = "roof";
+	self.roof_on = 1;
+	setmodelindex(self, self.modelindex);
+	setorigin(self, '0 0 0');
+	self.drawmask = MASK_QDC;
+	self.predraw = Roof_Predraw;
+}
+
 void Plan_Update();         // minimap.qc
 void Carcass_Update(float isnew);     // grafts.qc
 void Worn_Update(float isnew);
@@ -238,6 +266,8 @@ void CSQC_Ent_Update(float isnew)
 		Plan_Update();
 	else if (type == CSENT_HERO)
 		Hero_Update(isnew);
+	else if (type == CSENT_ROOF)
+		Roof_Update(isnew);
 	else if (type == CSENT_CARCASS)
 		Carcass_Update(isnew);
 	else if (type == CSENT_WORN)

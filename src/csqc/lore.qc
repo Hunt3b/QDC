@@ -113,7 +113,7 @@ string Lore_Greeting(float who)
 	case 50: return "Go on. I'm not going anywhere. That's the job.";        // Little Osric
 	case 51: return "A question! From the audience! I've not had one of those since the thing with the bucket.";        // Fenn Halfchord
 	case 52: return "Is it a drink question? No? Oh, that's nice. I'll put my elbow down for this.";        // Bet Sorrel
-	case 53: return "Questions are free, dear. It's the answers that keep a roof over us. It did keep a roof over us.";        // Mrs. Quill
+	case 53: return "Questions are free, dear. It's the answers that keep a roof over us.";        // Mrs. Quill
 	case 54: return "Confession, or dice? I still do both. I'm better at one of them.";        // Brother Pascoe, Lapsed
 	}
 	return "";

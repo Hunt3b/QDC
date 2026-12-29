@@ -1,12 +1,19 @@
-# QDC: Quake Dungeon Crawler (prototype, round 44)
+# QDC: Quake Dungeon Crawler (prototype, round 45)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 44:**
+**New in round 45:**
+
+- **The traders in Hallowmere stay when you press Continue.** Since round 42 their stalls could stand empty afterwards, as if nobody had ever beaten the campaign. If that happened to your game, they come back the next time you continue it.
+- **The country has begun to notice you.** If every bird goes up at once, keep moving. If somebody rings the bell, stay in town.
+- **One of the houses in Hallowmere has been mended.** It is a good roof. It keeps nearly everything in.
+- **This update is about 13 MB** from round 44.
+
+**From round 44:**
 
 - **The four stone heroes are gone from the square in Hallowmere.** Nobody needs them any more: you pick a hero on the title screen, and somebody who joins without one clicks a card or presses 1 to 4.
 - **Heroes and saves carry on as they were.**
-- **This update is about 7 MB.**
+- That update was about 14 MB from round 43, and about 51 MB from round 42.
 
 Things people have been saying:
 

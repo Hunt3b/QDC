@@ -435,7 +435,7 @@ void Level_Change()
 	if (!delve_go && !level_restart)
 		cvar_set("qdc_delve", "");
 	cvar_set("qdc_party", ftos(n));
-	cvar_set("qdc_run", ftos(r));
+	cvar_set("qdc_beaten", ftos(r));
 	changelevel(Level_Map(next_level));
 }
 

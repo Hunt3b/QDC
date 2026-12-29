@@ -73,19 +73,21 @@ void worldspawn()
 	registercvar("qdc_quests", "");
 	registercvar("qdc_marks", "0");
 	registercvar("qt_work", "0");
+	registercvar("qdc_calls", "0");
+	registercvar("qt_call", "0");
 	registercvar("qt_event", "0");
 	came_from = cvar("qdc_from") - 1;
 	cvar_set("qdc_from", "0");
 	deeds = cvar("qdc_deeds");
 	registercvar("qdc_drinks", "");
 	registercvar("qdc_party", "1");
-	registercvar("qdc_run", "0");
+	registercvar("qdc_beaten", "0");           // (not qdc_run: that is a setting, sprinting always)
 	registercvar("qdc_saved", "0");
 	registercvar("qdc_tier", "0");
 	registercvar("qdc_pass", "1");
 	if (cvar_string("qdc_pass") == "")         // the settings screen has asked for it already
 		cvar_set("qdc_pass", "1");
-	Run_Set(place_num ? cvar("qdc_run") : 0);
+	Run_Set((place_num || came_from >= 0) ? cvar("qdc_beaten") : 0);      // (below 0: a fresh start in the town)
 	Tier_Read();
 	party_size = max(1, cvar("qdc_party"));
 	if (place_num == PLACE_TOWN && came_from < 0)
@@ -106,6 +108,7 @@ void worldspawn()
 	named_left = 1 + (random() < 0.5);
 	Nem_Level();
 	Precache_All();
+	Calls_Precache();
 	Sconces_Soon();
 
 	// Models and sounds come from your own copy of Quake (id1/pak0.pak).
@@ -264,6 +267,7 @@ void StartFrame()
 	Wcc_Frame();
 	Archer_Frame();
 	Quests_Frame();
+	Calls_Frame();
 	Gent_Frame();
 	Tavern_Frame();
 	// Share the team's progress with every player's HUD.

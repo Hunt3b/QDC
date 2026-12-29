@@ -84,9 +84,11 @@ void qdc_ward()
 	self.nextthink = time + 1 + random();
 }
 
+float Wards_Out();         // calls.qc
+entity Wards_Near(vector o);
 float Town_Holds(entity e)
 {
-	if (!In_Town(e.origin) || e.health <= 0)
+	if (!In_Town(e.origin) || e.health <= 0 || Wards_Out())
 		return FALSE;
 	entity w, best = world;
 	float d = 900;
@@ -660,9 +662,12 @@ void Folk_Think()
 		return;
 	}
 	// They stop and stare at what you've become, and run from the worst of it.
-	entity st = Player_Near(self.origin, 260);
-	float odd = st ? Graft_Count(st) : 0;
-	if (st && Folk_Fears(self.qdc_kind, st))
+	entity st = Wards_Near(self.origin);
+	float worse = st != world;
+	if (!worse)
+		st = Player_Near(self.origin, 260);
+	float odd = (st && !worse) ? Graft_Count(st) : 0;
+	if (st && (worse || Folk_Fears(self.qdc_kind, st)))
 	{
 		if (FlatDist(st.origin, self.origin) < 230 || time < self.fk_flee)
 		{
