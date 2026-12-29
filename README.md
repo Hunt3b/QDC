@@ -1,8 +1,15 @@
-# QDC: Quake Dungeon Crawler (prototype, round 46)
+# QDC: Quake Dungeon Crawler (prototype, round 47)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 46:**
+**New in round 47:**
+
+- **You can read what people left behind.** The pages lying about, and what is written on boards and in books, come up in larger, light letters on a dark panel. They used to be dark on brown, and hard to make out.
+- **You don't have to stand still for it.** It stays up long enough to read while you walk on or fight, and waits while another window is open. **X** puts it away.
+- **The other messages above the bar** are larger and lighter too, and stay a little longer.
+- This update is about 7 MB from round 46.
+
+**From round 46:**
 
 - **People have started leaving their doors open.** Not everybody will be pleased to see you.
 - **There are pots.** Nobody has ever asked why they get broken.
@@ -256,7 +263,7 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | Left click on a loot label | Walk over and pick it up. Gold, ammo and medkits are picked up just by walking over them |
 | Alt (hold) | Show the names of everything on the floor |
 | Left click on somebody in a town | Walk over and talk to them |
-| X | Talk to whoever is beside you, or say goodbye |
+| X | Talk to whoever is beside you, or say goodbye. Or put away what you are reading |
 | Space | Jump. Hold the mouse button across the gap and press Space at the edge |
 | I or Tab | Open or close the inventory |
 | E, R, F, T (or 2, 3, 4, 5) | Your four abilities, once learned |

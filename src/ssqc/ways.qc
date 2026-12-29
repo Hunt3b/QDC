@@ -206,24 +206,11 @@ void Home_Soon()
 }
 
 // Map entity: somebody painted this on a board. Key: message.
-void Sign_Think()
-{
-	self.nextthink = time + 0.3;
-	entity p = Player_Near(self.origin, 80);
-	if (!p)
-	{
-		self.count = 0;
-		return;
-	}
-	if (self.count)
-		return;
-	self.count = 1;
-	centerprint(p, self.message);
-}
+void Note_Think();           // rime.qc: it is read like a page
 void qdc_sign()
 {
 	self.solid = SOLID_NOT;
-	self.think = Sign_Think;
+	self.think = Note_Think;
 	self.nextthink = time + 1;
 }
 

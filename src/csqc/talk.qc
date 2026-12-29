@@ -67,12 +67,16 @@ void Talk_Pick(float i)
 }
 
 // X, a number, or escape. TRUE if it was for us.
+float Note_Up();
+void Note_Away();
 float Talk_Key(float k, float act)
 {
 	if (act == ACT_ASK)
 	{
 		if (talk_open)
 			Talk_Close();
+		else if (Note_Up())
+			Note_Away();
 		else
 			localcmd("cmd qdc_talk 1\n");
 		return TRUE;
@@ -205,55 +209,114 @@ void Talk_Draw(float w, float h, float u)
 }
 
 // ---------------------------------------------------------------------------
-// Something somebody wrote. It is up for as long as you stand over it.
+// Something somebody wrote, on a page or on a board (ssqc/rime.qc). Nobody has to stand
+// still for it: it stays for as long as reading it takes, even after walking on, and for as
+// long as you stand there. The key for talking puts it away.
+// (Light letters on dark: ours have a dark edge, and dark ink ran together with it.)
 // ---------------------------------------------------------------------------
+#define NOTE_SECS 5              // how long it stays: this, and...
+#define NOTE_LETTER 0.075        // ...this for each letter. (Slow, for people who are being bitten)
+#define NOTE_AFTER 3             // and no less than this after you have walked on
+
 string note_title, note_text;
-float note_since, note_gone;
+float note_since, note_until, note_here;     // note_here: still standing by it
+float note_top;                  // where it begins, for what is drawn above it
+
+float Note_Up() { return note_since && (note_here || time < note_until); }
+
+void Note_Away()
+{
+	note_here = FALSE;
+	note_until = min(note_until, time + 0.25);
+}
 
 void Note_Read()
 {
-	string a = readstring(), b = readstring();
+	string a = readstring(), b = Key_Words(readstring());
 	if (a == "")
 	{
-		if (!note_gone)
-			note_gone = time;
+		if (note_here)
+			note_until = max(note_until, time + NOTE_AFTER);
+		note_here = FALSE;
 		return;
 	}
+	if (note_title)
+		strunzone(note_title);
+	if (note_text)
+		strunzone(note_text);
 	note_title = strzone(a);
 	note_text = strzone(b);
 	note_since = time;
-	note_gone = 0;
+	note_until = time + NOTE_SECS + (strlen(a) + strlen(b)) * NOTE_LETTER;
+	note_here = TRUE;
+	print(a, "\n", b, "\n");         // the console keeps them
+}
+
+// The words, broken into lines. Returns how many lines, or with a != 0 draws them.
+float Note_Lines(vector p, float wide, float fs, float a)
+{
+	float n = 0, i, k, parts = tokenizebyseparator(note_text, "\n"), words;
+	string line, more, part;
+	if (note_text == "")
+		return 0;
+	for (k = 0; k < parts; k++)
+	{
+		tokenizebyseparator(note_text, "\n");
+		part = argv(k);
+		words = tokenizebyseparator(part, " ");
+		line = "";
+		for (i = 0; i <= words; i++)
+		{
+			more = (i < words) ? ((line == "") ? argv(i) : strcat(line, " ", argv(i))) : "";
+			if (i == words || (line != "" && Text_Width(more, FALSE, [fs, fs, 0]) > wide))
+			{
+				if (a)
+					Text_Draw(p + [0, n * fs * 1.34, 0], line, [fs, fs, 0], '1 0.96 0.88', a, 0);
+				n++;
+				line = (i < words) ? argv(i) : "";
+			}
+			else
+				line = more;
+		}
+	}
+	return n;
 }
 
 void Note_Draw(float w, float h, float u)
 {
-	if (!note_since || (note_gone && time > note_gone + 0.4) || talk_open || inv_open || set_open || sk_open || sheet_open || shop_open)
+	note_top = 0;
+	if (note_since > time + 1)
+		note_since = 0;                  // from the level before
+	if (!Note_Up())
 		return;
-	float a = bound(0, (time - note_since) * 5, 1), wide = 250 * u, fs = 7.2 * u, lines, i;
-	if (note_gone)
-		a = bound(0, 1 - (time - note_gone) * 2.5, 1);
-	lines = 5 + ceil(Text_Width(note_text, FALSE, [fs, fs, 0]) / (wide - 34 * u));
-	vector size = [wide, 24 * u + lines * fs * 1.25 - 26 * u, 0];
-	vector p = [(w - wide) / 2, h - size_y - (56 + (1 - a) * 10) * u, 0];
-	drawfill(p + [3 * u, 4 * u, 0], size, '0 0 0', 0.5 * a, 0);
-	drawfill(p, size, '0.6 0.5 0.34', 0.97 * a, 0);
-	// Old paper: darker towards the edges, and folded twice
-	for (i = 1; i < 7; i++)
+	if (talk_open || inv_open || set_open || sk_open || sheet_open || shop_open)
 	{
-		drawfill(p, [i * 2 * u, size_y, 0], '0.2 0.11 0.05', 0.11 * a, 0);
-		drawfill(p + [wide - i * 2 * u, 0, 0], [i * 2 * u, size_y, 0], '0.2 0.11 0.05', 0.11 * a, 0);
-		drawfill(p, [wide, i * 1.6 * u, 0], '0.2 0.11 0.05', 0.09 * a, 0);
-		drawfill(p + [0, size_y - i * 1.6 * u, 0], [wide, i * 1.6 * u, 0], '0.2 0.11 0.05', 0.09 * a, 0);
-	}
-	for (i = 1; i < 3; i++)
-	{
-		drawfill(p + [wide * i / 3, 0, 0], [max(1, 0.7 * u), size_y, 0], '0.25 0.16 0.08', 0.35 * a, 0);
-		drawfill(p + [wide * i / 3 + max(1, 0.7 * u), 0, 0], [max(1, 0.7 * u), size_y, 0], '0.95 0.86 0.62', 0.3 * a, 0);
-	}
-	if (a < 0.6)
+		note_until += frametime;         // it waits until you have time for it
 		return;
-	text_plain = TRUE;
-	Inv_Text(p + [14 * u, 9 * u, 0], note_title, 8.4 * u, '0.36 0.05 0.03');
-	Hud_Wrap(p + [14 * u, 22 * u, 0], substring(note_text, 0, (time - note_since) * 160), fs, wide - 28 * u, '0.13 0.075 0.04');
-	text_plain = FALSE;
+	}
+	float a = bound(0, (time - note_since) * 5, 1), fs = 9 * u, ts = 10.5 * u, wide, i, n, parts;
+	if (!note_here)
+		a = min(a, bound(0, (note_until - time) * 2.5, 1));
+	// As wide as it has to be: a page is much wider than what is on a board
+	wide = Text_Width(note_title, FALSE, [ts, ts, 0]);
+	parts = tokenizebyseparator(note_text, "\n");
+	for (i = 0; i < parts; i++)
+		wide = max(wide, Text_Width(argv(i), FALSE, [fs, fs, 0]));
+	wide = bound(120 * u, wide + 1, min(330 * u, w - 60 * u));
+	ts = Text_Fit(note_title, ts, wide);
+	n = Note_Lines('0 0 0', wide, fs, 0);
+	vector size = [wide + 28 * u, 32 * u + (n ? n * fs * 1.34 + 3 * u : 0), 0];
+	vector p = [(w - size_x) / 2, h - size_y - (76 + (1 - a) * 8) * u, 0];
+	float edge = max(1, 0.8 * u);
+	drawfill(p - [2 * edge, 2 * edge, 0], size + [4 * edge, 4 * edge, 0], '0 0 0', 0.75 * a, 0);
+	drawfill(p - [edge, edge, 0], size + [2 * edge, 2 * edge, 0], '0.62 0.47 0.26', a, 0);
+	drawfill(p, size, '0.045 0.035 0.035', a, 0);
+	Text_Draw(p + [14 * u, 7 * u, 0], note_title, [ts, ts, 0], '1 0.78 0.36', a, 0);
+	drawfill(p + [14 * u, 21 * u, 0], [wide, edge, 0], '0.45 0.32 0.17', a, 0);
+	if (n)
+		Note_Lines(p + [14 * u, 24.5 * u, 0], wide, fs, a);
+	// How to be rid of it
+	string s = strcat(Key_For(ACT_ASK), ": put away");
+	Text_Draw(p + [size_x - 14 * u - Text_Width(s, FALSE, [6 * u, 6 * u, 0]), size_y - 9.4 * u, 0], s, [6 * u, 6 * u, 0], '0.75 0.66 0.52', a, 0);
+	note_top = p_y;
 }

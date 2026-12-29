@@ -97,34 +97,49 @@ string Note_Text(float n)
 
 void Evt_Begin(float type);
 void Evt_End(entity p);
-void Note_Show(entity p, float n)
+// (no title: they have walked on)
+void Note_Show(entity p, string title, string words)
 {
 	Evt_Begin(EVT_NOTE);
-	WriteString(MSG_MULTICAST, Note_Title(n));
-	WriteString(MSG_MULTICAST, Note_Text(n));
+	WriteString(MSG_MULTICAST, title);
+	WriteString(MSG_MULTICAST, words);
 	Evt_End(p);
 }
 
+// A page (count: which one), or a board with a message (qdc_sign in ways.qc).
+#define NOTE_NEAR 80
 void Note_Think()
 {
 	entity p;
+	float d, at;
 	self.nextthink = time + 0.2;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
-		float near = p.health > 0 && p.qdc_class && FlatDist(p.origin, self.origin) < 62 && fabs(p.origin_z - self.origin_z) < 70;
-		if (near && p.note_at != self)
+		d = (p.health > 0 && p.qdc_class && fabs(p.origin_z - self.origin_z) < 90) ? FlatDist(p.origin, self.origin) : 9999;
+		if (d < NOTE_NEAR && p.note_at != self)
 		{
 			if (p.note_at || time < p.note_next)
 				continue;
 			p.note_at = self;
-			Note_Show(p, self.count);
-			sound(p, CHAN_ITEM, "misc/medkey.wav", 0.3, ATTN_NORM);
+			if (self.message != "")
+			{
+				at = strstrofs(self.message, "\n");
+				if (at < 0)
+					Note_Show(p, self.message, "");
+				else
+					Note_Show(p, substring(self.message, 0, at), substring(self.message, at + 1, -1));
+			}
+			else
+			{
+				Note_Show(p, Note_Title(self.count), Note_Text(self.count));
+				sound(p, CHAN_ITEM, "misc/medkey.wav", 0.3, ATTN_NORM);
+			}
 		}
-		else if (p.note_at == self && !near && (p.health <= 0 || FlatDist(p.origin, self.origin) > 96))
+		else if (p.note_at == self && d > NOTE_NEAR + 34)
 		{
 			p.note_at = world;
 			p.note_next = time + 0.6;
-			Note_Show(p, 0);             // put it down again
+			Note_Show(p, "", "");
 		}
 	}
 }
