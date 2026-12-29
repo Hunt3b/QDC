@@ -8,6 +8,13 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Every boss leaves one too**, on top of what it dropped before.
 - **Bosses last longer.** How much health they have now also goes by how hard your team hits, so strong heroes no longer end a fight in seconds. Good gear still makes it shorter. They hit a tenth harder as well. `qdc_boss_time` (below) turns it up or down.
 - **Somebody has been singing in the open country.** You hear him before you see him. He would like it known that he is very brave.
+- **The drove road north doesn't go straight to the snow any more.** There is grass first, and there are stones, and some of it isn't there at all, so mind the edges.
+- The brothers take in guests. They don't say much. Ask them why.
+- Cheese goes up and down that valley by basket. Cheese isn't particular who it travels with.
+- Somebody has been taking the top stones off the cairns.
+- They say you should never look behind a waterfall. They say it rather quickly.
+- **Better water**, in every zone and below ground. You see through it to the bottom, it carries the moonlight and spreads rings where somebody wades, and in the open it mirrors what stands beside it. The beck in the Tithewood runs. **Water** in the settings (**O**, Graphics) goes from Full to Simple, which leaves out the mirrors, and a game that runs slowly does so by itself.
+- **You can't walk into the mere at Marrowby any more.** The jetty, and the way to Joss's door, are as they were.
 
 **New in round 51:**
 
@@ -753,6 +760,8 @@ To rebuild after an edit:
   `tools/build_map.sh` compiles them (needs Python and
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
+- `tools\pack_map.py NAME` packs a map, and its light, into the one small `.bsp` that the game ships. Run it after `tools/build_map.sh`.
+- `qdc\scripts\qdc_water.shader` says how each sort of water looks, and which sort to use where: standing, running, below ground, or falling.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
 - `tools\make_font.py` turns the font in `tools\fonts` into pictures and `src\csqc\fontdata.qc`.
 - `tools\keep_csprogs.py` has to run after every build of `src\csqc`, or friends who join wait for a file they already have.

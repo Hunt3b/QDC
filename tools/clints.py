@@ -118,20 +118,12 @@ class Gorge(High):
                             z -= h + r.uniform(0, 26)
                     x += m
 
-    def fall(self, x, y, wide, low=None, top=-7, deep=46):
-        """Water going over the edge of the tile (x, y), southward. wide: in tiles. top: how high it starts. low: where it
-        lands, if that isn't the river."""
+    def fall(self, x, y, wide, low=None, top=-7, deep=16):
+        """Water going over the edge of the tile (x, y), southward: one sheet, which the shader does the rest of
+        (qdc/glsl/qdc_fall.glsl). wide: in tiles. top: how high it starts. low: where it lands, if that isn't the river."""
         a, b, _ = self.pos(x - wide / 2, y - .5)
-        r, w = self.rng, wide * TILE
-        n = max(2, round(wide * 1.6))
-        got = []
-        for i in range(n):                                 # in strands, none quite level with the next
-            p, q = a + 5 + (w - 10) * i / n, a + 5 + (w - 10) * (i + 1) / n
-            f = round(b - deep + r.uniform(0, 8))
-            got.append([round(p), f, self.LIQUID - 2 if low is None else low, round(q), f + 8, top])
-            if low is None or top > 120:                   # ... and over the lip
-                got.append([round(p), f + 8, top - 8, round(q), round(b + 4), top])
-        self.falls.append((x, y, low, got))
+        w = wide * TILE
+        self.falls.append((x, y, low, (round(a + 4), round(b - deep), self.LIQUID - 3 if low is None else low, round(a + w - 4), round(b + 2 if deep < 40 else b - deep + 4), top)))
         self.ents.append(("qdc_fallnoise", (a + w / 2, b - 60, (-90 if low is None else low) + 30), {}))
 
     falls = ()
@@ -306,9 +298,12 @@ class Gorge(High):
                 p = [[float(v) for v in re.match(r"\( (\S+) (\S+) ", f).groups()] for f in lot[0]]
                 dz = up(sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p))
                 self.brush_ents[i] = (c, k, [raised(b, dz) for b in lot] if dz else lot)
-        for x, y, low, got in self.falls:
+        for x, y, low, (a, b, z1, c, d, z2) in self.falls:
             dz = self.lift(round(x), y)
-            self.brush_ents.append(("qdc_curtain", {}, [box(a, b, z1 + (dz if low is not None or z1 > -100 else 0), c, d, z2 + dz, "water_fall") for a, b, z1, c, d, z2 in got]))
+            sheet = box(a, b, z1 + dz, c, d, z2 + dz, "skip", top="*water_run_s" if z2 < 0 else "skip")
+            k = (z2 - z1) / 128                             # its picture goes once from the top to the bottom
+            sheet[1] = re.sub(r" skip .*", f" water_fall 0 {(z2 + dz) / k:.3f} 0 1 {k:.5f}", sheet[1])
+            self.brush_ents.append(("qdc_curtain", {}, [sheet]))
 
 
 # --- the Priory ---------------------------------------------------------------------------------------------------------
@@ -533,6 +528,9 @@ def clints():
     m.arrive(43, 169, RIME, 270)
     m.way(44, 173.4, RIME, "the snow, and Skarhold", 80)
 
+    # which way it runs. (What stands still is a mirror, and there is only the one: the basin)
+    m.runs("*water_run_w", 22, 28, 68, 56); m.runs("*water_run_s", 71, 98, 82, 130); m.runs("*water_run_s", 24, 70, 66, 78); m.runs("*water_run_s", 22, 131, 70, 143)
+
     # --- the bottom end -----------------------------------------------------------------------------------------
     m.board(47.4, 11, "THE CLINTS\nMind the edges. There are three, and they are the same edge.")
     m.scenery("cairn", 40.4, 10.6, 1.3, 20, 16)
@@ -601,7 +599,7 @@ def clints():
 
     # --- the hole: behind the water, where holes are -----------------------------------------------------------------------------------
     m.mouth(67, 145, GRIKE, "the Grike", "clt_rock", "clt_rock", "0.6 0.85 0.9", "clt_rock")
-    m.fall(67, 146, 2.6, -6, 150, 50)
+    m.fall(67, 146, 2.6, -8, 150, 50)
     m.board(61, 139.6, "No way through.\nNo way behind it, either.")
 
     # --- the five cairns that are a stone short -------------------------------------------------------------------------------------------

@@ -73,7 +73,6 @@ void Rope_LetGo(entity p, float leap)
 void Rope_Take(entity p, entity r)
 {
 	p.rope_on = r;
-	if (cvar("qt_rope")) bprint(sprintf("T%g took at %v rope end %v\n", time, p.origin, Rope_End(r, time))); // TEST
 	p.rope_jump = TRUE;
 	p.rope_from = p.origin;
 	p.rope_since = time;
@@ -96,11 +95,6 @@ void Rope_Think()
 	vector e = Rope_End(self, time), d;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
-		if (p.rope_on == self && cvar("qt_rope")) // TEST
-		{
-			float th = Rope_Reach(self, time) * sin(time * Rope_Rate(self) + self.rp_phase), vv = cos(time * Rope_Rate(self) + self.rp_phase);
-			if (vv > 0 && th > cvar("qt_rope")) { bprint(sprintf("T%g go at %v amp %g\n", time, p.origin, Rope_Reach(self, time))); Rope_LetGo(p, TRUE); bprint(sprintf("  v %v\n", p.velocity)); continue; }
-		}
 		if (p.rope_on == self)
 		{
 			if (p.health <= 0 || p.deadflag)
@@ -120,7 +114,7 @@ void Rope_Think()
 		// Anywhere on the lower half of it, and they slide down to the knot
 		d = p.origin + ROPE_HANDS;
 		d = d - (e + (self.origin - e) * bound(0, (d_z - e_z) / max(1, self.origin_z - e_z), 0.62));
-		if (fabs(d_x) < 48 && fabs(d_y) < 48 && fabs(d_z) < 48)
+		if (fabs(d_x) < 54 && fabs(d_y) < 60 && fabs(d_z) < 48)
 			Rope_Take(p, self);
 	}
 	if (floor(time * Rope_Rate(self) / 3.1416) != self.count)

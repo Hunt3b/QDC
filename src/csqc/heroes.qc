@@ -355,6 +355,7 @@ void Hero_Aura(entity e, vector o)
 	Hero_Part("progs/qdc_ring.mdl", o - '0 0 21', [0, time * 40, 0], 1.9 + 0.1 * sin(time * 4), c, 0.42);
 }
 
+void Water_Wade(vector feet);  // water.qc
 float Hero_Predraw()
 {
 	entity e = self;
@@ -364,6 +365,7 @@ float Hero_Predraw()
 	float state = (float)getentity(e.hv_ent, GE_FRAME), sc = (float)getentity(e.hv_ent, GE_SCALE);
 	if (e.hv_ent == player_localentnum)
 		o = player_org;
+	Water_Wade(o - '0 0 24');
 	if (!sc)
 		sc = 1;
 	if (tint == '0 0 0')

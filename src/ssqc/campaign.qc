@@ -631,7 +631,6 @@ void Player_CheckHazard()
 {
 	float c = Contents_At(self.origin - '0 0 20');
 	float fell = (self.origin_z < Place_Bottom());
-	if (cvar("qt_rope") && fell) bprint(sprintf("T%g FELL %v\n", time, self.origin)); // TEST
 	if (c == CONTENT_LAVA || c == CONTENT_SLIME || fell)
 	{
 		if (c == CONTENT_LAVA)
@@ -663,7 +662,6 @@ void Player_CheckHazard()
 			if (trace_fraction == 1 || Contents_At(trace_endpos + '0 0 2') != CONTENT_EMPTY || (trace_ent != world && trace_ent.classname != "room"))
 				ok = FALSE;
 		}
-		if (ok && cvar("qt_rope") && vlen(self.safe_org - self.origin) > 60) bprint(sprintf("T%g on %v\n", time, self.origin)); // TEST
 		if (ok)
 			self.safe_org = self.origin;
 	}

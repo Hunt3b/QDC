@@ -86,6 +86,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	Camera_Init();
 	Shadow_Init();
 	Effects_Init();
+	Water_Init();
 	Faces_Load();
 	Sheet_Init();
 	precache_model("progs/lavaball.mdl");
@@ -204,6 +205,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	Air_Draw();
 	Mad_Update();
 	Effects_Frame();
+	Water_Frame();
 	renderscene();
 	Hunters_Edge(vwidth, vheight);
 
@@ -236,4 +238,9 @@ void CSQC_Input_Frame()
 		return;
 	if (!title_on)
 		Input_Frame();
+}
+
+void CSQC_Shutdown()
+{
+	Water_Leave();
 }

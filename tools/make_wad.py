@@ -62,6 +62,8 @@ TEXTURES = {
     "vil_castle": "lq_medieval/med_csl_brk15.png",
     "vil_block": ("drawn", "ashlar"),
     "*vil_marsh": ("drawn", "marsh"),
+    **{f"*marsh_run_{d}": ("drawn", "marsh") for d in "nesw"},          # water that runs: north, east, south, west (scripts/qdc_water.shader)
+    **{f"*water_run_{d}": ("drawn", "marsh") for d in "nesw"},
     "*tit_water": ("drawn", "marsh"),        # the title screen's: a mirror, with a shader of its own (scripts/qdc_title.shader)
     "vil_dirt": "lq_terra/med_bigdirt3.png",
     "vil_timber": ("drawn", "timber"),
@@ -233,10 +235,6 @@ TEXTURES = {
     "pri_cloth": ("drawn", "pri_cloth"),
     "water_fall": ("drawn", "water_fall"),
     "*water_clints": ("drawn", "clt_water"),
-    "*water_run_s": ("drawn", "clt_water"),
-    "*water_run_n": ("drawn", "clt_water"),
-    "*water_run_e": ("drawn", "clt_water"),
-    "*water_run_w": ("drawn", "clt_water"),
     "min_wall": ("drawn", "min_wall"),
     "min_wall2": ("drawn", "min_wall2"),
     "min_crack": ("drawn", "min_crack"),

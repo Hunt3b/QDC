@@ -34,6 +34,7 @@ void Feed_Add(string s, float chat);       // team.qc
 
 // Too few pictures a second, for five seconds on end: do without something.
 float slow_t, slow_n, slow_from;
+float Water_Near();                         // water.qc
 void Slow_Watch()
 {
 	float now = cltime;
@@ -53,8 +54,13 @@ void Slow_Watch()
 		return;
 	float fps = slow_n / (now - slow_t);
 	slow_t = 0;
+	if (cvar("qdc_fpslog"))
+	{
+		print(sprintf("FPS %.2f\n", fps));          // (for testing: say it, and turn nothing down)
+		return;
+	}
 	// The dearest things go first, and sooner: they are for fast graphics cards
-	float dear = (cvar("qdc_edges") > 0 || cvar("qdc_fx") > 1);
+	float dear = (cvar("qdc_edges") > 0 || cvar("qdc_fx") > 1 || (cvar("qdc_water") > 1 && Water_Near()));
 	if (fps >= (dear ? 42 : 28))
 		return;
 	string what;
@@ -62,6 +68,11 @@ void Slow_Watch()
 	{
 		what = (cvar("qdc_edges") > 1) ? "smooth edges are simple" : "smooth edges are off";
 		cvar_set("qdc_edges", (cvar("qdc_edges") > 1) ? "1" : "0");
+	}
+	else if (cvar("qdc_water") > 1 && Water_Near())
+	{
+		what = "water is simple";
+		cvar_set("qdc_water", "1");
 	}
 	else if (cvar("qdc_fx") > 0)
 	{

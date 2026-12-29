@@ -2422,6 +2422,38 @@ void SV_ParseClientCommand(string cmd)
 			Goto_Plan();
 			return;
 		}
+		if (wanted == "at")
+		{
+			// or anywhere on the map:  qdc_goto at -1120 -1696 40
+			setorigin(self, [nth, stof(argv(3)), stof(argv(4))]);
+			self.velocity = '0 0 0';
+			Goto_Plan();
+			return;
+		}
+		if (wanted == "wade")
+		{
+			// or nowhere: say how many places there are where somebody could stand in water
+			vector wv = '0 0 0';
+			float wet = 0, stood = 0;
+			for (wv_y = world.absmin_y; wv_y < world.absmax_y; wv_y += 24)
+				for (wv_x = world.absmin_x; wv_x < world.absmax_x; wv_x += 24)
+				{
+					wv_z = -9;
+					if (pointcontents(wv) != CONTENT_WATER)
+						continue;
+					wet++;
+					wv_z = 9;                 // (its feet on the bed)
+					tracebox(wv, VEC_HULL_MIN, VEC_HULL_MAX, wv, MOVE_NOMONSTERS, self);
+					if (!trace_startsolid)
+					{
+						stood++;
+						if (stood < nth)
+							dprint(sprintf("wade %v\n", wv));
+					}
+				}
+			sprint(self, sprintf("%g spots of water, you can stand in %g\n", wet, stood));
+			return;
+		}
 		if (wanted == "tile")
 		{
 			// or in front of the nth square of a kind:  qdc_goto tile n 3   (S: a wall inside a room)
@@ -2431,19 +2463,6 @@ void SV_ParseClientCommand(string cmd)
 				for (tx = 0; tx < gd_w; tx++)
 					if ((kind == 'S' ? Grid_Stands(tx, ty) : Grid_At(tx, ty) == kind) && --nth == 0)
 						setorigin(self, [gd_ox + (tx + 0.5) * QDC_TILE + stof(argv(4)), gd_oy + (ty + 0.5) * QDC_TILE + stof(argv(5)), Grid_Height(kind) + 30]);
-			Goto_Plan();
-			return;
-		}
-		// or anywhere, on whatever is highest there:  qdc_goto at 640 -1200
-		if (wanted == "at")
-		{
-			vector gt = [stof(argv(2)), stof(argv(3)), 700];
-			traceline(gt, gt - '0 0 1500', MOVE_NOMONSTERS, self);
-			while (trace_ent && trace_ent != world && trace_ent.classname != "worldspawn" && trace_endpos_z > -600)
-				traceline(trace_endpos - '0 0 2', trace_endpos - '0 0 1500', MOVE_NOMONSTERS, trace_ent);
-			setorigin(self, trace_endpos + '0 0 30');
-			self.velocity = '0 0 0';
-			if (argv(4) != "") self.velocity = [0, stof(argv(4)), 270];
 			Goto_Plan();
 			return;
 		}

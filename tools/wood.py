@@ -364,6 +364,7 @@ def tithewood():
 
     # --- east: the mere, and what is under it ------------------------------------------------------
     m.cut_disc(WATER, 84, 88, 6.4, .5, (FLOOR, ALT, WATER))
+    m.runs("*water_run_w", 0, 60, 77, 90)                    # the beck comes out of it, and goes off west
     m.cut_disc(ALT, 84, 88, 8.6, .4, (FLOOR,))
     m.mouth(84, 95, CHAPEL, "the Drowned Chapel", "gro_wall", "vil_castle", "0.4 0.95 0.85")
     for y in range(83, 96):                              # planks, most of them still there
@@ -551,6 +552,39 @@ def palisade(m, x1, y1, x2, y2, gates, h=112):
         m.world.append(box(*m.corner(i, j), 0, *m.corner(i + 1, j + 1), 10, "vil_beam"))
 
 
+def keep_out(m, decks, slack=14, step=8):
+    """Nobody walks into the water: something nobody sees stands on all of it. It begins a little
+    way out, so that you can stand on the very edge of the shore, or of a deck (x1, y1, x2, y2).
+    What is thrown, and the line of a fishing rod, pass through it."""
+    n = TILE // step
+    wet = set()
+    for y in range(m.h):
+        for x in range(m.w):
+            if m.at(x, y) == WATER:
+                wet |= {(x * n + i, y * n + j) for i in range(n) for j in range(n)}
+    x0, y0, _ = m.pos(-.5, -.5)
+    k = math.ceil(slack / step)
+    near = [(i, j) for i in range(-k, k + 1) for j in range(-k, k + 1) if max(abs(i), abs(j)) * step - step < slack]
+    dry = set()
+    for x1, y1, x2, y2 in decks:
+        dry |= {(i, j) for i in range(math.floor((x1 - x0) / step), math.ceil((x2 - x0) / step)) for j in range(math.floor((y1 - y0) / step), math.ceil((y2 - y0) / step))}
+    wet -= dry
+    left = {c for c in wet if all((c[0] + i, c[1] + j) in wet for i, j in near)}
+    count = 0
+    while left:
+        i, j = min(left, key=lambda c: (c[1], c[0]))
+        w = 1
+        while (i + w, j) in left and w < 96:
+            w += 1
+        h = 1
+        while h < 96 and all((q, j + h) in left for q in range(i, i + w)):
+            h += 1
+        left -= {(a, b) for a in range(i, i + w) for b in range(j, j + h)}
+        m.world.append(box(x0 + i * step, y0 + j * step, -16, x0 + (i + w) * step, y0 + (j + h) * step, 300, "clip"))
+        count += 1
+    return count
+
+
 def marrowby(stall):
     m = Wood("qdc_marrow", MARROWBY, "Marrowby", 84, 84, SHORE, 27)
     r, D, W = m.rng, m.detail, m.world
@@ -696,4 +730,7 @@ def marrowby(stall):
         m.folk(kind, x, y, roam)
     m.banks()
     m.thicket(.45, .18)
+    # The mere is off limits: only the jetty, and Joss's landing, steps and gangway
+    ox, oy, _ = pos(24, 15)
+    keep_out(m, [(ox + a, oy + b, ox + c, oy + d) for a, b, c, d in ((-150, -196, 262, -128), (32, -130, 94, 2), (204, -130, 260, 28), (-236, -4, 118, 114))])
     return m

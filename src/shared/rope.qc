@@ -3,7 +3,7 @@
 // does is worked out from the clock, so nobody has to be told where it is, only when
 // somebody has taken hold of it or let go.
 
-#define ROPE_IDLE 0.52             // how far it goes by itself, in radians: there is a draught
+#define ROPE_IDLE 0.42             // how far it goes by itself, in radians: there is a draught
 #define ROPE_RIDE 0.98             // and with somebody on it, who means it
 #define ROPE_WAX 1.5               // how soon
 #define ROPE_RIDERS 4

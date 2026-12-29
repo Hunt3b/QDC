@@ -101,6 +101,7 @@ class Level:
         self.keys, self.switches = [], []
         self.no_torch = set()
         self.used_tiles = set()
+        self.currents = {}
         self.ceil = theme.get("ceil", 192)
         # Keep the level centred on the map origin.
         self.ox, self.oy = -w * TILE // 2, -h * TILE // 2
@@ -133,6 +134,14 @@ class Level:
     def pos(self, x, y, z=0):
         """World position of the centre of a tile (fractions allowed)."""
         return (self.ox + (x + 0.5) * TILE, self.oy + (y + 0.5) * TILE, z)
+
+    def water(self, x, y):
+        """What the water on a tile looks like (qdc/scripts/qdc_water.shader)."""
+        return self.currents.get((x, y), self.t.get("water", "*water_qdc"))
+
+    def runs(self, tex, x1, y1, x2, y2):
+        """The water in these tiles is another sort: a stream, say, *water_run_w."""
+        self.currents.update({(x, y): tex for y in range(y1, y2 + 1) for x in range(x1, x2 + 1)})
 
     def mark(self, letter, x, y):
         self.marks.append(f"{letter} {x + 0.5:g} {y + 0.5:g}")
@@ -495,8 +504,8 @@ class Level:
                 W.append(box(x1, y1, BASE, x2, y2, k[0], t["side"], top=k[1]))
         for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("l",) if self.at(x, y) == HAZARD else None):
             W.append(box(x1, y1, PIT, x2, y2, LIQUID, t["hazard"]))
-        for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w", self.height(x, y)) if self.at(x, y) == WATER else None):
-            W.append(box(x1, y1, k[1], x2, y2, k[1] + 9, t.get("water", "*water_qdc")))
+        for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w", self.water(x, y), self.height(x, y)) if self.at(x, y) == WATER else None):
+            W.append(box(x1, y1, k[2], x2, y2, k[2] + 9, k[1]))
 
         def wall_key(x, y):
             c = self.at(x, y)
