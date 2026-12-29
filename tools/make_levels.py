@@ -70,7 +70,7 @@ BARROW = dict(
 CHAPEL = dict(
     deck=("vil_beam", "vil_beam"), caves=0.65, wall_mix=0.3,
     floor="gro_floor", floor2="gro_floor", metal="vil_slab", side="gro_wall", wall="gro_wall", wall2="gro_wall2",
-    trim="vil_castle", pillar="vil_castle", door="dun_door", door_x="dun_doorx", cracked="gro_crack", raised="vil_slab", water="*vil_marsh",
+    trim="vil_castle", pillar="vil_castle", door="dun_door", door_x="dun_doorx", cracked="gro_crack", raised="vil_slab", water="*water_qdc",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_deep", hazard_light=210, hazard_color="0.3 0.95 0.85",
     torch_color="0.5 0.95 0.8", torch=290, ambient=320, ambient_color="0.4 0.75 0.85", minlight=22,
     hall=True, rooms=("nave", "flooded", "canal", "pool", "islands", "causeway", "colonnade", "cloister", "altar", "well", "hall", "river"))

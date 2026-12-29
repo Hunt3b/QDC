@@ -4,7 +4,7 @@
 // the host can change, and the keys (keys.qc). While it's open you can also drag the
 // minimap anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 33
+#define SET_COUNT 34
 #define SET_FILE "qdc_settings.txt"
 
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);   // hud.qc
@@ -40,6 +40,7 @@ string Set_Name(float i)
 	case 18: return "Madness effects";
 	case 19: return "Shadows";
 	case 20: return "Relief in stone";
+	case 34: return "Water";
 	case 21: return "Glow";
 	case 22: return "Dust and embers";
 	case 23: return "Fog";
@@ -92,6 +93,7 @@ string Set_Cvar(float i)
 	case 30: return "qdc_xray";
 	case 31: return "qdc_signs";
 	case 32: return "qdc_mouselock";
+	case 34: return "qdc_water";
 	case 33: return "vid_fullscreen";        // the engine's own: 0 a window, 1 fullscreen, 2 borderless
 	}
 	if (i == SET_COUNT + 4) return "qdc_pass";          // the host's rule (ssqc/rules.qc)
@@ -114,6 +116,7 @@ vector Set_Range(float i)
 	case 13: return '0.2 3 0';
 	case 15: return '0.4 1.2 0';
 	case 19: case 26: case 27: return '0 2 2';
+	case 34: return '1 2 2';
 	case 20: return '0 1.5 0';
 	case 21: case 23: return '0 1 0';
 	case 24: return '0.1 1 0';
@@ -223,6 +226,7 @@ void Set_Reset()
 	cvar_set("qdc_big_alpha", "0.45");
 	cvar_set("qdc_big_zoom", "56");
 	cvar_set("qdc_fx", "2");
+	cvar_set("qdc_water", "2");
 	cvar_set("qdc_edges", "0");
 	cvar_set("qdc_sharp", "1");
 	cvar_set("qdc_text", "1");
@@ -263,7 +267,7 @@ string Tab_Rows(float t)
 	case TAB_VIEW: return "6 5 7 12 13";
 	case TAB_MAP: return "1 2 3 4 24 25";
 	case TAB_SCREEN: return "29 15 16 17 8 11";
-	case TAB_GRAPHICS: return "33 10 28 19 20 21 22 23 26 27";
+	case TAB_GRAPHICS: return "33 10 28 19 20 34 21 22 23 26 27";
 	case TAB_PLAY: return "14 32 30 31 18 9";
 	}
 	return "";
@@ -274,7 +278,7 @@ string Tab_Hint(float t)
 	{
 	case TAB_VIEW: return "The mouse wheel changes the distance as well";
 	case TAB_MAP: return "Drag the small map itself to move it";
-	case TAB_GRAPHICS: return "If it runs slowly: extra effects, shadows and relief cost the most";
+	case TAB_GRAPHICS: return "If it runs slowly: extra effects, shadows, water and relief cost the most";
 	case TAB_PLAY: return "Red shapes are monsters after you, behind something that hides them";
 	case TAB_TEAM: return "These count for everybody, and only the host can change them";
 	case TAB_CREDITS: return "The full licences are in the game's folder";
@@ -566,7 +570,14 @@ float Set_Click(float button)
 			if (r_z == 3)
 				Set_Screen((cvar("vid_fullscreen") == 2) ? 1 : (cvar("vid_fullscreen") ? 0 : 2));
 			else if (r_z == 2)
-				cvar_set(Set_Cvar(i), ftos((cvar(Set_Cvar(i)) + 1) % 3));
+			{
+				cvar_set(Set_Cvar(i), ftos((cvar(Set_Cvar(i)) >= 2) ? r_x : cvar(Set_Cvar(i)) + 1));
+				if (i == 34 && cvar("qdc_water") > 1 && !water_ready)
+				{
+					set_said = "Mirrors in the water begin with the next place you go to";
+					set_saidat = time;
+				}
+			}
 			else if (r_z)
 				cvar_set(Set_Cvar(i), cvar(Set_Cvar(i)) ? "0" : "1");
 			else if (cursor_pos_x >= p_x - 8)

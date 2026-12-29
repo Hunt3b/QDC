@@ -45,6 +45,7 @@
 	signs.qc
 	fire.qc
 	fog.qc
+	water.qc
 	trees.qc
 	settings.qc
 	lore.qc

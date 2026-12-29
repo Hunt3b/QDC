@@ -9,6 +9,8 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 **New in round 51:**
 
 - **Rename your heroes.** Choose one on the title screen, then **Rename hero**.
+- **Better water**, in every zone and below ground. You see through it to the bottom, it carries the moonlight and spreads rings where somebody wades, and in the open it mirrors what stands beside it. The beck in the Tithewood runs. **Water** in the settings (**O**, Graphics) goes from Full to Simple, which leaves out the mirrors, and a game that runs slowly does so by itself.
+- **You can't walk into the mere at Marrowby any more.** The jetty, and the way to Joss's door, are as they were.
 - **Old heroes that went missing come back.** Since round 42, somebody who had played alone and also in a friend's game could join that friend and never get the hero they had there. Join once more and it is added to your title screen, beside the ones you have. Leave to the title screen to choose it.
 - **The host is told** when heroes from before round 42 are still waiting and the game can't tell whose they are.
 
@@ -749,6 +751,8 @@ To rebuild after an edit:
   `tools/build_map.sh` compiles them (needs Python and
   [ericw-tools](https://github.com/ericwa/ericw-tools)). The `.map` files open in
   [TrenchBroom](https://trenchbroom.github.io) too.
+- `tools\pack_map.py NAME` packs a map, and its light, into the one small `.bsp` that the game ships. Run it after `tools/build_map.sh`.
+- `qdc\scripts\qdc_water.shader` says how each sort of water looks, and which sort to use where: standing, running, below ground, or falling.
 - `tools\make_art.py` draws all the pixel art (needs Python with Pillow and numpy).
 - `tools\make_font.py` turns the font in `tools\fonts` into pictures and `src\csqc\fontdata.qc`.
 - `tools\keep_csprogs.py` has to run after every build of `src\csqc`, or friends who join wait for a file they already have.
