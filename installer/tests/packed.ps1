@@ -30,4 +30,12 @@ foreach ($v in "plain", "packed") {
     }
   }
 }
+# The client needs a screen; the runner's software Direct3D is enough to load a map and say what it made of it.
+foreach ($v in "plain", "packed") {
+  $p = Start-Process "$w\$v\fteqw64.exe" -WorkingDirectory "$w\$v" -ArgumentList "-nohome -condebug -window -width 1024 -height 640 -nosound +set vid_renderer d3d11 +set sv_public 0 +map qdc_e1" -PassThru
+  Start-Sleep 60
+  "client $v still running: $(-not $p.HasExited), memory {0:N0} MB" -f ($p.WorkingSet64 / 1MB)
+  Get-ChildItem -Recurse "$w\$v" -Filter "*.log" | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName | Select-Object -Last 25 }
+  if (-not $p.HasExited) { $p.Kill() }
+}
 "DONE"
