@@ -11,6 +11,8 @@
 //   it calls the flock
 //   close to it, it rakes
 //   below half its health it walks into the fog, and comes out somewhere else
+//   twice it goes into the fog and sends the whole flock across the Fold, wall to wall.
+//   There are gaps between them
 
 #define BW_COME 0
 #define BW_HUNT 1
@@ -21,11 +23,13 @@
 #define BW_RAKE 6
 #define BW_FADE 7
 #define BW_DIE 8
+#define BW_STAMPEDE 9
 
 .float bw_last_seen;
 .float bw_mode, bw_next, bw_until, bw_call, bw_fade;
 .vector bw_dir, bw_last;
 .entity bw_lair;
+.float bw_went;              // how many times it has done the big thing (the Keeper too)
 float dread;                 // 0 to 1: how thick the fog is (the client draws it)
 float dread_want;
 float omen_next, omens;
@@ -57,6 +61,7 @@ entity bell_last;
 void Bell_Ring(entity e, vector o, float dmg, float far)
 {
 	entity w = spawn();
+	w.classname = "ring";
 	w.owner = e;
 	setorigin(w, o);
 	w.pw_a = 40;
@@ -111,7 +116,7 @@ void BW_Home()
 
 void BW_Hit(entity t, float dmg, float knock)
 {
-	T_Damage(t, self, dmg * Threat_Damage(Threat()) / Threat_Damage(1), FlatDir(self.origin, t.origin), knock, 0.06, FALSE);
+	T_Damage(t, self, dmg * Threat_Blow(Threat()), FlatDir(self.origin, t.origin), knock, 0.06, FALSE);
 }
 
 void BW_Flock()
@@ -133,9 +138,97 @@ void BW_Flock()
 	}
 }
 
+// One of the flock. They don't stop for anything
+void Flock_Think()
+{
+	entity p, b = self.owner, oself = self;
+	self.nextthink = time + 0.05;
+	self.m_f += 1;
+	if (self.m_f == 1)
+		self.velocity = self.bw_dir * 640;
+	self.frame = 8 + self.m_f % 8;
+	self.alpha = bound(0.05, min(self.m_f / 5, (self.attack_finished - time) * 4), 1);
+	if (time > self.attack_finished || b.classname != "enemy" || b.health <= 0)
+	{
+		remove(self);
+		return;
+	}
+	if (self.m_f % 3 == 0)
+		particle(self.origin - '0 0 16', '0 0 2', 100, 8);
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.health > 0 && p.takedamage && time > p.bw_next && FlatDist(p.origin, self.origin) < 46 && fabs(p.origin_z - self.origin_z) < 80)
+		{
+			p.bw_next = time + 1.2;
+			self = b;
+			BW_Hit(p, 22, 380);
+			self = oself;
+			Player_Daze(p, 0.9);
+		}
+}
+
+// All of them, from one side to the other, but for two gaps
+#define FLOCK_WIDE 150
+void BW_Drive(entity t)
+{
+	vector c = self.bw_lair.origin, d, side, o, from;
+	float r = self.bw_lair.height, n = floor(r / FLOCK_WIDE), i, j, half, a, gap, gap2;
+	entity e;
+	a = (floor(random() * 4) + 0.5) * 90 * M_PI / 180;
+	d = [cos(a), sin(a), 0];
+	side = [-d_y, d_x, 0];
+	// One gap a lane or two from whoever it is after, and one anywhere
+	gap = bound(-n, rint((t.origin - c) * side / FLOCK_WIDE) + ((random() < 0.5) ? 1 : -1) * (1 + (random() < 0.5)), n);
+	gap2 = floor(random() * (2 * n + 1)) - n;
+	for (i = -n; i <= n; i++)
+	{
+		if (i == gap || i == gap2)
+			continue;
+		half = sqrt(max(0, r * r - i * i * FLOCK_WIDE * FLOCK_WIDE));
+		if (half < 150)
+			continue;
+		o = c + side * i * FLOCK_WIDE;
+		for (j = 70 - half; j < half; j += 140)
+		{
+			traceline(o + d * j + '0 0 50', o + d * j - '0 0 90', MOVE_NOMONSTERS, self);
+			if (!trace_startsolid && trace_fraction < 1)
+				Mark(MARK_FIRE, trace_endpos + '0 0 2', 66, 1.7);
+		}
+		for (j = 0; j < 2; j++)
+		{
+			from = o - d * (half + 60 + j * 90) + side * crandom() * 24;
+			e = spawn();
+			e.classname = "flock";
+			e.owner = self;
+			e.solid = SOLID_NOT;
+			e.movetype = MOVETYPE_NOCLIP;
+			setmodel(e, "progs/qdc_lamb.mdl");
+			setsize(e, '0 0 0', '0 0 0');
+			setorigin(e, from + '0 0 24');
+			e.angles = [0, vectoyaw(d), 0];
+			e.scale = 1.7;
+			e.alpha = 0.01;
+			e.pvsflags = PVSF_IGNOREPVS;
+			e.colormod = '1.7 1.8 2';
+			e.effects = EF_FULLBRIGHT;
+			e.bw_dir = d;
+			e.attack_finished = time + 1.6 + (half * 2 + 160) / 640;
+			e.think = Flock_Think;
+			e.nextthink = time + 1.6;
+		}
+	}
+	Bell_Toll(self, 0);
+	sound(self, CHAN_BODY, "qdc/bleat.ogg", 1, ATTN_NONE);
+}
+
 void BW_Choose(float d)
 {
 	float r = random(), ph = BW_Phase();
+	if (self.bw_went < ph - 1)
+	{
+		self.bw_went = ph - 1;
+		BW_Set(BW_STAMPEDE, 0);
+		return;
+	}
 	if (d < 100 && r < 0.6)
 	{
 		BW_Set(BW_RAKE, 0);
@@ -326,7 +419,9 @@ void BW_Think()
 		{
 			Bell_Toll(self, 0.4);
 			Team_Shake(self.origin, 600, 0.5);
-			Bell_Ring(self, self.origin, Mon_Dmg(17) * Threat_Damage(Threat()) / Threat_Damage(1), 460);
+			Bell_Ring(self, self.origin, Mon_Dmg(17) * Threat_Blow(Threat()), 460);
+			if (ph >= 2 && f == 2 + ph * 6)
+				bell_last.pw_stun = 0.9;          // the last one you hear with your knees
 			if (f == 8 && self.bw_fade)
 				BW_Flock();
 		}
@@ -353,6 +448,34 @@ void BW_Think()
 		{
 			self.bw_next = time + 0.9 - ph * 0.2;
 			BW_Set(BW_HUNT, 0);
+		}
+		return;
+
+	case BW_STAMPEDE:
+		self.frame = f % 8;
+		self.velocity = '0 0 0';
+		if (f <= 8)
+			self.alpha = max(0.02, 1 - f / 7);
+		if (f == 8)
+		{
+			self.takedamage = DAMAGE_NO;
+			self.solid = SOLID_NOT;
+			self.clickable = FALSE;
+			Fx_Clear(self);
+			setorigin(self, self.origin);
+			self.count = ph + 1;
+			Team_Print("It walks into the fog\n\nand the whole flock comes the other way");
+		}
+		if (f >= 12 && (f - 12) % 26 == 0 && self.count > 0)
+		{
+			BW_Drive(t);
+			self.count -= 1;
+		}
+		if (!self.count && f > 12 && (f - 12) % 26 == 25)
+		{
+			// Out again as it does from the fog, below
+			BW_Set(BW_FADE, 0);
+			self.m_f = 16;
 		}
 		return;
 

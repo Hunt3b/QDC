@@ -277,7 +277,7 @@ void Quest_Vein(entity p)
 {
 	float i;
 	for (i = 0; i < QUESTS; i++)
-		if (Quest_Here(i, Q_GEMS))
+		if (Quest_Here(i, Q_GEMS) && qu_place[i] == (delve_on ? delve_from : place_num))
 			Quest_More(i, 1);
 }
 
@@ -461,14 +461,31 @@ void Quest_Lay(float i)
 // ---------------------------------------------------------------------------
 // Who has something that wants doing
 // ---------------------------------------------------------------------------
+// A parcel that this one gave you, for somebody else
+float Quest_Carried(float i, entity f) { return qu_kind[i] == Q_PARCEL && qu_from[i] == place_num * 100 + f.qdc_kind; }
+// The job they would talk about: one that is done before one that isn't (a parcel can come
+// to somebody who is waiting for something else), and last a parcel they gave you to carry.
 float Quest_Mine(entity f)
 {
-	float i;
+	float i, n = -1;
 	for (i = 0; i < QUESTS; i++)
-		if (qu_kind[i] && qu_town[i] == place_num && qu_who[i] == f.qdc_kind)
-			return i;
-	return -1;
+	{
+		if (!qu_kind[i])
+			continue;
+		if (qu_town[i] == place_num && qu_who[i] == f.qdc_kind)
+		{
+			if (qu_have[i] >= qu_need[i])
+				return i;
+			n = i;
+		}
+		else if (n < 0 && Quest_Carried(i, f))
+			n = i;
+	}
+	return n;
 }
+
+// Is it done, and theirs to pay for?
+float Quest_Due(float i, entity f) { return i >= 0 && qu_have[i] >= qu_need[i] && qu_town[i] == place_num && qu_who[i] == f.qdc_kind; }
 
 float Quest_Free()
 {
@@ -559,7 +576,7 @@ void Quests_Begin()
 float Quest_Owes(entity p, entity f)
 {
 	float i = Quest_Mine(f);
-	return p.prize || (i >= 0 && qu_have[i] >= qu_need[i]);
+	return p.prize || Quest_Due(i, f);
 }
 
 string Quest_Row(entity p, entity f)
@@ -569,11 +586,11 @@ string Quest_Row(entity p, entity f)
 	if (p.prize)
 		p.qu_row = ROW_PAY;
 	else if (i >= 0)
-		p.qu_row = (qu_have[i] >= qu_need[i]) ? ROW_PAY : ROW_HOW;
+		p.qu_row = Quest_Due(i, f) ? ROW_PAY : ROW_HOW;
 	else if (f.qo_kind)
 		p.qu_row = ROW_ASK;
 	if (p.qu_row == ROW_ASK) return "Have you any work?";
-	if (p.qu_row == ROW_HOW) return "About that job.";
+	if (p.qu_row == ROW_HOW) return (qu_kind[i] == Q_PARCEL) ? "About that parcel." : "About that job.";
 	if (p.qu_row == ROW_PAY) return p.prize ? "About what I'm owed." : ((qu_kind[i] == Q_PARCEL) ? "This is for you." : "It's done.");
 	return "";
 }
@@ -645,7 +662,7 @@ void Quest_Asked(entity p, entity f)
 			Prize_Open(p);
 			return;
 		}
-		if (i < 0 || qu_have[i] < qu_need[i])
+		if (!Quest_Due(i, f))
 			break;
 		Quest_Pay(f, i);
 		return;
@@ -653,10 +670,10 @@ void Quest_Asked(entity p, entity f)
 		if (i < 0)
 			break;
 		p.qu_row = ROW_DROP;
-		Quest_Say(p, f, strcat(Quest_Line(i), ". I haven't forgotten, if that's what you were hoping."), "I can't do it. Find somebody else.");
+		Quest_Say(p, f, strcat(Quest_Line(i), ". I haven't forgotten, if that's what you were hoping."), (qu_kind[i] == Q_PARCEL) ? "I can't take it. Here." : "I can't do it. Find somebody else.");
 		return;
 	case ROW_DROP:
-		if (i < 0)
+		if (i < 0 || Quest_Due(i, f))
 			break;
 		qu_kind[i] = 0;
 		Quests_Write();
@@ -802,7 +819,7 @@ void Prize_Make(entity p, string from, float who, float place, float town, float
 	else
 		Shop_AddKind(SHOP_PURSE, "A Heavy Purse", "Count it later. Not in front of them.", 0);
 	// 3: something else
-	if (Quest_Favour(town) && !Marks_Have(Quest_Favour(town)) && random() < 0.55)
+	if (Quest_Favour(town) && (town != PLACE_TOWN || run_num) && !Marks_Have(Quest_Favour(town)) && random() < 0.55)
 		Shop_AddKind(SHOP_FAVOUR, "A Word With The Traders", strcat("Whoever sells things in ", Quest_Town(town), "\nkeeps something under the counter\nfor you, from now on, and asks less"), 0);
 	else if (Graft_Count(p) && random() < 0.35)
 		Shop_AddKind(SHOP_CUT, "Steady Hands", "They take off the last thing you had\nsewn on, cleanly. It doesn't hurt", 0);
@@ -870,7 +887,7 @@ void Quests_Frame()
 	for (e = find(world, classname, "townsfolk"); e; e = find(e, classname, "townsfolk"))
 	{
 		i = Quest_Mine(e);
-		if (i >= 0 && qu_have[i] >= qu_need[i])
+		if (Quest_Due(i, e))
 			Quest_MarkAt(e, QM_PAY);
 		else if (i < 0 && e.qo_kind)
 			Quest_MarkAt(e, QM_WORK);

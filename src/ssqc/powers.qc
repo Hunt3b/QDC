@@ -323,11 +323,18 @@ void Power_Spikes(entity by, vector dir, float dmg, float n)
 // --- a ring rolling outwards ---
 .float pw_stun;               // seconds, for whoever the ring catches: stomp.qc
 void Player_Daze(entity p, float secs);
+.float pw_told;
+void Mark(float kind, vector o, float r, float secs);
 void Wave_Think()
 {
 	self.nextthink = time + 0.05;
-	self.pw_a += 11;
-	float r = self.pw_a, i, n = 40;
+	if (!self.pw_side && !self.pw_told)
+	{
+		self.pw_told = TRUE;
+		Mark(self.pw_stun ? MARK_DAZE : MARK_WAVE, self.origin - [0, 0, 20], self.pw_b, (self.pw_b - self.pw_a) / WAVE_SPEED);
+	}
+	self.pw_a += WAVE_SPEED * 0.05;
+	float r = self.pw_a, i, n = self.pw_side ? 40 : 14;       // the ring itself is drawn by the client
 	if (r > self.pw_b)
 	{
 		remove(self);

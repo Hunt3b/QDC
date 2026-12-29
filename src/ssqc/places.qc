@@ -497,7 +497,7 @@ void Place_BossHall(vector pit)
 			float x = rint(px + v_forward_x * r), y = rint(py + v_forward_y * r);
 			Decor_Named(ring ? ((i % 2) ? "monolith" : "watcher") : "pilgrim");
 			entity e = findradius(Grid_Pos(x, y), 90);
-			while (e && e.classname != "chest" && e.classname != "breakable" && e.classname != "pylon" && e.classname != "trigger" && e.classname != "decor")
+			while (e && e.classname != "chest" && e.classname != "breakable" && e.classname != "pylon" && e.classname != "hallstone" && e.classname != "trigger" && e.classname != "decor")
 				e = e.chain;
 			if (!e)
 				Place_Put(x, y, (a + 180) % 360, '0 0 0', FALSE);

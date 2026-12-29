@@ -669,6 +669,9 @@ void Vendor_Think()
 		// The stalls stand empty until someone has beaten the campaign.
 		if (!run_num && self.qdc_kind < 4)
 			return;
+		// What is on them goes by how far along the team is, so somebody has to be here first
+		if (!team_level || (party_now < party_size && time < 10))
+			return;
 		self.trap_state = 1;
 		setmodel(self, "progs/player.mdl");      // a size to cull with
 		setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);

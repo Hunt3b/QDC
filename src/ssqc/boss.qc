@@ -163,6 +163,10 @@ void Boss_CallFiends()
 	Use_All((self.bs_phase == 2) ? "boss_wave1" : "boss_wave2", self);
 }
 
+.float gt_next, gt_mode;
+void Hall_Done(entity b);
+.vector gt_home, hz_home;
+float Furnace_Turn(entity b, entity t);       // halls.qc
 void Boss_Think()
 {
 	Flash_Update(self);
@@ -225,6 +229,9 @@ void Boss_Think()
 		return;
 	}
 
+	if (Furnace_Turn(self, t))
+		return;
+
 	// Phase changes
 	float frac = self.health / self.max_health;
 	float want = (frac < 0.33) ? 3 : ((frac < 0.66) ? 2 : 1);
@@ -233,6 +240,7 @@ void Boss_Think()
 		self.bs_phase = want;
 		sound(self, CHAN_VOICE, "boss1/sight1.wav", 1, ATTN_NONE);
 		Boss_CallFiends();
+		self.gt_next = min(self.gt_next, time + 1.5);
 	}
 
 	if (self.bs_mode == BS_THROW)
@@ -342,6 +350,9 @@ void Boss_Wake(entity activator)
 		setmodel(self, "progs/boss.mdl");
 		setsize(self, '-112 -112 -24', '112 112 256');
 		self.solid = SOLID_SLIDEBOX;
+		self.gt_home = self.origin;
+		self.hz_home = self.origin + '0 0 80';          // the floor round the pit
+		self.gt_next = time + 26;
 	}
 	self.flags = FL_MONSTER;
 	self.health = autocvar_qdc_boss_health * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(3);
@@ -366,7 +377,7 @@ void Boss_Wake(entity activator)
 	sound(self, CHAN_VOICE, "boss1/sight1.wav", 1, ATTN_NONE);
 	sound(self, CHAN_BODY, "boss1/out1.wav", 1, ATTN_NONE);
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
-		centerprint(p, strcat(self.netname, " wakes\n\nCharge the storm pylons to stun it"));
+		centerprint(p, strcat(self.netname, " wakes\n\nCharge the storm pylons to stun it\nThe hall is in this fight too, on both sides"));
 }
 
 // Map entity: qdc_pos = dry floor where its loot lands, target = what opens when it dies.
@@ -385,7 +396,7 @@ void Pylon_Think()
 	if (self.qdc_kind)
 		return;
 	particle(self.origin + [crandom() * 10, crandom() * 10, 40 + random() * 50], '0 0 1', 225, 3);
-	if (!boss || boss.bs_mode == BS_RISE || boss.bs_mode == BS_DIE)
+	if (!boss || boss.bs_mode == BS_RISE || boss.bs_mode == BS_DIE || !boss.takedamage)
 		return;
 	entity e = findradius(self.origin, 84);
 	while (e)
@@ -399,6 +410,8 @@ void Pylon_Think()
 			te_lightning3(boss, top, boss.origin + '0 0 80');
 			sound(self, CHAN_AUTO, "misc/power.wav", 1, ATTN_NONE);
 			sound(boss, CHAN_BODY, "boss1/pain.wav", 1, ATTN_NONE);
+			if (boss.gt_mode)
+				Hall_Done(boss);           // whatever it was doing with the hall, it stops
 			boss.bs_mode = BS_SHOCK;
 			boss.m_f = 0;
 			T_Damage(boss, e, boss.max_health * 0.12, '0 0 0', 0, 0, TRUE);

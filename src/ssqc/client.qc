@@ -351,6 +351,13 @@ void ImpulseCommands()
 			dprint("boss spot ", vtos(self.origin), " ", ftos(Contents_At(self.origin)), " ", ftos(Contents_At(self.origin - '0 0 60')), "\n");
 			Use_All("boss", self);
 		}
+		// or to what waits in the outer country
+		for (bw = findfloat(world, movetype, MOVETYPE_NONE); bw; bw = findfloat(bw, movetype, MOVETYPE_NONE))
+			if (bw.classname == "lair" || bw.classname == "farlair" || bw.classname == "felllair")
+			{
+				setorigin(self, bw.origin + '0 -180 20');
+				self.safe_org = self.origin;
+			}
 	}
 	else if (self.impulse == 29 && boss)
 		T_Damage(boss, self, boss.max_health * 0.35, '0 1 0', 0, 0, TRUE);     // Testing: hurt the boss

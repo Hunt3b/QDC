@@ -1,8 +1,26 @@
-# QDC: Quake Dungeon Crawler (prototype, round 42)
+# QDC: Quake Dungeon Crawler (prototype, round 43)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 42:**
+**New in round 43:**
+
+- **The four levels under the town grow with you now**, and so do Hallowmere's and Marrowby's own fields. New heroes find them as they always were. Heroes who come back later find a real fight there, and loot that is worth picking up.
+- **Shops sell what fits your team's level** from the first time you see them.
+- **Parcels can always be handed over**, also when the same person has other work for you, and you can give one back to whoever gave it to you. When you have several jobs from one person, the finished one is paid first.
+- **Gems for a job count only in the place the job is about.**
+- **Hallowmere no longer offers jobs for its traders** while their stalls are still closed.
+- **You can see what runs along the floor.** The rings the great ones send out when they come down are drawn as clear lines now. Red ones hurt. Yellow ones also knock you off your feet. Jump over both (**Space**).
+- **All the warnings on the floor are drawn**, also when there are very many at once. The oldest ones used to go missing.
+- **The heaviest blows no longer kill strong heroes outright.** They grew twice with the danger of a place.
+- **This update is about 36 MB**, because the maps were packed into smaller files. Later updates are smaller for it.
+
+Things people have been saying:
+
+- *"There were always four stones in that hall. I counted them again last week and one was lying down. It wasn't me that did it."*
+- *"Count the sheep? I do count them. It's when they're all facing the same way that I go in and shut the door."*
+- *"He used to go up and light it, every night. Somebody lit it on Tuesday."*
+
+**From round 42:**
 
 - **Your heroes live on your own computer now.** Pick one on the title screen, make a new one, give them a name, or delete them. There is room for twelve, in any mix of classes. The hero you picked goes with you into any friend's game, and what they find there comes home with you.
 - **The story stays with the host.** How far the campaign is, its jobs and its Nightmare step are saved on the computer that hosts.

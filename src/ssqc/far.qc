@@ -56,7 +56,7 @@ void Beam_Burn(entity e)
 		if (fabs(a) > 4 + 900 / d)
 			continue;
 		traceline(self.origin + '0 0 26', e.origin + '0 0 10', MOVE_NOMONSTERS, self);
-		if (trace_fraction < 1)
+		if (trace_fraction < 1 || Hall_Cover(self.origin, e.origin))
 			continue;                    // something is in the way
 		e.beam_hit = time + (self.beam_side ? 0.5 : 0.9);
 		particle(e.origin + '0 0 10', '0 0 2', 254, 40);
@@ -266,6 +266,8 @@ float Far_Shoot(float t, float f)
 //   swings the anchor close by, and throws it and hauls it back
 //   sounds the horn: rings over the ground, and the crew comes up
 //   puts the light out, and lights it again somewhere else
+//   twice goes back up to the lamp. It turns over the whole place, and the sea comes in
+//   to look: get behind something, and jump. Then the Keeper comes down
 // ---------------------------------------------------------------------------
 #define KP_COME 0
 #define KP_HUNT 1
@@ -275,6 +277,8 @@ float Far_Shoot(float t, float f)
 #define KP_HORN 5
 #define KP_DARK 6
 #define KP_DIE 7
+#define KP_TOWER 8
+#define KP_LEAP 9
 #define KP_HEALTH 6600
 
 .float kp_last, kp_told, bs_beam;
@@ -289,7 +293,7 @@ void KP_Home()
 	l.think = KLair_Think;
 	l.nextthink = time + 6;
 	dread_want = 0.3;
-	self.beam = world;
+	self.beam = self.bw_lair.beam = world;
 	boss = world;
 	remove(self);
 }
@@ -388,6 +392,12 @@ void KP_Light(float on, float arms, float rate)
 void KP_Choose(float d)
 {
 	float r = random(), ph = BW_Phase();
+	if (self.bw_went < ph - 1)
+	{
+		self.bw_went = ph - 1;
+		BW_Set(KP_TOWER, 0);
+		return;
+	}
 	if (d < 110 && r < 0.5)
 	{
 		BW_Set(KP_SWING, 0);
@@ -417,6 +427,7 @@ void KP_Think()
 {
 	entity p, t = self.enemy;
 	float d, f, ph = BW_Phase(), i;
+	vector o;
 	self.nextthink = time + 0.1;
 	self.hitstop_until = 0;
 	Flash_Update(self);
@@ -590,11 +601,86 @@ void KP_Think()
 		if (f == 9 || f == 15 || (ph >= 2 && f == 21))
 		{
 			Team_Shake(self.origin, 600, 0.5);
-			Bell_Ring(self, self.origin, Mon_Dmg(17) * Threat_Damage(Threat()) / Threat_Damage(1), 480);
+			Bell_Ring(self, self.origin, Mon_Dmg(17) * Threat_Blow(Threat()), 480);
 		}
 		if (f >= 26)
 		{
 			self.bw_next = time + 1.3 - ph * 0.3;
+			BW_Set(KP_HUNT, 0);
+		}
+		return;
+
+	case KP_TOWER:
+		self.frame = f % 8;
+		self.velocity = '0 0 0';
+		if (f < 7)
+		{
+			self.alpha = max(0.02, 1 - f / 6);
+			return;
+		}
+		if (f == 7)
+		{
+			self.takedamage = DAMAGE_NO;
+			self.solid = SOLID_NOT;
+			self.clickable = FALSE;
+			Fx_Clear(self);
+			setorigin(self, self.origin);
+			Beam_Make(self.bw_lair, 84, 2, 1050, 0, 0, 0).beam_yaw = vectoyaw(FlatDir(self.bw_lair.origin, t.origin)) + 90;
+			self.count = (random() < 0.5) ? 1 : -1;
+			dread_want = 0.8;
+			sound(self, CHAN_VOICE, "qdc/horn.ogg", 1, 0);
+			Team_Print("The lamp is lit again, up there\n\nand the sea has seen it. Get behind something, and jump");
+			return;
+		}
+		if (f == 24)
+		{
+			self.bw_lair.beam.beam_dmg = 20;
+			self.bw_lair.beam.beam_rate = self.count * (22 + ph * 5);
+		}
+		if (f == 70)
+			self.bw_lair.beam.beam_rate = -self.bw_lair.beam.beam_rate;
+		if (f > 24 && f < 110 && f % 28 == 0)
+		{
+			// The tide: a long way across, and it takes your feet
+			o = BW_Spot(self.bw_lair.origin, self.bw_lair.height * 0.65);
+			particle(o, '0 0 6', 44, 200);
+			sound(self, CHAN_BODY, "misc/h2ohit1.wav", 1, 0);
+			Bell_Ring(self, o, 9, self.bw_lair.height * 1.7);
+			bell_last.pw_stun = 0.9;
+			bell_last.mi_cold = 1;
+		}
+		if (f >= 118)
+		{
+			self.bw_lair.beam = world;
+			self.qdc_pos = BW_Spot(t.origin, 40);
+			Mark(MARK_FIRE, self.qdc_pos - '0 0 22', 210, 1.4);
+			BW_Set(KP_LEAP, 0);
+		}
+		return;
+
+	case KP_LEAP:
+		self.velocity = '0 0 0';
+		if (f == 10)
+		{
+			self.movetype = MOVETYPE_NOCLIP;
+			setorigin(self, self.qdc_pos + '0 0 500');
+			self.alpha = 0;
+			self.angles_y = vectoyaw(FlatDir(self.origin, t.origin));
+		}
+		if (f >= 10 && f < 14)
+			self.velocity = '0 0 -1250';
+		if (f >= 14)
+		{
+			self.movetype = MOVETYPE_STEP;
+			self.solid = SOLID_SLIDEBOX;
+			setorigin(self, self.qdc_pos);
+			self.takedamage = DAMAGE_AIM;
+			self.clickable = TRUE;
+			dread_want = 0.45;
+			te_explosion(self.origin);
+			Stomp_Under(self, self.origin, 22, 210, 1.2, 480);
+			Stomp(self, self.origin, 11, 620, 1.1);
+			self.bw_next = time + 1.6;
 			BW_Set(KP_HUNT, 0);
 		}
 		return;
@@ -658,7 +744,7 @@ void KP_Die(entity attacker, float overkill, float heavy)
 	entity e, nx;
 	float i;
 	vector o = self.origin;
-	self.beam = world;                       // the light goes out
+	self.beam = self.bw_lair.beam = world;   // the light goes out
 	self.bw_mode = KP_DIE;
 	self.m_f = 0;
 	self.alpha = 0;

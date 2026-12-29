@@ -517,7 +517,7 @@ void DK_Think()
 		if (f >= 8 && f < 11 + ph * 2 && f % 2 == 0)
 		{
 			e = Grenade_Lob(self, self.origin + '0 0 90', t.origin + t.velocity * 0.6 + [crandom() * 130, crandom() * 130, 0], 0, 120, 1.9);
-			e.mi_splash = 26 * Threat_Damage(Threat()) / Threat_Damage(1);
+			e.mi_splash = 26 * Threat_Blow(Threat());
 			setmodel(e, "progs/qdc_keg.mdl");
 			setsize(e, '0 0 0', '0 0 0');
 			e.scale = 1.5;

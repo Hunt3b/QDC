@@ -522,7 +522,7 @@ void Exit_Think()
 	}
 	else if (to > 4)
 	{
-		Team_Print(strcat("VICTORY\n\nThe Furnace God is dead.\nKills: ", ftos(p.qdc_kills), "\n\nTraders have come to the village.\nThe dark below is already stirring again...\n\nReady for more? $settings$, Team and difficulty"));
+		Team_Print(strcat("VICTORY\n\nWhat lived under the star is dead.\nKills: ", ftos(p.qdc_kills), "\n\nTraders have come to the village.\nThe dark below is already stirring again...\n\nReady for more? $settings$, Team and difficulty"));
 		entity q;
 		for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 			q.qdc_runs = run_num + 1;

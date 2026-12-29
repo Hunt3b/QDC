@@ -4,15 +4,17 @@
 // step of Nightmare. The server makes monsters by it (ssqc/growth.qc); the settings
 // screen says with it what a step would mean.
 //
-// Out in the open, and in the caves there, the team's own level counts as well. Every
-// zone has the least it will ever be, and rises with whoever comes to it, so that nobody
-// outgrows it. The four levels under the town stay what they are.
+// The team's own level counts as well. Every place has the least it will ever be, and
+// rises with whoever comes to it, so that nobody outgrows it. The four levels under the
+// town, and the two old towns with what is round them, stay a step behind the country
+// outside: heroes who come to them for the first time find them as they always were.
 
 float team_level;             // the heroes' levels, averaged. 0 = nobody has said
 
 // What the four levels ask of heroes of this level, near enough
 float Threat_Level(float l) { return max(0, (l - 6) * 0.6); }
 
+#define ROAD_EASE 1
 float Threat_Of(float place, float run, float tier)
 {
 	float t = 0;
@@ -41,13 +43,23 @@ float Threat_Of(float place, float run, float tier)
 	else if (place)
 		t = 2.3 + (place - PLACE_BARROW) * 0.5;
 	float least = t + run * 4;
-	if (place > 4 && place != PLACE_MARROW)
-		least = max(least, Threat_Level(team_level) + (t - 1.8) * 0.5);     // the far ones stay the worst
+	float grown = Threat_Level(team_level) + (t - 1.8) * 0.5;               // the far ones stay the worst
+	if (place <= 4 || place == PLACE_MARROW)
+		grown -= ROAD_EASE;
+	least = max(least, grown);
 	return least + tier;
 }
 
 float Threat_Health(float t) { return 1.7 + 0.95 * t + 0.06 * t * t; }
 float Threat_Damage(float t) { return 1.0 * (1 + 0.3 * t); }
+// The great blows, stomps, tolls and the like, are written for the second level, and grow
+// faster than the rest: at first by as much again, and past what the outer country starts
+// with by far less, or they would kill any strong team outright
+float Threat_Blow(float t)
+{
+	float f = Threat_Damage(t) / Threat_Damage(1);
+	return (f > 1.7) ? 1.7 + (f - 1.7) * 0.25 : f;
+}
 #define BOSS_TOUGH 0.9        // bosses: they have plenty already
 // What a kill teaches: harder places more. Nightmare is for the fight and what it leaves
 // behind, not for levels: a step is worth 3%, and no more than ten of them count.

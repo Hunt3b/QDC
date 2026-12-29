@@ -66,7 +66,7 @@ void Flat_Beam(vector o, float wide, float high, vector rgb, float a)
 // ---------------------------------------------------------------------------
 // Marks on the floor
 // ---------------------------------------------------------------------------
-#define MK_MAX 40
+#define MK_MAX 128
 float mk_kind[MK_MAX], mk_r[MK_MAX], mk_from[MK_MAX], mk_till[MK_MAX];
 vector mk_org[MK_MAX];
 float mk_next;
@@ -100,6 +100,17 @@ void Marks_Draw()
 			c = '0.25 1 0.45';
 			Flat_Ring(o, 0, r, c, 0.05 * a, 0.16 * a);
 			Flat_Ring(o, r - 5, r, c, 0.9 * a, 0.9 * a);
+			continue;
+		}
+		if (mk_kind[i] == MARK_WAVE || mk_kind[i] == MARK_DAZE)
+		{
+			// Where it is now. Yellow: that one stuns
+			float w = max(12, r - left * WAVE_SPEED);
+			if (mk_kind[i] == MARK_DAZE)
+				c = '1 0.72 0.08';
+			Flat_Ring(o, max(0, w - 60), w - 4, c, 0, 0.3 * a);
+			Flat_Ring(o, w - 7, w + 9, '0 0 0', 0.5 * a, 0.5 * a);
+			Flat_Ring(o, w - 4, w + 6, c, a, a);
 			continue;
 		}
 		if (mk_kind[i] == MARK_PULL)

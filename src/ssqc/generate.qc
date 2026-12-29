@@ -2123,6 +2123,8 @@ void Gen_Boss()
 		e.qdc_kind = (i < 4) ? BRK_BARREL : BRK_URN;
 		Gen_As(e, qdc_breakable);
 	}
+	if (gen_bosskind != HZ_FURNACE || level_num != 4)
+		Hall_Stones(pit);
 	Place_BossHall(pit);
 }
 

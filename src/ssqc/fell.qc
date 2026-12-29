@@ -562,6 +562,8 @@ void GY_Think()
 			self.count += 1;
 			// Every other time, or against a rock, she ends up in the grass
 			BW_Set((trace_fraction < 1 || self.count % 2 == 0) ? GY_DOWN : GY_RISE, 0);
+			if (self.bw_mode == GY_DOWN)
+				Stomp(a, [self.origin_x, self.origin_y, self.qdc_pos_z], 7, 330, 0.9);       // jump that
 		}
 		return;
 

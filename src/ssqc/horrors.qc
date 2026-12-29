@@ -35,8 +35,11 @@
 .float hz_speed, hz_hop, hz_hopnext;
 .vector hz_home, hz_goal, hz_hopfrom;
 .float hz_p1, hz_p2, hz_p3, hz_p4;
+.float hz_lift;                                // off the floor, or under it: halls.qc
 .float hz_lost, hz_spit, hz_call, hz_wrath;
 
+.float stomp_at;
+.float gt_mode, gt_next;     // what it does with the whole hall: halls.qc
 #define HZ_PATH 200
 vector hz_path[HZ_PATH];
 float hz_pathn;
@@ -351,7 +354,8 @@ void Horror_Pose(entity b)
 		float k = bound(0, 1 - (b.hz_hop - time) / 1.15, 1);
 		lift = 260 * 4 * k * (1 - k);
 	}
-	float hurt = time < b.hz_lost;
+	lift += b.hz_lift;
+	float hurt = time < b.hz_lost, away = fabs(b.hz_lift) > 280;
 	for (e = b.hz_next; e; e = e.hz_next)
 	{
 		vector at = e.hz_at;
@@ -382,6 +386,7 @@ void Horror_Pose(entity b)
 			setorigin(e, b.origin + f * at_x + r * at_y + [0, 0, up]);
 			e.angles = e.hz_turn + [0, yaw, 0];
 		}
+		e.alpha = away ? 0.01 : 0;
 		e.colormod = hurt ? '3 2.4 2.2' : ((b.bs_mode == BS_SHOCK) ? '0.8 1.4 2.6' : e.qdc_tint);
 		if (e.hz_core)
 		{
@@ -491,6 +496,7 @@ void Horror_Call(entity b)
 }
 
 float Stomp_Turn(entity b, float r, float far, float dmg, float every);
+float Hall_Turn(entity b, entity t);       // halls.qc
 void Horror_Think()
 {
 	entity p, t, b = self;
@@ -587,6 +593,13 @@ void Horror_Think()
 	t = self.enemy;
 	if (!t || t.health <= 0 || random() < 0.01)
 		t = self.enemy = Boss_PickTarget();
+	if (self.gt_mode && !self.stomp_at)
+	{
+		Hall_Turn(self, t);
+		if (self.bs_mode != BS_DIE)
+			Horror_Pose(self);
+		return;
+	}
 	if (t && self.hz_kind != HZ_SNAKE && !self.hz_hop)
 	{
 		self.ideal_yaw = vectoyaw(t.origin - self.origin);
@@ -604,8 +617,11 @@ void Horror_Think()
 		sound(self, CHAN_VOICE, self.snd_sight, 1, ATTN_NONE);
 		Skill_Ring(self.origin, 300, 73, 30);
 		Horror_Call(self);
+		self.gt_next = min(self.gt_next, time + 1.5);
 	}
 	if (!t || self.hz_hop)
+		return;
+	if (Hall_Turn(self, t))
 		return;
 
 	// Too close: the floor erupts under you, or it simply treads on you.
@@ -676,6 +692,7 @@ void Horror_Wake(float k)
 	self.think = Horror_Think;
 	self.nextthink = time + 0.05;
 	self.bs_close = time + 4;
+	self.gt_next = time + 24;
 	float i;
 	hz_pathn = 0;
 	for (i = 0; i < HZ_PATH; i++)

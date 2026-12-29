@@ -57,7 +57,7 @@ void Stomp_Under(entity by, vector o, float dmg, float r, float secs, float knoc
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.health > 0 && p.takedamage && FlatDist(p.origin, o) < r && fabs(p.origin_z - o_z) < 90)
 		{
-			T_Damage(p, by, dmg * Threat_Damage(Threat()) / Threat_Damage(1), FlatDir(o, p.origin), knock, 0.06, FALSE);
+			T_Damage(p, by, dmg * Threat_Blow(Threat()), FlatDir(o, p.origin), knock, 0.06, FALSE);
 			if (secs)
 				Player_Daze(p, secs);
 		}
