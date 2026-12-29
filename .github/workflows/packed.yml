@@ -1,0 +1,16 @@
+# Tries packed maps in the Windows engine that players get.
+name: Packed maps
+on:
+  push:
+    branches: [installer]
+    paths: [".github/workflows/packed.yml", "installer/tests/packed.ps1", "installer/pack_maps.py"]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: installer/tests/packed.ps1

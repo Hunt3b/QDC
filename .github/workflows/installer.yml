@@ -3,7 +3,7 @@ name: Installer
 on:
   push:
     branches: [installer]
-    paths: ["installer/**", ".github/workflows/installer.yml"]
+    paths: ["installer/src/**", "installer/art/**", "installer/*.csproj", "installer/credits.txt", ".github/workflows/installer.yml"]
 permissions:
   contents: write
 jobs:
