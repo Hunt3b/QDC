@@ -73,6 +73,8 @@ void worldspawn()
 	registercvar("qdc_quests", "");
 	registercvar("qdc_marks", "0");
 	registercvar("qt_work", "0");
+	registercvar("qdc_calls", "0");
+	registercvar("qt_call", "0");
 	registercvar("qt_event", "0");
 	came_from = cvar("qdc_from") - 1;
 	cvar_set("qdc_from", "0");
@@ -106,6 +108,7 @@ void worldspawn()
 	named_left = 1 + (random() < 0.5);
 	Nem_Level();
 	Precache_All();
+	Calls_Precache();
 	Sconces_Soon();
 
 	// Models and sounds come from your own copy of Quake (id1/pak0.pak).
@@ -264,6 +267,7 @@ void StartFrame()
 	Wcc_Frame();
 	Archer_Frame();
 	Quests_Frame();
+	Calls_Frame();
 	Gent_Frame();
 	Tavern_Frame();
 	// Share the team's progress with every player's HUD.

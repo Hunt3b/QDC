@@ -872,6 +872,7 @@ void Quest_MarkAt(entity e, float t)
 }
 
 float quest_next;
+entity Call_Goal();        // calls.qc
 void Quests_Frame()
 {
 	entity e, p;
@@ -913,6 +914,8 @@ void Quests_Frame()
 				if (e.classname == "questthing" || e.classname == "captive" || e.classname == "breakable" || tag > TAG_TARGET)
 					Quest_MarkAt(e, QM_GOAL);
 	}
+	if ((e = Call_Goal()))
+		Quest_MarkAt(e, QM_GOAL);
 	for (i = 0; i < qm_n; i++)
 		s = strcat(s, sprintf("%g:%g ", qm_ent[i], qm_t[i]));
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
