@@ -262,8 +262,15 @@ float Hero_Become(entity p, string b)
 	Player_Respawn();
 	self = oself;
 	Inv_Changed(p);
-	if (Name_Plain(p.netname) && p.hero_name != Class_Name(p.qdc_class) && !Name_Plain(p.hero_name))
-		forceinfokey(p, "name", p.hero_name);   // what the others see over them
+	// What the others see over them, if they never set a name of their own. It stays with the
+	// connection, so whoever gets another hero, or a new name for this one, gets it again.
+	if (Name_Plain(p.netname) || p.netname == infokey(p, "qdc_called"))
+	{
+		string call = (p.hero_name == Class_Name(p.qdc_class) || Name_Plain(p.hero_name)) ? "player" : p.hero_name;
+		if (call != "player" || !Name_Plain(p.netname))
+			forceinfokey(p, "name", call);
+		forceinfokey(p, "qdc_called", (call == "player") ? "" : call);
+	}
 	stuffcmd(p, strcat("qdc_adopt ", id, "\n"));
 	centerprint(p, strcat(p.hero_name, "\n\nLevel ", ftos(p.xp_level), " ", Class_Name(p.qdc_class)));
 	return TRUE;
@@ -344,7 +351,7 @@ void CSEv_HeroUp_ffs(float i, float n, string s)
 	Hero_Return(p, p.hero_want);
 	left = Left_Get(p.hero_want);
 	if (Block_Good(left) && Block_Count(left) > Block_Count(b))
-		b = left;                           // they went before this reached them
+		b = Block_Named(left, Block_Word(b, 10));     // they went before this reached them. (They may have a new name since.)
 	if (Hero_Become(p, b))
 		Save_Soon();
 	else if (!Block_Good(b))

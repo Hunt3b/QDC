@@ -4,6 +4,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 **New in round 51:**
 
+- **Rename your heroes.** Choose one on the title screen, then **Rename hero**.
 - **Old heroes that went missing come back.** Since round 42, somebody who had played alone and also in a friend's game could join that friend and never get the hero they had there. Join once more and it is added to your title screen, beside the ones you have. Leave to the title screen to choose it.
 - **The host is told** when heroes from before round 42 are still waiting and the game can't tell whose they are.
 
@@ -541,7 +542,7 @@ Everything is saved by itself: when a level begins, every 15 seconds, soon after
 **Heroes** are saved on the computer of whoever plays them: level, skills, gold, what they wear and carry, and their chest.
 
 - The title screen shows them. Choose with the arrow keys or the mouse. **New hero** makes one: pick a class and
-  type a name. **Delete hero** asks first.
+  type a name. **Rename hero** gives the chosen one another name. **Delete hero** asks first.
 - Each is a file, `qdc\data\qdc_hero1.txt` and so on. The last two versions from before you started playing are beside it, as
   `qdc_hero1_backup.txt` and `qdc_hero1_backup2.txt`. If a file is damaged, the game goes back to the backup by itself.
 - A deleted hero is kept as `qdc_hero_deleted1.txt`.

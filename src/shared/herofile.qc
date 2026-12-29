@@ -87,6 +87,25 @@ float Block_Count(string b)
 	return (at < 0) ? 0 : stof(substring(b, at + 3, 12));
 }
 
+string Block_Named(string b, string name)   // the same hero, called something else
+{
+	string h = "";
+	float i;
+	tokenizebyseparator(Block_Line(b, 0), "|");
+	for (i = 0; i < 10; i++)
+		h = strcat(h, argv(i), "|");
+	return strcat(h, name, substring(b, strstrofs(b, "\n", 0), -1));
+}
+
+string Block_Newer(string b)                // counted as saved once more
+{
+	float at = strstrofs(b, "\nV|", 0), to;
+	if (at < 0)
+		return b;
+	to = strstrofs(b, "\n", at + 1);
+	return strcat(substring(b, 0, at + 3), ftos(Block_Count(b) + 1), substring(b, to, -1));
+}
+
 float Block_Owns(string b)                  // is there anything in the pack?
 {
 	float at = 0, c;

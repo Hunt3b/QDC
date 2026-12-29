@@ -22,6 +22,7 @@
 #define PG_HEROES 3
 #define PG_CREATE 4
 #define PG_DELETE 5
+#define PG_RENAME 6
 float ti_page;
 
 float se_glide;                             // 0 at the porch, 1 at the landing
@@ -198,6 +199,24 @@ float Sel_Create()
 	return TRUE;
 }
 
+// The same hero under another name. Counted as a new save, so that it is newer than any
+// other copy of them.
+float Sel_Rename()
+{
+	string b = Hero_Read(se_file[se_pick]), name = se_typed;
+	while (substring(name, -1, 1) == " ")
+		name = substring(name, 0, strlen(name) - 1);
+	if (name == "" || se_pick >= se_n || !Block_Good(b))
+		return FALSE;
+	if (name == se_name[se_pick])
+		return TRUE;
+	if (!Hero_Store(Block_Newer(Block_Named(b, name))))
+		return FALSE;
+	se_ready = FALSE;
+	Sel_Read();
+	return TRUE;
+}
+
 // Nothing is thrown away for good: the file is kept under another name.
 void Sel_Delete()
 {
@@ -219,6 +238,7 @@ void Sel_Delete()
 
 // ---------------------------------------------------------------------------
 
+float Sel_Typing() { return ti_page == PG_CREATE || ti_page == PG_RENAME; }
 float Sel_Creating() { return ti_page == PG_CREATE; }
 float Sel_Count() { return Sel_Creating() ? 4 : se_n; }
 float Sel_Chosen() { return Sel_Creating() ? se_new : se_pick; }
@@ -371,13 +391,16 @@ void Sel_Draw(float w, float h, float u)
 		Sel_Middle(w * 0.72, h * 0.62, ">", 16 * u, '1 0.78 0.36', a);
 
 	float right = w - 22 * u, left = right - 128 * u;
-	if (Sel_Creating())
+	if (Sel_Typing())
 	{
 		vector bs = [128 * u, 18 * u, 0], bp = [left, h - 20 * u - 2 * 14.5 * u - 30 * u, 0];
 		y = bp_y - 74 * u;
-		Text_Draw([left, y, 0], Class_Title(se_new + 1), [12 * u, 12 * u, 0], Class_Color(se_new + 1), a, 0);
-		Hud_Wrap([left, y + 16 * u, 0], Sel_About(se_new + 1), 7 * u, 128 * u, '0.88 0.84 0.76');
-		Text_Draw(bp - [0, 11 * u, 0], "Name", [6.6 * u, 6.6 * u, 0], '0.8 0.78 0.7', a, 0);
+		if (Sel_Creating())
+		{
+			Text_Draw([left, y, 0], Class_Title(se_new + 1), [12 * u, 12 * u, 0], Class_Color(se_new + 1), a, 0);
+			Hud_Wrap([left, y + 16 * u, 0], Sel_About(se_new + 1), 7 * u, 128 * u, '0.88 0.84 0.76');
+		}
+		Text_Draw(bp - [0, 11 * u, 0], Sel_Creating() ? "Name" : "New name", [6.6 * u, 6.6 * u, 0], '0.8 0.78 0.7', a, 0);
 		drawfill(bp - [u, u, 0], bs + [2 * u, 2 * u, 0], '0.55 0.33 0.16', 0.9 * a, 0);
 		drawfill(bp, bs, '0.03 0.03 0.04', 0.95 * a, 0);
 		s = strcat(se_typed, (floor(cltime * 2) % 2) ? "_" : " ");
@@ -402,7 +425,7 @@ void Sel_Draw(float w, float h, float u)
 		return;                                                // that room is for the names of whoever is connected
 	// What they have on, over the menu
 	n = se_gears[se_pick];
-	y = h - 20 * u - 7 * 14.5 * u - 24 * u - max(1, n) * 9 * u;
+	y = h - 20 * u - 8 * 14.5 * u - 24 * u - max(1, n) * 9 * u;
 	if (!n)
 		Title_Right(right, y, "Nothing found yet", 6.6 * u, '0.6 0.58 0.54', a);
 	for (i = 0; i < n; i++)
@@ -425,14 +448,14 @@ void Sel_Click()
 
 float Sel_Key(float k, float c)
 {
-	if (ti_page != PG_HEROES && ti_page != PG_CREATE)
+	if (ti_page != PG_HEROES && !Sel_Typing())
 		return FALSE;
-	if (k == K_LEFTARROW || k == K_RIGHTARROW)
+	if (ti_page != PG_RENAME && (k == K_LEFTARROW || k == K_RIGHTARROW))
 	{
 		Sel_Choose(Sel_Chosen() + ((k == K_LEFTARROW) ? -1 : 1));
 		return TRUE;
 	}
-	if (ti_page != PG_CREATE)
+	if (!Sel_Typing())
 		return FALSE;
 	if (k == K_BACKSPACE)
 		se_typed = strzone(substring(se_typed, 0, max(0, strlen(se_typed) - 1)));

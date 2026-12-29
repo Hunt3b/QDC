@@ -540,6 +540,8 @@ void Title_Scene(float w, float h)
 #define TM_CREATE 12
 #define TM_REALLY 13
 #define TM_KEEP 14
+#define TM_RENAME 15
+#define TM_NAMED 16
 
 // ti_page (select.qc): the title is 0, the heroes 3. Hosting and joining go back to the heroes.
 float ti_pick, ti_over;         // the line the arrow keys are on, and the one under the pointer
@@ -602,6 +604,8 @@ string Title_Line(float k)
 	case TM_PLAY: return "Play";
 	case TM_HERO: return "New hero";
 	case TM_DELETE: return "Delete hero";
+	case TM_RENAME: return "Rename hero";
+	case TM_NAMED: return "Save name";
 	case TM_CREATE: return "Create";
 	case TM_REALLY: return "Yes, delete";
 	case TM_KEEP: return "No, keep";
@@ -631,6 +635,9 @@ void Title_List()
 	case PG_CREATE:
 		Title_Add(TM_CREATE);
 		break;
+	case PG_RENAME:
+		Title_Add(TM_NAMED);
+		break;
 	case PG_DELETE:
 		Title_Add(TM_KEEP);
 		Title_Add(TM_REALLY);
@@ -649,7 +656,10 @@ void Title_List()
 		if (se_n < SE_MAKE)
 			Title_Add(TM_HERO);
 		if (se_n)
+		{
+			Title_Add(TM_RENAME);
 			Title_Add(TM_DELETE);
+		}
 		break;
 	case PG_HOST:
 		if (ti_saved)
@@ -834,6 +844,20 @@ void Title_Do(float k)
 		}
 		else
 			ti_said = "Give them a name first";
+		return;
+	case TM_RENAME:
+		se_typed = strzone(se_name[se_pick]);
+		ti_page = PG_RENAME;
+		ti_pick = 0;
+		return;
+	case TM_NAMED:
+		if (Sel_Rename())
+		{
+			ti_page = PG_HEROES;
+			ti_pick = 0;
+		}
+		else
+			ti_said = (se_typed == "") ? "Give them a name first" : "It could not be saved";
 		return;
 	case TM_DELETE:
 		ti_page = PG_DELETE;
