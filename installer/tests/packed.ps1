@@ -13,29 +13,50 @@ Copy-Item -Recurse plain packed
 python "$env:GITHUB_WORKSPACE\installer\pack_maps.py" packed
 "plain  {0:N0}" -f (Get-ChildItem plain\qdc\maps | Measure-Object Length -Sum).Sum
 "packed {0:N0}" -f (Get-ChildItem packed\qdc\maps | Measure-Object Length -Sum).Sum
-$bad = 0
-$seen = @{}
+# One run of the game per variant walks through every map. (The dedicated server prints nothing to a file on Windows, so it can't be used.)
+# A cut-off map goes last, to prove that a map that won't load is noticed.
+$maps = @(Get-ChildItem plain\qdc\maps\*.bsp | ForEach-Object BaseName)
 foreach ($v in "plain", "packed") {
-  foreach ($m in Get-ChildItem plain\qdc\maps\*.bsp) {
-    $p = Start-Process "$w\$v\fteqwsv64.exe" -WorkingDirectory "$w\$v" -ArgumentList "-nohome +set sv_public 0 +port 27700 +map $($m.BaseName) +status +quit" -RedirectStandardOutput "$w\$v-$($m.BaseName).txt" -RedirectStandardError "$w\err.txt" -PassThru -NoNewWindow
-    if (-not $p.WaitForExit(40000)) { $p.Kill(); "$v $($m.BaseName) hangs" }
-    $t = (Get-Content "$w\$v-$($m.BaseName).txt" -Raw) -replace "`r", ""
-    if ($v -eq "plain") { $seen[$m.BaseName] = $t; if ($m.BaseName -eq "qdc_e1") { $t } }
-    else {
-      $x = ($seen[$m.BaseName] -split "`n" | Where-Object { $_ -notmatch 'cpu|uptime|time' }) -join "`n"
-      $y = ($t -split "`n" | Where-Object { $_ -notmatch 'cpu|uptime|time' }) -join "`n"
-      $up = $t -match "map +: $($m.BaseName)" -or $t -match [regex]::Escape($m.BaseName)
-      "{0} same output {1}, map named {2}" -f $m.BaseName, ($x -ceq $y), $up
-      if ($x -cne $y) { Compare-Object ($x -split "`n") ($y -split "`n") | Select-Object -First 6 | Format-Table -AutoSize | Out-String }
-    }
+  $b = [IO.File]::ReadAllBytes("$w\$v\qdc\maps\qdc_c1.bsp"); [IO.File]::WriteAllBytes("$w\$v\qdc\maps\broken.bsp", $b[0..1000000])
+  $t = 5; $c = @()
+  foreach ($m in $maps + "broken") { $c += "in $t echo TOUR $m"; $c += "in $t.1 map $m"; $c += "in $($t + 8) screenshot shots/$m.png"; $t += 10 }
+  $c += "in $t echo TOUR end"; $c += "in $($t + 1) quit"
+  [IO.File]::WriteAllText("$w\$v\qdc\maptour.cfg", ($c -join "`n") + "`n")
+}
+$ps = foreach ($v in "plain", "packed") {
+  Start-Process "$w\$v\fteqw64.exe" -WorkingDirectory "$w\$v" -ArgumentList "-nohome -condebug -window -width 640 -height 400 -nosound +set vid_renderer d3d11 +set sv_public 0 +exec maptour.cfg" -PassThru
+}
+foreach ($p in $ps) { if (-not $p.WaitForExit(420000)) { $p.Kill(); "HANGS" } }
+function Tour($v) {
+  $r = @{}; $m = "start"
+  foreach ($l in Get-Content (Get-ChildItem -Recurse "$w\$v" -Filter qconsole.log | Select-Object -First 1).FullName) {
+    $l = ($l -replace '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ?', '').Trim()
+    if ($l -match '^TOUR (\S+)') { $m = $Matches[1]; $r[$m] = @() } elseif ($l) { $r[$m] += @($l) }
   }
+  $r
 }
-# The client needs a screen; the runner's software Direct3D is enough to load a map and say what it made of it.
-foreach ($v in "plain", "packed") {
-  $p = Start-Process "$w\$v\fteqw64.exe" -WorkingDirectory "$w\$v" -ArgumentList "-nohome -condebug -window -width 1024 -height 640 -nosound +set vid_renderer d3d11 +set sv_public 0 +map qdc_e1" -PassThru
-  Start-Sleep 60
-  "client $v still running: $(-not $p.HasExited), memory {0:N0} MB" -f ($p.WorkingSet64 / 1MB)
-  Get-ChildItem -Recurse "$w\$v" -Filter "*.log" | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName | Select-Object -Last 25 }
-  if (-not $p.HasExited) { $p.Kill() }
+Add-Type -AssemblyName System.Drawing
+function Small($f) {
+  if (-not (Test-Path $f)) { return $null }
+  $i = [Drawing.Image]::FromFile($f); $s = New-Object Drawing.Bitmap $i, 32, 20; $o = @()
+  foreach ($y in 0..19) { foreach ($x in 0..31) { $c = $s.GetPixel($x, $y); $o += $c.R, $c.G, $c.B } }
+  $i.Dispose(); , $o
 }
+$a = Tour plain; $b = Tour packed; $bad = 0
+foreach ($m in $maps + "broken") {
+  $j = [bool]($b[$m] -match 'joined'); $j0 = [bool]($a[$m] -match 'joined')
+  $e = @($b[$m] -match "truncated|couldn't load|corrupt|isn't a lit|not found|decompress|xz")
+  $d = @(Compare-Object @($a[$m]) @($b[$m]) | ForEach-Object { $_.SideIndicator + $_.InputObject })
+  $p = Small "$w\plain\qdc\shots\$m.png"; $q = Small "$w\packed\qdc\shots\$m.png"; $diff = "no picture"; $avg = ""
+  if ($p -and $q) {
+    $n = 0; foreach ($k in 0..($p.Count - 1)) { $n += [Math]::Abs($p[$k] - $q[$k]) }; $diff = "{0:N1}" -f ($n / $p.Count)
+    $avg = "{0:N0}/{1:N0}" -f ($p | Measure-Object -Average).Average, ($q | Measure-Object -Average).Average
+  }
+  $ok = $j -and $j0 -and -not $e
+  if (($m -eq "broken") -eq $ok) { $bad++ }
+  "{0,-12} loads plain {1} packed {2}, errors {3}, picture brightness {4} differs by {5} of 255 {6}" -f $m, $j0, $j, $e.Count, $avg, $diff, ($d -join " | ")
+}
+"--- broken map says:"; $b["broken"] | Select-Object -First 6
+"WRONG: $bad"
 "DONE"
+if ($bad) { exit 1 }
