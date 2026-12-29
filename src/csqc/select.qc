@@ -124,9 +124,14 @@ void Sel_Old()
 		return;
 	b = Block_Get(File_All(OLD_HEROES), me);
 	if (b == "" && old_split)               // our number was forgotten: the host is the first of them
-		b = Block_Get(File_All(OLD_HEROES), Old_First());
+	{
+		me = Old_First();
+		b = Block_Get(File_All(OLD_HEROES), me);
+	}
 	if (b == "")
 		return;
+	if (old_split && Hero_Slot(Block_Id(b)))
+		b = Old_Tag(b);                     // that one came home from a friend's game
 	for (k = 0; k <= 4; k++)
 	{
 		one = Old_Hero(b, k);
@@ -135,7 +140,7 @@ void Sel_Old()
 	}
 	if (Hero_Chosen() == "")
 		Hero_Choose(Block_Id(b));
-	Old_Done(Block_Id(b));
+	Old_Done(me);
 }
 
 float se_ready;

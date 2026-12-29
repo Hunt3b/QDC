@@ -355,9 +355,24 @@ void CSEv_HeroUp_ffs(float i, float n, string s)
 // Heroes from before round 42: they were all here, and go home one by one
 // ---------------------------------------------------------------------------
 
+// Up to round 50 some never arrived: their player had another with the same number, and that
+// was taken for them. The copy of the old saved game still has them, so everybody is offered
+// theirs once more. (Whose game has them already says so: Old_Have.)
+#define OFFERED "qdc_offered.txt"
+string Old_Again(string me)
+{
+	string b;
+	if (me == cvar_string("qdc_me"))        // the host's, or a game out of a copy of the host's folder
+		return "";
+	b = Old_Copied(me);
+	return (b == "" || strstrofs(File_All(OFFERED), strcat(Block_Id(Old_Tag(b)), "\n"), 0) >= 0) ? "" : b;
+}
+
 void Hero_Moving(entity p)
 {
 	string b = Block_Get(File_All(OLD_HEROES), p.hero_me), one;
+	float again = (b == "");
+	b = Old_Tag(again ? Old_Again(p.hero_me) : b);
 	while (p.hero_moving <= 5)
 	{
 		one = Old_Hero(b, p.hero_moving - 1);
@@ -382,8 +397,13 @@ void Hero_Moving(entity p)
 	// They have them all
 	p.hero_moving = 0;
 	one = Old_Hero(b, 0);
-	Old_Done(p.hero_me);
-	bprint(p.netname, "'s heroes from the old saved game are on their own computer now\n");
+	if (!again)
+	{
+		Old_Done(p.hero_me);
+		bprint(p.netname, "'s heroes from the old saved game are on their own computer now\n");
+	}
+	if (b != "")
+		File_Put(OFFERED, strcat(File_All(OFFERED), Block_Id(b), "\n"));
 	if (!p.qdc_class)
 	{
 		if (p.hero_pick != "")
@@ -391,8 +411,6 @@ void Hero_Moving(entity p)
 		else
 			Hero_Fetch(p, Block_Id(one));
 	}
-	if (p.hero_moved > 1)
-		sprint(p, strcat("Your ", ftos(p.hero_moved), " heroes are on the title screen now: what was put aside for another class is one of its own\n"));
 }
 
 void CSEv_HeroGot_f(float i)
@@ -500,7 +518,7 @@ void CSEv_HeroHello_ssssf(string me, string id, string name, string here, float 
 		p.hero_count = count;
 	}
 	Old_Split();
-	if (Block_Get(File_All(OLD_HEROES), me) != "")
+	if (Block_Get(File_All(OLD_HEROES), me) != "" || (!p.hero_local && Old_Again(me) != ""))
 	{
 		p.hero_moving = 1;
 		Hero_Moving(p);
@@ -509,8 +527,8 @@ void CSEv_HeroHello_ssssf(string me, string id, string name, string here, float 
 	if (p.qdc_class)
 		return;
 	Hero_Fetch(p, id);
-	if (id == "" && p != edict_num(1) && File_All(OLD_HEROES) != "")
-		sprint(edict_num(1), strcat(p.netname, " has no hero. If one of the old ones is theirs, open the console and type: cmd qdc_waiting\n"));
+	if (p != edict_num(1) && File_All(OLD_HEROES) != "" && (me == cvar_string("qdc_me") || Old_Copied(me) == ""))
+		sprint(edict_num(1), strcat("Some heroes from before round 42 are still waiting here. If one is ", p.netname, "'s, open the console and type: cmd qdc_waiting\n"));
 }
 
 void Heroes_Frame()

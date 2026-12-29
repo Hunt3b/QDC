@@ -16,6 +16,7 @@
 #define HERO_HEAD "QDC hero 1\n"
 #define SAVE_FILE "qdc_save.txt"
 #define OLD_HEROES "qdc_old_heroes.txt"
+#define SAVE_BEFORE "qdc_save_before42"
 
 string File_All(string name)
 {
@@ -248,7 +249,7 @@ float Old_Split()
 		return TRUE;
 	for (i = 1; i < 50; i++)
 	{
-		name = strcat("qdc_save_before42", (i > 1) ? strcat("_", ftos(i)) : "", ".txt");
+		name = strcat(SAVE_BEFORE, (i > 1) ? strcat("_", ftos(i)) : "", ".txt");
 		if (File_All(name) == "")
 			break;
 	}
@@ -268,6 +269,33 @@ float Old_Split()
 		return FALSE;
 	old_split = TRUE;
 	return File_Put(SAVE_FILE, all);
+}
+
+// Someone who played alone and in a friend's game has an old hero in each, and both go by
+// the number of that one computer. So whoever comes out of somebody else's saved game gets
+// a longer one, which is the same again if it takes two tries. "number-1234", "number-1234w2"
+string Old_Tag(string b)
+{
+	string id = Block_Id(b);
+	if (b == "" || strstrofs(id, "-", 0) >= 0)
+		return b;
+	return strcat("H|", id, strcat("-", substring(digest_hex("MD4", b), 0, 6)), substring(b, strlen(id) + 2, -1));
+}
+
+string Old_Copied(string id)                // as they were in the copy of the old saved game
+{
+	string b, all;
+	float i;
+	for (i = 1; i < 50; i++)
+	{
+		all = File_All(strcat(SAVE_BEFORE, (i > 1) ? strcat("_", ftos(i)) : "", ".txt"));
+		if (all == "")
+			return "";
+		b = Block_Get(all, id);
+		if (b != "")
+			return b;
+	}
+	return "";
 }
 
 string Old_First()                          // who is the first of them?
@@ -319,4 +347,36 @@ string Old_Hero(string b, float which)
 		for (i = 0; i < SKILLS; i++)
 			k = strcat(k, i ? "|0" : "0");
 	return strcat(sprintf("H|%sw%g|%g|0|3|0|0", id, which, which), sprintf("|0|0|%g|", lv), Hero_ClassName(which), sprintf("\nV|1\nS|%g|%g|", lv, xp), k, "\n", items, "E\n");
+}
+
+// Is this one, out of somebody else's saved game, here already? Rounds 42 to 50 gave them no
+// number of their own, and those may have come over, or been taken for one we had ourselves.
+float Old_Have(string b)
+{
+	string id = Block_Id(b), plain, mine;
+	float at = strstrofs(id, "-", 0), w, n, c = stof(Block_Word(b, 2));
+	if (Hero_Slot(id))
+		return TRUE;
+	if (at < 0)
+		return FALSE;
+	w = strstrofs(id, "w", at);
+	plain = strcat(substring(id, 0, at), (w < 0) ? "" : substring(id, w, -1));
+	mine = Old_Hero(Old_Copied(substring(id, 0, at)), (w < 0) ? 0 : stof(substring(id, w + 1, 1)));
+	if (mine != "")
+		return FALSE;                       // the one that goes by that number is ours
+	n = Hero_Slot(plain);
+	if (n)
+	{
+		mine = Hero_Read(n);
+		return stof(Block_Word(mine, 2)) == c && stof(Block_Word(mine, 9)) >= stof(Block_Word(b, 9));
+	}
+	for (n = 1; n < 99; n++)
+	{
+		mine = Hero_BlockOf(sprintf("qdc_hero_deleted%g.txt", n));
+		if (mine == "")
+			return FALSE;
+		if (Block_Id(mine) == plain)
+			return TRUE;                    // they came, and were sent away
+	}
+	return FALSE;
 }

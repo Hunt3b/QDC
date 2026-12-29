@@ -1,8 +1,13 @@
-# QDC: Quake Dungeon Crawler (prototype, round 50)
+# QDC: Quake Dungeon Crawler (prototype, round 51)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 50:**
+**New in round 51:**
+
+- **Old heroes that went missing come back.** Since round 42, somebody who had played alone and also in a friend's game could join that friend and never get the hero they had there. Join once more and it is added to your title screen, beside the ones you have. Leave to the title screen to choose it.
+- **The host is told** when heroes from before round 42 are still waiting and the game can't tell whose they are.
+
+**From round 50:**
 
 - **Most doors are shut now**, in every town. Click one to open it. Some are locked, and you can tell which ones have somebody in.
 - **There is supper on**, in the houses that can afford it.
@@ -553,6 +558,7 @@ step. The level itself is dealt again when you come back.
 **Heroes from before round 42** wait on the computer that hosted them, and move when their player joins from
 the computer they always played on. If a friend has a new computer, the game can't tell who they are. Then the host opens the
 console and types `cmd qdc_waiting`, which lists the ones still there, and `cmd qdc_handover 2 Dave`, which gives the second to Dave.
+It comes as a hero of its own and changes nothing about the ones Dave has. The same goes for a friend whose game was copied from the host's folder.
 
 ## Exploring
 

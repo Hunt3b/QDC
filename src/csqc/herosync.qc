@@ -84,10 +84,14 @@ void Hero_Piece()
 		return;
 	b = Block_Unpack(b);
 	id = Block_Id(b);
-	if (!mine && Hero_Slot(id))
+	if (!mine && Old_Have(b))
 		ok = TRUE;                          // from an old saved game, and we have them: they have moved on since
 	else
+	{
 		ok = Hero_Store(b);
+		if (ok && !mine)
+			print(Block_Word(b, 10), ", level ", Block_Word(b, 9), strcat(" ", Hero_ClassName(stof(Block_Word(b, 2))), ", is on your title screen now, from the old saved game. To play them, leave and choose them there\n"));
+	}
 	if (ok && mine)
 		Hero_Choose(id);
 	sendevent("HeroHave", "sf", id, ok);
