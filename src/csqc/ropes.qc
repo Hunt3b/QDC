@@ -33,14 +33,14 @@ vector Rope_Where(vector org)
 	return rope_was + (Rope_End(rope_mine, time) - ROPE_HANDS - rope_was) * min(1, (time - rope_got) / ROPE_SLIP);
 }
 
-void Rope_Strand(vector a, vector b, float w, vector c)
+void Rope_Strand(vector a, vector b, float w, vector c, float al)
 {
 	vector s = normalize(crossproduct(b - a, cam_origin - a)) * w;
 	R_BeginPolygon("qdc_flat", 0);
-	R_PolygonVertex(a - s, '0 0 0', c, 1);
-	R_PolygonVertex(a + s, '0 0 0', c, 1);
-	R_PolygonVertex(b + s, '0 0 0', c, 1);
-	R_PolygonVertex(b - s, '0 0 0', c, 1);
+	R_PolygonVertex(a - s, '0 0 0', c, al);
+	R_PolygonVertex(a + s, '0 0 0', c, al);
+	R_PolygonVertex(b + s, '0 0 0', c, al);
+	R_PolygonVertex(b - s, '0 0 0', c, al);
 	R_EndPolygon();
 }
 
@@ -58,8 +58,9 @@ float Rope_Predraw()
 		p = top + (end - top) * k + side * sin(k * 3.1416);
 		vector c = ((i & 1) ? '0.66 0.54 0.36' : '0.5 0.4 0.26');
 		c = [c_x * light_x, c_y * light_y, c_z * light_z];
-		Rope_Strand(was, p, 2.7, c * 0.45);
-		Rope_Strand(was, p, 1.7, c);
+		float al = bound(0, (k - 0.04) * 2.2, 1);              // (out of the dark up there)
+		Rope_Strand(was, p, 2.7, c * 0.45, al);
+		Rope_Strand(was, p, 1.7, c, al);
 		was = p;
 	}
 	entity e = spawn();

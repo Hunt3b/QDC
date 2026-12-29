@@ -53,9 +53,9 @@ class Crack(Gorge):
         return self.pos(0, y1 - .5)[1], self.pos(0, y2 + .5)[1]
 
     def rope(self, x, y, high=286, reach=250):
-        """y in units. A beam from wall to wall, and what hangs off it."""
+        """y in units. It comes down out of the dark. (There was a beam from wall to wall. Seen
+        from above it was a black bar across the ledge you are jumping for)"""
         px = self.pos(x, 0)[0]
-        self.detail += [box(px - 9 * TILE, y - 8, high, px + 9 * TILE, y + 8, high + 15, "vil_beam"), box(px - 12, y - 11, high - 5, px + 12, y + 11, high + 18, "clt_rope", scale=.5)]
         self.ents.append(("qdc_rope", (px, y, high), dict(height=reach)))
         self.ents.append(("light", (px, y, 110), dict(light=560, _color="0.8 0.93 1")))
         self.ents.append(("light", (px, y, -330), dict(light=620, _color="0.35 0.75 0.8")))
