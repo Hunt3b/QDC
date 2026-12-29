@@ -7,6 +7,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **People have started leaving their doors open.** Not everybody will be pleased to see you.
 - **There are pots.** Nobody has ever asked why they get broken.
 - **Old Charcoal Joss has gone home.** Ask by the water.
+- **This update is about 25 MB** from round 45.
 
 Things people have been saying:
 
