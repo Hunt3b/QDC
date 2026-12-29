@@ -13,6 +13,7 @@
 	../shared/skills.qc
 	../shared/grafts.qc
 	../shared/threat.qc
+../shared/songs.qc
 	defs.qc
 	util.qc
 	growth.qc
