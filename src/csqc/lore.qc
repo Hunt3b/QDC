@@ -34,6 +34,12 @@ string Lore_Name(float who)
 	case 43: return "Tam Oakum, Caulker";
 	case 44: return "Nonna Brack";
 	case 45: return "The Tide-Waiter";
+	// The Goose & Gallows (src/ssqc/tavern.qc)
+	case 50: return "Little Osric";
+	case 51: return "Fenn Halfchord";
+	case 52: return "Bet Sorrel";
+	case 53: return "Mrs. Quill";
+	case 54: return "Brother Pascoe, Lapsed";
 	}
 	return "";
 }
@@ -67,6 +73,11 @@ string Lore_Face(float who)
 	case 43: return "p33";
 	case 44: return "p34";
 	case 45: return "p35";
+	case 50: return "t50";
+	case 51: return "t51";
+	case 52: return "t52";
+	case 53: return "t53";
+	case 54: return "t54";
 	}
 	return "h1";
 }
@@ -99,6 +110,11 @@ string Lore_Greeting(float who)
 	case 43: return "Talk to this side, I've oakum in the other. What d'you want to know?";        // Tam Oakum
 	case 44: return "Sit down, you're letting the light out. Ask me anything, dear, only not about the boys.";        // Nonna Brack
 	case 45: return "You can wait with me. I don't mind. Ask quietly, or we'll miss it.";        // The Tide-Waiter
+	case 50: return "Go on. I'm not going anywhere. That's the job.";        // Little Osric
+	case 51: return "A question! From the audience! I've not had one of those since the thing with the bucket.";        // Fenn Halfchord
+	case 52: return "Is it a drink question? No? Oh, that's nice. I'll put my elbow down for this.";        // Bet Sorrel
+	case 53: return "Questions are free, dear. It's the answers that keep a roof over us. It did keep a roof over us.";        // Mrs. Quill
+	case 54: return "Confession, or dice? I still do both. I'm better at one of them.";        // Brother Pascoe, Lapsed
 	}
 	return "";
 }
@@ -275,6 +291,32 @@ string Lore_Ask(float who, float i)
 	case 451: return "What do you hear, down there?";
 	case 452: return "Did the men in green come here?";
 	case 453: return "There used to be another moon?";
+	// Little Osric
+	case 500: return "Why no blades?";
+	case 501: return "What happens if I lose?";
+	case 502: return "Who is barred?";
+	case 503: return "What did he do?";
+	case 504: return "Is he in there now?";
+	// Fenn Halfchord
+	case 510: return "What are you playing?";
+	case 511: return "Do you ever stop?";
+	case 512: return "Do you know any songs about the thing below?";
+	// Bet Sorrel
+	case 520: return "What is in the drinks?";
+	case 521: return "And the bucket?";
+	case 522: return "Who drinks here?";
+	case 523: return "Are you all right?";
+	// Mrs. Quill
+	case 530: return "Who are you?";
+	case 531: return "What do you sell?";
+	case 532: return "Why the goose, and why the gallows?";
+	case 533: return "Do you hear anything from below?";
+	case 534: return "Who is the gentleman in the corner?";
+	// Brother Pascoe, Lapsed
+	case 540: return "What are the odds?";
+	case 541: return "What if I put my armour on it?";
+	case 542: return "Do you cheat?";
+	case 543: return "Why did you leave the Lamp?";
 	}
 	return "";
 }
@@ -368,6 +410,12 @@ float Lore_After(float who, float i)
 	case 424: return 3;
 	case 432: return 1;
 	case 453: return 1;
+	case 501: return 0;
+	case 503: return 2;
+	case 504: return 3;
+	case 512: return 1;
+	case 521: return 0;
+	case 541: return 0;
 	}
 	return -1;
 }
@@ -543,6 +591,32 @@ string Lore_Answer(float who, float i)
 	case 451: return "Walking. Something with too many feet to be in step with itself. And under that, further down, bells, and under that somebody counting, and they've got to a very big number. And then on some nights it all stops at once. That's worst. That's when it's listening to me.";
 	case 452: return "Six of them, with a box on legs. They were ever so excited. They said the water hadn't gone away, it had only gone somewhere, and wasn't that wonderful. Then the box said something, and they stopped saying it was wonderful. They went east. They left me a sandwich.";
 	case 453: return "A little one. Followed the big one about like a dog. You never see it in the paintings, people think the painter put it in by mistake and scraped it off. It went the same night. I expect it followed the water. I expect it's looking up at us now, from wherever that is, waiting for us to come in.";
+	// Little Osric
+	case 500: return "There's a fight in there most nights. It's a good fight. It's got regulars. If somebody brings an axe to it, that's not a fight any more, that's an evening I've got to explain. So, fists. If it's on, get stuck in, and if somebody draws his arm back, step out of the way of it.";
+	case 501: return "You wake up about there, where the puddle is. You'll be a bit lighter. I don't know who does that. I've asked. They all looked at their boots, and they were all new boots.";
+	case 502: return "Nobody's barred. Everybody deserves a second go. I let a man back in who'd bitten me. One fella's barred. Green hood. Bow. Teeth. If you ask me what he did I'll have to sit down.";
+	case 503: return "There was a goose. There was a bet. There was, before that, a roof. I'm not going to say any more. I was fond of that goose. She used to do Thursdays on the door.";
+	case 504: return "No. I check. I shout in and ask, every few minutes, and somebody always shouts back that he isn't. You can't say fairer than that.";
+	// Fenn Halfchord
+	case 510: return "It's called 'The Goose Went Over the Gallows', and it has forty-one verses, and it's about tax. You have to listen to the words. Please don't listen to the words.";
+	case 511: return "I stopped once, in the spring. It went ever so quiet. And then, under the floor, something was still humming it. So I came back in on the chorus. We've not spoken of it. It keeps very good time.";
+	case 512: return "One. I learned it off the fiddler here before me. It goes along nicely, and then there's three notes at the end that aren't in it, and you want to play them again. He did. I'd leave that one alone, if somebody hums it at you. Hum something else back.";
+	// Bet Sorrel
+	case 520: return "The Stout, you'll hit like a church falling over, and miss like one. The Comfort takes the hurt off, and the hurry. The Biddy's quick, and thins your skin. Goose Water, you'll run, and you'll hop. It's one or another, love, they don't share. It wears off in four minutes or so, or if you die.";
+	case 521: return "It's the ends of all of those. You'll get one of them, and it'll stay twice as long, and I couldn't tell you which. I've stopped looking. It's cheaper. There's always somebody who asks for it twice.";
+	case 522: return "Them as has nothing to get up for. Two of the Watch, when they're supposed to be on the wall. A man who's been dead since Lammas, but he pays, so I've not said anything. And a hatstand. We never bought a hatstand.";
+	case 523: return "...Nobody's asked me that. Hang on. No, it's gone. I'm fine, love. My feet stopped in the autumn, and I just go along with them.";
+	// Mrs. Quill
+	case 530: return "I'm who people tell. There's one in every town. Generally they're not very nice about her, and generally they're not very nice about her quietly, and then I hear about that as well.";
+	case 531: return "What I've heard. What's hidden, what's hunting you, and what's going on past the gate this very day. If it isn't true I don't sell it. There's plenty of places you can get the other sort for nothing.";
+	case 532: return "This was the hangman's house. He kept geese. The last fellow he was sent for said he'd sooner have a drink, and the hangman thought about it, and got two mugs. It's been a public house since. The goose came with the lease.";
+	case 533: return "I used to have a boy who listened at the well for me. Good ears. He came to me one evening and said it had asked him what I'd like to know. I paid him off, and sealed the well, and I've not stopped thinking about it. It's a very good question. That's what's wrong with it.";
+	case 534: return "I see no gentleman. I see an item of furniture with a quiver on it. It's cheaper than having him outside, where he'd do it to somebody else's roof.";
+	// Brother Pascoe, Lapsed
+	case 540: return "Two dice each, high man takes it. A tie's mine, it has to be, I've a lamp to keep lit. Two sixes pays double on your stake. Two sixes on a proper stake, and I'll go under the table for something. It's not always been mine, what's under the table.";
+	case 541: return "Then it's one throw, for keeps. If you win, you get something as good or better. If I win, I've a new coat, and you've a brisk walk home. I won't take the famous stuff. It has people attached.";
+	case 542: return "I'm a man of God! ...Which is to say, I believe in helping things along. If you ever happen to see something you shouldn't in my sleeve, say so, and I'll give you your money back. Everybody else'll hear you say it, mind.";
+	case 543: return "We rang the hours to keep them in order. I rang them for fourteen years. One night I dozed, and never rang three. And there wasn't one. It went two, and then it went four. I've been playing for what was in it ever since.";
 	}
 	return "";
 }

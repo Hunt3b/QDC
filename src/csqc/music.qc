@@ -27,6 +27,7 @@ string Music_Boss(float lv)
 
 string Music_Place(float lv)
 {
+	if (getstatf(STAT_QDC_TAVERN)) return (getstatf(STAT_QDC_TAVERN) == 2) ? "qdc_brawl" : "qdc_tavern";
 	if (lv == 0) return (getstatf(STAT_QDC_INVILLAGE) == 2) ? "qdc_wilds" : "qdc_village";
 	if (Place_North(lv)) return "qdc_rime";
 	if (lv == PLACE_UNDER || lv == PLACE_HALLS) return "qdc_vambrace";
@@ -53,15 +54,16 @@ void Music_Update()
 		music_since = time;
 	}
 	// Out of the gate and straight back in shouldn't restart anything.
-	float settled = (isboss || !music_now || time - music_since > 0.8 || time < music_since);
+	float fight = (want == "qdc_brawl" || music_now == "qdc_brawl");       // (the bard doesn't wait either)
+	float settled = (isboss || fight || !music_now || time - music_since > 0.8 || time < music_since);
 	if (music_want != music_now && settled)
 	{
-		music_fade -= frametime / (isboss ? 0.25 : 1.6);
+		music_fade -= frametime / ((isboss || fight) ? 0.25 : 1.6);
 		if (music_fade <= 0 || !music_now)
 		{
 			music_now = music_want;
 			localcmd(strcat("music ", music_now, "\n"));
-			music_fade = isboss ? 1 : 0.05;
+			music_fade = (isboss || fight) ? 1 : 0.05;
 		}
 	}
 	else

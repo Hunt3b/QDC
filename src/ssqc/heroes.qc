@@ -20,8 +20,6 @@
 #define HERO_PATIENCE 40                   // seconds
 
 void Save_Soon();
-.string save_id;                 // which hero this is
-.string hero_name;
 .string hero_me;                 // the number of their game: whose the heroes from before are
 .string hero_was;                // as last saved
 .float hero_count;               // how often that has been

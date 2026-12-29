@@ -136,6 +136,8 @@ string Archer_Next(entity p)
 {
 	string s = Archer_Line(self.fk_say);
 	self.fk_say += 1;
+	if (Tavern_In(self.origin))
+		return Tavern_Archer(self.fk_say);       // (nothing falls off a cart in there: it would be missed)
 	self.ar_met += 1;
 	if (self.ar_met == 2)
 	{
@@ -286,7 +288,8 @@ void Archer_Place()
 
 float Archer_Country()
 {
-	return place_num == PLACE_TOWN || place_num == PLACE_WOODS || place_num == PLACE_FELL || place_num == PLACE_RIME || place_num == PLACE_ASH;
+	// (in Hallowmere he is in the Goose & Gallows, where he isn't allowed)
+	return place_num == PLACE_WOODS || place_num == PLACE_FELL || place_num == PLACE_RIME || place_num == PLACE_ASH;
 }
 
 float ar_drawn;             // 1: about, and waiting for a bad moment. 2: come, or not coming

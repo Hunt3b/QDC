@@ -22,7 +22,6 @@
 
 // Client-side entity types sent by the server (first byte of each update)
 #define CSENT_LOOT    1
-#define CSENT_SHRINE  2
 
 // Round 3
 #define STAT_QDC_ROCKETS    53  // explosive ammo (grenade and rocket launchers)
@@ -87,7 +86,7 @@
 #define EVT_NOTE       15    // something somebody wrote: title, words (no title: put it away)
 #define EVT_STASH_GONE 16    // something you took out of your chest in the town
 #define EVT_STASH_ITEM 17    // and something in it
-#define EVT_TALK       19    // somebody you spoke to answers: who, whether you asked for more, words, the line about work ("" = none)
+#define EVT_TALK       19    // somebody you spoke to answers: who, whether you asked for more, words, the line about work ("" = none), what else they have for you, with "|" between
 #define HERO_PIECE     700   // letters of a hero that travel at once (ssqc/heroes.qc, csqc/herosync.qc)
 #define EVT_HERO       18    // one piece of a hero for their file: which, of how many, whether it is the one being played, the piece
 #define EVT_HEROASK    9     // the server wants this piece of that hero
@@ -179,6 +178,9 @@ float delve_hall;            // the level a random dungeon ends on (src/ssqc/del
 
 // Round 33: the team's rules, giving things away, getting friends back on their feet
 #define STAT_QDC_RULES      96  // 1 = heroes pass through each other, + 2 x the difficulty, + 256 for the host
+#define STAT_QDC_DRINK      97  // what they had last at the Goose & Gallows (DRINK_* in ssqc/tavern.qc), 0 = it has worn off
+#define STAT_QDC_DRUNK      98  // and when it does
+#define STAT_QDC_TAVERN     99  // 1 = in there, 2 = and there is a fight on
 #define TIER_MAX 100
 #define SIGN_HEAL 1
 #define SIGN_BUFF 2
@@ -191,6 +193,13 @@ float delve_hall;            // the level a random dungeon ends on (src/ssqc/del
 #define MARK_WAVE 6         // a ring running outwards, to jump over
 #define MARK_DAZE 7         // the same, and it stuns
 #define WAVE_SPEED 220
+
+// The Goose & Gallows: the inside of its walls (tools/tavern.py), and where you are put out
+#define TAVERN_X1 650
+#define TAVERN_X2 1208
+#define TAVERN_Y1 -1080
+#define TAVERN_Y2 -584
+#define TAVERN_ALLEY '606 -960 26'
 
 // The chest is a "vendor" of this kind. How many squares it has:
 #define VENDOR_STASH 8

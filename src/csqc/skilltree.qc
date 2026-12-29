@@ -212,7 +212,7 @@ void Sk_Hud(vector p, float ss, float step, float u)
 float Buff_Slot(vector p, string pic, string name, float ends, float full, vector col, float u)
 {
 	float left = ends - time, sz = 20 * u;
-	if (left <= 0 || left > 60)
+	if (left <= 0 || (left > 60 && full < 60))
 		return p_x;
 	float blink = (left < 2 && full > 2) ? 0.55 + 0.45 * sin(time * 14) : 1;
 	drawfill(p - [1.2 * u, 1.2 * u, 0], [sz + 2.4 * u, sz + 2.4 * u, 0], col * 0.8, 0.9 * blink, 0);
@@ -239,5 +239,8 @@ void Buffs_Hud(vector p, float u)
 		p_x = Buff_Slot(p, "ps_spd", "PACK HUNTER", getstatf(STAT_QDC_HASTE), 6, '0.55 0.95 0.45', u);
 	else
 		p_x = Buff_Slot(p, "ab13", "CIRCLE", getstatf(STAT_QDC_HASTE), 0, '0.4 1 0.7', u);
-	Buff_Slot(p, "ab16", "SHROUD", getstatf(STAT_QDC_SHROUD), 6, '0.7 0.75 0.85', u);
+	p_x = Buff_Slot(p, "ab16", "SHROUD", getstatf(STAT_QDC_SHROUD), 6, '0.7 0.75 0.85', u);
+	k = getstatf(STAT_QDC_DRINK);
+	if (k)
+		Buff_Slot(p, "potion", (k == 1) ? "STOUT" : ((k == 2) ? "COMFORT" : ((k == 3) ? "BIDDY" : "GOOSE WATER")), getstatf(STAT_QDC_DRUNK), 480, (k == 1) ? '0.9 0.65 0.35' : ((k == 2) ? '0.6 0.8 0.95' : ((k == 3) ? '1 0.4 0.3' : '0.6 0.95 0.75')), u);
 }

@@ -9,10 +9,12 @@
 #define TALK_BYE 99
 #define TALK_ELSE 98
 #define TALK_WORK 97         // something about work: ssqc/quests.qc says what
+#define TALK_DEAL 80         // and up: something they have for you, for a price (ssqc/tavern.qc)
 float talk_who;              // whom the window is about: Folk_Who in ssqc/town.qc
 float talk_said;             // which answer is showing, -1 = the greeting, TALK_ELSE = what is on their mind
 string talk_words;           // which is this
 string talk_work;            // what you can say about work, "" = nothing
+string talk_deals;           // what they have for you, with "|" between, "" = nothing
 float talk_since, talk_began;
 float talk_hover;            // the question under the cursor, or TALK_BYE or TALK_ELSE, -1 = none
 float talk_top;              // where the window begins
@@ -39,6 +41,8 @@ void Talk_Read()
 	talk_words = strzone(s);
 	s = readstring();
 	talk_work = (s == "") ? "" : strzone(s);
+	s = readstring();
+	talk_deals = (s == "") ? "" : strzone(s);
 	if (more && (!talk_open || who != talk_who))
 		return;
 	if (!talk_open || who != talk_who)
@@ -108,6 +112,11 @@ float Talk_Click(float button)
 		localsound("misc/menu1.wav", 0, 0.5);
 		localcmd("cmd qdc_talk 3\n");
 	}
+	else if (button == 1 && talk_hover >= TALK_DEAL)
+	{
+		localsound("misc/menu1.wav", 0, 0.5);
+		localcmd(sprintf("cmd qdc_talk %g\n", 10 + talk_hover - TALK_DEAL));
+	}
 	else if (button == 1)
 		Talk_Pick(talk_hover);
 	return TRUE;
@@ -139,7 +148,7 @@ void Talk_Draw(float w, float h, float u)
 		s = (talk_said < 0) ? Lore_Greeting(talk_who) : Lore_Answer(talk_who, talk_said);
 	// As high as what is said needs it (written once where nobody sees it, to measure it)
 	float body = max(face, 14 * u + Hud_Wrap('-9000 0 0', s, fs, textw, '1 1 1'));
-	float work = (talk_work != "") ? 1 : 0, rows = talk_n + work + 2;
+	float work = (talk_work != "") ? 1 : 0, deals = (talk_deals != "") ? tokenizebyseparator(talk_deals, "|") : 0, rows = talk_n + deals + work + 2;
 	float high = body + 17 * u + rows * row;
 	talk_size = [wide, high, 0];
 	talk_pos = [(w - wide) / 2, h - high - 52 * u, 0];
@@ -160,10 +169,10 @@ void Talk_Draw(float w, float h, float u)
 	talk_hover = -1;
 	for (i = 0; i < rows; i++)
 	{
-		// The questions, then work if there is any, and then two that are always there
+		// The questions, what they have for you, work if there is any, and then two that are always there
 		float what = i;
 		if (i >= talk_n)
-			what = (work && i == talk_n) ? TALK_WORK : ((i == rows - 1) ? TALK_BYE : TALK_ELSE);
+			what = (i < talk_n + deals) ? TALK_DEAL + i - talk_n : (work && i == talk_n + deals) ? TALK_WORK : ((i == rows - 1) ? TALK_BYE : TALK_ELSE);
 		float over = Inv_CursorIn(p, [wide - 14 * u, row, 0]);
 		if (over)
 		{
@@ -175,10 +184,17 @@ void Talk_Draw(float w, float h, float u)
 			c = '0.56 0.48 0.38';               // you know that already
 		if (what == TALK_WORK)
 			c = '1 0.85 0.25' * (0.9 + 0.1 * sin(time * 4));
+		else if (what >= TALK_DEAL && what < TALK_WORK)
+			c = '0.95 0.78 0.3';
 		if (over)
 			c = '1 0.92 0.75';
 		if (what == TALK_WORK)
 			s = strcat("!  ", talk_work);
+		else if (what >= TALK_DEAL && what < TALK_WORK)
+		{
+			tokenizebyseparator(talk_deals, "|");
+			s = strcat("-  ", argv(what - TALK_DEAL));
+		}
 		else if (i < talk_n)
 			s = strcat(ftos(i + 1), ". ", Lore_Ask(talk_who, talk_ask[i]));
 		else

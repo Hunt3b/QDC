@@ -411,6 +411,7 @@ void Prize_Leave();        // quests.qc
 void Level_Change()
 {
 	Prize_Leave();
+	Drinks_Keep();
 	Nem_Wounds();
 	// Monsters are placed before anyone has joined the new level, so leave
 	// word of how hard to make it.
@@ -507,7 +508,7 @@ void Exit_Think()
 		if (time > self.pain_finished)
 		{
 			self.pain_finished = time + 3;
-			centerprint(p, "Choose a class first:\nstep onto one of the four shrines");
+			centerprint(p, "Choose a class first:\nclick one of the cards, or press 1 to 4");
 		}
 		return;
 	}

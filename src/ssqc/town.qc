@@ -258,6 +258,8 @@ string Folk_Name(float k)
 {
 	if (k == FOLK_ARCHER)
 		return "Alatreon";
+	if (Tavern_Kind(k))
+		return Tavern_Name(k);
 	if (place_num == PLACE_MARROW)
 		return Marrow_Name(k);
 	if (place_num == PLACE_FELL)
@@ -292,11 +294,13 @@ string Elder_Line(float n)
 	}
 	if (n == 10 || n == 11)
 		return Elder_Wood(n - 10);
-	return "Choose your calling at the stones, and go in when you are ready. Four halls down. Then the thing itself. It is never the same thing twice.";
+	return "Go in when you are ready. Four halls down. Then the thing itself. It is never the same thing twice.";
 }
 
 string Folk_Line(float k, float n, float runs)
 {
+	if (Tavern_Kind(k))
+		return Tavern_Line(k, n);
 	if (n % 5 == 3 && k != FOLK_ELDER && place_num != PLACE_FELL)
 		return Wcc_Rumour(k, floor(n / 5) + k * 5);        // everybody has heard something
 	if (place_num == PLACE_MARROW)
@@ -410,6 +414,7 @@ string Folk_Taint(float parts, float n)
 // Which picture (tools/make_portraits.py): in Marrowby each has a face of their own
 float Folk_Face(float k)
 {
+	if (Tavern_Kind(k)) return min(k, 55);
 	if (k == FOLK_REEVE) return 5;
 	if (k == FOLK_SEXTON) return 6;
 	if (k == FOLK_BURNER) return 7;
@@ -420,6 +425,7 @@ float Folk_Face(float k)
 string Folk_Town(float k)
 {
 	if (k == FOLK_ARCHER) return "x";
+	if (Tavern_Kind(k)) return "t";
 	if (place_num == PLACE_MARROW) return "m";
 	if (place_num == PLACE_FELL) return "f";
 	if (place_num == PLACE_RIME) return "n";
@@ -430,6 +436,8 @@ string Folk_Town(float k)
 // Some of them can be asked things (src/csqc/lore.qc)
 float Folk_Asks(float k)
 {
+	if (Tavern_Kind(k))
+		return k < 55;
 	if (k == FOLK_ARCHER)
 		return TRUE;
 	if (place_num == PLACE_FELL)
@@ -459,12 +467,12 @@ float Folk_Listen()
 		float far = FlatDist(p.origin, self.origin);
 		if (p.qdc_talk != me)
 		{
-			if (far > 110 || p.health <= 0 || (p.qdc_talk && time < p.talk_seen + 0.5))
+			if (far > ((Tavern_Kind(self.qdc_kind) && self.qdc_kind != 50) ? 150 : 110) || p.health <= 0 || (p.qdc_talk && time < p.talk_seen + 0.5))
 				continue;                // with somebody else
 			p.qdc_talk = me;
 			p.qdc_asking = FALSE;
 		}
-		else if (far > 140 || p.health <= 0)
+		else if (far > (Tavern_Kind(self.qdc_kind) ? 170 : 140) || p.health <= 0)
 		{
 			p.qdc_talk = p.qdc_asking = 0;
 			continue;
@@ -523,7 +531,7 @@ float Quest_Owes(entity p, entity f);
 // there is one who doesn't mind.
 float Folk_Brave(float k)
 {
-	return k == FOLK_ARCHER || (k == FOLK_MONK && place_num == PLACE_TOWN) || (k == FOLK_WIDOW && place_num == PLACE_MARROW) || k == 10 || k == FOLK_CARVER || k == FOLK_PRIEST || k == FOLK_TIDE;
+	return k == FOLK_ARCHER || Tavern_Kind(k) || (k == FOLK_MONK && place_num == PLACE_TOWN) || (k == FOLK_WIDOW && place_num == PLACE_MARROW) || k == 10 || k == FOLK_CARVER || k == FOLK_PRIEST || k == FOLK_TIDE;
 }
 float Folk_Fears(float k, entity p) { return Graft_Count(p) >= CORRUPT_BEAST && !Folk_Brave(k); }
 
@@ -572,6 +580,7 @@ void Folk_Address(entity p, entity f, float more)
 			WriteByte(MSG_MULTICAST, more);
 			WriteString(MSG_MULTICAST, (Quest_Owes(p, f) && Folk_Fears(f.qdc_kind, p)) ? "It's done, is it? Good. Good! Don't come any closer. Take it off the wall, and go." : s);
 			WriteString(MSG_MULTICAST, Quest_Row(p, f));
+			WriteString(MSG_MULTICAST, Tavern_Deals(p, f));
 			Evt_End(p);
 		}
 	}
@@ -585,7 +594,8 @@ void Folk_Address(entity p, entity f, float more)
 	self = oself;
 }
 
-// n: 0 goodbye, 1 the key to speak to whoever is nearest, 2 "anything else?", 3 the line about work
+// n: 0 goodbye, 1 the key to speak to whoever is nearest, 2 "anything else?", 3 the line about work,
+// 10 and up: something they have for you (Tavern_Deals)
 void Folk_Command(entity p, float n)
 {
 	entity e, best = world;
@@ -597,12 +607,14 @@ void Folk_Command(entity p, float n)
 		p.qdc_asking = FALSE;
 		return;
 	}
-	if (n == 2 || n == 3)
+	if (n == 2 || n == 3 || n >= 10)
 	{
 		best = p.qdc_talk ? edict_num(floor(p.qdc_talk / 64)) : world;
 		if (best.classname == "townsfolk" && p.qdc_asking)
 		{
-			if (n == 3)
+			if (n >= 10)
+				Tavern_Deal(p, best, n - 10);
+			else if (n == 3)
 				Quest_Asked(p, best);
 			else
 				Folk_Address(p, best, TRUE);
@@ -610,11 +622,18 @@ void Folk_Command(entity p, float n)
 		return;
 	}
 	for (e = findradius(p.origin, 170); e; e = e.chain)
-		if (e.classname == "townsfolk" && (d = FlatDist(e.origin, p.origin)) < near)
+	{
+		if (e.classname != "townsfolk")
+			continue;
+		d = FlatDist(e.origin, p.origin);
+		if (Tavern_Kind(e.qdc_kind))
+			d += (e.qdc_kind >= 55) ? 60 : -20;      // there is a table in the way, or somebody in front
+		if (d < near)
 		{
 			best = e;
 			near = d;
 		}
+	}
 	if (best)
 		Folk_Address(p, best, FALSE);
 }

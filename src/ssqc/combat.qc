@@ -93,6 +93,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	hit_kind = 0;
 	if (!targ.takedamage || time < targ.protect_until)
 		return;
+	if (targ.classname == "brawler")
+		return;                  // that is between them and somebody's fists (tavern.qc)
 	if (targ.hz_core)
 	{
 		// One link of a long thing. A blast that catches many links at once
@@ -203,6 +205,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		}
 	}
 
+	if (targ.dr_kind)
+		damage = damage * Drink_Takes(targ);
 	if (time < targ.ward_until)
 		damage = damage * (1 - targ.ward / 100);
 	if (time < targ.oath_until)

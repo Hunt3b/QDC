@@ -53,6 +53,12 @@ void Player_StartSwing()
 {
 	self.ambush = 0;
 	Shroud_End(self);
+	if (Tavern_In(self.origin))
+	{
+		Tavern_Punch();
+		return;
+	}
+	self.tv_punch = FALSE;
 	if (time - self.last_swing > COMBO_WINDOW)
 		self.combo = 0;
 
@@ -63,7 +69,7 @@ void Player_StartSwing()
 	self.last_swing = time;
 
 	self.swing_heavy = heavy;
-	self.swing_dir = Player_AimDir();
+	self.swing_dir = Drink_Aim(self, Player_AimDir());
 	self.angles_y = vectoyaw(self.swing_dir);
 	self.swing_start = time;
 
@@ -75,6 +81,7 @@ void Player_StartSwing()
 		dur = dur / (1 + self.haste_atk / 100);
 	if (time < self.fx_cold_until)
 		dur = dur * 1.25;
+	dur = dur / Drink_Haste(self);
 	self.leg_echo = FALSE;
 	if (heavy)
 		dur = dur * (autocvar_qdc_heavy_time / autocvar_qdc_swing_time);
@@ -112,6 +119,7 @@ float Player_RollDamage(float heavy, float heavymult)
 		dmg = dmg * self.ambush;
 	if (self.patience > 1)
 		dmg = dmg * self.patience;
+	dmg = dmg * Drink_Hits(self);
 	last_crit = (random() < self.st_crit);
 	return last_crit ? dmg * 1.75 : dmg;
 }
@@ -133,7 +141,7 @@ void Player_FireBolts()
 {
 	float heavy = self.swing_heavy;
 	vector org = self.origin + '0 0 14' + self.swing_dir * 14 + [self.swing_dir_y, -self.swing_dir_x, 0] * 5;
-	vector dir = Player_ShotDir(org);
+	vector dir = Drink_Aim(self, Player_ShotDir(org));
 	float n = 1 + self.st_split;
 	float i;
 	float yaw = vectoyaw(dir);
@@ -167,6 +175,11 @@ void Player_FireBolts()
 
 void Player_AttackHit()
 {
+	if (self.tv_punch)
+	{
+		Tavern_PunchLands();
+		return;
+	}
 	float style = Class_Style(self.qdc_class);
 	if (style == STYLE_MELEE)
 		Player_SwingHit();
@@ -246,7 +259,7 @@ void Player_Shotgun(vector org, vector d)
 void Player_FireFound()
 {
 	entity w = Inv_Equipped(self, SLOT_FOUND);
-	if (time < self.found_time || !self.qdc_class)
+	if (time < self.found_time || !self.qdc_class || Tavern_Forbids(self))
 		return;
 	float nails = (w.it_base == ITEM_NAILGUN), shotgun = !Found_Loaded(self, w);
 	if (w && shotgun && time > self.found_said)
@@ -434,6 +447,7 @@ void Player_Pain(entity attacker, float damage)
 void Player_Die(entity attacker, float overkill, float heavy)
 {
 	self.deadflag = DEAD_DYING;
+	self.dr_kind = 0;               // that sobers anybody up
 	self.takedamage = DAMAGE_NO;
 	self.solid = SOLID_NOT;
 	self.movetype = MOVETYPE_TOSS;
@@ -596,6 +610,7 @@ void PlayerPreThink()
 
 	Skill_Frame(self);
 	Graft_Frame(self);
+	Drink_Frame(self);
 	Player_UpdateHover();
 	Player_UpdateTarget();
 	Player_CheckPick();

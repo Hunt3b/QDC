@@ -10,7 +10,6 @@
 .float srv_ent;       // its number on the server, for picking it up
 .float vendor_kind;
 .float spawntime;
-.float shrine_class;
 .vector base_org;
 
 vector Rarity_Color(float r)
@@ -161,30 +160,6 @@ vector Class_Color(float c)
 }
 
 .float idle_count;
-float Shrine_Predraw()
-{
-	float c = self.shrine_class;
-	if (c == 1) Hero_Statue(1, self.origin, 270, 3, 0, 1.12);
-	if (c == 2) Hero_Statue(2, self.origin, 270, 2, 2, 1);
-	if (c == 3) Hero_Statue(3, self.origin, 270, 5, 0, 1);
-	if (c == 4) Hero_Statue(4, self.origin, 270, 6, 0, 0.98);
-	return PREDRAW_NEXT;
-}
-
-void Shrine_Update(float isnew)
-{
-	self.origin_x = readcoord();
-	self.origin_y = readcoord();
-	self.origin_z = readcoord();
-	self.shrine_class = readbyte();
-	if (isnew)
-	{
-		self.classname = "shrine";
-		self.drawmask = MASK_QDC;
-		self.predraw = Shrine_Predraw;
-	}
-	setorigin(self, self.origin);
-}
 
 // ---------------------------------------------------------------------------
 // Vendors
@@ -257,8 +232,6 @@ void CSQC_Ent_Update(float isnew)
 	float type = readbyte();
 	if (type == CSENT_LOOT)
 		Loot_Update(isnew);
-	else if (type == CSENT_SHRINE)
-		Shrine_Update(isnew);
 	else if (type == CSENT_VENDOR)
 		Vendor_Update(isnew);
 	else if (type == CSENT_PLAN)
@@ -511,15 +484,5 @@ void Labels_Draw(float u)
 		string vt = Vendor_Title(e.vendor_kind);
 		if (vp_z > 0 && !shop_open && (!cam_first || vlen(e.base_org - player_org) < 600))
 			Text_Draw([vp_x - Text_Width(vt, FALSE, [7 * u, 7 * u, 0]) / 2, vp_y - 7 * u, 0], vt, [7 * u, 7 * u, 0], '1 0.85 0.5', 1, 0);
-	}
-
-	for (e = find(world, classname, "shrine"); e; e = find(e, classname, "shrine"))
-	{
-		p = project(e.origin + '0 0 50');
-		if (p_z <= 0 || (cam_first && vlen(e.origin - player_org) > 600))
-			continue;
-		string t = Class_Title(e.shrine_class);
-		float fs = 8 * u;
-		Text_Draw([p_x - Text_Width(t, FALSE, [fs, fs, 0]) / 2, p_y - fs, 0], t, [fs, fs, 0], Class_Color(e.shrine_class), 1, 0);
 	}
 }

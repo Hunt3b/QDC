@@ -28,6 +28,8 @@ void Faces_Load()
 		if (i <= 6)
 			precache_pic(Gfx(strcat("who_v", ftos(i))));
 	}
+	for (i = 50; i <= 55; i++)
+		precache_pic(Gfx(strcat("who_t", ftos(i))));
 	precache_pic(Gfx("who_f10"));
 	precache_pic(Gfx("who_f11"));
 	for (i = 12; i <= 21; i++)

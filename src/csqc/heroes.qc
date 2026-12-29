@@ -219,6 +219,8 @@ void Hero_Weapon(float base, float look, float hand, float fa, float fb, float l
 	string mdl = Weapon_Model(base);
 	if (mdl == "")
 		return;
+	if (getstatf(STAT_QDC_TAVERN) && !hv_dim && (hv_view || (o_x > TAVERN_X1 && o_x < TAVERN_X2 && o_y > TAVERN_Y1 && o_y < TAVERN_Y2)))
+		return;                 // Osric is looking after it
 	Hero_Hand(hand, fa, fb, lf, yaw, sc);
 	entity e = hv_wep;
 	if (!e)
@@ -562,7 +564,7 @@ float Hero_Predraw()
 		Hero_Weapon(e.hv_main, e.hv_mainlook, 0, hp_a, hp_b, hp_lf, uo, yaw, sc, ba);
 		if (e.hv_off)
 			Hero_Weapon(e.hv_off, e.hv_offlook, 1, hp_a, hp_b, hp_lf, uo, yaw, sc, ba);
-		if (swinging && !spinning && e.hv_hand <= 3 && e.hv_class != 4 && e.hv_class != 3)
+		if (swinging && !spinning && !getstatf(STAT_QDC_TAVERN) && e.hv_hand <= 3 && e.hv_class != 4 && e.hv_class != 3)
 		{
 			if (e.hv_hand != 2 || !dual)
 				Hero_Trail(e, 0, Weapon_Length(e.hv_main), Weapon_Glow(e.hv_mainlook), uo, yaw, sc);
@@ -596,18 +598,6 @@ float Hero_Predraw()
 		dynamiclight_add(o, 220, '1.4 0.5 0.15');
 	}
 	return PREDRAW_NEXT;
-}
-
-// A hero standing still, for the shrines in the village.
-void Hero_Statue(float c, vector o, float yaw, float main, float off, float sc)
-{
-	float set = Hero_Set(c, main, off), p = time * 5, f = floor(p);
-	Pose(set + f % HA_STANDN, set + (f + 1) % HA_STANDN, p - f);
-	Hero_Half(Hero_Model(c, "_l"), 0, 0, 0, o, yaw, sc, '1 1 1', 1);
-	Hero_Half(Hero_Model(c, ""), Hero_Local(c, hp_a), Hero_Local(c, hp_b), hp_lf, o, yaw, sc, '1 1 1', 1);
-	Hero_Weapon(main, 0, 0, hp_a, hp_b, hp_lf, o, yaw, sc, 1);
-	if (off)
-		Hero_Weapon(off, 0, 1, hp_a, hp_b, hp_lf, o, yaw, sc, 1);
 }
 
 // Where a hero is, near or far.

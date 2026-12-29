@@ -320,6 +320,30 @@ float dmg_explosive;
 .float qdc_solidprop;        // a thing, not a creature: no blood or knockback
 .float m_heavybody;          // knockback multiplier for big monsters (0 = normal)
 .float count;
+.string save_id;                 // which hero this is
+.string hero_name;
+.float qdc_drinkstat, qdc_drunkstat, qdc_tavernstat;
+float Tavern_In(vector o);                   // tavern.qc
+float Tavern_Kind(float k);
+float Tavern_Forbids(entity p);
+void Tavern_Punch();
+void Tavern_PunchLands();
+string Tavern_Name(float k);
+string Tavern_Line(float k, float n);
+string Tavern_Archer(float n);
+string Tavern_Deals(entity p, entity f);
+void Tavern_Deal(entity p, entity f, float i);
+void Tavern_Frame();
+void Tavern_Soon();
+float Drink_Hits(entity p);
+float Drink_Takes(entity p);
+float Drink_Haste(entity p);
+float Drink_Move(entity p);
+vector Drink_Aim(entity p, vector d);
+void Drink_Frame(entity p);
+void Drinks_Keep();
+.float dr_kind;
+.float tv_punch;
 .float qdc_talk, qdc_asking, talk_seen;      // whom you could ask something, and whether you are (town.qc)
 
 

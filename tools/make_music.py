@@ -10,6 +10,8 @@ Each track is a seamless loop, because every sound (and its echo) that runs
 past the end wraps round to the beginning.
 
   qdc_village   plucked twelve-string guitar, slow 6/8, E minor
+  qdc_tavern    a jig in the Goose & Gallows, by somebody with four strings and a boot
+  qdc_brawl     the same jig, when the furniture is in the air
   qdc_wilds     outside the walls: the village's tune, slowed and gone wrong
   qdc_e1        electronic: sequencers and a steady kick, no voices
   qdc_e2        dungeon ambience: water, chains, something under the floor
@@ -1030,6 +1032,58 @@ def village():
     tr.render("qdc_village", 2.6, 4200, -18.5, 0.8)
 
 
+JIG = ((("Em", "64 67 71 71 69 67"), ("Em", "69 67 64 62 64 --"), ("D", "62 66 69 69 71 69"), ("D", "66 64 62 57 62 --"),
+        ("Em", "64 67 71 71 69 67"), ("G", "69 71 74 76 74 71"), ("D", "69 66 62 64 66 69"), ("Em", "67 64 63 64 -- --")),
+       (("G", "71 74 79 79 78 76"), ("D", "78 76 74 69 71 74"), ("Em", "76 74 71 67 69 71"), ("B", "69 66 63 59 63 66"),
+        ("G", "71 74 79 79 78 76"), ("D", "78 81 78 74 71 69"), ("Em", "71 67 64 66 64 63"), ("Em", "64 -- 64 64 -- --")))
+JIG_CHORDS = dict(Em=(40, 52, 55, 59), D=(38, 50, 54, 57), G=(43, 50, 55, 59), B=(47, 51, 54, 59))
+
+
+def tavern(name="qdc_tavern", e=0.2, form=((0, 0), (0, 1), (1, 1), (0, 2), (1, 2), (1, 3)), brawl=False):
+    """The Goose & Gallows: a jig for a lute with four strings, a fiddle that has had
+    some, a whistle from somebody at the back, and boots. In a fight it is only faster."""
+    bars = [(b, lvl, i) for part, lvl in form for i, b in enumerate(JIG[part])]
+    tr = Track(len(bars) * 6 * e, 443 if brawl else 442)
+    r = tr.rng
+    for i, ((ch, tune), lvl, k) in enumerate(bars):
+        c, t0 = JIG_CHORDS[ch], i * 6 * e
+        for p, s, g in ((0, 0, .5), (2, 2, .2), (3, 1, .34), (5, 3, .2)):
+            tr.add(pluck(c[s], r, .8), t0 + p * e + r.normal(0, .008), g, -.3, .25)
+        if lvl >= 2:
+            for n, m in enumerate(c[1:]):
+                for p in (2, 5):
+                    tr.add(pluck(m, r, .9), t0 + p * e + n * .012, .17, .35, .25)
+        for p, m in enumerate(tune.split()):
+            if m == "--":
+                continue
+            m, at = int(m), t0 + (p + (.12 if p % 3 == 1 else 0)) * e + r.normal(0, .007)     # it limps, as jigs do
+            held = 2 if tune.split()[(p + 1) % 6] == "--" else 1
+            tr.add(pluck(m, r, 1.15), at, .5 if p % 3 == 0 else .36, .1, .25)
+            if lvl >= 1:                                                               # the fiddle: nearly in tune
+                tr.add(reed(m + r.normal(0, .07), e * held * .98, r, 1.1, -.35 if p == 0 else 0), at + .015, (.24, .24, .27, .3)[lvl], .3, .35)
+            if lvl >= 2 and p % 3 != 1:
+                tr.add(flute(m + 12 + r.normal(0, .05), e * held * 1.1, r), at, .1, -.5, .5)
+        tr.add(thud(r, 62, .4), t0, .34 if lvl else .2, 0, .3)                         # a boot on boards
+        tr.add(thud(r, 88, .25), t0 + 3 * e, .2 if lvl else .1, .1, .3)
+        if lvl >= 1:
+            for p in (2, 3, 5):                                                        # mugs
+                tr.add(tick(r, .06, 1800, 5200), t0 + p * e, .1, -.4, .35)
+        if brawl:
+            tr.add(kick(r, 50, .35, .5, 1.6), t0, .5, 0, .1)
+            tr.add(kick(r, 50, .35, .5, 1.6), t0 + 3 * e, .42, 0, .1)
+            tr.add(skin(r, 96, .35, .5), t0 + 2 * e, .3, .3, .2)
+            tr.add(skin(r, 96, .35, .5), t0 + 5 * e, .34, .3, .2)
+            if k == 7:                                                                 # there went a table
+                tr.add(thud(r, 45, .9), t0 + 4 * e, .5, -.5, .5)
+    room = band(tr.noise(), 220, 1100) * tr.lfo(9, .3, 1)                              # people, being there
+    tr.bed(room, .014 if brawl else .02, .4)
+    tr.render(name, 1.5, 4600, -16.5 if brawl else -18.5, .7)
+
+
+def brawl():
+    tavern("qdc_brawl", .142, ((0, 2), (1, 2), (0, 3), (1, 3)), True)
+
+
 def wilds():
     """Outside the walls: the same tune, but there's hardly anyone left playing it.
     No voices: the screaming is kept for the Flesh Temple."""
@@ -1966,7 +2020,7 @@ def boss12():
 
 
 if __name__ == "__main__":
-    tracks = dict(qdc_title=title, qdc_village=village, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
+    tracks = dict(qdc_title=title, qdc_village=village, qdc_tavern=tavern, qdc_brawl=brawl, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
                   qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7,
                   qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9, qdc_boss10=boss10,
                   qdc_mine=mine, qdc_pans=pans, qdc_boss11=boss11, qdc_boss12=boss12)

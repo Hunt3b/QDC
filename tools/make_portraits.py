@@ -438,6 +438,13 @@ WHO = dict(
     v13=Face(crop=True, hair=(70, 60, 48), tache=True, stubble=.9, old=.6, scar=True, gaunt=.6, hook=.5, nose=1.15, lids=.55, mouth=.7, skin=(152, 98, 72), cloth=(48, 56, 60), iris=(90, 110, 100), dirt=.9, seed=97, turn=-.40),
     v14=Face(hat="hood", hat_col=(30, 22, 36), extra_eyes=True, pale=1, gaunt=1, long=1.16, jaw=.84, nose=.8, brow=.6, eyes=1.1, lids=.1, mouth=1, skin=(150, 126, 118), cloth=(26, 20, 30), trim=(110, 90, 50), glow=(222, 176, 70), old=.6, dirt=.1, seed=99, turn=.30),
     v15=Face(hat="straw", hat_col=(120, 94, 56), trim=(96, 40, 26), stubble=.6, locks=.3, hair=(120, 66, 30), old=.35, gaunt=.2, eyes=1.14, lids=.1, frown=-.7, mouth=.6, nose=1.05, skin=(176, 118, 86), cloth=(76, 66, 40), dirt=.7, seed=101, turn=-.36),
+    # The Goose & Gallows (src/ssqc/tavern.qc)
+    t50=Face(crop=True, hair=(60, 44, 32), beard=(.7, 1.3), old=.5, gaunt=0, jaw=1.28, brow=1.35, nose=1.4, hook=.4, scar=True, lids=.62, frown=.45, skin=(164, 104, 78), cloth=(56, 44, 34), dirt=.7, seed=103, turn=-.34),
+    t51=Face(hat="cap", hat_col=(112, 44, 40), trim=(150, 116, 52), locks=.7, hair=(150, 92, 44), tache=True, stubble=.3, old=.3, gaunt=.6, jaw=.9, brow=.7, nose=1.1, lids=.4, frown=-.3, mouth=.7, skin=(174, 124, 96), cloth=(92, 38, 44), iris=(96, 130, 110), dirt=.3, seed=105, turn=.36),
+    t52=Face(hat="coif", hat_col=(126, 112, 92), trim=(96, 76, 50), locks=.6, hair=(110, 66, 40), old=.6, gaunt=.75, brow=.75, nose=.95, lids=.72, eyes=1.02, frown=-.45, jaw=.94, skin=(158, 114, 92), cloth=(80, 54, 40), dirt=.5, seed=107, turn=-.38),
+    t53=Face(locks=.9, hair=(120, 116, 118), old=.7, gaunt=.45, hook=.55, brow=.85, nose=1.0, lids=.5, frown=.25, mouth=.55, jaw=.94, skin=(170, 124, 100), cloth=(86, 20, 34), trim=(170, 130, 60), iris=(120, 146, 120), dirt=.05, seed=109, turn=.34),
+    t54=Face(hat="hood", hat_col=(66, 56, 40), old=.55, gaunt=.2, nose=1.2, stubble=.9, lids=.35, eyes=1.08, mouth=.95, frown=-.5, jaw=1.04, skin=(170, 112, 84), cloth=(58, 48, 34), dirt=.6, seed=111, turn=-.30),
+    t55=Face(crop=True, hair=(70, 52, 36), stubble=1, old=.6, gaunt=.4, nose=1.25, brow=1.1, lids=.65, frown=.6, scar=True, skin=(158, 98, 72), cloth=(60, 52, 40), dirt=1, seed=113, turn=.40),
     # Alatreon, who is wherever he likes
     x22=Face(hat="hood", hat_col=(38, 74, 34), locks=.55, hair=(96, 62, 32), stubble=.55, old=.22, gaunt=.35, jaw=.98, brow=.85, nose=.95, eyes=1.05, lids=.3, frown=-.15, mouth=.75, skin=(172, 122, 92), cloth=(56, 66, 36), trim=(120, 92, 48), iris=(84, 140, 84), dirt=.25, seed=85, turn=.36),
     v7=Face(locks=.6, hair=(28, 24, 24), old=.55, gaunt=.6, burnt=.35, lids=.4, frown=.5, brow=1.0, jaw=.96, skin=(158, 108, 82), cloth=(70, 44, 28), iris=(96, 160, 190), dirt=.8, seed=75, turn=.34),

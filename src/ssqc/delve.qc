@@ -121,7 +121,7 @@ void Mouth_Think()
 	if (!p.qdc_class || boss)
 	{
 		self.pain_finished = time + 3;
-		centerprint(p, boss ? "It will not let you go" : "Choose a class first:\nstep onto one of the four shrines");
+		centerprint(p, boss ? "It will not let you go" : "Choose a class first:\nclick one of the cards, or press 1 to 4");
 		return;
 	}
 	self.count += 1;

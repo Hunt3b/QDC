@@ -1,8 +1,20 @@
-# QDC: Quake Dungeon Crawler (prototype, round 43)
+# QDC: Quake Dungeon Crawler (prototype, round 44)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 43:**
+**New in round 44:**
+
+- **The four stone heroes are gone from the square in Hallowmere.** Nobody needs them any more: you pick a hero on the title screen, and somebody who joins without one clicks a card or presses 1 to 4.
+- **Heroes and saves carry on as they were.**
+- **This update is about 7 MB.**
+
+Things people have been saying:
+
+- *"There's a lamp down past the stalls, in the corner where the walls meet. My husband goes to see to it. It takes him till two in the morning."*
+- *"I've been a watchman nine years and I've never once been down that alley on duty."*
+- *"I'd wear my second-best coat, if I were you. I would now, anyway."*
+
+**From round 43:**
 
 - **The four levels under the town grow with you now**, and so do Hallowmere's and Marrowby's own fields. New heroes find them as they always were. Heroes who come back later find a real fight there, and loot that is worth picking up.
 - **Shops sell what fits your team's level** from the first time you see them.
@@ -12,7 +24,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **You can see what runs along the floor.** The rings the great ones send out when they come down are drawn as clear lines now. Red ones hurt. Yellow ones also knock you off your feet. Jump over both (**Space**).
 - **All the warnings on the floor are drawn**, also when there are very many at once. The oldest ones used to go missing.
 - **The heaviest blows no longer kill strong heroes outright.** They grew twice with the danger of a place.
-- **This update is about 36 MB**, because the maps were packed into smaller files. Later updates are smaller for it.
+- **That update was about 44 MB** (about 134 MB from rounds 37 to 40), because the maps were packed into smaller files. Later updates are smaller for it.
 
 Things people have been saying:
 
@@ -295,7 +307,7 @@ out. A better or different part in the same place drops the old one.
 ## Classes
 
 Pick one when you make a hero on the title screen. If you join a friend without having a hero, pick one
-in the town: click its card, press 1 to 4, or step onto its shrine. That makes your first hero.
+in the town: click its card, or press 1 to 4. That makes your first hero.
 Then step into the portal in the middle of the square.
 
 | Class | Weapons | How it plays | Health | Extra |
@@ -655,7 +667,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `save.qc`: the saved campaign. `heroes.qc`: heroes on their way from and to each player's computer. `wardrobe.qc`: what was put aside for other classes, in older saves. `grafts.qc`: what the parts do. `nemesis.qc`: the one that remembers.
   - `campaign.qc`: moving between levels, lives, checkpoints, exits.
   - `sconces.qc`: finds walls for the torches.
-  - `village.qc`, `combat.qc`, `gore.qc`: what they say.
+  - `combat.qc`, `gore.qc`: what they say.
 - `src\csqc\` runs on each player's PC: `title.qc` and `select.qc` (the title screen and your heroes), `herosync.qc` (sending and saving them), `camera.qc`, `input.qc`, `hud.qc`,
   `inventory.qc`, `shop.qc`, `music.qc`, `minimap.qc`, `settings.qc`, `glow.qc` (light from
   lamps and candles), `shadows.qc`, `effects.qc` (reflections, shade, colours), `air.qc` (dust), `fog.qc`, `trees.qc`, `team.qc` (the other heroes' health, messages), `ents.qc` (loot on the floor),

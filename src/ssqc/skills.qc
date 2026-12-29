@@ -633,6 +633,8 @@ void Skill_Cast(entity p, float n)
 		centerprint(p, strcat(Skill_Name(p.qdc_class, i), "\n\nNot learned yet: press $skills$"));
 		return;
 	}
+	if (Tavern_Forbids(p))
+		return;
 	float ready = (n == 0) ? p.qdc_cd1 : ((n == 1) ? p.qdc_cd2 : ((n == 2) ? p.qdc_cd3 : p.qdc_cd4));
 	if (time < ready || p.dash_until || time < p.spin_until)
 		return;

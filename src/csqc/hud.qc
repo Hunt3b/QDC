@@ -67,7 +67,7 @@ void Class_Cards_Draw(float w, float h, float u)
 	card_hover = 0;
 	if (getstatf(STAT_QDC_CLASS) || inv_open || set_open || sk_open || Hero_OnTheWay())
 		return;
-	string t = "Choose your class: click a card, press 1-4, or step onto a shrine";
+	string t = "Choose your class: click a card, or press 1-4";
 	Inv_Text([(w - Text_Width(t, FALSE, [8 * u, 8 * u, 0])) / 2, h - (CARD_H + 26) * u, 0], t, 8 * u, '0.87 0.76 0.57');
 	float i;
 	for (i = 0; i < 4; i++)

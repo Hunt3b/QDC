@@ -77,6 +77,7 @@ void worldspawn()
 	came_from = cvar("qdc_from") - 1;
 	cvar_set("qdc_from", "0");
 	deeds = cvar("qdc_deeds");
+	registercvar("qdc_drinks", "");
 	registercvar("qdc_party", "1");
 	registercvar("qdc_run", "0");
 	registercvar("qdc_saved", "0");
@@ -94,6 +95,7 @@ void worldspawn()
 		cvar_set("qdc_wood", "");
 		cvar_set("qdc_tier", "0");
 		cvar_set("qdc_dry", "0");
+		cvar_set("qdc_drinks", "");
 		cvar_set("qdc_quests", "");
 		cvar_set("qdc_marks", "0");
 		Deeds_Set(0);
@@ -121,6 +123,7 @@ void worldspawn()
 		Stash_Spawn();
 	Home_Soon();
 	Thimble_Soon();
+	Tavern_Soon();
 	precache_sound("weapons/ax1.wav");
 	precache_sound("player/axhit1.wav");
 	precache_sound("player/axhit2.wav");
@@ -186,6 +189,9 @@ void worldspawn()
 	clientstat(STAT_QDC_LOCKRAD, EV_FLOAT, qdc_lockrad);
 	clientstat(STAT_QDC_LEVEL, EV_FLOAT, qdc_levelstat);
 	clientstat(STAT_QDC_TALK, EV_FLOAT, qdc_talk);
+	clientstat(STAT_QDC_DRINK, EV_FLOAT, qdc_drinkstat);
+	clientstat(STAT_QDC_DRUNK, EV_FLOAT, qdc_drunkstat);
+	clientstat(STAT_QDC_TAVERN, EV_FLOAT, qdc_tavernstat);
 	clientstat(STAT_QDC_DREAD, EV_FLOAT, qdc_dreadstat);
 	clientstat(STAT_QDC_RANGED, EV_FLOAT, qdc_rangedstat);
 
@@ -259,6 +265,7 @@ void StartFrame()
 	Archer_Frame();
 	Quests_Frame();
 	Gent_Frame();
+	Tavern_Frame();
 	// Share the team's progress with every player's HUD.
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))

@@ -11,6 +11,7 @@ import math
 import random
 
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, SOLID, TILE, WATER, Level, box, plane, prism, roof, shard
+from tavern import tavern
 
 # Tiles are counted from the corner of the inner country, which is 100 across;
 # the outer ring lies OUT tiles beyond it on every side.
@@ -464,7 +465,7 @@ class Town(Level):
     # What the game needs to deal the monsters, chests and events out afresh on every visit
     # (src/ssqc/shuffle.qc): who belongs together, and open ground to put them on.
     KEEP_OFF = dict(info_player_start=11, qdc_arrive=11, qdc_way=8, qdc_exit=9, qdc_whorl=9, qdc_lair=14, qdc_farlair=14, qdc_felllair=14, qdc_fellgate=9,
-                    qdc_hawkbell=6, qdc_checkpoint=6, qdc_townsfolk=8, qdc_vendor=8, qdc_shrine=5, qdc_sign=3, qdc_meteor=3, qdc_breakable=2, qdc_smoke=3, qdc_drop=8, qdc_note=4, qdc_dragonlair=16, qdc_hulklair=17)
+                    qdc_hawkbell=6, qdc_checkpoint=6, qdc_townsfolk=8, qdc_vendor=8, qdc_sign=3, qdc_meteor=3, qdc_breakable=2, qdc_smoke=3, qdc_drop=8, qdc_note=4, qdc_dragonlair=16, qdc_hulklair=17)
 
     def write(self, path, tiles_path):
         if self.pack_n:
@@ -592,7 +593,14 @@ def town(theme, stall):
     m.house(33, 35, 5, 4, 2)
     m.house(40, 35, 5, 4, 1, "vil_roof2")
     m.house(54, 35, 5, 4, 2, "vil_roof2")
+    # (there was a house here: its dice are still thrown, so that nothing else in the country moves)
+    grid, had, ents, was = [list(q) for q in m.g.rows], len(m.detail), len(m.ents), set(m.used_tiles)
     m.house(61, 35, 6, 4, 1)
+    for q, o in zip(m.g.rows, grid):
+        q.clear(), q.extend(o)
+    del m.detail[had:], m.ents[ents:]
+    m.used_tiles = was
+    tavern(m)
     # the square: the portal in the middle, inside a ring of old stones
     m.set_start(49, 42)
     m.set_exit(49.5, 50.5)
@@ -603,12 +611,7 @@ def town(theme, stall):
         m.world.append(box(px - k, py - k * .62, 0, px + k, py + k * .62, 1 + q, "vil_block"))
         m.world.append(box(px - k * .62, py - k, 0, px + k * .62, py + k, 1 + q, "vil_block"))
     m.use(45, 46, 10, 10)
-    for i, x in enumerate((43.5, 46.5, 52.5, 55.5)):
-        px, py, _ = m.pos(x, 45.5)
-        m.world.append(box(px - 26, py - 26, 0, px + 26, py + 26, 8, "vil_block"))
-        m.world.append(box(px - 30, py - 30, 0, px + 30, py + 30, 4, "vil_castle"))
-        m.ent("qdc_shrine", x, 45.5, 34, qdc_class=i + 1, angle=270)
-        m.ents.append(("light", (px, py - 40, 100), dict(light=230, _color=("0.6 0.75 1", "1 0.4 0.3", "0.8 0.5 1", "0.5 1 0.5")[i])))
+    for x in (43.5, 46.5, 52.5, 55.5):               # (four stones stood here once, with a hero on each)
         m.use(int(x), 45, 2, 1)
     stall(m, 42.4, 56.6, 1, "vil_banner", "1 0.6 0.25")
     stall(m, 56.6, 56.6, 2, "vil_roof2", "0.75 0.55 1")
@@ -624,12 +627,12 @@ def town(theme, stall):
         m.detail.append(box(px + s * 21 - 3, py - 3, 26, px + s * 21 + 3, py + 3, 78, "vil_beam"))
     m.detail.append(roof(px - 34, py - 22, px + 34, py + 22, 78, 20, "vil_thatch", "vil_beam"))
     m.use(41, 47)
-    for x, y in ((45, 40), (54, 40), (40, 53.5), (59, 53.5), (45.5, 58.6), (53.6, 58.6), (39, 41), (60, 41), (46.6, 34), (52.4, 34), (46.6, 67), (52.4, 67)):
+    for x, y in ((45, 40), (54, 40), (40, 53.5), (59, 53.5), (45.5, 58.6), (53.6, 58.6), (39, 41), (46.6, 34), (52.4, 34), (46.6, 67), (52.4, 67)):
         m.lamp(x, y)
         m.use(int(round(x)), int(round(y)))
     m.crate((60, 57), (61, 57), (39, 57), (38, 40), (66, 58), (57, 41))
     m.barrel((53, 59), (62, 58), (67, 50))
-    m.urn((39, 58), (60, 40), (45, 59), (34, 41))
+    m.urn((39, 58), (45, 59), (34, 41))
     # a cart of hay
     px, py, _ = m.pos(56, 42)
     m.detail += [box(px - 40, py - 22, 14, px + 40, py + 22, 20, "vil_beam"), box(px - 36, py - 19, 20, px + 30, py + 19, 46, "vil_thatch", scale=0.6),

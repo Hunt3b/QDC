@@ -58,7 +58,6 @@
 	delve.qc
 
 	sight.qc
-	village.qc
 	folk.qc
 	town.qc
 	marrow.qc
@@ -74,6 +73,7 @@
 	vendor.qc
 	stash.qc
 	quests.qc
+	tavern.qc
 	../shared/herofile.qc
 	heroes.qc
 	save.qc
