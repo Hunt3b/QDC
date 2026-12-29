@@ -1,0 +1,23 @@
+exit 0
+
+Name              Length
+----              ------
+id1               
+maps              
+qdc               
+src               
+tools             
+.gitignore        1095
+.qdc-install.json 111362
+Build code.bat    960
+default.fmf       125
+fteqw64.exe       7760700
+Host co-op.bat    940
+Join co-op.bat    539
+LICENSE           1073
+NOTICE.txt        1059
+Play QDC.bat      385
+README.md         51988
+
+
+shortcut to C:\t\QDC\Play QDC.bat

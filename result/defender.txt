@@ -1,0 +1,43 @@
+UpdateLogging: UpdateSessionGuid: C5B87859-A3CE-4F7F-AEF8-69235A003C72
+Signature update started . . .
+
+Service Version: 4.18.26100.4
+Engine Version: 1.1.26110.12
+AntiSpyware Signature Version: 1.469.12.0
+AntiVirus Signature Version: 1.469.12.0
+Signature update finished.
+
+
+AMServiceEnabled              : True
+AntivirusEnabled              : True
+AntivirusSignatureVersion     : 1.469.12.0
+AntivirusSignatureLastUpdated : 12/28/2026 4:51:21 PM
+
+
+=== eicar.com
+Scan starting...
+Scan finished.
+Scanning C:\scan\eicar.com found 1 threats.
+
+<===========================LIST OF DETECTED THREATS==========================>
+----------------------------- Threat information ------------------------------
+Threat                  : Virus:DOS/EICAR_Test_File
+Resources               : 1 total
+    file                : C:\scan\eicar.com
+-------------------------------------------------------------------------------
+
+=== new.exe
+Scan starting...
+Scan finished.
+Scanning C:\scan\new.exe found no threats.
+
+=== v1.0.exe
+Scan starting...
+Scan finished.
+Scanning C:\scan\v1.0.exe found no threats.
+
+=== v1.1.exe
+Scan starting...
+Scan finished.
+Scanning C:\scan\v1.1.exe found no threats.
+
