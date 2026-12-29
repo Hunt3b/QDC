@@ -12,8 +12,24 @@ import re
 from qmap import ALT, SOLID, TILE, WATER, box, octagon, prism, roof
 from tavern import stool
 
-SHUT = {1: "Old Garrick's Door", 3: "Goodwife Ansel's Door"}       # Hallowmere: whose doors have to be opened (src/ssqc/homes.qc)
+# Whose doors have to be opened (src/ssqc/homes.qc). In Hallowmere the inn and the potter keep open house;
+# elsewhere every fifth does, and the hall in Skarhold.
+OPEN = 0, 5
+DOORS = {1: "Old Garrick's Door", 2: "An Old Man's Door", 3: "Goodwife Ansel's Door", 4: "The Baker's Door", 6: "Sergeant Hale's Door",
+         7: "A Quiet House", 8: "Long Marget's Door", 113: "The Counting House"}
 T, LOW, TOP, GAP = 10, 46, 80, 34          # walls: how thick, how high the front one stays, how high the rest; half a doorway
+
+
+def shut(m, who):
+    return who not in OPEN if who < 100 else who % 5 != 1
+
+
+def door(m, hx, hy, y, side, wide, z1, z2, lock=0, who=0, name="A Front Door"):
+    """A door that is shut. (hx, hy): its hinge, on the side it opens to (1 = east); it swings out and lies flat
+    against the front. y: where its face is. lock: 1 = nobody gets in, but there is a light on, 2 = and there isn't."""
+    p, q = sorted((hx, hx - side * wide))
+    m.brush_ents.append(("qdc_housedoor", dict(qdc_kind=who, netname=name, count=side, qdc_wide=wide, qdc_lock=lock), [
+        box(p, y, z1, q, y + 4, z2, "vil_door", scale=.5, ofs=(64, 0)), box(hx - 4, hy - 4, 29, hx + 4, hy + 4, 37, "origin")]))
 
 
 def open_house(m, x, y, w, d, floors, roof_tex, wall, sign, mid, who, room=None):
@@ -34,12 +50,8 @@ def open_house(m, x, y, w, d, floors, roof_tex, wall, sign, mid, who, room=None)
         D.append(box(mid + s * GAP - 4, y1 - 3, 10, mid + s * GAP + 4, y1 + T + 1, LOW + 2, "vil_beam"))
         up.append(box(mid + s * GAP - 4, y1 - 3, LOW + 2, mid + s * GAP + 4, y1 + T + 1, TOP, "vil_beam"))
     s = -1 if mid - x1 > x2 - mid else 1
-    if who in SHUT:                                      # it hangs on the side it opens to, and swings out, flat against the front
-        hx, hy, e = mid + s * (GAP - 4), y1 - 3, s * 60
-        p, q = sorted((hx, hx - e))
-        m.brush_ents.append(("qdc_housedoor", dict(qdc_kind=who, netname=SHUT[who], count=s), [
-            box(p, y1 - 1, 10.5, q, y1 + 3, 76, "vil_door", scale=.5, ofs=(64, 0)),
-            box(hx - 4, hy - 4, 29, hx + 4, hy + 4, 37, "origin")]))
+    if shut(m, who):
+        door(m, mid + s * (GAP - 4), y1 - 3, y1 - 1, s, 60, 10.5, 76, who=who, name=DOORS.get(who, "A Front Door"))
     else:                                                # it stands open
         p, q = sorted((mid + s * (GAP + 5), mid + s * (GAP + 47)))
         up.append(box(p, y1 - 4, 8, q, y1 - .5, 74, "vil_door", scale=.5, ofs=(64, 0)))
@@ -98,6 +110,8 @@ def open_hall(m, x, y, w, d, high, who, room=None):
         D.append(box(mid + s * (GAP + 5) - 5, y1 - 12, 0, mid + s * (GAP + 5) + 5, y1 + t, LOW + 4, "rim_carve", scale=.5))
         up.append(box(mid + s * (GAP + 5) - 5, y1 - 12, LOW + 4, mid + s * (GAP + 5) + 5, y1 + t, 88, "rim_carve", scale=.5))
     up.append(box(mid - 48, y1 - 13, 80, mid + 48, y1, 94, "rim_carve", scale=.5))
+    if shut(m, who):
+        door(m, mid + GAP, y1 - 14, y1 - 11, 1, 68, 10.5, 79, who=who)
     up.append(box(x1 + 1, y1 + 1, max(high, 82) - 2, x2 - 1, y2 - 1, max(high, 82) + 2, "vil_beam"))
     rise = (y2 - y1) * .62
     up.append(roof(x1 - 20, y1 - 26, x2 + 20, y2 + 18, high, rise, "rim_roof", "rim_log"))
@@ -251,8 +265,18 @@ class Room:
     def rug(self, x, y, w, d, tex="kep_carpet"):
         self.box(x, y, 10, w, d, 11, tex, scale=.6)
 
-    def hearth(self, y):
-        """In the east wall."""
+    def hearth(self, y, cook=None):
+        """In the east wall. cook: "spit" or "stew", over a low fire that you can see into."""
+        if cook:
+            self.box(-46, y, 10, 46, 8, 20, "vil_castle")
+            self.box(-46, y + 68, 10, 46, 8, 20, "vil_castle")
+            self.box(-46, y + 8, 10, 7, 60, 18, "vil_castle")
+            self.box(-8, y - 2, 10, 8, 80, 74, "vil_castle")
+            self.box(-39, y + 8, 10, 31, 60, 12, "qdc_black")
+            self.ent("qdc_bigflame", -23, y + 38, 13)
+            self.thing(cook, -23, y + 38, 1, 90, z=12)
+            self.light(-74, y + 38, 60, 230, "1 0.5 0.2")
+            return
         self.box(-34, y, 10, 34, 14, 66, "vil_castle")
         self.box(-34, y + 62, 10, 34, 14, 66, "vil_castle")
         self.box(-38, y - 3, 66, 38, 82, 76, "vil_beam")
@@ -288,7 +312,7 @@ class Room:
 def inn(R):
     for i, c in enumerate(("vil_banner", "vil_moss", "vil_roof2", "vil_banner")):
         R.bed(12 + i * 68, -94, c)
-    R.hearth(90)
+    R.hearth(90, "spit")
     R.table(44, 60)
     R.stool(104, 48), R.stool(96, 112)
     R.rug(R.door - 40, 20, 80, 60)
@@ -299,7 +323,7 @@ def inn(R):
 
 def widow(R):                      # her husband is at the lamp
     R.bed(12, -94), R.bed(54, -94, "vil_moss")
-    R.hearth(70)
+    R.hearth(70, "stew")
     R.table(110, 96)
     R.stool(126, 82), R.stool(166, 148)
     R.shelf(120, 90)
@@ -312,7 +336,7 @@ def mother(R):                     # not the blue one
     x = R.beside(60)
     R.table(x, 60, 60, 34)
     R.stool(x + 16, 48), R.stool(x + 44, 106)
-    R.hearth(80)
+    R.hearth(80, "stew")
     R.shelf(70, 120)
     R.person(-80, -46, 235)
     R.pots((14, 18), (14, 44), (14, 70), (-18, -18))
@@ -356,7 +380,7 @@ def potter(R):
 
 def soldier(R):
     R.bed(12, -94, "vil_moss")
-    R.hearth(74)
+    R.hearth(74, "spit")
     x = R.beside(74)
     R.table(x, 72, 74, 40)
     R.stool(x + 18, 58), R.stool(x + 56, 126)
@@ -409,14 +433,14 @@ def common(R):
         if wide:
             R.bed(56, -92)
         if deep:
-            R.hearth(70)
+            R.hearth(70, "spit" if n % 8 else "stew")
         if wide and deep:
             x = R.beside(62)
             R.table(x, 74, 62, 36)
             R.stool(x + 16, 60)
         R.shelf(110 if wide else 62, 76)
         R.pots(*corner, (-18, -18))
-        R.folk(MAID if n % 8 else FARMER, -62 if wide else -34, -44)
+        R.folk(MAID if n % 8 else FARMER, -72 if R.m.name == "qdc_rime" else -62 if wide else -34, -44)
     elif sort == 1:                                    # somebody who makes things
         R.box(8, 66, 10, 30, min(90, R.d - 84), 44, "vil_beam")
         R.box(12, 80, 44, 16, 22, 50, "bar_wall", scale=.3)
@@ -466,7 +490,8 @@ def feast(R):                      # Skarhold's hall. Everybody sleeps in it
         x = mid - 120 + i * 60
         R.box(x - 26, 150, 10, 52, 40, 15, "vil_castle")
         if i % 2 == 0:
-            R.ent("qdc_bigflame", x, 170, 22)
+            R.ent("qdc_bigflame", x, 170, 18)
+            R.thing("stew" if i == 2 else "spit", x, 170, 1.15, 90, z=14)
             R.light(x, 130, 70, 300, "1 0.55 0.22")
     for s in (-1, 1):
         x = mid + s * 270

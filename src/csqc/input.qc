@@ -99,6 +99,8 @@ float Input_Key(float k)
 	float act = Key_Act(k), cl = getstatf(STAT_QDC_CLASS);
 	if (Set_Key(k))
 		return TRUE;
+	if (!inv_open && !sk_open && !set_open && Fish_Key(k, act))
+		return TRUE;
 	if (Sheet_Key(k, act) || Talk_Key(k, act))
 		return TRUE;
 	if (k == K_ESCAPE && (set_open || inv_open || sk_open))
@@ -218,6 +220,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				return TRUE;
 			if (Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
+			if ((b == 1) ? Fish_Click() : Fish_Key(scanx, ACT_NONE))
+				return TRUE;
 			if (b == 2)
 				return Input_Key(scanx);
 			if (b == 1 && Class_CardClick())
@@ -256,13 +260,15 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 	case IE_KEYUP:
 		if (scanx == K_MOUSE1)
 		{
-			mouse1_down = press_open = FALSE;
+			mouse1_down = press_open = fish_hold = FALSE;
 			if (set_drag)
 				Set_Save();
 			set_drag = sheet_grab = 0;
 			Inv_Release();
 			return TRUE;
 		}
+		if (scanx == K_SPACE)
+			fish_hold = FALSE;
 		Input_KeyUp(Key_Act(scanx));
 		return FALSE;
 	}
@@ -321,6 +327,13 @@ void Input_First()
 {
 	vector keys = [input_movevalues_x, input_movevalues_y, 0];
 	float jump = input_buttons & 2;
+	if (Fish_On())
+	{
+		if (keys != '0 0 0')
+			Fish_Leave();
+		keys = '0 0 0';
+		jump = mouse1_down = mouse1_clicked = FALSE;
+	}
 	float attack = (mouse1_down && cam_look), fire = (mouse2_down && cam_look && getstatf(STAT_QDC_FOUND));
 	if (mouse1_clicked && cam_look && getstatf(STAT_QDC_HOVEROPEN))
 		Input_Open(getstatf(STAT_QDC_HOVER));
@@ -368,6 +381,16 @@ void Input_Frame()
 			lock_ent = 0;
 			pending_swing = FALSE;
 		}
+	}
+
+	// Fishing: the button is for the rod, and walking puts it down
+	float rod = Fish_On();
+	if (rod)
+	{
+		if (key_moving)
+			Fish_Leave();
+		keys = '0 0 0';
+		key_moving = mouse1_clicked = mouse1_down = has_dest = lock_ent = pending_swing = FALSE;
 	}
 
 	if (mouse1_clicked && getstatf(STAT_QDC_HOVEROPEN) && !ctrl_down)
@@ -424,7 +447,12 @@ void Input_Frame()
 		has_dest = TRUE;
 	}
 
-	if (keys_fight)
+	if (rod)
+	{
+		face = fish_mine.base_org;
+		have_face = TRUE;
+	}
+	else if (keys_fight)
 	{
 		lock_ent = 0;
 		pending_swing = FALSE;

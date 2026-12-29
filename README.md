@@ -1,8 +1,14 @@
-# QDC: Quake Dungeon Crawler (prototype, round 49)
+# QDC: Quake Dungeon Crawler (prototype, round 50)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 49:**
+**New in round 50:**
+
+- **Most doors are shut now**, in every town. Click one to open it. Some are locked, and you can tell which ones have somebody in.
+- **There is supper on**, in the houses that can afford it.
+- They say the fishing is good at Marrowby. They say it quietly.
+
+**From round 49:**
 
 - **Not everybody leaves their door open.** Two doors in Hallowmere are shut. Click one to open it, and again to shut it behind you. The owners may have opinions.
 

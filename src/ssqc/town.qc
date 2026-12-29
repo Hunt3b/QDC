@@ -9,6 +9,9 @@
 #define FOLK_BURNER 7
 #define FOLK_WIDOW 8
 #define FOLK_REEVE 9
+#define FOLK_ANGLER 24            // at the end of the jetty in Marrowby (fishing.qc)
+void Angler_Sit();
+string Angler_Line(float n);
 
 vector town_min, town_max;       // the walls
 .float qdc_poskind;              // walking or resting
@@ -42,6 +45,13 @@ void qdc_tree()
 	makestatic(self);
 }
 
+// The roast goes round, and the pot bubbles
+void Supper_Think()
+{
+	self.frame = (self.frame + 1) % self.count;
+	Think_In(0.2);
+}
+
 // Map entity: one of the models from make_props.py, standing about for good.
 void Warm_Make(vector o);         // rime.qc: out of the wind here
 void qdc_scenery()
@@ -52,6 +62,13 @@ void qdc_scenery()
 	precache_model(s);
 	setmodel(self, s);
 	self.scale = self.height;
+	if (self.netname == "spit" || self.netname == "stew")
+	{
+		self.count = (self.netname == "spit") ? 24 : 12;
+		self.think = Supper_Think;
+		Think_In(0.2);
+		return;
+	}
 	makestatic(self);
 }
 
@@ -456,7 +473,7 @@ float Folk_Asks(float k)
 	if (place_num >= PLACE_RIME)
 		return k >= FOLK_JARL;
 	if (place_num == PLACE_MARROW)
-		return (k == FOLK_REEVE || k == FOLK_WIDOW || k == FOLK_BURNER || k == FOLK_MONK);
+		return (k == FOLK_REEVE || k == FOLK_WIDOW || k == FOLK_BURNER || k == FOLK_MONK || k == FOLK_ANGLER);
 	return (k == FOLK_ELDER || k == FOLK_MONK || k == FOLK_GUARD);
 }
 
@@ -781,6 +798,7 @@ void qdc_townsfolk()
 	if (self.qdc_kind == FOLK_ELDER || self.qdc_kind == FOLK_REEVE) m = "progs/qdc_elder.mdl";
 	if (self.qdc_kind == FOLK_WIDOW) m = "progs/qdc_maid.mdl";
 	if (self.qdc_kind == FOLK_SEXTON) m = "progs/qdc_monk.mdl";
+	if (self.qdc_kind == FOLK_ANGLER && place_num == PLACE_MARROW) m = "progs/qdc_angler.mdl";
 	if (self.qdc_kind == 10) m = "progs/qdc_kesh.mdl";
 	if (self.qdc_kind == 11) m = "progs/qdc_perrin.mdl";
 	if (place_num >= PLACE_RIME && Folk_Model(self.qdc_kind) != "") m = Folk_Model(self.qdc_kind);
@@ -820,4 +838,6 @@ void qdc_townsfolk()
 	self.nextthink = time + 0.5 + random();
 	if (self.qdc_kind == FOLK_BURNER && place_num == PLACE_MARROW)
 		Joss_Sit();
+	if (self.qdc_kind == FOLK_ANGLER && place_num == PLACE_MARROW)
+		Angler_Sit();
 }

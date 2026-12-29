@@ -225,6 +225,7 @@ float Rune_Base();
 .vector qdc_size;            // spike trap: width and depth
 .float trap_hurt_time;       // a trap can't hit the same thing again before this
 .float hd_open;              // the door of a house (homes.qc)
+.float qdc_wide, qdc_lock;                  // (homes.qc)
 .float trap_state;
 .float speed;                // blade trap: degrees per second
 

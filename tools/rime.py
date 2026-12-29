@@ -8,7 +8,7 @@ import math
 import re
 
 from qmap import ALT, FLOOR, HOUSE, SOLID, TILE, WATER, box, prism, roof
-from homes import common, feast, open_hall
+from homes import common, door, feast, open_hall
 from town import GROUND
 from wood import HALLOWMERE, Wood, palisade
 from fell import MOOR, Moor, hull
@@ -131,7 +131,9 @@ class Hoar(High):
             D += [box(min(e, e + s * 10), cy - 6, high + rise - 10, max(e, e + s * 10), cy + 6, high + rise + 34, "rim_carve", scale=.5), box(min(e, e + s * 26), cy - 5, high + rise + 22, max(e, e + s * 26), cy + 5, high + rise + 34, "rim_carve", scale=.5)]
         self.ents += [("light", (mid, y1 - 40, 70), dict(light=300, _color="1 0.62 0.28", style=1)), ("qdc_smoke", (mid + 60, cy, high + rise + 10), {})]
         self.use(x, y - 1, w, 1)
-        if who is not None:
+        if who is None:
+            door(self, mid + 24, y1 - 9, y1 - 9, 1, 48, 6.5, 79, 1)
+        else:
             del self.detail[had[0]:], self.ents[had[1]:]            # (the dice have been thrown)
             open_hall(self, x, y, w, d, high, who, room)
 

@@ -283,6 +283,8 @@ void Roof_Update(float isnew)
 void Plan_Update();         // minimap.qc
 void Carcass_Update(float isnew);     // grafts.qc
 void Worn_Update(float isnew);
+void Fish_Update(float isnew);        // fishing.qc
+void Fish_Gone();
 void CSQC_Ent_Update(float isnew)
 {
 	float type = readbyte();
@@ -300,10 +302,13 @@ void CSQC_Ent_Update(float isnew)
 		Carcass_Update(isnew);
 	else if (type == CSENT_WORN)
 		Worn_Update(isnew);
+	else if (type == CSENT_FISH)
+		Fish_Update(isnew);
 }
 
 void CSQC_Ent_Remove()
 {
+	Fish_Gone();
 	remove(self);
 }
 

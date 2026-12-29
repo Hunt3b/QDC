@@ -10,6 +10,7 @@ string Lore_Name(float who)
 {
 	switch (who)
 	{
+	case 34: return "Pell, Who Fishes";
 	case 5: return "Elder Maren";
 	case 3: return "Brother of the Lamp";
 	case 4: return "Watchman";
@@ -49,6 +50,7 @@ string Lore_Face(float who)
 {
 	switch (who)
 	{
+	case 34: return "m24";
 	case 5: return "h5";
 	case 3: return "h3";
 	case 4: return "h4";
@@ -86,6 +88,7 @@ string Lore_Greeting(float who)
 {
 	switch (who)
 	{
+	case 34: return "Sit down. Not there, that's the bucket. If you want to talk, talk downwards. They like to be included.";        // Pell
 	case 14: return "Ask away! I promise to answer honestly, or at least well.";        // Alatreon
 	case 5: return "Ask, then. I am old, and most of what I know is no use to anybody, but you are welcome to it.";        // Elder Maren
 	case 3: return "Peace on you. Speak quietly. It is not asleep so much as not looking.";        // Brother of the Lamp
@@ -124,6 +127,10 @@ string Lore_Ask(float who, float i)
 {
 	switch (who * 10 + i)
 	{
+	case 340: return "What are you fishing for?";
+	case 341: return "Is it safe, fishing here?";
+	case 342: return "Who is Old Tom?";
+	case 343: return "Any advice?";
 	// Elder Maren
 	case 50: return "What was this place, before?";
 	case 51: return "What happened the night of the harvest?";
@@ -424,6 +431,10 @@ string Lore_Answer(float who, float i)
 {
 	switch (who * 10 + i)
 	{
+	case 340: return "Supper. I tell people it's for the peace and quiet, but there isn't any. There's a sort of humming. You stop hearing it after thirty years, and then you find it's you.";
+	case 341: return "Oh, yes. It's only not safe if you catch something. Then it depends who's stronger, and who's cleverer, and in my experience it's the fish and the fish.";
+	case 342: return "Pike. Long as a coffin, and the same expression. He's had my father's boat, my brother's rod, and two of my good fingers, and in forty years he has never once said sorry. If you get him in, I'll give you something he swallowed.";
+	case 343: return "Don't click till the float goes right under. If it's only bobbing, that's them reading the menu. Then hold to pull, let go to give line, and stay with the fish. It works on people as well, mostly.";
 	// Elder Maren
 	case 50: return "Hallowmere? Barley, geese, and arguments about geese. Two hundred souls and one church. The mere it is named for dried up before my mother's time. She said it did not dry up. She said it was drunk.";
 	case 51: return "We had the last cart in. Then every dog in the valley lay down at once, and the air over the south-east field came open like a wound. There was a light behind it with no colour. I have been trying to describe that light for a year.";

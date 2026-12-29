@@ -68,12 +68,15 @@ string Marrow_Name(float k)
 	case FOLK_SEXTON: return "Grave-minder";
 	case FOLK_BURNER: return "Old Charcoal Joss";
 	case FOLK_WIDOW: return "Widow Annis";
+	case FOLK_ANGLER: return "Pell, Who Fishes";
 	}
 	return "Reeve Orla Marrow";
 }
 
 string Marrow_Line(float k, float n, float after)
 {
+	if (k == FOLK_ANGLER)
+		return Angler_Line(n);
 	if (k == FOLK_REEVE)
 	{
 		if (after)

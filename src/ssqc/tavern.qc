@@ -296,6 +296,8 @@ void Drinks_Keep()
 #define DEAL_WORK 22
 #define DEAL_VERSE 30
 #define DEAL_FIGHT 31
+#define DEAL_FISH 40          // (fishing.qc)
+void Fish_Begin(entity p, entity angler);
 
 #define PRICE_SECRET 75
 #define PRICE_NEMESIS 50
@@ -363,6 +365,8 @@ string Tavern_Deals(entity p, entity f)
 			Deal_Add(p, DEAL_FIGHT, "It's too quiet in there.");
 		break;
 	}
+	if (place_num == PLACE_MARROW && f.qdc_kind == FOLK_ANGLER)
+		Deal_Add(p, DEAL_FISH, "Lend me the other rod.");
 	return tv_lines;
 }
 
@@ -652,7 +656,9 @@ void Tavern_Deal(entity p, entity f, float i)
 		Tavern_Tell(p, f, "Not NOW! Duck!");
 		return;
 	}
-	if (d >= DEAL_STAKE && d < DEAL_STAKE + 3)
+	if (d == DEAL_FISH)
+		Fish_Begin(p, f);
+	else if (d >= DEAL_STAKE && d < DEAL_STAKE + 3)
 		Dice_Throw(p, f, d);
 	else if (d == DEAL_ARMOUR)
 		Dice_Armour(p, f);

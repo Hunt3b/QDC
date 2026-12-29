@@ -525,6 +525,7 @@ def tithewood():
 
 FARMER, MAID, MONK, GUARD, ELDER = 1, 2, 3, 4, 5
 SEXTON, CHARCOALER, WIDOW, HEADMAN = 6, 7, 8, 9          # Marrowby's own (src/ssqc/marrow.qc)
+ANGLER = 24                                              # at the end of the jetty
 
 
 def palisade(m, x1, y1, x2, y2, gates, h=112):
@@ -658,6 +659,9 @@ def marrowby(stall):
             px, py, _ = pos(x, y)
             D.append(box(px - 6, py - 6, -24, px + 6, py + 6, 26, "vil_beam"))
     m.lantern(40.4, 6.6, 300, "0.5 0.95 0.9")
+    m.folk(ANGLER, 41.6, 6.0, 0)                           # at the very end of it, with a rod to lend (src/ssqc/fishing.qc)
+    m.ents.append(("qdc_scenery", (*pos(41.0, 6.5)[:2], m.height(42, 7)), dict(netname="bucket", height=1, angle=200)))
+    m.light_at(42, 5.4, 70, 110, "1 0.75 0.4")
     px, py, _ = pos(46.6, 14)
     D += [prism([(px - 20, py - 60), (px + 20, py - 60), (px + 26, py), (px + 14, py + 54), (px, py + 70), (px - 14, py + 54), (px - 26, py)], -14, -2, "mar_plank"),
           box(px - 24, py - 60, -2, px - 18, py + 40, 10, "vil_beam"), box(px + 18, py - 60, -2, px + 24, py + 40, 10, "vil_beam"), box(px - 20, py - 60, -2, px + 20, py - 54, 12, "vil_beam")]

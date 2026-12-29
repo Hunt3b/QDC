@@ -223,6 +223,37 @@ def qdc_farmer(m):
 
 
 @model
+def qdc_angler(m):
+    common(m, 61, ["#0a0c0b", "#232d2a", "#3e4d47", "#596a61"], ["#0b0a0a", "#211e1d", "#393432", "#524b46"])
+    m.mat("straw", "bark", ["#0d0a07", "#2c2418", "#50442e", "#6e6046"], 8, fine_paint=filth(8, .1, .5)); m.mat("hair", "bark", ["#080504", "#1c120b", "#352315", "#4c3522"], 9); m.mat("rust", "worn", ["#0c0705", "#2c1a10", "#4e3322", "#6e5440"], 10); m.mat("vest", "worn", ["#0a0705", "#231811", "#3e2d20", "#584430"], 12, fine_paint=filth(12, .2, .6))
+    person(m, "top", "legs")
+    head(m, 13, .75, .9, "#22160d")
+    locks(m, 10, "hair", 4, 5)
+    m.tube([(3.4, 0, 22.9, 1.9), (3.7, 0, 20.6, 1.6), (3.1, .3, 17.6, .2)], "head", "hair", 7, up=(1, 0, 0), flat=.6)
+    # what the weather has left of a hat
+    r = np.random.default_rng(2)
+    n = 20
+    brim = [[(.2 + R * (1 + .07 * w[i]) * math.cos(a), R * (1 + .07 * w[i]) * math.sin(a), z + dz * w[i] - dz * abs(math.sin(a)) * 1.6) for i, a in enumerate(-np.arange(n) * math.tau / n)] for w in (r.normal(0, 1, n),) for R, z, dz in ((9.2, 29.8, .5), (6.4, 30.7, .25), (4.5, 31, 0))]
+    m._grid(brim, "head", "straw", cap=(False, False)); m._grid([q[::-1] for q in brim], "head", "straw", cap=(False, False))
+    m.tube([(.2, 0, 30.8, 4.6), (.1, 0, 33, 4.3), (-.4, 0, 35, 3.2), (-.9, 0, 35.7, .4)], "head", "straw", 13)
+    m.tube([(.2 + 4.75 * math.cos(a), 4.75 * math.sin(a), 31.4, .5) for a in np.linspace(0, math.tau, 15)], "head", "strap", 4, smooth=False)
+    # a hide waistcoat, held shut with rope, and a tunic hanging out below it
+    m.tube([(0, 0, 3, 5.2), (.1, 0, 8, 5.6), (.3, 0, 13, 6.6), (-.1, 0, 17.6, 6.5), (-.4, 0, 20, 4.8)], "chest", "vest", 14, flat=.73, up=(1, 0, 0), cap=(False, False))
+    for k in range(4):
+        m.tube([(4.6 + k * .12, -1.2, 6 + k * 3, .25), (4.9 + k * .12, 1.2, 7 + k * 3, .25)], "chest", "straw", 3)
+    belt(m); pouch(m, 5.2, .8); pouch(m, -4.2, 2.4, -.6)
+    cloth(m, [(3.2, 4.6, 1), (3.9, 0, 1), (3.2, -4.6, 1)], 9, "hips", "top", 3, 11, 4); cloth(m, [(-3.2, -4.6, 1), (-3.7, 0, 1), (-3.2, 4.6, 1)], 11, "hips", "top", 5, 11, 4)
+    m.box((.6, 1.6, -13), (3.4, 5.6, -9.6), "legl", "vest", taper=.9)
+    # a rod, held out over the water. It doesn't move: that is the whole of the skill
+    m.tube([(-3, -9.2, -9, .8), (10, -8, -3, .8), (40, -5, 12, .6), (66, -3, 30, .3)], "root", "wood", 6)
+    m.mat("line", "plain", ["#8a8c88", "#b8bab4"], 62)
+    m.tube([(66, -3, 30, .22), (68, -3, -28, .22)], "root", "line", 3)
+    m.mat("float", "plain", ["#7a1008", "#c02414", "#e04a30"], 63)
+    m.ball((68, -3, -29.5), (3.4, 3.4, 4.4), "root", "float", 5, 7)
+    person_anims(m, 9, hold=((8, -34, 0), (0, -46, 0)))
+
+
+@model
 def qdc_maid(m):
     common(m, 21, ["#0b0a0c", "#262227", "#433c41", "#5e5558"], ["#0c0a0a", "#221d1c", "#393130"])
     m.mat("skirt", "cloth", ["#0e0707", "#2f1b18", "#50332b", "#6b4b3e"], 22, fine_paint=filth(22, .15, .95)); m.mat("apron", "cloth", ["#1c1711", "#4b4233", "#776b55", "#968a72"], 23, fine_paint=filth(29, .75, .7)); m.mat("hair", "bark", ["#0a0503", "#28150b", "#482a17", "#644026"], 24); m.mat("scarf", "cloth", ["#100d0a", "#352d23", "#5b503f", "#776b57"], 26, fine_paint=filth(26, .1, .5)); m.mat("basket", "bark", ["#0d0905", "#33240f", "#5a4322", "#775c35"], 27)

@@ -415,6 +415,7 @@ WHO = dict(
     v4=Face(hat="straw", hat_col=(84, 62, 38), trim=(40, 28, 20), beard=(.8, .9), hair=(88, 54, 30), old=.6, dirt=.9, nose=1.1, skin=(150, 100, 70), cloth=(74, 48, 28), mouth=.4, seed=35, turn=.42),
     v5=Face(hat="shawl", hat_col=(40, 34, 48), locks=.6, hair=(140, 136, 130), old=1, gaunt=1, hook=1, nose=1.25, lids=.55, mouth=.5, skin=(144, 116, 96), cloth=(48, 36, 50), jaw=.92, dirt=.5, seed=37, turn=-.4),
     v6=Face(hat="cap", hat_col=(52, 72, 74), locks=.75, hair=(58, 46, 38), pale=.5, old=.55, skin=(160, 122, 98), cloth=(40, 62, 64), frown=.3, lids=.45, jaw=1.02, stubble=0, dirt=.7, seed=39, turn=.36),
+    m24=Face(hat="straw", hat_col=(96, 104, 84), trim=(50, 66, 60), beard=(.9, 1.2), hair=(150, 148, 140), old=.9, gaunt=.35, nose=1.3, brow=1.05, lids=.72, mouth=.6, frown=-.2, skin=(160, 104, 78), cloth=(52, 68, 62), iris=(96, 130, 136), dirt=.6, seed=119, turn=.34),
     # Skarhold, on the mountain
     n12=Face(locks=1.0, hair=(150, 126, 84), jaw=1.02, brow=1.0, nose=.95, old=.6, gaunt=.35, scar=True, frown=.55, lids=.35, skin=(168, 118, 90), cloth=(44, 60, 86), iris=(120, 150, 170), trim=(170, 126, 60), dirt=.25, seed=51, turn=-.34, tilt=.02),
     n13=Face(blind=True, bald=True, beard=(1.7, .85), hair=(150, 146, 138), old=1, gaunt=1, lids=.25, eyes=1.05, iris=(168, 172, 172), brow=1.3, hook=.7, nose=1.1, skin=(146, 110, 88), cloth=(52, 48, 46), dirt=.3, long=1.08, scar=True, seed=53, turn=.36, tilt=.10),

@@ -1556,6 +1556,7 @@ void Folk_Address(entity p, entity f, float more);      // town.qc
 void Folk_Command(entity p, float n);
 float HouseDoor_Far(entity d, vector o);      // homes.qc
 void HouseDoor_Use(entity d, entity p);
+void Fish_Command(entity p, float n);         // fishing.qc
 void Player_CheckPick()
 {
 	entity l = self.pick_target;
@@ -2255,6 +2256,11 @@ void SV_ParseClientCommand(string cmd)
 	if (c == "qdc_rule")
 	{
 		Rule_Set(self, argv(1), stof(argv(2)));
+		return;
+	}
+	if (c == "qdc_fish")
+	{
+		Fish_Command(self, stof(argv(1)));
 		return;
 	}
 	if (c == "qdc_pick")

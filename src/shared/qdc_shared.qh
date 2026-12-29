@@ -21,6 +21,12 @@
 #define STAT_QDC_INVILLAGE  52  // 1 while in the village
 
 // Client-side entity types sent by the server (first byte of each update)
+#define CSENT_FISH    20     // a float on the water, and the line to it (fishing.qc in both)
+#define FISH_WAIT 0
+#define FISH_NIBBLE 1
+#define FISH_BITE 2
+#define FISH_REEL 3
+#define FISH_REST 4
 #define CSENT_LOOT    1
 
 // Round 3

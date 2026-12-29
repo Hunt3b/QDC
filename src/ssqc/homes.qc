@@ -417,13 +417,14 @@ void qdc_tavernroof()
 }
 
 // ---------------------------------------------------------------------------
-// Two people in Hallowmere shut their doors. A click opens one, and another shuts it
+// Most people shut their doors. A click opens one, and another shuts it
 // again. Only a shut door is in anybody's way, and it doesn't shut on anybody.
 //   qdc_kind   whose     netname   what it is called
 //   count      which side it hangs on: 1 = east, -1 = west
+//   qdc_wide   how wide it is (60)
+//   qdc_lock   it doesn't open: 1 = and there is a light on inside, 2 = and there isn't
 // Its origin is its hinge (tools/homes.py).
 // ---------------------------------------------------------------------------
-#define DOOR_WIDE 60
 #define DOOR_SWING 0.45
 .float hd_from, hd_knocked;
 
@@ -465,8 +466,68 @@ void HouseDoor_Turn()
 	sound(self, CHAN_VOICE, "doors/drclos4.wav", 0.6, ATTN_NORM);
 }
 
+// What they say the first time somebody opens it
+string HouseDoor_First(float k)
+{
+	switch (k)
+	{
+	case HOME_MISER: return "That was shut. It was shut on purpose.";
+	case HOME_HERMIT: return "Shut it! You're letting the quiet out.";
+	case HOME_MOTHER: return "You used the door. I could weep.";
+	case HOME_BAKER: return "Mind the draught! There's dough proving.";
+	case HOME_SOLDIER: return "Knock next time. I nearly saluted.";
+	}
+	return "In or out, love. You'll let the damp in. More of it.";
+}
+
+// Some are locked, and that is all there is to it
+float hd_word;
+void HouseDoor_Locked(entity d, entity p)
+{
+	string s = "";
+	if (time < d.hd_from + 1.2)
+		return;
+	d.hd_from = time;
+	sound(d, CHAN_VOICE, "doors/medtry.wav", 0.7, ATTN_NORM);
+	hd_word = (hd_word + 1 + floor(random() * 3)) % 10;
+	if (d.qdc_lock == 2)
+	{
+		switch (hd_word % 6)
+		{
+		case 0: s = "Nobody home"; break;
+		case 1: s = "Something moves the other side of it, and stops"; break;
+		case 2: s = "There is a note: BACK SOON. It is very old"; break;
+		case 3: s = "It is barred from the inside. There are no lights"; break;
+		case 4: s = "There is a year of leaves against it"; break;
+		default: s = "It has been nailed shut, and not by a carpenter"; break;
+		}
+		centerprint(p, strcat("Locked\n\n", s));
+		return;
+	}
+	switch (hd_word)
+	{
+	case 0: s = "We're shut! We're a house. We're always shut."; break;
+	case 1: s = "Nobody's in!"; break;
+	case 2: s = "Is it you? Then no."; break;
+	case 3: s = "Leave it on the step, whatever it is. Unless it's alive."; break;
+	case 4: s = "We gave at the last monster."; break;
+	case 5: s = "Say something only a person would say. ...No. Go away."; break;
+	case 6: s = "I've a poker, and I've been drinking!"; break;
+	case 7: s = "Whatever it is, we've already got the pox."; break;
+	case 8: s = "Shh. If we're quiet it'll think we're out."; break;
+	default: s = "Heroes, is it? The last one broke all our pots."; break;
+	}
+	centerprint(p, "Locked");
+	Say_At(d, "Somebody Inside", s, 3.5);
+}
+
 void HouseDoor_Use(entity d, entity p)
 {
+	if (d.qdc_lock)
+	{
+		HouseDoor_Locked(d, p);
+		return;
+	}
 	if (time < d.hd_from + DOOR_SWING + 0.15)
 		return;
 	d.hd_open = !d.hd_open;
@@ -485,7 +546,7 @@ void HouseDoor_Use(entity d, entity p)
 	if (d.hd_knocked || !d.hd_open || !e)
 		return;
 	d.hd_knocked = TRUE;
-	string s = (d.qdc_kind == HOME_MOTHER) ? "You used the door. I could weep." : "That was shut. It was shut on purpose.";
+	string s = HouseDoor_First(d.qdc_kind);
 	e.hm_said = e.fk_until = time + 4;
 	e.enemy = p;
 	Say_At(e, Folk_Name(e.qdc_kind), s, 4);
@@ -494,12 +555,15 @@ void HouseDoor_Use(entity d, entity p)
 // How far this spot on the ground is from the door as it hangs now
 float HouseDoor_Far(entity d, vector o)
 {
-	float a = d.origin_x, b = a - d.count * DOOR_WIDE * (d.hd_open ? -1 : 1);
+	float a = d.origin_x, b = a - d.count * d.qdc_wide * (d.hd_open ? -1 : 1);
 	return FlatDist(o, [bound(min(a, b), o_x, max(a, b)), d.origin_y, 0]);
 }
 
 void qdc_housedoor()
 {
+	precache_sound("doors/medtry.wav");
+	if (!self.qdc_wide)
+		self.qdc_wide = 60;
 	precache_sound("doors/drclos4.wav");
 	precache_sound("qdc/creak.ogg");
 	setmodel(self, self.model);

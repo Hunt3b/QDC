@@ -76,6 +76,7 @@
 	calls.qc
 	tavern.qc
 	homes.qc
+	fishing.qc
 	../shared/herofile.qc
 	heroes.qc
 	save.qc

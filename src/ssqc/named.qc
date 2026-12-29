@@ -444,7 +444,7 @@ void Player_UpdateTarget()
 		s = "Click to talk";
 	}
 	if (t.classname == "housedoor")
-		s = t.hd_open ? "Click to shut it" : "Click to open it";
+		s = t.qdc_lock ? "Click to knock" : t.hd_open ? "Click to shut it" : "Click to open it";
 	Evt_Begin(EVT_TARGET);
 	WriteString(MSG_MULTICAST, n);
 	WriteString(MSG_MULTICAST, s);

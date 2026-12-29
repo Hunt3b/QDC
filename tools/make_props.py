@@ -1556,6 +1556,94 @@ def qdc_pot(m):
     m.tube([(0, 0, 25.4, 7), (0, 0, 26.2, 7)], "root", "black", 12)
 
 
+W1 = lambda t, k=1, p=0: math.sin((t * k + p) * math.tau)
+
+
+@model
+def qdc_spit(m):
+    """A bird and a joint, over the fire. Nothing you would have known by name."""
+    stuff(m, "iron", "plank")
+    m.mat("skin", "flesh", ["#1c0a04", "#5a2a0e", "#9c5a22", "#d09a4c"], 111)
+    m.mat("end", "bone", ["#4a4030", "#8c8068", "#c8bea0"], 112)
+    for x in (-25, 25):
+        for s in (-1, 1):
+            m.tube([(x, s * 7, 0, 1.3), (x, s * -2.6, 31, 1.1)], "root", "iron", 5)
+    m.bone("turn", "root", (0, 0, 27))
+    m.tube([(-31, 0, 27, .9), (31, 0, 27, .9)], "turn", "iron", 6)
+    m.tube([(31, 0, 27, .9), (31, 0, 20, .9), (35, 0, 20, 1.1)], "turn", "iron", 5)
+    # the bird
+    m.ball((-9, 0, 27), (9.5, 6.6, 6.2), "turn", "skin", 7, 11, lumps=.05, seed=2)
+    m.ball((-15, 0, 28.4), (4.6, 5.2, 4.8), "turn", "skin", 5, 8, lumps=.05, seed=3)
+    for s in (-1, 1):
+        m.tube([(-3, s * 4.6, 27, 3), (2.6, s * 6, 29.4, 2.6), (6.6, s * 4.2, 31.4, 1.1)], "turn", "skin", 6)
+        m.tube([(6.6, s * 4.2, 31.4, .8), (9.4, s * 3.8, 32.6, .9)], "turn", "end", 5)
+        m.tube([(-14, s * 5.4, 27, 1.7), (-9, s * 7.6, 25.6, 1.3), (-14, s * 7.2, 24.4, .5)], "turn", "skin", 5)
+    # the joint
+    m.tube([(11, 0, 27, 2.6), (14, 0, 27, 5.6), (18, 0, 27, 5), (21, 0, 27, 2)], "turn", "skin", 9)
+    m.tube([(20, 0, 27, 1.2), (24, 1.4, 28, 1.6)], "turn", "end", 5)
+    m.anim("turn", 24, lambda t: dict(turn=(360 * t, 0, 0)))
+    m.loop = .14
+
+
+@model
+def qdc_stew(m):
+    """Supper, or it will be."""
+    stuff(m, "iron", "plank")
+    m.mat("broth", "flesh", ["#3a1c08", "#7a4214", "#a86a28", "#d09a50"], 113)
+    m.mat("bits", "stone", ["#7a2a08", "#c05a18", "#e08a38"], 114)
+    for i in range(3):
+        a = i * math.tau / 3 + .5
+        m.tube([(25 * math.cos(a), 25 * math.sin(a), 0, 1.5), (-1.5 * math.cos(a), -1.5 * math.sin(a), 58, 1.2)], "root", "plank", 5)
+    for s in (-1, 1):
+        chain(m, (0, s * 11, 27), (0, 0, 54), "root", r=.8)
+    m.tube([(0, 0, 9, 4), (0, 0, 11, 9), (0, 0, 17, 13), (0, 0, 23, 13), (0, 0, 27, 11.4), (0, 0, 28.6, 12.8)], "root", "iron", 12, cap=(True, False))
+    m.tube([(0, 0, 28.6, 12.8), (0, 0, 27.6, 11.2), (0, 0, 23, 11)], "root", "iron", 12, cap=(False, False))
+    m.bone("soup", "root", (0, 0, 25))
+    m.ball((0, 0, 25), (11.4, 11.4, 1.1), "soup", "broth", 4, 12, lumps=.05)
+    for i in range(5):
+        a, d = i * 2.1, 3 + 1.4 * i
+        m.bone(f"b{i}", "soup", (d * math.cos(a), d * math.sin(a), 25))
+        m.ball((d * math.cos(a), d * math.sin(a), 25.8), 1.3 + .3 * (i % 3), f"b{i}", "bits" if i % 2 else "broth", 4, 6)
+    m.tube([(-5, 5, 25, .8), (-14, 11, 43, .8)], "soup", "plank", 5)
+    m.anim("boil", 12, lambda t: dict(soup=(1 * W1(t), 1 * W1(t, 1, .25), 5 * W1(t)), **{f"b{i}": (0, 0, 0, 0, 0, 1.5 * abs(W1(t, .5, i * .17)) - .8) for i in range(5)}))
+    m.loop = .12
+
+
+@model
+def qdc_bobber(m):
+    """Watch it."""
+    m.mat("red", "plain", ["#7a1008", "#c02414", "#e04a30"], 115)
+    m.mat("white", "plain", ["#a8a090", "#d8d0c0", "#f4eee0"], 116)
+    m.mat("stick", "plain", ["#1a120a", "#3a2a18"], 117)
+    m.tube([(0, 0, -5, .8), (0, 0, -2, 3.2), (0, 0, 0, 3.8)], "root", "white", 8)
+    m.tube([(0, 0, 0, 3.8), (0, 0, 2.4, 3.2), (0, 0, 5, .9)], "root", "red", 8)
+    m.tube([(0, 0, 4.6, .7), (0, 0, 11, .5)], "root", "stick", 5)
+
+
+@model
+def qdc_rod(m):
+    """A spare one. It leans out over the water; its line is drawn by the game (src/csqc/fishing.qc)."""
+    stuff(m, "plank", "iron")
+    m.tube([(-14, 0, -4, 1.1), (4, 0, 2, 1.0), (30, 0, 16, .7), (54, 0, 32, .35)], "root", "plank", 6)
+    m.tube([(-3, 0, -2.6, 2.4), (-3, 0, -.4, 2.4)], "root", "iron", 8)
+
+
+@model
+def qdc_bucket(m):
+    """Today's. Two of them are looking at you."""
+    stuff(m, "plank", "iron")
+    m.mat("fish", "metal", ["#1c2830", "#48606a", "#8aa0a4", "#c8d4d0"], 118)
+    m.tube([(0, 0, 0, 7.4), (0, 0, 14, 9.4)], "root", "plank", 11, cap=(True, False))
+    m.tube([(0, 0, 14, 9.4), (0, 0, 11, 8.4)], "root", "plank", 11, cap=(False, False))
+    for z, r in ((3, 8.1), (11, 9.2)):
+        m.tube([(0, 0, z, r), (0, 0, z + 1.2, r)], "root", "iron", 11, cap=(False, False))
+    m.ball((0, 0, 9), (8, 8, 1.4), "root", "fish", 4, 9, lumps=.2, seed=4)
+    for a, x, y in ((.4, 2, -1), (2.6, -3, 2), (4.4, 0, 4)):
+        c, s_ = math.cos(a), math.sin(a)
+        m.tube([(x, y, 7, .8), (x + c * 1.6, y + s_ * 1.6, 13, 2.5), (x + c * 3, y + s_ * 3, 18, .8)], "root", "fish", 6, flat=.5)
+        m.tube([(x + c * 3, y + s_ * 3, 17.6, .8), (x + c * 3.8, y + s_ * 3.8, 21, 2.8)], "root", "fish", 6, flat=.25)
+
+
 @model
 def qdc_font(m):
     """It fills itself."""
@@ -1946,7 +2034,7 @@ def qdc_wagon(m):
 
 
 # How much rounder than drawn. 1 for things with straight edges.
-FINE = dict(qdc_pot=1)                                # (there are dozens in a town)
+FINE = dict(qdc_pot=1, qdc_spit=1, qdc_stew=1, qdc_bobber=1, qdc_rod=1, qdc_bucket=1)                                # (there are dozens in a town)
 # Skins finer than 128 pixels a side
 SKINS = dict(qdc_meteor1=256, qdc_meteor2=256, qdc_meteor3=256)
 

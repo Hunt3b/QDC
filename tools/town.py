@@ -11,7 +11,7 @@ import math
 import random
 
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, SOLID, TILE, WATER, Level, box, plane, prism, roof, shard
-from homes import open_house
+from homes import door, open_house
 from tavern import tavern
 
 # Tiles are counted from the corner of the inner country, which is 100 across;
@@ -161,7 +161,8 @@ class Town(Level):
             z = 148
         mid = (x1 + x2) / 2 + self.rng.choice((-1, 0, 1)) * (w - 3) * 14
         D.append(box(mid - 25, y1 - 5, 0, mid + 25, y1, 78, "vil_beam"))
-        D.append(box(mid - 21, y1 - 7, 0, mid + 21, y1 - 5, 72, "vil_door", scale=0.5, ofs=(64, 0)))
+        if who is None:
+            door(self, mid + 21, y1 - 8, y1 - 9, 1, 42, 6.5, 72, 1 if lit else 2)
         D.append(box(mid - 26, y1 - 24, 0, mid + 26, y1 - 5, 6, "vil_block"))
         n = 0
         for fl in range(floors):
@@ -601,10 +602,11 @@ def town(theme, stall):
     m.house(54, 35, 5, 4, 2, "vil_roof2", who=8)
     # (there was a house here: its dice are still thrown, so that nothing else in the country moves)
     grid, had, ents, was = [list(q) for q in m.g.rows], len(m.detail), len(m.ents), set(m.used_tiles)
+    doors = len(m.brush_ents)
     m.house(61, 35, 6, 4, 1)
     for q, o in zip(m.g.rows, grid):
         q.clear(), q.extend(o)
-    del m.detail[had:], m.ents[ents:]
+    del m.detail[had:], m.ents[ents:], m.brush_ents[doors:]
     m.used_tiles = was
     tavern(m)
     # the square: the portal in the middle, inside a ring of old stones

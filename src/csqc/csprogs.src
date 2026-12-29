@@ -49,6 +49,7 @@
 	settings.qc
 	lore.qc
 	talk.qc
+	fishing.qc
 	input.qc
 	skilltree.qc
 	sheet.qc

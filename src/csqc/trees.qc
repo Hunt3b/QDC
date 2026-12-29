@@ -15,6 +15,7 @@ float *tree_at;               // TREE_FIELDS for each
 float *tree_from;             // where each square's begin
 entity tree_kind[TREE_KINDS];
 
+.float tree_moves;            // so many pictures, five a second
 void Trees_Load()
 {
 	float i, k, b, last = -1;
@@ -38,6 +39,7 @@ void Trees_Load()
 		entity e = spawn();
 		setmodel(e, strcat("progs/qdc_", argv(i), ".mdl"));
 		e.drawmask = 0;
+		e.tree_moves = (argv(i) == "spit") ? 24 : ((argv(i) == "stew") ? 12 : 0);       // supper
 		tree_kind[i] = e;
 	}
 	while ((s = fgets(f)) && tree_n < n)
@@ -97,6 +99,13 @@ void Trees_Draw()
 				e.angles_y = tree_at[j + 2];
 				// Only what stands close throws a shadow: the lamps don't reach further
 				e.renderflags = (vlen(o - player_org) > 420) ? RF_NOSHADOW : 0;
+				if (e.tree_moves)
+				{
+					float t = time * 5;
+					e.frame2 = floor(t) % e.tree_moves;
+					e.frame = (e.frame2 + 1) % e.tree_moves;
+					e.lerpfrac = 1 - (t - floor(t));         // (how much of frame2)
+				}
 				addentity(e);
 			}
 		}

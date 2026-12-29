@@ -551,7 +551,7 @@ void Quests_Begin()
 	quests_begun = TRUE;
 	for (f = find(world, classname, "townsfolk"); f; f = find(f, classname, "townsfolk"))
 	{
-		if (!Folk_Asks(f.qdc_kind) || f.qdc_kind == FOLK_ARCHER || Tavern_Kind(f.qdc_kind) || Quest_Mine(f) >= 0)
+		if (!Folk_Asks(f.qdc_kind) || f.qdc_kind == FOLK_ARCHER || (place_num == PLACE_MARROW && f.qdc_kind == FOLK_ANGLER) || Tavern_Kind(f.qdc_kind) || Quest_Mine(f) >= 0)
 			continue;
 		last = f;
 		if (random() < 0.5 || cvar("qt_work"))
