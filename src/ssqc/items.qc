@@ -1554,6 +1554,8 @@ void Loot_Touch()
 void Chest_Open(entity c);          // decor.qc
 void Folk_Address(entity p, entity f, float more);      // town.qc
 void Folk_Command(entity p, float n);
+float HouseDoor_Far(entity d, vector o);      // homes.qc
+void HouseDoor_Use(entity d, entity p);
 void Player_CheckPick()
 {
 	entity l = self.pick_target;
@@ -1574,6 +1576,15 @@ void Player_CheckPick()
 		{
 			self.pick_target = world;
 			Folk_Address(self, l, FALSE);
+		}
+		return;
+	}
+	if (l.classname == "housedoor" && time <= self.pick_until)
+	{
+		if (HouseDoor_Far(l, self.origin) < (self.first_person ? 110 : 70))
+		{
+			self.pick_target = world;
+			HouseDoor_Use(l, self);
 		}
 		return;
 	}
@@ -2250,9 +2261,9 @@ void SV_ParseClientCommand(string cmd)
 	{
 		entity l = edict_num(stof(argv(1)));
 		entity had = self.pick_target;
-		if (stof(argv(1)) && self.health > 0 && l.classname != "loot" && l.classname != "chest" && l.classname != "townsfolk")
+		if (stof(argv(1)) && self.health > 0 && l.classname != "loot" && l.classname != "chest" && l.classname != "townsfolk" && l.classname != "housedoor")
 			centerprint(self, "Somebody else has that already");
-		self.pick_target = (l && (l.classname == "loot" || l.classname == "townsfolk" || (l.classname == "chest" && l.clickable)) && self.health > 0) ? l : world;
+		self.pick_target = (l && (l.classname == "loot" || l.classname == "townsfolk" || l.classname == "housedoor" || (l.classname == "chest" && l.clickable)) && self.health > 0) ? l : world;
 		self.pick_until = time + 12;
 		if (self.pick_target != had)
 			self.pick_still = 0;         // (clicking the same thing again is no fresh start)

@@ -12,6 +12,7 @@ import re
 from qmap import ALT, SOLID, TILE, WATER, box, octagon, prism, roof
 from tavern import stool
 
+SHUT = {1: "Old Garrick's Door", 3: "Goodwife Ansel's Door"}       # Hallowmere: whose doors have to be opened (src/ssqc/homes.qc)
 T, LOW, TOP, GAP = 10, 46, 80, 34          # walls: how thick, how high the front one stays, how high the rest; half a doorway
 
 
@@ -32,10 +33,16 @@ def open_house(m, x, y, w, d, floors, roof_tex, wall, sign, mid, who, room=None)
     for s in (-1, 1):
         D.append(box(mid + s * GAP - 4, y1 - 3, 10, mid + s * GAP + 4, y1 + T + 1, LOW + 2, "vil_beam"))
         up.append(box(mid + s * GAP - 4, y1 - 3, LOW + 2, mid + s * GAP + 4, y1 + T + 1, TOP, "vil_beam"))
-    # The door stands open, flat against the front
     s = -1 if mid - x1 > x2 - mid else 1
-    p, q = sorted((mid + s * (GAP + 5), mid + s * (GAP + 47)))
-    up.append(box(p, y1 - 4, 8, q, y1 - .5, 74, "vil_door", scale=.5, ofs=(64, 0)))
+    if who in SHUT:                                      # it hangs on the side it opens to, and swings out, flat against the front
+        hx, hy, e = mid + s * (GAP - 4), y1 - 3, s * 60
+        p, q = sorted((hx, hx - e))
+        m.brush_ents.append(("qdc_housedoor", dict(qdc_kind=who, netname=SHUT[who], count=s), [
+            box(p, y1 - 1, 10.5, q, y1 + 3, 76, "vil_door", scale=.5, ofs=(64, 0)),
+            box(hx - 4, hy - 4, 29, hx + 4, hy + 4, 37, "origin")]))
+    else:                                                # it stands open
+        p, q = sorted((mid + s * (GAP + 5), mid + s * (GAP + 47)))
+        up.append(box(p, y1 - 4, 8, q, y1 - .5, 74, "vil_door", scale=.5, ofs=(64, 0)))
     up.append(box(x1 + 1, y1 + 1, TOP - 3, x2 - 1, y2 - 1, TOP + 2, "vil_beam"))        # the ceiling
     z = TOP + 2
     if floors > 1:

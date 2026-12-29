@@ -297,13 +297,23 @@ float Input_Speed()
 	return speed;
 }
 
+// A door's origin is its hinge. This is the middle of it, as it hangs now.
+vector Door_Middle(float n, float hung)
+{
+	vector way = (vector)getentity(n, GE_ANGLES);
+	float leaf = way_y * M_PI / 180;
+	return (vector)getentity(n, GE_ORIGIN) + [cos(leaf), sin(leaf), 0] * ((hung == 3) ? -30 : 30);
+}
+
 // Ask for this chest to be opened, or for a word with this person: the server does it as
 // soon as we stand next to them.
+float open_hung;         // 3 or 4 if it is a door: which side it hangs on
 void Input_Open(float chest)
 {
+	open_hung = getstatf(STAT_QDC_HOVEROPEN);
 	localcmd(strcat("cmd qdc_pick ", ftos(chest), "\n"));
 	picking = press_open = TRUE;
-	open_reach = (getstatf(STAT_QDC_HOVEROPEN) == 2) ? 62 : 44;
+	open_reach = (getstatf(STAT_QDC_HOVEROPEN) >= 2) ? 62 : 44;
 }
 
 // First person: Quake's own controls, at the hero's speed.
@@ -443,7 +453,7 @@ void Input_Frame()
 	}
 	else if (lock_ent)
 	{
-		vector tpos = (vector)getentity(lock_ent, GE_ORIGIN);
+		vector tpos = (lock_open && open_hung > 2) ? Door_Middle(lock_ent, open_hung) : (vector)getentity(lock_ent, GE_ORIGIN);
 		vector to = tpos - player_org;
 		to_z = 0;
 		face = tpos;

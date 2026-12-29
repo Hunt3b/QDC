@@ -415,3 +415,97 @@ void qdc_tavernroof()
 	self.qdc_in2 = [TAVERN_X2, TAVERN_Y2, 0];
 	qdc_openroof();
 }
+
+// ---------------------------------------------------------------------------
+// Two people in Hallowmere shut their doors. A click opens one, and another shuts it
+// again. Only a shut door is in anybody's way, and it doesn't shut on anybody.
+//   qdc_kind   whose     netname   what it is called
+//   count      which side it hangs on: 1 = east, -1 = west
+// Its origin is its hinge (tools/homes.py).
+// ---------------------------------------------------------------------------
+#define DOOR_WIDE 60
+#define DOOR_SWING 0.45
+.float hd_from, hd_knocked;
+
+float HouseDoor_Blocked(entity d)
+{
+	entity e;
+	vector lo = d.absmin - '2 2 2', hi = d.absmax + '2 2 2';
+	for (e = findradius((lo + hi) * 0.5, 100); e; e = e.chain)
+		if (e != d && (e.solid == SOLID_SLIDEBOX || e.solid == SOLID_BBOX) && e.absmax_x > lo_x && e.absmin_x < hi_x && e.absmax_y > lo_y && e.absmin_y < hi_y)
+			return TRUE;
+	return FALSE;
+}
+
+void HouseDoor_Turn()
+{
+	float k = bound(0, (time - self.hd_from) / DOOR_SWING, 1);
+	k = k * k * (3 - 2 * k);
+	self.angles_y = self.count * 180 * (self.hd_open ? k : 1 - k);
+	if (k < 1)
+	{
+		Think_In(0.03);
+		return;
+	}
+	self.think = SUB_Null;
+	if (self.hd_open)
+		return;
+	self.angles = '0 0 0';
+	setorigin(self, self.origin);
+	if (HouseDoor_Blocked(self))          // somebody has stepped in the way
+	{
+		self.hd_open = TRUE;
+		self.hd_from = time;
+		self.think = HouseDoor_Turn;
+		Think_In(0.03);
+		return;
+	}
+	self.solid = SOLID_BSP;
+	setorigin(self, self.origin);
+	sound(self, CHAN_VOICE, "doors/drclos4.wav", 0.6, ATTN_NORM);
+}
+
+void HouseDoor_Use(entity d, entity p)
+{
+	if (time < d.hd_from + DOOR_SWING + 0.15)
+		return;
+	d.hd_open = !d.hd_open;
+	d.hd_from = time;
+	d.solid = SOLID_NOT;
+	setorigin(d, d.origin);
+	d.think = HouseDoor_Turn;
+	entity oself = self, e;
+	self = d;
+	Think_In(0.03);
+	self = oself;
+	sound(d, CHAN_VOICE, "qdc/creak.ogg", 0.7, ATTN_NORM);
+	for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+		e.tgt_last = world;           // (what a click does has changed)
+	e = Home_Of(d.qdc_kind);
+	if (d.hd_knocked || !d.hd_open || !e)
+		return;
+	d.hd_knocked = TRUE;
+	string s = (d.qdc_kind == HOME_MOTHER) ? "You used the door. I could weep." : "That was shut. It was shut on purpose.";
+	e.hm_said = e.fk_until = time + 4;
+	e.enemy = p;
+	Say_At(e, Folk_Name(e.qdc_kind), s, 4);
+}
+
+// How far this spot on the ground is from the door as it hangs now
+float HouseDoor_Far(entity d, vector o)
+{
+	float a = d.origin_x, b = a - d.count * DOOR_WIDE * (d.hd_open ? -1 : 1);
+	return FlatDist(o, [bound(min(a, b), o_x, max(a, b)), d.origin_y, 0]);
+}
+
+void qdc_housedoor()
+{
+	precache_sound("doors/drclos4.wav");
+	precache_sound("qdc/creak.ogg");
+	setmodel(self, self.model);
+	setorigin(self, self.origin);
+	self.classname = "housedoor";
+	self.solid = SOLID_BSP;
+	self.movetype = MOVETYPE_NONE;
+	self.pvsflags = PVSF_IGNOREPVS;
+}

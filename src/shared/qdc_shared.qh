@@ -33,7 +33,7 @@
 #define STAT_QDC_SECRETS    59  // secret rooms found
 #define STAT_QDC_SECRETMAX  60  // secret rooms on this level
 #define STAT_QDC_BOSSHP     61  // boss health, 0 to 1 (0 = no boss awake)
-#define STAT_QDC_HOVEROPEN 94  // under the cursor: 1 = a chest, a click opens it, 2 = somebody to talk to
+#define STAT_QDC_HOVEROPEN 94  // under the cursor: 1 = a chest, a click opens it, 2 = somebody to talk to, 3 and 4 = a door, hung on the east or the west
 #define STAT_QDC_LOCKRAD    62  // half-width of the target under the cursor (big monsters)
 #define STAT_QDC_LEVEL      63  // which place this is (PLACE_*)
 #define STAT_QDC_RANGED     64  // 1 if this class attacks from a distance

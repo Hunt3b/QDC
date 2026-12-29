@@ -491,6 +491,31 @@ void Player_Die(entity attacker, float overkill, float heavy)
 // Per-frame player logic
 // ---------------------------------------------------------------------------
 
+// Nothing else under the cursor: the door of a house? on: where on the ground the cursor is,
+// or in first person what the hero looks at. 3 = it hangs on the east side, 4 = on the west.
+float HouseDoor_Far(entity d, vector o);       // homes.qc
+void Player_HoverDoor(vector on, float far)
+{
+	entity e;
+	float d;
+	for (e = find(world, classname, "housedoor"); e; e = find(e, classname, "housedoor"))
+	{
+		if (vlen(e.origin - self.origin) > 1200)
+			continue;
+		vector o = on;
+		// The cursor may be high on the door, which is over the ground some way behind it.
+		if (!self.first_person && self.origin_y < e.origin_y)
+			o_y -= bound(0, on_y - e.origin_y, 50);
+		d = HouseDoor_Far(e, o);
+		if (d < (e.hd_open ? min(far, 12) : far))
+		{
+			far = d;
+			self.qdc_hover = num_for_edict(e);
+			self.qdc_hoveropen = (e.count > 0) ? 3 : 4;
+		}
+	}
+}
+
 // First person: the enemy nearest the middle of the view. Things right in front
 // of you need less aiming, so a swing goes where you meant it to.
 void Player_HoverFirst()
@@ -527,6 +552,14 @@ void Player_HoverFirst()
 				self.qdc_hoveropen = 2;
 				return;
 			}
+	if (!best)
+		for (e = find(world, classname, "housedoor"); e; e = find(e, classname, "housedoor"))
+		{
+			// where the look crosses the line it hangs on
+			float cross = (look_y != 0) ? (e.origin_y - eye_y) / look_y : -1;
+			if (cross > 0 && cross < 140)
+				Player_HoverDoor(eye + look * cross, 8);
+		}
 	if (best)
 		self.cursor_trace_endpos = best.origin;
 }
@@ -577,6 +610,8 @@ void Player_UpdateHover()
 					self.qdc_hoveropen = 2;
 				}
 			}
+		if (!self.qdc_hover)
+			Player_HoverDoor(p, 24);
 	}
 	if (autocvar_qdc_debug && time > self.debug_time) { self.debug_time = time + 0.5; dprint("cursor ", vtos(p), " org ", vtos(self.origin)); dprint(" hover ", ftos(self.qdc_hover), " lock ", ftos(num_for_edict(self.cursor_trace_ent)), "\n"); }
 

@@ -413,7 +413,7 @@ void Player_UpdateTarget()
 	entity t = self.cursor_trace_ent, e;
 	if (!t || t.classname != "enemy" || t.health <= 0)
 		t = self.qdc_hover ? edict_num(self.qdc_hover) : world;
-	if (t && ((t.classname != "enemy" && t.classname != "chest" && t.classname != "brawler") || t.health <= 0 || !t.clickable) && t.classname != "townsfolk")
+	if (t && ((t.classname != "enemy" && t.classname != "chest" && t.classname != "brawler") || t.health <= 0 || !t.clickable) && t.classname != "townsfolk" && t.classname != "housedoor")
 		t = world;
 	if (!t)
 	{
@@ -427,7 +427,7 @@ void Player_UpdateTarget()
 	}
 	if (t == boss)
 		t = world;          // the boss has a bar of its own
-	self.qdc_tgthp = t ? ((t.classname == "townsfolk") ? 1 : bound(0.001, t.health / t.max_health, 1)) : 0;
+	self.qdc_tgthp = t ? ((t.classname == "townsfolk" || t.classname == "housedoor") ? 1 : bound(0.001, t.health / t.max_health, 1)) : 0;
 	if (t == self.tgt_last)
 		return;
 	self.tgt_last = t;
@@ -443,6 +443,8 @@ void Player_UpdateTarget()
 		n = Folk_Name(t.qdc_kind);
 		s = "Click to talk";
 	}
+	if (t.classname == "housedoor")
+		s = t.hd_open ? "Click to shut it" : "Click to open it";
 	Evt_Begin(EVT_TARGET);
 	WriteString(MSG_MULTICAST, n);
 	WriteString(MSG_MULTICAST, s);

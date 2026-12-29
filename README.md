@@ -1,8 +1,12 @@
-# QDC: Quake Dungeon Crawler (prototype, round 48)
+# QDC: Quake Dungeon Crawler (prototype, round 49)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 48:**
+**New in round 49:**
+
+- **Not everybody leaves their door open.** Two doors in Hallowmere are shut. Click one to open it, and again to shut it behind you. The owners may have opinions.
+
+**From round 48:**
 
 - **The towns run faster.** They had slowed down when the houses opened, because the game drew every pot and roof near you, seen or not, and drew them again for the shadow of every lamp. Now it leaves out what you can't see. Shadows can go back to Full (**O**, Graphics) if you had turned them down.
 

@@ -467,7 +467,12 @@ void Hud_Draw(float w, float h)
 	float pulse = 0.6 + 0.4 * sin(time * 10);
 	if (lock_ent && (float)getentity(lock_ent, GE_ACTIVE))
 		Hud_Ring((vector)getentity(lock_ent, GE_ORIGIN) - '0 0 23', 26 + getstatf(STAT_QDC_LOCKRAD), '1 0.15 0.1', 0.9, 3);
-	if (hover && hover != lock_ent && (float)getentity(hover, GE_ACTIVE))
+	float hung = getstatf(STAT_QDC_HOVEROPEN);
+	if (hover && hung > 2 && (float)getentity(hover, GE_ACTIVE))
+	{
+		Hud_Ring(Door_Middle(hover, hung) - '0 0 23', 34, '1 0.85 0.5', 0.5 * pulse + 0.3, 2);
+	}
+	else if (hover && hover != lock_ent && (float)getentity(hover, GE_ACTIVE))
 		Hud_Ring((vector)getentity(hover, GE_ORIGIN) - '0 0 23', 24, (getstatf(STAT_QDC_HOVEROPEN) == 2) ? '1 0.85 0.5' : '1 0.5 0.3', 0.5 * pulse + 0.3, 2);
 
 	// First person: a small cross, red over something you can hit.

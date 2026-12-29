@@ -224,6 +224,7 @@ float Rune_Base();
 .float qdc_zone;             // portal: 1 = leads into the dungeon, 0 = back to the village
 .vector qdc_size;            // spike trap: width and depth
 .float trap_hurt_time;       // a trap can't hit the same thing again before this
+.float hd_open;              // the door of a house (homes.qc)
 .float trap_state;
 .float speed;                // blade trap: degrees per second
 
