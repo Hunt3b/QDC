@@ -52,7 +52,8 @@ foreach ($m in $maps + "broken") {
     $n = 0; foreach ($k in 0..($p.Count - 1)) { $n += [Math]::Abs($p[$k] - $q[$k]) }; $diff = "{0:N1}" -f ($n / $p.Count)
     $avg = "{0:N0}/{1:N0}" -f ($p | Measure-Object -Average).Average, ($q | Measure-Object -Average).Average
   }
-  $ok = $j -and $j0 -and -not $e
+  # The title map has nobody "join", in either copy.
+  $ok = ($j -or $m -eq "qdc_title") -and $j -eq $j0 -and -not $e -and [bool]($b[$m] -match 'Changing map')
   if (($m -eq "broken") -eq $ok) { $bad++ }
   "{0,-12} loads plain {1} packed {2}, errors {3}, picture brightness {4} differs by {5} of 255 {6}" -f $m, $j0, $j, $e.Count, $avg, $diff, ($d -join " | ")
 }
