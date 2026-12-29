@@ -60,6 +60,7 @@ float Threat_Blow(float t)
 	float f = Threat_Damage(t) / Threat_Damage(1);
 	return (f > 1.7) ? 1.7 + (f - 1.7) * 0.25 : f;
 }
+#define BOSS_BITE 1.1         // how much harder they hit than the rest
 #define BOSS_TOUGH 0.9        // bosses: they have plenty already
 // What a kill teaches: harder places more. Nightmare is for the fight and what it leaves
 // behind, not for levels: a step is worth 3%, and no more than ten of them count.

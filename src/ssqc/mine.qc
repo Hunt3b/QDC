@@ -666,7 +666,7 @@ void KingLair_Think()
 	e.takedamage = DAMAGE_NO;
 	e.clickable = TRUE;
 	e.health = DK_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
-	Party_Ready(e);
+	Boss_Ready(e);
 	e.max_health = e.health;
 	if (self.health)
 		e.health = e.max_health * self.health;

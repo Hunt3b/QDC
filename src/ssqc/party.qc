@@ -44,6 +44,28 @@ void Party_Ready(entity e)
 	e.threat_was = Threat();
 }
 
+// A boss, which is made ready last of all: its own numbers are the least it will have. A team
+// that hits hard enough to be done with it in no time meets more of it, though never quite
+// as much more as they are stronger: good gear still makes it shorter.
+var float autocvar_qdc_boss_time = 80;      // seconds of every hero's full damage, 0 = leave it
+#define BOSS_KEEP 0.75
+float Player_Dps(entity p);
+.float hz_small;
+// share: less of it for one that spends the fight out of reach.
+void Boss_ReadyFor(entity e, float share)
+{
+	entity p;
+	float want = 0;
+	Party_Ready(e);
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.qdc_class)
+			want += Player_Dps(p);
+	want = want * autocvar_qdc_boss_time * (e.hz_small ? 0.5 : 1) * share * autocvar_qdc_enemy_health;
+	if (want > e.health)
+		e.health += (want - e.health) * BOSS_KEEP;
+}
+void Boss_Ready(entity e) { Boss_ReadyFor(e, 1); }
+
 // Keeps a monster in step with the team, and with the difficulty. What it has already lost stays lost.
 void Party_Adjust(entity e)
 {

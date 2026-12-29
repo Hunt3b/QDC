@@ -180,7 +180,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 
 	// Difficulty: scale what monsters and traps do to players.
 	if (targ.classname == "player" && attacker != targ)
-		damage = damage * autocvar_qdc_enemy_damage * Threat_Damage(Threat()) * Party_Damage();   // later levels bite harder
+		damage = damage * autocvar_qdc_enemy_damage * Threat_Damage(Threat()) * Party_Damage() * ((attacker == boss && boss) ? BOSS_BITE : 1);   // later levels bite harder
 	if (targ.classname == "enemy" && attacker.classname == "player")
 	{
 		if (time < targ.cry_until)

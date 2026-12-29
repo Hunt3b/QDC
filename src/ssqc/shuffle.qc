@@ -167,7 +167,7 @@ void Shuffle_Event(float kind, vector o, float mon)
 		Event_Pack(o, mon, 0, 99, 4);
 		break;
 	case 1:       // a chest, and who found it first
-		ev_rare = (Rnd() < 0.4) ? RARITY_ACCURSED : RARITY_ENCHANTED;
+		ev_rare = (Rnd() < 0.4) ? RARITY_LEGENDARY : RARITY_ENCHANTED;
 		ev_gold = 90 + RndInt(60);
 		Shuffle_Spawn(o - '0 0 26', Event_Chest);
 		Event_Pack(o - '0 90 0', mon, 1, 0, 3);

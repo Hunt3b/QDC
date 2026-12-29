@@ -236,6 +236,7 @@ void Delve_Sizes(entity b)
 
 void Delve_Spoils(vector o)
 {
+	Hoard_Rise(o, HOARD_DEEP);
 	float i, n = 2 + delve_floors + (delve_mod == DELVE_RICH) * 2;
 	for (i = 0; i < n; i++)
 		Loot_EnemyDrop(o + [crandom() * 110, crandom() * 60, 16], 1, 0);

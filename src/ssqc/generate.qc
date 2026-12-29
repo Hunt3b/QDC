@@ -1960,7 +1960,21 @@ void Gen_Fill(float c)
 	}
 	// A cave has a good chest by the way out and one in the vault. In the three under the
 	// Tithewood the one in the vault keeps a piece of that cave's set.
-	if (Place_Cave(level_num) && (role == ROLE_EXIT || role == ROLE_VAULT))
+	// And the end of every one of them, and of the first three levels, has the large one.
+	if (role == ROLE_EXIT && !(delve_on && delve_floor < delve_floors))
+	{
+		e = Put_Chest(c, RARITY_ACCURSED);
+		if (e)
+		{
+			Tile_Use(spot_x, spot_y, 1);         // it is as wide as three
+			setorigin(e, e.origin - wall_dir * 20);
+			e.ch_hoard = HOARD_DEEP;
+			Gen_As(e, qdc_chest);
+		}
+		else
+			dprint("hoard: no wall for it\n");
+	}
+	else if (Place_Cave(level_num) && (role == ROLE_EXIT || role == ROLE_VAULT))
 	{
 		e = Put_Chest(c, RARITY_ENCHANTED);
 		if (e)

@@ -331,7 +331,7 @@ void Shuffle_Event2(float kind, vector o, float mon)
 		Bowl_Put(o + '70 0 0', BOWL_BLOOD, mon);
 		break;
 	case 5:
-		ev_rare = RARITY_ACCURSED;
+		ev_rare = RARITY_LEGENDARY;        // one of the large ones (hoard.qc)
 		ev_gold = 120 + RndInt(80);
 		v = Shuffle_Spawn(o - '0 0 26', Event_Chest);
 		Event_Prop(o + '-60 30 0', "skulls", RndInt(360), 1);

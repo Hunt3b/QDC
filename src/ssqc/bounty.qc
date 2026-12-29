@@ -48,6 +48,18 @@ float Bounty_Set(float rank)    { return By(rank, 0, 0, 0.006, 0.04); }
 #define BOSS_SET_FIRST 0.6
 #define BOSS_SET_AGAIN 0.25
 
+// The large chest at the end of a place (hoard.qc): one piece for every hero, picked for
+// them and as strong as if the place were a level and a half further on
+#define HOARD_CORNER 1            // a corner of the country, with one piece or so
+#define HOARD_DEEP 2              // the end of a dungeon
+#define HOARD_BOSS 3              // where a boss has died, besides what it drops
+#define HOARD_BETTER 1.5
+#define HOARD_CORNER_MORE 0.35    // a second piece there, and so on, for each hero after the first
+float Hoard_Legend(float k)   { return (k == HOARD_CORNER) ? 0.04 : ((k == HOARD_DEEP) ? 0.10 : 0.12); }
+float Hoard_Set(float k)      { return (k == HOARD_CORNER) ? 0.05 : ((k == HOARD_DEEP) ? 0.15 : 0.20); }
+float Hoard_Launcher(float k) { return (k == HOARD_CORNER) ? 0.1 : 0.25; }
+float Hoard_Gold(float k)     { return (k == HOARD_CORNER) ? 90 : ((k == HOARD_DEEP) ? 220 : 320); }
+
 // ---------------------------------------------------------------------------
 // The long dry spell: how many pieces of gear have come and gone since the last
 // legendary. Nothing for the first few places, and after that the odds climb with

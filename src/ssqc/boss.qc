@@ -331,7 +331,10 @@ void Boss_Die(entity attacker, float overkill, float heavy)
 	if (run_num)
 		Boss_Prize(self.qdc_pos + '0 0 16', FALSE);
 	else
+	{
+		Hoard_Rise(self.qdc_pos, HOARD_BOSS);
 		Loot_Drop(Leg_Random(), self.qdc_pos + '0 0 16');
+	}
 	Loot_Drop(Gem_Random(0.6), self.qdc_pos + '0 0 16');
 	Graft_Boss(self.qdc_pos + '0 -60 16', self.netname);
 }
@@ -358,7 +361,7 @@ void Boss_Wake(entity activator)
 	self.health = autocvar_qdc_boss_health * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(3);
 	if (delve_on)
 		Delve_Sizes(self);
-	Party_Ready(self);
+	Boss_Ready(self);
 	self.max_health = self.health;
 	self.m_heavybody = 0.001;
 	self.xp_base = 400;

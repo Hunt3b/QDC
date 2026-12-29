@@ -14,6 +14,7 @@
 .float ch_item;          // one more piece: this base item
 .float ch_gems;
 .entity ch_by;           // who opened it
+.float ch_hoard;         // the large one at the end of a place (hoard.qc)
 .float ch_rigged;        // somebody left something in it: a grenade, bolts or gas
 
 string Chest_Say(string s, string more)
@@ -30,6 +31,10 @@ float Chest_Keep(float n, float chance)
 	return k;
 }
 
+void Hoard_Give();       // hoard.qc
+void Hoard_Ready();
+#define HOARD_SCALE 2.3
+float wood_skip;
 void Chest_Give()
 {
 	entity p;
@@ -75,6 +80,11 @@ void Chest_Give()
 		loot_by = world;
 	}
 
+	if (self.ch_hoard)
+	{
+		Hoard_Give();
+		return;
+	}
 	// The rest fans out in front. A bigger team finds more in the good ones.
 	float good = (self.ch_rarity >= RARITY_ACCURSED), was = self.ch_gear, sure = level_num ? 1 : CHEST_OPEN;
 	if (good && !level_num && random() > CHEST_OPEN_PURPLE)
@@ -217,18 +227,26 @@ void Light_Update(entity e);
 void qdc_chest()
 {
 	self.classname = "chest";
-	self.shuffle = SHUFFLE_CHEST;
+	if (!self.ch_hoard)              // (one the map says is large stays at the end of what it ends)
+		self.shuffle = SHUFFLE_CHEST;
 	if (Wood_Gone(self))
 	{
 		Shuffle_Gone(self);
 		return;
 	}
+	// The best of what is marked in the country is worth the walk
+	if (!self.ch_hoard && !Place_Cave(place_num) && !level_num && self.ch_rarity >= RARITY_LEGENDARY)
+		self.ch_hoard = HOARD_CORNER;
 	self.ch_potions = Chest_Keep(self.ch_potions, CHEST_MEDKIT);
 	if (random() > CHEST_NAILS)
 		self.ch_nails = 0;
 	self.ch_gold = max(5, ceil(self.ch_gold * GOLD_SHARE));       // never quite empty
+	if (self.ch_hoard)
+		Hoard_Ready();
 	setmodel(self, strcat("progs/qdc_chest", ftos((level_num == PLACE_LARDER) ? 3 : (Place_Cave(level_num) ? 2 : (level_num ? level_num : 2))), ".mdl"));
 	self.scale = (self.ch_rarity >= RARITY_ACCURSED) ? 1.7 : 1.35;      // the good ones are big
+	if (self.ch_hoard)
+		self.scale = HOARD_SCALE;
 	float w = 15 * self.scale;
 	setsize(self, [-w, -w, 0], [w, w, 26 * self.scale]);
 	self.solid = SOLID_BBOX;
@@ -241,7 +259,7 @@ void qdc_chest()
 	self.health = self.max_health = 1;
 	if (self.ch_set)
 		self.colormod = self.qdc_tint = '0.7 1.15 0.7';
-	self.netname = self.ch_set ? "Reliquary" : ((self.ch_rarity >= RARITY_ACCURSED) ? "Great Chest" : "Chest");
+	self.netname = self.ch_hoard ? "Hoard" : self.ch_set ? "Reliquary" : ((self.ch_rarity >= RARITY_ACCURSED) ? "Great Chest" : "Chest");
 	self.nm_title = "Click to open";
 	Light_Update(self);
 	self.abslight += 0.12;               // easy to pick out in the dark

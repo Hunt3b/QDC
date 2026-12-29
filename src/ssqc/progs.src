@@ -42,6 +42,7 @@
 	props.qc
 	traps.qc
 	decor.qc
+	hoard.qc
 	grafts.qc
 	sheet.qc
 	nemesis.qc

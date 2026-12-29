@@ -1552,6 +1552,7 @@ void Loot_Touch()
 
 // The player clicked some loot and is on their way to it (see PlayerPreThink).
 void Chest_Open(entity c);          // decor.qc
+.float ch_hoard;
 void Folk_Address(entity p, entity f, float more);      // town.qc
 void Folk_Command(entity p, float n);
 float HouseDoor_Far(entity d, vector o);      // homes.qc
@@ -1859,8 +1860,10 @@ void Loot_Piece(vector org, float rank)
 }
 
 // What a boss leaves besides: at least something purple.
+void Hoard_Rise(vector org, float kind);         // hoard.qc
 void Boss_Prize(vector org, float first)
 {
+	Hoard_Rise(org, HOARD_BOSS);
 	Loot_Item(org, Legend_Roll(first ? BOSS_LEGEND_FIRST : BOSS_LEGEND_AGAIN) ? RARITY_LEGENDARY : RARITY_ACCURSED);
 }
 
@@ -2434,6 +2437,13 @@ void SV_ParseClientCommand(string cmd)
 		// or by what it has to do with a job (.qu_tag in quests.qc):  qdc_goto tag 101
 		if (wanted == "tag")
 			g2 = findfloat(world, qu_tag, nth);
+		// or by the large chests, 1 to 3 (hoard.qc). One more word opens it:  qdc_goto hoard 2 0 0 open
+		else if (wanted == "hoard")
+		{
+			g2 = findfloat(world, ch_hoard, nth);
+			if (g2 && argv(5) == "open")
+				Chest_Open(g2);
+		}
 		else
 		{
 			do

@@ -4,6 +4,9 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 **Next:**
 
+- **A large chest at the end of every dungeon.** There is one by the way out, or where the boss at the bottom has died. It holds a piece of gear for every hero in the team, picked for them and stronger than what else drops there, with runes, gold and a real chance of something rarer. The best corners of the country have a smaller share of the same.
+- **Every boss leaves one too**, on top of what it dropped before.
+- **Bosses last longer.** How much health they have now also goes by how hard your team hits, so strong heroes no longer end a fight in seconds. Good gear still makes it shorter. They hit a tenth harder as well. `qdc_boss_time` (below) turns it up or down.
 - **Somebody has been singing in the open country.** You hear him before you see him. He would like it known that he is very brave.
 
 **New in round 51:**
@@ -613,7 +616,8 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_pass` | 1 | 0 = heroes block each other and each other's shots (settings screen, host only) |
 | `qdc_xray` / `qdc_signs` | 1 / 1 | A red outline round monsters that something hides; rings and numbers for healing and strength (settings screen) |
 | `qdc_text` | 1 | Size of the letters, 0.85 to 1.2 (settings screen) |
-| `qdc_boss_health` | 11000 | Boss health on the first run |
+| `qdc_boss_health` | 11000 | The least health the last boss has, on the first run |
+| `qdc_boss_time` | 80 | How long bosses hold out against a strong team, in seconds of everybody's full damage. In a real fight it is a good deal longer. 0 = the same health for every team |
 | `qdc_boss` | 0 | 0 = a random boss. 1 to 8 always gives the same kind (8 is the Furnace God) |
 | `qdc_movespeed` | 115 | Your walking speed before class and items |
 | `qdc_swing_time` / `qdc_heavy_time` | 0.55 / 0.8 | Seconds per normal / heavy attack |
@@ -713,7 +717,7 @@ The game is written in QuakeC, Quake's own scripting language.
   - `town.qc`: the townsfolk and everything they say, the wards, the falling stars. `marrow.qc`: the rumours, and everyone in Marrowby.
   - `prince.qc`: the Prince of Mirkwood and what he says. His song is played by `bard.qc` in `src\csqc`.
   - `missiles.qc`: bolts, grenades, rockets, lightning, explosions.
-  - `props.qc`: crates, barrels, cracked walls, doors, lifts, switches, keys. `decor.qc`: chests and scenery.
+  - `props.qc`: crates, barrels, cracked walls, doors, lifts, switches, keys. `decor.qc`: chests and scenery. `hoard.qc`: the large chests.
   - `traps.qc`: every trap, with its damage at the top.
   - `generate.qc`: puts each random level together: the route, locks, packs, traps, chests, scenery.
   - `powers.qc`: the strange attacks, launcher twists and riders.
