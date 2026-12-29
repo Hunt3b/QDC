@@ -1545,6 +1545,18 @@ def qdc_shelf(m):
 
 
 @model
+def qdc_pot(m):
+    """Somebody made it, and somebody else was always going to break it."""
+    m.mat("clay", "stone", ["#2c1408", "#6a3418", "#a45c30", "#cc8850"], 41)
+    m.mat("glaze", "stone", ["#241a10", "#5a4630", "#8c7450", "#b8a078"], 42)
+    m.mat("black", "plain", ["#020102", "#0a0607"], 17)
+    m.tube([(0, 0, 0, 6.5), (0, 0, 2, 7.5), (0, 0, 7, 11.5), (0, 0, 11, 12.6)], "root", "clay", 12)
+    m.tube([(0, 0, 11, 12.9), (0, 0, 15, 12.7)], "root", "glaze", 12)
+    m.tube([(0, 0, 15, 12.4), (0, 0, 20, 9), (0, 0, 22.5, 6.8), (0, 0, 24, 6.8), (0, 0, 26, 9)], "root", "clay", 12)
+    m.tube([(0, 0, 25.4, 7), (0, 0, 26.2, 7)], "root", "black", 12)
+
+
+@model
 def qdc_font(m):
     """It fills itself."""
     stuff(m, "stone", "gore", "bone")

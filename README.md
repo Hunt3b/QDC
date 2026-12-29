@@ -1,13 +1,24 @@
-# QDC: Quake Dungeon Crawler (prototype, round 45)
+# QDC: Quake Dungeon Crawler (prototype, round 46)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 45:**
+**New in round 46:**
+
+- **People have started leaving their doors open.** Not everybody will be pleased to see you.
+- **There are pots.** Nobody has ever asked why they get broken.
+- **Old Charcoal Joss has gone home.** Ask by the water.
+
+Things people have been saying:
+
+- *"Long Marget says it must be a very big lamp."*
+- *"It's dangerous to go alone. It's worse for the crockery if you don't."*
+
+**From round 45:**
 
 - **The traders in Hallowmere stay when you press Continue.** Since round 42 their stalls could stand empty afterwards, as if nobody had ever beaten the campaign. If that happened to your game, they come back the next time you continue it.
 - **The country has begun to notice you.** If every bird goes up at once, keep moving. If somebody rings the bell, stay in town.
 - **One of the houses in Hallowmere has been mended.** It is a good roof. It keeps nearly everything in.
-- **This update is about 13 MB** from round 44.
+- That update was about 13 MB from round 44.
 
 **From round 44:**
 

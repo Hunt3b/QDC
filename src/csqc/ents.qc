@@ -161,6 +161,7 @@ vector Class_Color(float c)
 
 .float idle_count;
 .float roof_on;
+.vector roof_in1, roof_in2;
 
 // ---------------------------------------------------------------------------
 // Vendors
@@ -225,13 +226,13 @@ void Vendor_Update(float isnew)
 	setorigin(self, self.base_org);
 }
 
-// The roof of the Goose & Gallows. Once our hero is inside it breaks open from where they
+// The roof of a house you can go into (ssqc/homes.qc). Once our hero is inside it breaks open from where they
 // stand until it is gone (glsl/defaultwall.glsl goes by how solid it is), and closes again
 // behind them. In first person it stays on: there it is a ceiling.
 float Roof_Predraw()
 {
 	vector o = player_org;
-	float gone = (!cam_first && o_x > TAVERN_X1 && o_x < TAVERN_X2 && o_y > TAVERN_Y1 && o_y < TAVERN_Y2);
+	float gone = (!cam_first && o_x > self.roof_in1_x && o_x < self.roof_in2_x && o_y > self.roof_in1_y && o_y < self.roof_in2_y);
 	self.roof_on = bound(0, self.roof_on + (gone ? -1.6 : 1.6) * frametime, 1);
 	self.alpha = self.roof_on;
 	if (self.roof_on > 0)
@@ -242,6 +243,10 @@ float Roof_Predraw()
 void Roof_Update(float isnew)
 {
 	self.modelindex = readshort();
+	self.roof_in1_x = readshort();
+	self.roof_in1_y = readshort();
+	self.roof_in2_x = readshort();
+	self.roof_in2_y = readshort();
 	if (!isnew)
 		return;
 	self.classname = "roof";

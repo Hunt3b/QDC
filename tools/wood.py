@@ -10,6 +10,7 @@ it, for anyone who finds how.
 import math
 
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, SOLID, TILE, WATER, Level, box, prism, roof, shard
+from homes import common, counting, shack
 from town import GROUND, HUSK, MARINE, TREANT, Town
 
 LAMB, HANGER, WOSE = 18, 19, 20
@@ -622,9 +623,9 @@ def marrowby(stall):
     H = (("mar_shingle", "mar_board"), ("vil_thatch", "mar_board"), ("mar_shingle", "mar_plank"), ("vil_roof2", "mar_board"))
     for i, (x, y, w, d, f) in enumerate(((21, 55, 5, 4, 1), (28, 57, 6, 4, 2), (48, 57, 6, 4, 2), (57, 55, 5, 4, 1), (60, 48.0, 5, 4, 1), (20, 50, 5, 3, 1),
                                          (20, 38, 5, 4, 2), (58, 38, 6, 4, 2), (22, 31, 5, 3, 1), (58, 31, 5, 3, 1), (36, 60, 3, 3, 1), (32, 40.0, 4, 3, 1), (49, 40.0, 4, 3, 1))):
-        m.house(int(x), int(y), w, d, f, *H[i % 4], lit=i not in (3, 8), sign="vil_banner" if i in (1, 2) else None)
+        m.house(int(x), int(y), w, d, f, *H[i % 4], lit=i not in (3, 8), sign="vil_banner" if i in (1, 2) else None, who=100 + i, room=common)
     # the counting house, by the water: every year a name goes in the book
-    m.house(37, 31, 8, 4, 2, "mar_shingle", "mar_plank", sign="vil_banner")
+    m.house(37, 31, 8, 4, 2, "mar_shingle", "mar_plank", sign="vil_banner", who=113, room=counting)
     m.scenery("candles", 38.4, 30, 1.1, None, 8)
     m.scenery("candles", 44.6, 30, 1.1, None, 8)
 
@@ -666,6 +667,8 @@ def marrowby(stall):
     m.scenery("monolith", 57, 9, 2.4, 270, z=-16)
     m.light_at(30, 9.6, 60, 260, "0.35 0.8 0.75", 1)
 
+    shack(m, 24, 15)                                       # Joss's. He used to stand about by the west gate
+
     # by the north gate: the place where they leave it
     m.stones(28, 71, 3, 6, "vil_block", 60)
     m.cut_disc(FLOOR, 28, 71, 4.2, .4)
@@ -684,7 +687,7 @@ def marrowby(stall):
     m.oak(12, 41, 1.4, 2)
     m.scenery("hung", 13.4, 39.6, 1, 290)
 
-    for kind, x, y, roam in ((HEADMAN, 42, 41.4, 0), (SEXTON, 61.4, 56.4, 90), (CHARCOALER, 27, 49.4, 150), (WIDOW, 41.6, 24.4, 90), (GUARD, 38, 63.6, 0), (GUARD, 45.4, 63.6, 0), (GUARD, 19.4, 47, 0),
+    for kind, x, y, roam in ((HEADMAN, 42, 41.4, 0), (SEXTON, 61.4, 56.4, 90), (WIDOW, 41.6, 24.4, 90), (GUARD, 38, 63.6, 0), (GUARD, 45.4, 63.6, 0), (GUARD, 19.4, 47, 0),
                              (FARMER, 33, 46, 220), (FARMER, 56, 45, 220), (MAID, 47, 47, 200), (MAID, 29, 36, 200), (MONK, 37.6, 46.4, 160), (FARMER, 26, 29, 140), (MAID, 56, 30, 160), (FARMER, 53, 55, 160), (MAID, 32, 55.4, 160)):
         m.folk(kind, x, y, roam)
     m.banks()

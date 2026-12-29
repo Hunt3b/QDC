@@ -8,6 +8,7 @@ import math
 import re
 
 from qmap import ALT, FLOOR, HOUSE, SOLID, TILE, WATER, box, prism, roof
+from homes import common, feast, open_hall
 from town import GROUND
 from wood import HALLOWMERE, Wood, palisade
 from fell import MOOR, Moor, hull
@@ -106,9 +107,10 @@ class Hoar(High):
         top = self.detail[-1]                                       # snow on the last of them
         self.detail[-1] = [top[0], top[1].replace("rim_rock", "rim_snow"), *top[2:]]
 
-    def hall(self, x, y, w, d, high=84):
+    def hall(self, x, y, w, d, high=84, who=None, room=None):
         """Logs, a roof that comes nearly to the ground, and beasts at both ends of it."""
         self.rect(HOUSE, x, y, w, d)
+        had = len(self.detail), len(self.ents)
         a, b, _ = self.pos(x - .5, y - .5)
         x1, y1, x2, y2 = a + 10, b + 14, a + w * TILE - 10, b + d * TILE - 10
         D, mid = self.detail, (x1 + x2) / 2
@@ -129,6 +131,9 @@ class Hoar(High):
             D += [box(min(e, e + s * 10), cy - 6, high + rise - 10, max(e, e + s * 10), cy + 6, high + rise + 34, "rim_carve", scale=.5), box(min(e, e + s * 26), cy - 5, high + rise + 22, max(e, e + s * 26), cy + 5, high + rise + 34, "rim_carve", scale=.5)]
         self.ents += [("light", (mid, y1 - 40, 70), dict(light=300, _color="1 0.62 0.28", style=1)), ("qdc_smoke", (mid + 60, cy, high + rise + 10), {})]
         self.use(x, y - 1, w, 1)
+        if who is not None:
+            del self.detail[had[0]:], self.ents[had[1]:]            # (the dice have been thrown)
+            open_hall(self, x, y, w, d, high, who, room)
 
     def drift(self, x, y, k):
         px, py, _ = self.pos(x, y)
@@ -199,8 +204,9 @@ def rime():
         m.scenery("antlers", 46, y, 1, 270, z=156)
 
     # --- Skarhold -------------------------------------------------------------------------------------
-    m.hall(37, 34, 14, 6, 96)                                                  # the hall. Everybody sleeps in it
-    m.hall(28, 36, 5, 4, 72); m.hall(56, 36, 5, 4, 72); m.hall(28, 27, 5, 4, 72); m.hall(60, 28, 5, 4, 72); m.hall(29, 19, 5, 3, 72); m.hall(58, 19, 5, 3, 72)
+    m.hall(37, 34, 14, 6, 96, 101, feast)                                                  # the hall. Everybody sleeps in it
+    for i, (x, y, d) in enumerate(((28, 36, 4), (56, 36, 4), (28, 27, 4), (60, 28, 4), (29, 19, 3), (58, 19, 3))):
+        m.hall(x, y, 5, d, 82, 102 + i, common)
     m.scenery("campfire", 46, 27, 1.7, 270, 30)
     m.light_at(46, 26, 70, 520, "1 0.58 0.24", 1)
     m.ents.append(("qdc_bigflame", (*m.pos(46, 27)[:2], 20), {}))

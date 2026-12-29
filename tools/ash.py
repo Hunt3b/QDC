@@ -8,6 +8,7 @@ all its years it never was.
 import math
 
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, SOLID, TILE, WATER, box, prism, roof
+from homes import common
 from town import GROUND
 from wood import Wood
 from fell import MOOR, Moor
@@ -216,7 +217,7 @@ def ash():
     m.ents.append(("qdc_haven", (*m.corner(29, 33), 0), dict(qdc_size=f"{44 * TILE} {31 * TILE} 0")))
     H = (("vil_roof2", "vil_timber"), ("mar_shingle", "vil_timber"), ("vil_roof", "vil_timber"))
     for i, (x, y, w, d, f) in enumerate(((37, 53, 6, 4, 2), (56, 53, 7, 4, 2), (32, 41, 5, 4, 2), (64, 41, 5, 4, 1), (38, 36, 5, 3, 1), (57, 36, 5, 3, 2), (65, 54, 5, 4, 1))):
-        m.house(x, y, w, d, f, *H[i % 3], lit=i != 3, sign="vil_banner" if i in (0, 1) else None)
+        m.house(x, y, w, d, f, *H[i % 3], lit=i != 3, sign="vil_banner" if i in (0, 1) else None, who=100 + i, room=common)
     m.shell_of(30, 53, 5, 4); m.shell_of(66, 36, 5, 3); m.shell_of(31, 36, 5, 3); m.shell_of(45, 57, 4, 3)
     m.scenery("statue", 50, 48.6, 2.1, 270, 26)                                    # somebody's saint, with somebody else's bird on the wrist
     m.board(53.4, 45.6, "ST. EUSTACE OF THE GLOVE\nHe knew when to let go.")

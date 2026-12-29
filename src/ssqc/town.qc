@@ -31,6 +31,10 @@ float In_Town(vector o)
 	return town_max_x > town_min_x && o_x > town_min_x + 40 && o_x < town_max_x - 40 && o_y > town_min_y + 40 && o_y < town_max_y - 40;
 }
 
+string Home_Name(float k);         // homes.qc
+string Home_Line(float k, float n);
+float Home_Face(float k);
+void Home_Gift(entity f);
 void qdc_tree()
 {
 	setmodel(self, strcat("progs/qdc_tree", ftos(self.qdc_kind), ".mdl"));
@@ -44,7 +48,7 @@ void qdc_scenery()
 {
 	if (self.netname == "campfire" || self.netname == "beacon" || self.netname == "firebowl")
 		Warm_Make(self.origin);
-	string s = strcat("progs/qdc_", self.netname, ".mdl");
+	string s = (substring(self.netname, 0, 6) == "title/") ? self.netname : strcat("progs/qdc_", self.netname, ".mdl");
 	precache_model(s);
 	setmodel(self, s);
 	self.scale = self.height;
@@ -262,6 +266,8 @@ string Folk_Name(float k)
 		return "Alatreon";
 	if (Tavern_Kind(k))
 		return Tavern_Name(k);
+	if (Home_Kind(k))
+		return Home_Name(k);
 	if (place_num == PLACE_MARROW)
 		return Marrow_Name(k);
 	if (place_num == PLACE_FELL)
@@ -303,6 +309,8 @@ string Folk_Line(float k, float n, float runs)
 {
 	if (Tavern_Kind(k))
 		return Tavern_Line(k, n);
+	if (Home_Kind(k))
+		return Home_Line(k, n);
 	if (n % 5 == 3 && k != FOLK_ELDER && place_num != PLACE_FELL)
 		return Wcc_Rumour(k, floor(n / 5) + k * 5);        // everybody has heard something
 	if (place_num == PLACE_MARROW)
@@ -417,6 +425,7 @@ string Folk_Taint(float parts, float n)
 float Folk_Face(float k)
 {
 	if (Tavern_Kind(k)) return min(k, 55);
+	if (Home_Kind(k)) return Home_Face(k);
 	if (k == FOLK_REEVE) return 5;
 	if (k == FOLK_SEXTON) return 6;
 	if (k == FOLK_BURNER) return 7;
@@ -592,6 +601,7 @@ void Folk_Address(entity p, entity f, float more)
 		f.fk_until = time + secs;
 		f.enemy = p;
 		Say_At(f, Folk_Name(f.qdc_kind), s, secs);
+		Home_Gift(f);
 	}
 	self = oself;
 }
@@ -734,6 +744,33 @@ void Folk_Think()
 		self.fk_to = self.fk_home + [crandom() * self.height, crandom() * self.height, 0];
 }
 
+// Old Charcoal Joss doesn't get up. He is in his rocking chair, on his porch (tools/homes.py),
+// just as on the title screen (csqc/title.qc): 40 pictures, and 4.2 seconds to the rock.
+void Joss_Think()
+{
+	self.nextthink = time + 0.05;
+	self.frame = floor(time / 4.2 * 40) % 40;
+	if (floor(time / 2.1) != self.m_f)
+	{
+		self.m_f = floor(time / 2.1);
+		sound(self, CHAN_BODY, (self.m_f & 1) ? "title/rock2.ogg" : "title/rock1.ogg", 0.3, ATTN_IDLE);
+	}
+	Folk_Listen();
+}
+
+void Joss_Sit()
+{
+	precache_model("title/joss.iqm");
+	precache_sound("title/rock1.ogg");
+	precache_sound("title/rock2.ogg");
+	setmodel(self, "title/joss.iqm");
+	setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);
+	self.movetype = MOVETYPE_NONE;
+	self.colormod = self.qdc_tint = '1 1 1';
+	self.angles = '0 292 0';
+	self.think = Joss_Think;
+}
+
 // Map entity. Keys: qdc_kind (FOLK_*), height (how far they roam; 0 stands guard).
 void qdc_townsfolk()
 {
@@ -781,4 +818,6 @@ void qdc_townsfolk()
 	droptofloor();
 	self.think = Folk_Think;
 	self.nextthink = time + 0.5 + random();
+	if (self.qdc_kind == FOLK_BURNER && place_num == PLACE_MARROW)
+		Joss_Sit();
 }

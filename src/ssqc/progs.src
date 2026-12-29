@@ -75,6 +75,7 @@
 	quests.qc
 	calls.qc
 	tavern.qc
+	homes.qc
 	../shared/herofile.qc
 	heroes.qc
 	save.qc

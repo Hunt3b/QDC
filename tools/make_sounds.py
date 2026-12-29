@@ -247,6 +247,21 @@ def coins():
     save("coins", room(rng, x, .4, .25, 300, 4000))
 
 
+def pot():
+    """A clay pot: one dull crack, and then all of it on the floor."""
+    rng = np.random.default_rng(1986)
+    x = np.zeros(int(.9 * SR))
+    put(x, 0, knock(rng, .12, 250, 2400, 45, 1.0))
+    put(x, 0, thud(120, .12, .4))
+    for i in range(22):
+        at, dur = .015 + .42 * (i / 22) ** 1.7 + rng.uniform(0, .02), .07
+        t = np.arange(int(dur * SR)) / SR
+        f = rng.uniform(900, 3400)
+        ring = sum(g * np.sin(2 * np.pi * f * k * t + k) for k, g in ((1, 1), (1.83, .6), (2.71, .4)))
+        put(x, at, (ring * .3 * np.exp(-70 * t) + band(rng.normal(0, 1, len(t)), 900, 5200) * np.exp(-90 * t)) * rng.uniform(.2, .7) * (1 - i / 34))
+    save("pot", room(rng, x, .3, .2, 250, 4200))
+
+
 def bow(name, seed, heavy, iron):
     """An arrow let go: the catch, the string slapping home, the limbs shaking, and the
     shaft hissing away. iron: a crossbow of the marines' own making, more lever than string."""
@@ -464,6 +479,9 @@ def main():
         os.makedirs(OUT, exist_ok=True)
         traps()
         return
+    if sys.argv[1:] == ["pot"]:
+        pot()
+        return
     if sys.argv[1:] == ["bows"]:
         bows()
         return
@@ -472,6 +490,7 @@ def main():
         horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
         return
     os.makedirs(OUT, exist_ok=True)
+    pot()
     heartbeat()
     nemesis()
     bell()

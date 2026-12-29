@@ -325,6 +325,8 @@ float dmg_explosive;
 .float qdc_drinkstat, qdc_drunkstat, qdc_tavernstat;
 float Tavern_In(vector o);                   // tavern.qc
 float Tavern_Kind(float k);
+#define FOLK_HOME 60           // and up: those who live in the houses (homes.qc)
+float Home_Kind(float k);
 float Tavern_Forbids(entity p);
 void Tavern_Punch();
 void Tavern_PunchLands();

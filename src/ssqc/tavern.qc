@@ -1238,25 +1238,6 @@ void Tavern_Frame()
 	}
 }
 
-// The roof, and the upper half of the south wall. Everybody's own game takes it off while
-// they are inside (csqc/ents.qc), so it is nothing but a picture.
-float Roof_Send(entity to, float flags)
-{
-	WriteByte(MSG_ENTITY, CSENT_ROOF);
-	WriteShort(MSG_ENTITY, self.modelindex);
-	return TRUE;
-}
-
-void qdc_tavernroof()
-{
-	setmodel(self, self.model);
-	self.solid = SOLID_NOT;
-	self.movetype = MOVETYPE_NONE;
-	self.SendEntity = Roof_Send;
-	self.SendFlags = 1;
-	self.pvsflags = PVSF_IGNOREPVS;
-}
-
 entity Tavern_Put(float k, vector o, float yaw, string m, float size, vector cloth)
 {
 	entity e = spawn(), oself = self;

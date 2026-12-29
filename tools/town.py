@@ -11,6 +11,7 @@ import math
 import random
 
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, SOLID, TILE, WATER, Level, box, plane, prism, roof, shard
+from homes import open_house
 from tavern import tavern
 
 # Tiles are counted from the corner of the inner country, which is 100 across;
@@ -143,8 +144,9 @@ class Town(Level):
         D.append(box(x2 - 56, y2 - 40, z, x2 - 16, y2 - 12, z + 2, "vil_castle", scale=0.5))
         self.ents.append(("light", ((x1 + x2) / 2, (y1 + y2) / 2, 60), dict(light=230, _color="1 0.6 0.25")))
 
-    def house(self, x, y, w, d, floors=1, roof_tex="vil_thatch", wall="vil_timber", lit=True, sign=None):
-        """Timber-framed, the upper floor jutting out, its door towards the camera."""
+    def house(self, x, y, w, d, floors=1, roof_tex="vil_thatch", wall="vil_timber", lit=True, sign=None, who=None, room=None):
+        """Timber-framed, the upper floor jutting out, its door towards the camera. who: somebody lives there, and it opens (homes.py)"""
+        had = len(self.detail), len(self.ents)
         self.rect(HOUSE, x, y, w, d)
         a, b, _ = self.pos(x - 0.5, y - 0.5)
         x1, y1, x2, y2 = a + 8, b + 12, a + w * TILE - 8, b + d * TILE - 8
@@ -181,6 +183,10 @@ class Town(Level):
             D.append(box(mid + 34, y1 - 40, 66, mid + 38, y1, 70, "vil_beam"))
             D.append(box(mid + 35, y1 - 38, 40, mid + 37, y1 - 14, 64, sign, scale=0.4))
         self.used_tiles |= {(x + i, y - 1) for i in range(w)}
+        if who is not None:
+            # (its dice have been thrown, so that nothing else in the country moves)
+            del self.detail[had[0]:], self.ents[had[1]:]
+            open_house(self, x, y, w, d, floors, roof_tex, wall, sign, mid, who, room)
 
     def ruin(self, x, y, w, d):
         """What's left of one."""
@@ -584,15 +590,15 @@ def town(theme, stall):
     m.disc(METAL, 49.5, 50.5, 9.3)
     m.wall()
     m.church(34, 60)
-    m.house(54, 60, 7, 5, 2, "vil_roof2", sign="vil_banner")       # the inn
-    m.house(63, 60, 5, 4, 2)
-    m.house(33, 53, 5, 4, 2, "vil_roof2")
-    m.house(62, 53, 5, 4, 1)
-    m.house(32, 43, 5, 4, 1)
-    m.house(62, 43, 6, 4, 2, "vil_thatch")
-    m.house(33, 35, 5, 4, 2)
-    m.house(40, 35, 5, 4, 1, "vil_roof2")
-    m.house(54, 35, 5, 4, 2, "vil_roof2")
+    m.house(54, 60, 7, 5, 2, "vil_roof2", sign="vil_banner", who=0)       # the inn
+    m.house(63, 60, 5, 4, 2, who=1)
+    m.house(33, 53, 5, 4, 2, "vil_roof2", who=2)
+    m.house(62, 53, 5, 4, 1, who=3)
+    m.house(32, 43, 5, 4, 1, who=4)
+    m.house(62, 43, 6, 4, 2, "vil_thatch", who=5)
+    m.house(33, 35, 5, 4, 2, who=6)
+    m.house(40, 35, 5, 4, 1, "vil_roof2", who=7)
+    m.house(54, 35, 5, 4, 2, "vil_roof2", who=8)
     # (there was a house here: its dice are still thrown, so that nothing else in the country moves)
     grid, had, ents, was = [list(q) for q in m.g.rows], len(m.detail), len(m.ents), set(m.used_tiles)
     m.house(61, 35, 6, 4, 1)
