@@ -9,7 +9,7 @@ enum { ACT_NONE, ACT_UP, ACT_DOWN, ACT_LEFT, ACT_RIGHT, ACT_JUMP, ACT_SPRINT, AC
 	ACT_MEDKIT, ACT_AB1, ACT_AB2, ACT_AB3, ACT_AB4,
 	ACT_CARVE, ACT_SEW, ACT_ASK, ACT_NAMES, ACT_GIVEKIT, ACT_GIVEAMMO,
 	ACT_INV, ACT_SHEET, ACT_SKILLS, ACT_SETTINGS, ACT_BIGMAP, ACT_MINIMAP,
-	ACT_ZOOMIN, ACT_ZOOMOUT, ACT_FIRST, ACT_HELP, ACT_TURN, ACT_COUNT };
+	ACT_ZOOMIN, ACT_ZOOMOUT, ACT_FIRST, ACT_HELP, ACT_TURN, ACT_WORLD, ACT_COUNT };
 
 float key_one[ACT_COUNT], key_two[ACT_COUNT];
 
@@ -47,6 +47,7 @@ string Act_Name(float a)
 	case ACT_FIRST: return "First person on or off";
 	case ACT_HELP: return "Help text on or off";
 	case ACT_TURN: return "Turn the camera (Quake's level)";
+	case ACT_WORLD: return "Map of the country";
 	}
 	return "";
 }
@@ -86,6 +87,7 @@ string Act_Word(float a)
 	case ACT_FIRST: return "firstperson";
 	case ACT_HELP: return "help";
 	case ACT_TURN: return "turn";
+	case ACT_WORLD: return "world";
 	}
 	return "";
 }
@@ -155,6 +157,7 @@ void Keys_Default()
 	Key_Put(ACT_FIRST, 'v', 0);
 	Key_Put(ACT_HELP, K_F1, 0);
 	Key_Put(ACT_TURN, 'b', 0);
+	Key_Put(ACT_WORLD, 'j', 0);
 }
 
 float Key_Act(float k)

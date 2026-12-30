@@ -233,6 +233,7 @@ void Map_Recall()
 // A new campaign: all of it is unknown again. The title screen says when one begins, but
 // it only counts once you leave the town.
 var float autocvar_qdc_newgame = 0;
+void World_Forget();        // worldmap.qc
 void Map_Forget()
 {
 	float i, f, n = tokenize(SEEN_PLACES);
@@ -242,6 +243,7 @@ void Map_Forget()
 		if (f >= 0)
 			fclose(f);
 	}
+	World_Forget();
 	cvar_set("qdc_newgame", "0");
 }
 

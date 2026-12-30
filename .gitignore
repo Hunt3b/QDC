@@ -43,6 +43,7 @@ qdc/data/qdc_save.txt
 qdc/data/qdc_save_old.txt
 qdc/data/qdc_save_before39*.txt
 qdc/data/qdc_seen_*.txt
+qdc/data/qdc_world.txt
 qdc/data/qdc_save_before42*.txt
 qdc/data/qdc_hero*.txt
 qdc/data/qdc_last_hero.txt
