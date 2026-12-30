@@ -41,6 +41,7 @@ import numpy as np
 SR = 32000
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "music")
 TAU = 2 * np.pi
+AIR = "--air" in sys.argv       # only the water and wind of the countries the Prince of Mirkwood walks in
 
 
 class Track:
@@ -49,9 +50,10 @@ class Track:
         self.len = seconds
         self.dry = np.zeros((2, self.n))
         self.wet = np.zeros((2, self.n))        # goes through the reverb
+        self.air = np.zeros((2, 2, self.n))     # of those two, what is weather and water and not music
         self.rng = np.random.default_rng(seed)
 
-    def add(self, snd, at, gain=1.0, pan=0.0, wet=0.5):
+    def add(self, snd, at, gain=1.0, pan=0.0, wet=0.5, air=False):
         """Mix a mono sound in at a time in seconds, wrapping round the end."""
         i = int(at * SR) % self.n
         for ch, g in ((0, math.cos((pan + 1) * math.pi / 4)), (1, math.sin((pan + 1) * math.pi / 4))):
@@ -60,11 +62,15 @@ class Track:
                 k = min(len(left), self.n - pos)
                 self.dry[ch, pos:pos + k] += left[:k] * g * gain * (1 - wet)
                 self.wet[ch, pos:pos + k] += left[:k] * g * gain * wet
+                if air:
+                    self.air[:, ch, pos:pos + k] += np.outer((1 - wet, wet), left[:k] * g * gain)
                 left, pos = left[k:], 0
 
-    def bed(self, stereo, gain=1.0, wet=0.3):
+    def bed(self, stereo, gain=1.0, wet=0.3, air=False):
         self.dry += stereo * gain * (1 - wet)
         self.wet += stereo * gain * wet
+        if air:
+            self.air += np.stack([stereo * gain * (1 - wet), stereo * gain * wet])
 
     def lfo(self, cycles, lo=0.0, hi=1.0, phase=None):
         """A slow wave that fits the loop a whole number of times."""
@@ -78,7 +84,7 @@ class Track:
         """Reverb, master, write."""
         m = int(reverb * 2.2 * SR)
         t = np.arange(m) / SR
-        out = self.dry.copy()
+        out, air = self.dry.copy(), self.air[0].copy()
         for ch in range(2):
             ir = self.rng.normal(0, 1, m) * np.exp(-6.9 * t / reverb) * np.minimum(1, t / 0.03)
             ir = band(ir, 90, dark)
@@ -86,20 +92,38 @@ class Track:
             full = np.zeros(self.n)
             full[:min(m, self.n)] = ir[:self.n]
             out[ch] += np.fft.irfft(np.fft.rfft(self.wet[ch]) * np.fft.rfft(full), self.n) * wetgain
+            air[ch] += np.fft.irfft(np.fft.rfft(self.air[1, ch]) * np.fft.rfft(full), self.n) * wetgain
         if sub or edge:                         # decibels: under 70 Hz, and over 900 Hz
             f = np.fft.rfftfreq(self.n, 1 / SR) + 1e-3
             g = 10 ** ((sub / (1 + (f / 70) ** 4) + edge / (1 + (900 / f) ** 2)) / 20)
-            out = np.fft.irfft(np.fft.rfft(out) * g, self.n)
+            out, air = (np.fft.irfft(np.fft.rfft(x) * g, self.n) for x in (out, air))
         out = band(out, 28, 14000)
         rms = np.sqrt((out ** 2).mean())
+        if AIR:
+            return self.breeze(name, band(air, 28, 14000) * 10 ** (level / 20) / rms)
         out *= 10 ** (level / 20) / rms
         out = np.tanh(out * 1.1) / 1.1          # soft limit
-        os.makedirs(OUT, exist_ok=True)
-        path = os.path.join(OUT, name + ".ogg")
+        self.write(os.path.join(OUT, name + ".ogg"), out)
+
+    def breeze(self, name, air, secs=30, over=3):
+        """Half a minute of a track's water and wind, for while the Prince of Mirkwood sings and
+        the music gives way (src/csqc/bard.qc). A little louder than in there: he is loud too."""
+        n, k = secs * SR, over * SR
+        full = (air ** 2).mean()
+        at = min(range(0, self.n - n - k, SR), key=lambda i: abs((air[:, i:i + n] ** 2).mean() - full))
+        out = air[:, at:at + n].copy()
+        x = np.linspace(0, np.pi / 2, k)
+        out[:, :k] = out[:, :k] * np.sin(x) + air[:, at + n:at + n + k] * np.cos(x)      # the end runs into the beginning
+        db = 10 * np.log10(full)
+        out *= 10 ** ((min(max(db + 5, -32), -21) - db) / 20)
+        self.write(os.path.join(OUT, "..", "sound", "qdc", name.replace("qdc_", "air_") + ".ogg"), out)
+
+    def write(self, path, out):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         pcm = (np.clip(out, -1, 1).T * 32000).astype("<i2").tobytes()
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", "-",
                         "-c:a", "libvorbis", "-q:a", "3", path], input=pcm, check=True)
-        print(f"  {name}: {self.len:.0f} s, peak {abs(out).max():.2f}, {os.path.getsize(path) // 1024} KB")
+        print(f"  {os.path.basename(path)}: {out.shape[1] / SR:.0f} s, level {10 * np.log10((out ** 2).mean()):.1f} dB, peak {abs(out).max():.2f}, {os.path.getsize(path) // 1024} KB")
 
 
 def band(x, lo, hi, soft=0.35):
@@ -1093,7 +1117,7 @@ def wilds():
     tr = Track(len(bars) * 6 * e, 77)
     r = tr.rng
     tr.bed(drone(tr, 41.2, (1, 1.5, 2, 2.12), bright=320, drive=1.8), 0.42, 0.4)
-    tr.bed(band(tr.noise(), 220, 800) * tr.lfo(7, 0.05, 1), 0.06, 0.5)
+    tr.bed(band(tr.noise(), 220, 800) * tr.lfo(7, 0.05, 1), 0.06, 0.5, air=True)
     for i, (name, tune) in enumerate(bars):
         c, t0 = CHORDS[name], i * 6 * e
         for p, k in ((0, 0), (3, 1)) if i % 2 else ((0, 0), (2, 2), (4, 1)):      # a few low notes of the village's chords
@@ -1189,8 +1213,8 @@ def woods():
     tr = Track(len(form) * 8 * 3 * beat, 191); r = tr.rng; L = tr.len
     gurdy_drone(tr, 5, .13)
     tr.bed(drone(tr, 36.71, (1, 1.498, 2.0, 2.119), cycles=5, bright=230, drive=1.4), .42, .4)
-    tr.bed(band(tr.noise(), 260, 900) * tr.lfo(11, 0, 1) ** 2, .11, .6)            # the trees
-    tr.bed(band(tr.noise(), 1800, 5200) * tr.lfo(7, 0, 1) ** 3, .022, .6)          # and what's left on them
+    tr.bed(band(tr.noise(), 260, 900) * tr.lfo(11, 0, 1) ** 2, .11, .6, air=True)            # the trees
+    tr.bed(band(tr.noise(), 1800, 5200) * tr.lfo(7, 0, 1) ** 3, .022, .6, air=True)          # and what's left on them
     for part, (kind, tune, under) in enumerate(form):
         for bar in range(8):
             t0 = (part * 8 + bar) * 3 * beat
@@ -1271,7 +1295,7 @@ def marrow():
     form = [(TITHE_A, UNDER_A, 0), (TITHE_A, UNDER_A, 1), (TITHE_B, UNDER_B, 1), (TITHE_A, UNDER_A, 2), (TITHE_B, UNDER_B, 2), (None, UNDER_B, 0)]
     tr = Track(len(form) * 8 * 3 * beat, 223); r = tr.rng
     gurdy_drone(tr, 4, .045)
-    tr.bed(band(tr.noise(), 240, 800) * tr.lfo(7, .05, 1), .035, .5)               # wind over the marsh
+    tr.bed(band(tr.noise(), 240, 800) * tr.lfo(7, .05, 1), .035, .5, air=True)               # wind over the marsh
     for part, (tune, under, lvl) in enumerate(form):
         for bar in range(8):
             t0, m = (part * 8 + bar) * 3 * beat, under[bar]
@@ -1579,8 +1603,8 @@ def fell():
     form = [("in", None, None), ("lute", GALL_A, GALL_U), ("lute", GALL_B, GALL_V), ("hollow", None, GALL_U), ("both", GALL_A, GALL_U), ("both", GALL_B, GALL_V), ("wrong", GALL_A, GALL_U), ("hollow", None, GALL_V)]
     tr = Track(len(form) * 8 * 3 * beat, 401); r = tr.rng; L = tr.len
     tr.bed(drone(tr, 41.2, (1, 1.498, 2.0, 2.119), cycles=5, bright=200, drive=1.4), .40, .4)
-    tr.bed(band(tr.noise(), 180, 700) * tr.lfo(9, .1, 1) ** 2, .22, .5)                 # the wind, and what it finds to blow through
-    tr.bed(band(tr.noise(), 700, 1500) * tr.lfo(13, 0, 1) ** 4, .07, .6)
+    tr.bed(band(tr.noise(), 180, 700) * tr.lfo(9, .1, 1) ** 2, .22, .5, air=True)                 # the wind, and what it finds to blow through
+    tr.bed(band(tr.noise(), 700, 1500) * tr.lfo(13, 0, 1) ** 4, .07, .6, air=True)
     for part, (kind, tune, under) in enumerate(form):
         for bar in range(8):
             t0 = (part * 8 + bar) * 3 * beat
@@ -1704,8 +1728,8 @@ def rime():
     form = [("in", None, SKAR_U), ("bowed", SKAR_A, SKAR_U), ("bowed", SKAR_B, SKAR_V), ("throat", None, SKAR_U), ("both", SKAR_A, SKAR_U), ("both", SKAR_B, SKAR_V), ("wind", None, SKAR_V)]
     tr = Track(len(form) * 8 * 4 * beat, 521); r = tr.rng; L = tr.len
     tr.bed(drone(tr, 55, (1, 1.498, 2.0), cycles=5, bright=230, drive=1.5), .34, .4)
-    tr.bed(band(tr.noise(), 220, 800) * tr.lfo(9, .1, 1) ** 2, .24, .5)
-    tr.bed(band(tr.noise(), 900, 2200) * tr.lfo(14, 0, 1) ** 4, .08, .6)
+    tr.bed(band(tr.noise(), 220, 800) * tr.lfo(9, .1, 1) ** 2, .24, .5, air=True)
+    tr.bed(band(tr.noise(), 900, 2200) * tr.lfo(14, 0, 1) ** 4, .08, .6, air=True)
     for part, (kind, tune, under) in enumerate(form):
         for bar in range(8):
             t0 = (part * 8 + bar) * 4 * beat
@@ -1776,9 +1800,9 @@ def ash():
     form = [("in", None), ("lute", VAMB_A), ("both", VAMB_A), ("hollow", None), ("lute", VAMB_B), ("both", VAMB_B), ("hollow", None)]
     tr = Track(len(form) * 8 * 3 * beat, 557); r = tr.rng; L = tr.len
     tr.bed(drone(tr, 43.65, (1, 1.498, 2.0), cycles=5, bright=200, drive=1.4), .32, .4)
-    tr.bed(band(tr.noise(), 150, 600) * tr.lfo(11, .1, 1) ** 2, .22, .5)
+    tr.bed(band(tr.noise(), 150, 600) * tr.lfo(11, .1, 1) ** 2, .22, .5, air=True)
     for _ in range(int(L * 2.2)):                                                # it is still burning, somewhere
-        tr.add(band(r.normal(0, 1, 900), 1500, 8000) * np.exp(-np.arange(900) / 130), r.uniform(0, L), r.uniform(.02, .07), r.uniform(-.9, .9), .35)
+        tr.add(band(r.normal(0, 1, 900), 1500, 8000) * np.exp(-np.arange(900) / 130), r.uniform(0, L), r.uniform(.02, .07), r.uniform(-.9, .9), .35, air=True)
     low = lambda m: m - 9                                                        # the same dance as in the castle, further down the hill
     for part, (kind, tune) in enumerate(form):
         for bar in range(8):
@@ -1956,8 +1980,8 @@ def pans():
     form = [("in", None, SHAN_U), ("box", SHAN_A, SHAN_U), ("box", SHAN_B, SHAN_V), ("dry", None, SHAN_U), ("both", SHAN_A, SHAN_U), ("both", SHAN_B, SHAN_V), ("dry", None, SHAN_V)]
     tr = Track(len(form) * 8 * 3 * beat, 607); r = tr.rng; L = tr.len
     tr.bed(drone(tr, 36.71, (1, 1.498, 2.0), cycles=5, bright=210, drive=1.4), .34, .4)
-    tr.bed(band(tr.noise(), 260, 1000) * tr.lfo(9, .1, 1) ** 2, .22, .5)
-    tr.bed(band(tr.noise(), 2500, 7000) * tr.lfo(15, 0, 1) ** 4, .05, .6)                 # sand, on everything
+    tr.bed(band(tr.noise(), 260, 1000) * tr.lfo(9, .1, 1) ** 2, .22, .5, air=True)
+    tr.bed(band(tr.noise(), 2500, 7000) * tr.lfo(15, 0, 1) ** 4, .05, .6, air=True)                 # sand, on everything
     for part, (kind, tune, under) in enumerate(form):
         for bar in range(8):
             t0 = (part * 8 + bar) * 3 * beat
@@ -2034,8 +2058,8 @@ def clints():
     form = [("air", None, HUSH_U), ("lute", HUSH_A, HUSH_U), ("both", HUSH_B, HUSH_V), ("hum", HUSH_A, HUSH_U), ("both", HUSH_A, HUSH_U), ("lute", HUSH_B, HUSH_V), ("echo", HUSH_A, HUSH_U), ("hum", HUSH_B, HUSH_V)]
     tr = Track(len(form) * 8 * 3 * beat, 431); r = tr.rng; L = tr.len
     tr.bed(drone(tr, 49, (1, 1.5, 2.0, 3.0), cycles=5, bright=240, drive=1.1), .22, .4)
-    tr.bed(band(tr.noise(), 500, 3200) * tr.lfo(5, .5, 1), .09, .6)                       # water, falling off something
-    tr.bed(band(tr.noise(), 200, 800) * tr.lfo(9, .1, 1) ** 2, .12, .5)
+    tr.bed(band(tr.noise(), 500, 3200) * tr.lfo(5, .5, 1), .09, .6, air=True)                       # water, falling off something
+    tr.bed(band(tr.noise(), 200, 800) * tr.lfo(9, .1, 1) ** 2, .12, .5, air=True)
     for part, (kind, tune, under) in enumerate(form):
         for bar in range(8):
             t0 = (part * 8 + bar) * 3 * beat
@@ -2069,6 +2093,7 @@ if __name__ == "__main__":
                   qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7,
                   qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9, qdc_boss10=boss10,
                   qdc_mine=mine, qdc_pans=pans, qdc_boss11=boss11, qdc_boss12=boss12, qdc_clints=clints)
+    only = [a for a in sys.argv[1:] if a != "--air"] or (["qdc_" + k for k in "wilds woods marrow fell rime ash pans clints".split()] if AIR else [])
     for k, f in tracks.items():
-        if len(sys.argv) < 2 or k in sys.argv[1:]:
+        if not only or k in only:
             f()
