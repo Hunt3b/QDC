@@ -64,7 +64,9 @@ void Areas_Init()
 	if (mapname != "e1m1")
 		return;
 	// Quake's own first level (src/ssqc/classic.qc)
-	Area_Box(0, '232 -448 -88', '860 784 304');           // where it begins, to the first door
+	Area_Box(0, '232 -448 -88', '640 56 304');           // where it begins, to the first door
+	Area_Box(0, '232 56 -88', '744 784 304');
+	Area_Box(13, '640 -448 -88', '860 56 304');           // the closet beside it
 	Area_Box(1, '-470 440 -608', '232 784 304');           // the bridge, and the hall before it
 	Area_Box(1, '-470 784 -608', '416 1100 304');
 	Area_Box(1, '-470 1100 -608', '384 1330 304');
@@ -72,6 +74,7 @@ void Areas_Init()
 	Area_Box(2, '384 1100 -608', '1104 1330 -88');           // the tunnel behind the water
 	Area_Box(2, '416 784 -608', '1104 1100 -88');
 	Area_Box(2, '720 470 -608', '1104 784 -88');
+	Area_Box(2, '744 440 -88', '860 784 304');
 	Area_Box(3, '-620 1800 -608', '644 2112 304');           // past the double door
 	Area_Box(3, '280 2112 -608', '644 2248 304');
 	Area_Box(4, '-620 2112 -608', '-112 3072 304');           // the west hall
@@ -89,7 +92,8 @@ void Areas_Init()
 	Area_Box(11, '1104 776 -608', '1540 1168 304');           // the eight-sided room
 	Area_Box(12, '1104 370 -608', '1540 776 304');           // the slipgate
 	Area_Way(0, 1, '232 513 1', '232 639 127');
-	Area_Way(0, 2, '753 481 -88', '831 543 -88');
+	Area_Way(0, 2, '744 481 81', '744 543 191');
+	Area_Way(0, 13, '657 56 49', '719 56 111');
 	Area_Way(1, 2, '384 1152 -336', '384 1280 -210');
 	Area_Way(1, 3, '70 1800 -205', '186 1800 -90');
 	Area_Way(2, 11, '1104 993 -271', '1104 1055 -161');
