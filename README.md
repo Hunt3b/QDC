@@ -2,6 +2,10 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **Grey Wethers break into stone.** They were coming apart into rocket launchers.
+
 **New in round 51:**
 
 - **A large chest at the end of every dungeon.** There is one by the way out, or where the boss at the bottom has died. It holds a piece of gear for every hero in the team, picked for them and stronger than what else drops there, with runes, gold and a real chance of something rarer. The best corners of the country have a smaller share of the same.
@@ -20,7 +24,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Rename your heroes.** Choose one on the title screen, then **Rename hero**.
 - **Old heroes that went missing come back.** Since round 42, somebody who had played alone and also in a friend's game could join that friend and never get the hero they had there. Join once more and it is added to your title screen, beside the ones you have. Leave to the title screen to choose it.
 - **The host is told** when heroes from before round 42 are still waiting and the game can't tell whose they are.
-- **This update is about 90 MB** from round 50, most of it the new country and its textures.
+- **This update is about 145 MB** from round 50, most of it the new country and its textures.
 
 **From round 50:**
 
