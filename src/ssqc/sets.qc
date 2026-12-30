@@ -326,6 +326,12 @@ void Set_Announce(entity it)
 	if (it.it_rarity != RARITY_SET && it.it_rarity != RARITY_EPIC)
 		return;
 	particle(it.origin, '0 0 5', (it.it_rarity == RARITY_EPIC) ? 44 : 56, 200);
+	if (leg_rang == time)
+	{
+		// Out of the same chest as a legendary, which has rung already: say both
+		Team_Print(strcat("A legendary falls\n\n", leg_told, "\nand ", strcat(it.netname, ", part of ", Set_Name(Set_Of(it.it_leg)))));
+		return;
+	}
 	sound(it, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
 	Team_Print(strcat(it.netname, "\n\npart of ", Set_Name(Set_Of(it.it_leg))));
 }

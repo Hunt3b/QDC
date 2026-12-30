@@ -6,8 +6,12 @@
 
 var float autocvar_qdc_team = 1;       // 0 hides the list and the bars
 
+float Msg_Secs(string s, float secs);  // notices.qc
+float Msg_Size(float sz);
+
 #define FEED_MAX 6
-#define FEED_TIME 10
+#define FEED_TIME 6             // and more for what somebody says ("Message time" in the settings)
+#define FEED_CHAT 9
 string feed_text[FEED_MAX];
 float feed_at[FEED_MAX], feed_chat[FEED_MAX];
 
@@ -43,12 +47,14 @@ void Feed_Draw(float h, float u)
 	float i, y = h - 62 * u, fs;
 	for (i = FEED_MAX - 1; i >= 0; i--)
 	{
-		float left = feed_at[i] + FEED_TIME + feed_chat[i] * 4 - time;
+		float left = feed_at[i] - time;
+		if (feed_text[i])
+			left += Msg_Secs(feed_text[i], feed_chat[i] ? FEED_CHAT : FEED_TIME);
 		if (!feed_text[i] || left <= 0 || feed_at[i] > time + 1)
 			continue;
-		fs = feed_chat[i] ? 8 * u : 6.5 * u;
-		Text_Draw([12 * u, y, 0], feed_text[i], [fs, fs, 0], feed_chat[i] ? '1 0.95 0.8' : '1 0.62 0.5', min(1, left), 0);
-		y -= 11 * u;
+		fs = Msg_Size(feed_chat[i] ? 7 * u : 5.8 * u);
+		Text_Draw([12 * u, y, 0], feed_text[i], [fs, fs, 0], feed_chat[i] ? '1 0.95 0.8' : '1 0.62 0.5', min(1, left * 2), 0);
+		y -= max(fs * 1.4, 8 * u);
 	}
 }
 

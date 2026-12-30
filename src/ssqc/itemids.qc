@@ -20,6 +20,10 @@
 #define ITEM_GRENADES  16
 #define ITEM_NAILGUN   17
 #define ITEM_ROCKETS   18
+// Seconds between two shots
+#define NAILGUN_GAP 0.13
+#define GRENADES_GAP 0.9
+#define ROCKETS_GAP 1.1
 // Gems, in the same order as Gem_Text below
 #define ITEM_RUBY      19
 #define ITEM_SAPPHIRE  20

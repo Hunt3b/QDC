@@ -287,7 +287,7 @@ void Player_FireFound()
 	if (nails)
 	{
 		self.qdc_nails -= 1;
-		self.found_time = time + 0.13;
+		self.found_time = time + NAILGUN_GAP;
 		sound(self, CHAN_WEAPON, "weapons/rocket1i.wav", 0.8, ATTN_NORM);
 		vector d = (t || self.first_person) ? normalize(at - org) : self.swing_dir;
 		float three = (w.af_pow == PW_TRIPLE), k;
@@ -311,7 +311,7 @@ void Player_FireFound()
 	float i, n = (w.af_pow == PW_TRIPLE || (w.it_leg && (self.st_leg & LP_TRIPLE))) ? 3 : 1;
 	if (w.it_base == ITEM_GRENADES)
 	{
-		self.found_time = time + 0.9;
+		self.found_time = time + GRENADES_GAP;
 		sound(self, CHAN_WEAPON, "weapons/grenade.wav", 1, ATTN_NORM);
 		// Throw it no further than it can sensibly fly.
 		float far = FlatDist(org, at);
@@ -338,7 +338,7 @@ void Player_FireFound()
 	}
 	else
 	{
-		self.found_time = time + 1.1;
+		self.found_time = time + ROCKETS_GAP;
 		sound(self, CHAN_WEAPON, "weapons/sgun1.wav", 1, ATTN_NORM);
 		vector rd = (t || self.first_person) ? normalize(at - org) : self.swing_dir;
 		for (i = 0; i < n; i++)
