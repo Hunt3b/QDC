@@ -4,7 +4,7 @@
 // of something tall. The map says where (view() in tools/qmap.py writes
 // qdc/data/maps/<map>_views.txt).
 //
-// It goes by where the hero is and not by the clock. Half way on to the bridge it is half way
+// Out there it goes by where the hero is and not by the clock (below ground: Views_Look). Half way on to the bridge it is half way
 // round, and whoever turns back takes it back with them. So it never moves under a hero who
 // stands still, in a fight or out of one. The keys go on meaning north, south, east and west
 // but where it goes round to another side altogether (at the rope swings, which go across the
@@ -19,6 +19,7 @@ vector vw_look[VIEWS];               // degrees round (+ = to the left), degrees
 float vw_n;
 string vw_map;
 vector vw_now;
+vector vw_room;              // what the room they are in wants (below ground)
 float vw_across;             // it goes to another side altogether here
 string vw_sent;
 
@@ -27,7 +28,7 @@ void Views_Load()
 	string s;
 	vw_map = strzone(mapname);
 	vw_n = 0;
-	vw_now = '0 0 0';
+	vw_now = vw_room = '0 0 0';
 	float f = fopen(strcat("maps/", mapname, "_views.txt"), FILE_READ);
 	if (f < 0)
 		return;
@@ -77,63 +78,55 @@ vector Views_Hold(float down, vector to)
 }
 
 // Under the ground nobody draws the places: the rooms are dealt out afresh. So it goes by what
-// sort of room it is. In the big ones the camera steps back and comes round as you walk in, one
-// way in this room and the other way in the next. In a boss's hall it goes round with you: walk
-// to one side and it looks across the hall at whatever is going to get up. Nothing on the way
-// there, in corridors and small rooms.
+// sort of room it is. In the big ones the camera steps back, and over the deep ones it also comes
+// round a little, always the same way. It does so once, when the hero is well inside, and then
+// keeps still until they are well inside a room of another kind: nothing moves with every step,
+// nor on a doorstep. More than a few degrees and the keys, which go on meaning north, no longer
+// go the way the screen does; people lost their way.
+#define ROOM_TURN 9
+#define ROOM_IN 0.36             // how far from the middle is well inside (0.5 = the wall)
+#define ROOM_SPEED 7             // degrees a second at most
 vector Views_Look(float c)
 {
-	string n = kit_name[cell_room[c]];
-	float side = ((cell_room[c] * 3 + c) % 2) ? 1 : -1;
-	switch (n)
+	switch (kit_name[cell_room[c]])
 	{
 	case "span": case "river": case "well": case "highway": case "catwalk":
-		return [side * 34, -3, 0.34];                         // over the deep places
+		return [ROOM_TURN, -3, 0.34];                         // over the deep places
 	case "gorge": case "causeway": case "quarry": case "arenapit": case "ziggurat":
 	case "flooded": case "throne": case "nave":
-		return [side * 26, -4, 0.28];
+		return [0, -4, 0.28];
 	case "towers": case "gantry": case "perches": case "trenches": case "spine": case "islands":
 	case "pool": case "arena": case "commons": case "colonnade": case "cloister":
-		return [side * 18, -2, 0.18];
+		return [0, -2, 0.18];
 	}
 	return '0 0 0';
 }
 
-// 1 in the middle of a room, 0 at its walls
-float Views_In(float x, float y, float half, float soft)
-{
-	float k = 1 - max(0, vlen([max(0, fabs(x) - half), max(0, fabs(y) - half), 0]) / soft);
-	return (k <= 0) ? 0 : k * k * (3 - 2 * k);
-}
-
-vector Views_Rooms(vector p)
+vector Views_Rooms(vector p, float now)
 {
 	float x = (p_x - gd_ox) / CELL_UNITS, y = (p_y - gd_oy) / CELL_UNITS;
-	float cx = floor(x), cy = floor(y), i, j, c;
-	if (cx < 0 || cy < 0 || cx >= cw || cy >= ch)
-		return '0 0 0';
-	c = cy * cw + cx;
-	if (cell_room[c] < 0)
-		return '0 0 0';
-	// Four squares of a boss's hall: which is the first of them?
+	float cx = floor(x), cy = floor(y), i, j, c = cy * cw + cx;
+	if (cx < 0 || cy < 0 || cx >= cw || cy >= ch || cell_room[c] < 0)
+		return vw_room;
+	// Four squares of a boss's hall: no walls between them to keep away from
 	for (j = 0; j < 2; j++)
 		for (i = 0; i < 2; i++)
 		{
 			float b = c - i - j * cw;
 			if (cx < i || cy < j || cell_room[b] < 0 || (kit_name[cell_room[b]] != "boss" && kit_name[cell_room[b]] != "boss2"))
 				continue;
-			x = x - (cx - i) - 1;
-			y = y - (cy - j) - 1;
-			return [bound(-1, x * 1.6, 1) * 32, -4, 0.3] * Views_In(x, y, 0.55, 0.42);
+			if (now || max(fabs(x - (cx - i) - 1), fabs(y - (cy - j) - 1)) < 0.5 + ROOM_IN)
+				vw_room = [0, -4, 0.3];
+			return vw_room;
 		}
-	x = x - cx - 0.5;
-	y = y - cy - 0.5;
-	return Views_Look(c) * Views_In(x, y, 0.14, 0.33);
+	if (now || max(fabs(x - cx - 0.5), fabs(y - cy - 0.5)) < ROOM_IN)
+		vw_room = Views_Look(c);
+	return vw_room;
 }
 
 void Views_Update()
 {
-	float i, k, all = 0;
+	float i, k, all = 0, jump = vlen(player_org - cam_was) > 200;
 	vector want = '0 0 0', p = player_org;
 	if (mapname != vw_map)
 		Views_Load();
@@ -153,13 +146,19 @@ void Views_Update()
 				vw_across = TRUE;
 			want += vw_look[i] * k;
 		}
-	if (gd_w && kit_n && autocvar_qdc_cam_turn)
-		want = Views_Rooms(p);
+	float rooms = (gd_w && kit_n && autocvar_qdc_cam_turn);
+	if (rooms)
+		want = Views_Rooms(p, jump);
 	want = want * ((1 - cam_pull) / max(1, all));      // (a boss gets the usual view)
-	if (vlen(p - cam_was) > 200)
+	if (jump)
 		vw_now = want;
 	else
-		vw_now += (want - vw_now) * min(1, frametime * 3.2);
+	{
+		vector step = (want - vw_now) * min(1, frametime * (rooms ? 2 : 3.2));
+		if (rooms && fabs(step_x) > ROOM_SPEED * frametime)
+			step = step * (ROOM_SPEED * frametime / fabs(step_x));
+		vw_now += step;
+	}
 	if (vlen(want - vw_now) < 0.002)
 		vw_now = want;
 	view_yaw = vw_now_x;

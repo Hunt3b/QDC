@@ -5,6 +5,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 **Next:**
 
 - **Smaller updates.** The source code no longer comes with the game: it is on [GitHub](https://github.com/Hunt3b/QDC), on the main page. The update clears the folders `src` and `maps`, most of `tools`, and `Build code.bat` out of your game folder. Files you have edited there are kept, and so are your heroes and saves.
+- **The camera is much calmer in the dungeons.** Over the deep places it comes round a quarter as far as it did, always the same way, once as you walk in, and then it keeps still. In the other big rooms and in a boss's hall it only steps back. The keys go the way you see again.
 
 **New in round 53:**
 
