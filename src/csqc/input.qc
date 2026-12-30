@@ -14,6 +14,7 @@
 //   Wheel                      look from closer or further off
 //   Space                      jump
 //   Alt                        show the names of everything lying about, while held
+//   Alt + wheel                more or less of the big map, while that is up
 //   W A S D                    walk directly (optional; overrides clicking). The
 //                              left button then only attacks, toward the cursor,
 //                              and you keep walking while you do
@@ -68,6 +69,7 @@ void Stash_Release();           // stash.qc
 void Sheet_Toggle();
 
 float sheet_grab;
+float map_alt;              // Alt itself is down, whatever key shows the names
 float zoom_saved;           // the wheel was turned: write it down a little later
 
 // Look from nearer or further off
@@ -79,6 +81,18 @@ void Input_Zoom(float k)
 	zoom_saved = time + 1.5;
 }
 
+// Alt and the wheel, with the big map up: zoom that and leave the camera be
+float Input_MapZoom(float k, float act)
+{
+	float in = (k == K_MWHEELUP || act == ACT_ZOOMIN);
+	if (!map_alt || !Map_BigShown() || !(in || k == K_MWHEELDOWN || act == ACT_ZOOMOUT))
+		return FALSE;
+	Map_BigZoom(in ? 1 / 1.12 : 1.12);
+	names_off = TRUE;               // the names would cover it. They are back at the next press of Alt
+	zoom_saved = time + 1.5;
+	return TRUE;
+}
+
 void Input_KeyUp(float act)
 {
 	switch (act)
@@ -86,7 +100,7 @@ void Input_KeyUp(float act)
 	case ACT_FIRE: mouse2_down = FALSE; return;
 	case ACT_SPRINT: shift_down = FALSE; return;
 	case ACT_STAND: ctrl_down = FALSE; return;
-	case ACT_NAMES: alt_down = FALSE; return;
+	case ACT_NAMES: alt_down = names_off = FALSE; return;
 	case ACT_CARVE:
 	case ACT_SEW:
 		carve_held = FALSE;
@@ -103,6 +117,8 @@ float Input_Key(float k)
 	if (!inv_open && !sk_open && !set_open && Fish_Key(k, act))
 		return TRUE;
 	if (Sheet_Key(k, act) || Talk_Key(k, act))
+		return TRUE;
+	if (Input_MapZoom(k, act))
 		return TRUE;
 	if (k == K_ESCAPE && (set_open || inv_open || sk_open))
 	{
@@ -214,6 +230,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		cursor_pos_y = bound(0, cursor_pos_y, screen_size_y - 3);
 		return TRUE;
 	case IE_KEYDOWN:
+		if (scanx == K_LALT || scanx == K_RALT)
+			map_alt = TRUE;
 		if (title_on)
 			return Title_Key(scanx, chary);
 		if (Panel_Key(scanx, chary))
@@ -266,9 +284,11 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 		}
 		return Input_Key(scanx);
 	case IE_FOCUS:
-		ti_ctrl = FALSE;            // it may be let go of in another window
+		ti_ctrl = map_alt = FALSE;            // it may be let go of in another window
 		return FALSE;
 	case IE_KEYUP:
+		if (scanx == K_LALT || scanx == K_RALT)
+			map_alt = names_off = FALSE;
 		if (scanx == K_LCTRL || scanx == K_RCTRL)
 			ti_ctrl = FALSE;
 		if (scanx == K_MOUSE1)

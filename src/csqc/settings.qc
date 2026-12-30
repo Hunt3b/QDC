@@ -89,7 +89,7 @@ string Set_Cvar(float i)
 	case 22: return "qdc_air";
 	case 23: return "qdc_fog";
 	case 24: return "qdc_big_alpha";
-	case 25: return "qdc_big_zoom";
+	case 25: return "qdc_big_tiles";
 	case 26: return "qdc_fx";
 	case 27: return "qdc_edges";
 	case 28: return "qdc_sharp";
@@ -127,7 +127,7 @@ vector Set_Range(float i)
 	case 20: return '0 1.5 0';
 	case 21: case 23: return '0 1 0';
 	case 24: return '0.1 1 0';
-	case 25: return '30 120 0';
+	case 25: return [BIG_NEAR, BIG_FAR, 0];
 	case 29: return '0.85 1.3 0';
 	case 36: return '0.7 1.6 0';
 	case 37: return '0.5 2.5 0';
@@ -193,6 +193,9 @@ void Set_Load()
 					Key_Put(i, stof(argv(2)), stof(argv(3)));
 			continue;
 		}
+		// Up to round 52 the big map showed 56 tiles unless you chose otherwise. Keep a choice.
+		if (argv(0) == "qdc_big_zoom" && stof(argv(1)) != 56)
+			cvar_set("qdc_big_tiles", argv(1));
 		for (i = 1; i <= SET_COUNT + 4; i++)
 			if (argv(0) == Set_Cvar(i))
 			{
@@ -234,7 +237,7 @@ void Set_Reset()
 	cvar_set("qdc_air", "1");
 	cvar_set("qdc_fog", "1");
 	cvar_set("qdc_big_alpha", "0.45");
-	cvar_set("qdc_big_zoom", "56");
+	cvar_set("qdc_big_tiles", ftos(BIG_TILES));
 	cvar_set("qdc_fx", "2");
 	cvar_set("qdc_water", "2");
 	cvar_set("qdc_edges", "0");
@@ -290,7 +293,7 @@ string Tab_Hint(float t)
 	{
 	case TAB_VIEW: return "The mouse wheel changes the distance as well";
 	case TAB_SCREEN: return "Messages tell you what happens. The shortest still leave time to read them";
-	case TAB_MAP: return "Drag the small map itself to move it";
+	case TAB_MAP: return "Drag the small map to move it. Alt and the wheel zoom the big one";
 	case TAB_GRAPHICS: return "If it runs slowly: extra effects, shadows, water and relief cost the most";
 	case TAB_PLAY: return "Red shapes are monsters after you, behind something that hides them";
 	case TAB_TEAM: return "These count for everybody, and only the host can change them";

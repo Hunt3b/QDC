@@ -17,6 +17,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - Your saves and quests are as they were: everybody and every door is where you left them.
 - **At the ropes in the Grike the camera comes round**, so that you swing across the screen and see where you will land. A key or button you are holding goes on the way it went. The same setting as above switches it off.
 - **Smaller, shorter messages.** What the game tells you along the bottom of the screen (a level gained, a boss waking, a door that wants a key) is about a quarter smaller and goes away about twice as fast, and so do the lines at the left. **Message size** and **Message time** in the settings (**O**, Text and bars) make them larger or smaller and longer or shorter, with one shown there to try it on. The shortest still leaves time to read a long one.
+- **The big map (M) shows more**: about half as much again from top to bottom. Hold **Alt** and turn the wheel while it is up to see still more, up to a whole country at once, or to come closer. The game remembers what you chose.
 
 **New in round 52:**
 
@@ -330,6 +331,7 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | K | Skills: spend a point each time you level up |
 | 1 or Q | Use a medkit |
 | M | Show or hide the big map, over everything |
+| Alt + mouse wheel | Show more or less of the big map, while it is up |
 | N | Show or hide the small map in the corner |
 | O | Settings, in groups: camera, map, text and bars, graphics, play and sound, team and difficulty, keys |
 | W A S D | Walk directly (optional) |
