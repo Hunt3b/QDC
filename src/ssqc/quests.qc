@@ -247,7 +247,7 @@ float Quest_Favour(float place)
 	if (place == PLACE_RIME) return 4;
 	if (place == PLACE_ASH) return 8;
 	if (place == PLACE_PANS) return 16;
-	if (place == PLACE_CLINTS) return 8192;
+	if (place == PLACE_CLINTS) return 131072;       // (8192 to 65536 are the slipgate's)
 	return (place == PLACE_TOWN) ? 1 : 0;
 }
 
