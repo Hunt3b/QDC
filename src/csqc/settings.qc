@@ -390,7 +390,7 @@ void Set_Credits(vector o, float wide, float u)
 float key_hover;
 void Set_Keys(vector o, float wide, float u)
 {
-	float a, half = ceil((ACT_COUNT - 1) / 2), colw = wide / 2 - 5 * u, rh = 13.1 * u, k;
+	float a, half = ceil((ACT_COUNT - 1) / 2), colw = wide / 2 - 5 * u, rh = 12.3 * u, k;
 	key_hover = 0;
 	for (a = 1; a < ACT_COUNT; a++)
 	{

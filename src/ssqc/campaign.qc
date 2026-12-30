@@ -502,31 +502,10 @@ string Cave_Onward(float n)
 	return (n >= PLACE_POST) ? "\n\nBack out into the wind" : "\n\nBack up into the trees";
 }
 
-void Exit_Think()
+// Once everybody is ready (leave.qc)
+void Exit_Go()
 {
-	self.nextthink = time + 0.1;
-	if (self.targetname != "" && !self.trap_state)
-		return;      // not open yet
-	float a = time * 4, i;
-	for (i = 0; i < 3; i++)
-	{
-		float ang = a + i * 2.09;
-		particle(self.origin + [cos(ang) * 44, sin(ang) * 44, -18 + random() * 60], '0 0 1', 145, 4);
-	}
-	if (level_ending)
-		return;
-	entity p = Player_Near(self.origin, 54);
-	if (!p)
-		return;
-	if (!p.qdc_class)
-	{
-		if (time > self.pain_finished)
-		{
-			self.pain_finished = time + 3;
-			centerprint(p, "Choose a class first:\nclick one of the cards, or press 1 to 4");
-		}
-		return;
-	}
+	entity p = leave_by;
 	float to = level_num + 1;
 	if (delve_on)
 		to = Delve_Onward();
@@ -555,6 +534,44 @@ void Exit_Think()
 	te_teleport(p.origin);
 	sound(p, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
 	Level_Goto(to, FALSE, level_num ? 4 : 1.2);
+}
+
+// Where it goes, for the question. Nothing has happened yet
+string Exit_To()
+{
+	if (delve_on)
+		return (delve_floor < delve_floors) ? sprintf("floor %g of %g", delve_floor + 1, delve_floors) : Level_Name(delve_from);
+	if (Place_Cave(level_num))
+		return Level_Name(Place_Next(level_num));
+	return Level_Name((level_num < 4) ? level_num + 1 : 0);
+}
+
+void Exit_Think()
+{
+	self.nextthink = time + 0.1;
+	if (self.targetname != "" && !self.trap_state)
+		return;      // not open yet
+	float a = time * 4, i;
+	for (i = 0; i < 3; i++)
+	{
+		float ang = a + i * 2.09;
+		particle(self.origin + [cos(ang) * 44, sin(ang) * 44, -18 + random() * 60], '0 0 1', 145, 4);
+	}
+	if (level_ending)
+		return;
+	entity p = Player_Near(self.origin, 54);
+	if (!p)
+		return;
+	if (!p.qdc_class)
+	{
+		if (time > self.pain_finished)
+		{
+			self.pain_finished = time + 3;
+			centerprint(p, "Choose a class first:\nclick one of the cards, or press 1 to 4");
+		}
+		return;
+	}
+	Leave_At(54, Exit_To(), level_num ? sprintf("Secrets %g of %g", secrets_found, secrets_total) : "", Exit_Go);
 }
 
 void Exit_Used(entity activator)

@@ -17,6 +17,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - Your saves and quests are as they were: everybody and every door is where you left them.
 - **At the ropes in the Grike the camera comes round**, so that you swing across the screen and see where you will land. A key or button you are holding goes on the way it went. The same setting as above switches it off.
 - **The big map (M) shows more**: about half as much again from top to bottom. Hold **Alt** and turn the wheel while it is up to see still more, up to a whole country at once, or to come closer. The game remembers what you chose.
+- **Nobody is dragged off the map any more.** Stand at a road, a hole, a portal, a slipgate or any other way out and a small box asks first: **Y**, or a click, and you go. In a team your friends are asked too, and it waits while they finish looting or sewing. They press **Y** when they are ready, or **U** for not yet. **U** also calls it off, and so does walking away. Somebody who hasn't touched anything for half a minute, or who has lost their connection, gets ten seconds' warning and then doesn't hold you up. Both keys can be changed in the settings (**O**, Keys).
 
 **New in round 52:**
 
@@ -331,6 +332,8 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | 1 or Q | Use a medkit |
 | M | Show or hide the big map, over everything |
 | Alt + mouse wheel | Show more or less of the big map, while it is up |
+| Y | Leave the map, at a way out. Or: ready, when a friend asks |
+| U | Not yet. Or: call it off |
 | N | Show or hide the small map in the corner |
 | O | Settings, in groups: camera, map, text and bars, graphics, play and sound, team and difficulty, keys |
 | W A S D | Walk directly (optional) |

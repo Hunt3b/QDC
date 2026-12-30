@@ -98,6 +98,13 @@
 #define EVT_HERO       18    // one piece of a hero for their file: which, of how many, whether it is the one being played, the piece
 #define EVT_HEROASK    9     // the server wants this piece of that hero
 #define EVT_PANEL      21    // the panel by the slipgate wants its word: what it says ("" = it is satisfied)
+#define EVT_LEAVE      24    // a way out of the map: go, or are you all ready? (ssqc/leave.qc, csqc/leave.qc)
+#define LEAVE_NONE 0
+#define LEAVE_HERE 1         // you stand at one
+#define LEAVE_ASKED 2        // a friend does, and you haven't answered
+#define LEAVE_NOTYET 3       // ... you said not yet
+#define LEAVE_READY 4        // ... you are ready, somebody else isn't
+#define LEAVE_MINE 5         // you asked, and are waiting for the others
 #define EVT_QUESTS     20    // the jobs the team has, and where on this map to go (csqc/quests.qc)
 
 // Things on a vendor's shelf that aren't ordinary items

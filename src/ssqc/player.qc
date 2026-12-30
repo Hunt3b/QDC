@@ -792,12 +792,14 @@ void Player_Stamina(float dt)
 	self.qdc_stamstat = self.winded ? -f - 0.001 : f;
 }
 
+void Leave_Sign();           // leave.qc
 // Defining this tells FTE to use QuakeWorld-style player movement, which the
 // client can predict. That keeps movement smooth when playing online.
 void SV_RunClientCommand()
 {
 	if (place_num == PLACE_TITLE)
 		return;
+	Leave_Sign();
 	// Remember the attack button for PlayerPreThink.
 	self.button0 = input_buttons & 1;
 	self.fire2 = input_buttons & 4;

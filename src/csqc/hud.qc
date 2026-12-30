@@ -603,6 +603,7 @@ void Hud_Draw(float w, float h)
 	Body_Tip(w, h, u);
 	Set_Draw(w, h, u);
 	Sheet_Draw(w, h, u);
+	Leave_Draw(w, u);
 
 	if (health > 0 && getstatf(STAT_QDC_CLASS) && !getstatf(STAT_QDC_MOVESPEED))
 		Text_Title([w / 2 - Title_Width("STUNNED", 13 * u) / 2, h / 2 - 74 * u, 0], "STUNNED", 13 * u, '1 0.85 0.3', 0.75 + 0.25 * sin(time * 14));

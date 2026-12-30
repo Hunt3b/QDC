@@ -73,7 +73,6 @@ void Slip_Said(entity p, float n) { p.slip_has = (n > 0) ? n : -1; }
 #define SLIP_PAGE '3336 -3744 1'
 #define SLIP_STYLE 40            // the light that comes out of it (tools/town.py)
 float slip_try;
-float cl_walkers;
 .float slip_calm;
 
 float Slip_On() { return Marks_Have(MARKS_SLIP); }
@@ -234,14 +233,26 @@ void Slip_Furnish()
 	Slip_Look();
 }
 
+void Slip_Go()
+{
+	string s = Slip_Shut();              // somebody may have joined since it was asked
+	if (s != "")
+	{
+		centerprint(leave_by, s);
+		return;
+	}
+	Team_Print("Somewhere else entirely");
+	te_teleport(leave_by.origin);
+	sound(leave_by, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
+	Level_Goto(PLACE_SLIP, FALSE, 1.2);
+}
+
 void Slip_GateThink()
 {
 	string s;
 	if (level_ending)
 		return;
-	cl_walkers = TRUE;                   // nobody goes because the crowd pushed them in
 	entity p = Cl_Inside(self.origin - '56 8 24', self.origin + '56 8 60');       // the shimmer between the stones
-	cl_walkers = FALSE;
 	if (!Slip_On())
 	{
 		self.nextthink = time + 0.1;
@@ -259,7 +270,6 @@ void Slip_GateThink()
 		centerprint(p, s);
 		return;
 	}
-	// Stepping into it is enough, like the gate in the square
 	self.nextthink = time + 0.05;
 	if (!p || time < self.pain_finished)
 		return;
@@ -269,10 +279,7 @@ void Slip_GateThink()
 		centerprint(p, boss ? "It will not let you go" : "Choose a class first:\nclick one of the cards, or press 1 to 4");
 		return;
 	}
-	Team_Print("Somewhere else entirely");
-	te_teleport(p.origin);
-	sound(p, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
-	Level_Goto(PLACE_SLIP, FALSE, 1.2);
+	Leave_Offer(p, "somewhere else entirely", "", Slip_Go);
 }
 
 // Called in Hallowmere once the map is there. The map itself only has the stones.
@@ -346,8 +353,7 @@ entity Cl_Inside(vector lo, vector hi)
 {
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
-		if (p.health > 0 && !p.deadflag && (!cl_walkers || time < p.walk_at + 0.3)
-			&& p.absmax_x > lo_x && p.absmin_x < hi_x && p.absmax_y > lo_y && p.absmin_y < hi_y && p.absmax_z > lo_z && p.absmin_z < hi_z)
+		if (p.health > 0 && !p.deadflag && p.absmax_x > lo_x && p.absmin_x < hi_x && p.absmax_y > lo_y && p.absmin_y < hi_y && p.absmax_z > lo_z && p.absmin_z < hi_z)
 			return p;
 	return world;
 }
@@ -1035,6 +1041,14 @@ void trigger_setskill() { remove(self); }
 // ---------------------------------------------------------------------------
 // The way out, and the way back
 // ---------------------------------------------------------------------------
+void Slip_ExitGo()
+{
+	Team_Print(sprintf("%s\n\nSecrets %g of %g\nMonsters left behind: %g\n\nBack to the fields", Level_Name(PLACE_SLIP), secrets_found, secrets_total, enemies_alive));
+	te_teleport(leave_by.origin);
+	sound(leave_by, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
+	Level_Goto(PLACE_TOWN, FALSE, 4);
+}
+
 void Slip_ExitThink()
 {
 	entity p = Cl_Inside(self.cl_a, self.cl_b);
@@ -1048,10 +1062,7 @@ void Slip_ExitThink()
 		self.pain_finished = time + 3;
 		return;
 	}
-	Team_Print(sprintf("%s\n\nSecrets %g of %g\nMonsters left behind: %g\n\nBack to the fields", Level_Name(PLACE_SLIP), secrets_found, secrets_total, enemies_alive));
-	te_teleport(p.origin);
-	sound(p, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
-	Level_Goto(PLACE_TOWN, FALSE, 4);
+	Leave_Offer(p, "the fields outside Hallowmere", sprintf("Secrets %g of %g", secrets_found, secrets_total), Slip_ExitGo);
 }
 
 // What it was all for: a chest near the way out, and somebody who thinks it is theirs

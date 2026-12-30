@@ -69,6 +69,7 @@
 	notices.qc
 	madness.qc
 	panel.qc
+	leave.qc
 	hud.qc
 	select.qc
 	title.qc
