@@ -22,6 +22,7 @@ void Precache_All()
 	precache_model("progs/qdc_carcass.mdl");
 	precache_sound("qdc/heartbeat.ogg");
 	precache_sound("qdc/nemesis.ogg");
+	precache_sound("qdc/legend.ogg");
 	precache_sound("qdc/bell.ogg");
 	precache_sound("qdc/bleat.ogg");
 	precache_sound("qdc/lamb.ogg");

@@ -28,6 +28,7 @@
 #define FISH_REEL 3
 #define FISH_REST 4
 #define CSENT_LOOT    1
+#define LOOT_FELL 16         // added to its rarity: a legendary that has only just fallen (csqc/legend.qc)
 
 // Round 3
 #define STAT_QDC_ROCKETS    53  // explosive ammo (grenade and rocket launchers)

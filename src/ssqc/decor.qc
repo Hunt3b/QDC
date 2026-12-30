@@ -132,6 +132,7 @@ void Chest_Give()
 		loot_by = world;
 		if (it.it_rarity >= RARITY_ACCURSED)
 			particle(o, '0 0 4', (it.it_rarity == RARITY_LEGENDARY) ? 111 : 145, 80);
+		Legend_Falls(it);
 		Set_Announce(it);
 	}
 }
