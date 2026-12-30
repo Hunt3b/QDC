@@ -200,7 +200,6 @@ float Cut_Hidden()
 }
 void Cut_Update()
 {
-	Storeys_Update();
 	float to = (cam_first || areas_n) ? 0 : Cut_Hidden();
 	cut_open += bound(-frametime * 3, to - cut_open, frametime * 5);
 	if (cut_open == cut_open_sent)
