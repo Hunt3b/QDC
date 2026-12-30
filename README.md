@@ -1,15 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 55)
+# QDC: Quake Dungeon Crawler (prototype, round 56)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:**
+**New in round 56:**
 
+- **This update is about 10 MB** from round 55. Everybody needs it before you play together.
 - **Move the big map aside.** With the big map (**M**) up, the **left** and **right arrow** keys put it at that side of the screen, clear of your hero, or back in the middle. The game remembers it, and it is in the settings too (**O**, Map).
 - **The party stays together.** Leaving a dungeon could put some of you at the way out and the rest at the far end of the map. It happened when somebody had taken a step before the others had loaded, and nearly always with three or four of you coming up out of a hole. Now everybody arrives at the same spot, next to whoever is already there.
 
-**New in round 55:**
+**From round 55:**
 
-- **This update is about 10 MB** from round 54. Everybody needs it before you play together.
+- That update was about 10 MB from round 54.
 - **The camera no longer swings round on the roof of the tower.** The fight up there has the usual view from above, and it draws back instead: the nearer you are to the edge, the more of the roof you see.
 - **Eye of the Storm pulls now** (Voidcaller, under Storm Call). It was broken, and moved nothing that stood on the ground. The storm drags in everything from well outside it, elites and big ones too, with a blue ring that closes and lightning on whatever it holds. Bosses stay where they are.
 - **Everything else that opens a vortex pulls harder**, and the Drowned Arm drags big monsters too.
