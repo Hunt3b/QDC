@@ -420,11 +420,12 @@ void Hud_Bar(float w, float h, float u)
 	{
 		if (!(i ? gold : silver) && !(ks & (i + 1)))
 			continue;
-		vector kp = o + [((silver && gold) || ks == 3 ? 382 + i * 19 : 391.5) * u, 3 * u, 0], ksz = [20 * u, 20 * u, 0];
+		vector kp = o + [(((silver && gold) || ks == 3) ? 382 + i * 19 : 391.5) * u, 3 * u, 0], ksz = [20 * u, 20 * u, 0];
 		float have = ks & (i + 1);
 		string kn = have ? "FOUND" : "MISSING";
 		drawpic(kp, Gfx(i ? "key_g" : "key_s"), ksz, have ? '1.15 1.15 1.15' : (i ? '0.3 0.2 0.04' : '0.2 0.22 0.27'), 1, 0);
-		Inv_Text(kp + [10 * u - Text_Width(kn, FALSE, [3.6 * u, 3.6 * u, 0]) / 2, 22 * u, 0], kn, 3.6 * u, have ? '0.6 0.85 0.45' : '0.75 0.35 0.25');
+		if (!(silver && gold) && ks != 3)        // (two of them leave no room for it, and it says so under the map)
+			Inv_Text(kp + [10 * u - Text_Width(kn, FALSE, [3.6 * u, 3.6 * u, 0]) / 2, 22 * u, 0], kn, 3.6 * u, have ? '0.6 0.85 0.45' : '0.75 0.35 0.25');
 		if (i ? key_new & 2 : key_new & 1)       // just picked up
 			drawfill(kp - [0, 3 * u, 0], [19 * u, 34 * u, 0], '1 0.9 0.6', bound(0, 0.6 - (time - key_since) * 0.4, 0.6), 0);
 	}
