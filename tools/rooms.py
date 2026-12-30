@@ -599,7 +599,7 @@ abcddddPdddcba
 # down one from up here: about 76 for every tile it is wide.) The kit file says it to the game.
 DEEP = {"span": 230, "river": 230, "well": 250, "highway": 250, "catwalk": 230, "trenches": 130, "spine": 130}
 # What comes down the walls, by what lies at the bottom
-FALLS = (("*lava_void", "void_fall"), ("*lava", "lava_fall"), ("*slime_blood", "blood_fall"), ("*slime_brine", "blood_fall"), ("", "water_fall"))
+FALLS = (("*lava_void", "void_fall"), ("*lava", "lava_fall"), ("*slime_blood", "blood_fall"), ("*slime_brine", "brine_fall"), ("*slime_melt", "melt_fall"), ("*slime", "slime_fall"), ("", "water_fall"))
 
 TALL = ("towers", "arenapit", "ziggurat", "gantry", "perches", "quarry", "causeway", "highway", "catwalk", "gorge")
 
@@ -845,7 +845,9 @@ class Piece(Level):
         self.lips()
         self.posts()
         for k, x1, y1, x2, y2 in self.merge(lambda x, y: ("w",) if self.at(x, y) == WATER else None):
-            W.append(box(x1, y1, -16, x2, y2, -7, t.get("water", "*water_qdc")))
+            # Only a skin, with air below it: in these models the compiler takes all liquid for rock, and leaves out
+            # a bed that touches it. You are to see the bottom of what is safe.
+            W.append(box(x1, y1, -8, x2, y2, -7, t.get("water", "*water_qdc")))
 
         free = self.free
 
@@ -1191,7 +1193,7 @@ class Kit:
     def __init__(self, name, number, title, theme):
         self.name, self.number, self.title, self.t = name, number, title, theme
         self.out = []
-        self.data = []
+        self.data = [f"H {theme['hazard']}"]
         self.slot = self.big = 0
         self.count = 0
 

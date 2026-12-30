@@ -236,6 +236,7 @@ TEXTURES = {
     "water_fall": ("drawn", "water_fall"),
     "lava_fall": ("drawn", "water_fall"),              # (the shader does the rest)
     "blood_fall": ("drawn", "water_fall"), "void_fall": ("drawn", "water_fall"),
+    "slime_fall": ("drawn", "water_fall"), "brine_fall": ("drawn", "water_fall"), "melt_fall": ("drawn", "water_fall"),
     "*water_clints": ("drawn", "clt_water"),
     "min_wall": ("drawn", "min_wall"),
     "min_wall2": ("drawn", "min_wall2"),

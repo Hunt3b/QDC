@@ -16,7 +16,7 @@ string Lore_Face(float who);
 float shop_who;              // whose prize it is
 float Inv_CursorIn(vector p, vector s);
 void Stash_Draw(float w, float h, float u);     // stash.qc
-void Stash_Click();
+void Stash_Click(float button);
 void Inv_Text(vector p, string s, float sz, vector rgb);
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);
 void Face_Draw(vector p, string who, float size, float u, float a);
@@ -133,7 +133,7 @@ float Shop_Click(float button)
 	if (!shop_open || !Inv_CursorIn(shop_pos, shop_size))
 		return FALSE;
 	if (shop_open == VENDOR_STASH)
-		Stash_Click();
+		Stash_Click(button);
 	else if (button == 1 && shop_hover >= 0)
 		localcmd(strcat("cmd qdc_buy ", ftos(shop_hover), "\n"));
 	return TRUE;

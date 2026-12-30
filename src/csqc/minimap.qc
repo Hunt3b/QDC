@@ -25,6 +25,7 @@ float big_open;                           // it is up
 #define MM_DOOR 3
 #define MM_SECRET 4
 #define MM_CRACK 5
+#define MM_WATER 6         // safe
 
 #define MM_MAX 20736       // tiles
 #define MM_SIGHT 9         // how many tiles around you get filled in
@@ -77,7 +78,12 @@ void Map_Memory()
 
 vector mm_pos, mm_size;    // where it was drawn, for dragging
 
-void Kit_Line(string s, float room) {}      // torch positions: the server's business
+string harm_tex;
+void Kit_Line(string s, float room)          // (where the torches are is the server's business)
+{
+	if (substring(s, 0, 2) == "H ")
+		harm_tex = strzone(substring(s, 2, -1));       // what is in the pits here (harm.qc)
+}
 
 string plan_layout, plan_marks;
 
@@ -138,6 +144,7 @@ float Map_LoadLayout()
 		t = MM_FLOOR;
 		if (c == '#' || c == 'O') t = MM_WALL;
 		else if (c == '~') t = MM_HAZARD;
+		else if (c == 'w') t = MM_WATER;
 		else if (c == 'D') t = MM_DOOR;
 		else if (c == 'X') t = MM_CRACK;
 		else if (cell_secret[floor(floor(i / mm_w) / CELL) * cw + floor((i % mm_w) / CELL)]) t = MM_SECRET;
@@ -268,7 +275,7 @@ void Map_Load()
 			switch (str2chr(s, x))
 			{
 			case '.': t = MM_FLOOR; break;
-			case '~': t = MM_HAZARD; break;
+			case '~': t = MM_WATER; break;         // (Harm_World in harm.qc marks what hurts)
 			case 'D': t = MM_DOOR; break;
 			case 'S': t = MM_SECRET; break;
 			case 'X': t = MM_CRACK; break;
@@ -513,16 +520,10 @@ void Map_Update()
 	}
 }
 
-vector Map_Hazard()
-{
-	float lv = getstatf(STAT_QDC_LEVEL);
-	if (!Place_Random(lv) || lv == PLACE_CHAPEL || lv == PLACE_COLD) return '0.2 0.35 0.55';
-	if (lv == PLACE_PITS || lv == 4) return '0.9 0.35 0.08';
-	if (lv == PLACE_UNDER || lv == PLACE_HALLS) return '0.8 0.55 0.12';
-	if (lv == PLACE_MINE) return '0.9 0.35 0.08';
-	if (lv == PLACE_SALT || lv == PLACE_PANS) return '0.6 0.22 0.24';
-	return (lv == 3 || lv == PLACE_LARDER) ? '0.65 0.08 0.08' : '0.2 0.5 0.15';
-}
+// What hurts has the color of its glow (harm.qc), and water that is safe is blue
+#define MAP_WATER '0.2 0.35 0.55'
+var vector harm_col = '0.42 1 0.26';
+vector Map_Hazard() { return harm_col * 0.82; }
 
 // A lock on the map, in the colour of what opens it
 void Map_Lock(float x, float y, vector col, float sz, float alpha)
@@ -647,7 +648,8 @@ void Map_Big(float w, float h, float u)
 			continue;
 		vector col = '0.62 0.54 0.42';
 		float ta = a * 0.2;
-		if (mm_rt[i] == MM_HAZARD) { col = haz; ta = a * 0.5; }
+		if (mm_rt[i] == MM_HAZARD) { col = haz; ta = a * 0.6; }
+		if (mm_rt[i] == MM_WATER) { col = MAP_WATER; ta = a * 0.5; }
 		if (mm_rt[i] == MM_DOOR) { col = '1 0.75 0.3'; ta = a; }
 		if (mm_rt[i] == MM_SECRET) { col = '0.6 0.35 0.85'; ta = a * 0.4; }
 		Map_Fill(mm_rx[i], mm_ry[i], mm_rn[i], 1, col, ta);
@@ -714,6 +716,7 @@ void Map_Draw(float w, float h, float u)
 		float ta = a * 0.75;
 		if (mm_rt[i] == MM_WALL) { col = '0.17 0.15 0.14'; ta = a * 0.8; }
 		if (mm_rt[i] == MM_HAZARD) col = haz;
+		if (mm_rt[i] == MM_WATER) col = MAP_WATER;
 		if (mm_rt[i] == MM_DOOR) col = '0.9 0.7 0.3';
 		if (mm_rt[i] == MM_SECRET) col = '0.55 0.35 0.75';
 		Map_Fill(mm_rx[i], mm_ry[i], mm_rn[i], 1, col, ta);

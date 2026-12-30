@@ -311,7 +311,8 @@ float inv_drag;
 #define DROP_STASH 6        // into the chest in the town
 float drop_x, drop_y, drop_item;
 
-float Stash_Aim(float iw, float ih);       // stash.qc
+float Stash_Aim(float iw, float ih, float but);       // stash.qc
+float stash_drag;
 vector stash_grid;
 void Stash_Tip(float w, float h, float u);
 
@@ -387,7 +388,7 @@ void Inv_DragDraw(float u)
 		vector gp = inv_panel_pos + [c / 2 + drop_x * c, (INV_TOP + INV_GRID + drop_y) * c, 0];
 		drawfill(gp, s, '0.4 1 0.45', 0.28, 0);
 	}
-	else if (to == DROP_STASH && Stash_Aim(inv_w[i], inv_h[i]))
+	else if (to == DROP_STASH && !Stash_Aim(inv_w[i], inv_h[i], -1))
 		drawfill(stash_grid + [drop_x * c, drop_y * c, 0], s, '0.4 1 0.45', 0.28, 0);
 	vector p = cursor_pos - inv_grab * c;
 	Item_Art(inv_base[i], p, s, c, 0.92);
@@ -529,7 +530,7 @@ void Shop_Tip(float w, float h, float u)
 		Tip_Pair(shop_pos_x + shop_size_x, inv_open ? inv_panel_pos_x : w, 1, cursor_pos_y, shop_item[shop_hover], shop_desc[shop_hover], shop_rarity[shop_hover],
 			strcat("Click: buy for ", ftos(shop_price[shop_hover]), " gold"), shop_cmp[shop_hover], w, h, u);
 	Stash_Tip(w, h, u);
-	if (inv_hover >= 0 && inv_open && !inv_held && !inv_drag)
+	if (inv_hover >= 0 && inv_open && !inv_held && !inv_drag && !stash_drag)
 	{
 		float i = inv_hover;
 		string foot = inv_equip[i] ? "Click: take off" : "Click: equip";
@@ -625,7 +626,7 @@ void Inv_Release()
 	case DROP_SOCKET: localcmd(sprintf("cmd qdc_socket %g %g\n", ent, inv_ent[drop_item])); return;
 	case DROP_FLOOR: localcmd(strcat("cmd qdc_drop ", ftos(ent), "\n")); return;
 	case DROP_STASH:
-		if (Stash_Aim(inv_w[i], inv_h[i]))
+		if (!Stash_Aim(inv_w[i], inv_h[i], -1))
 			localcmd(sprintf("cmd qdc_store %g %g %g\n", ent, drop_x, drop_y));
 		else
 			localcmd(strcat("cmd qdc_store ", ftos(ent), "\n"));

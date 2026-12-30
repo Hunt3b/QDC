@@ -71,12 +71,19 @@ def old():
     pal=np.frombuffer(open(TOP+'/tools/palette.lmp','rb').read(),np.uint8).reshape(-1,3)
     for i in range(n):
         p=struct.unpack('<i',b[o+32*i:o+32*i+4])[0]; k=b[o+32*i+16:o+32*i+32].split(b'\0')[0].decode().lower()
-        if k[0] in '*+#' or k.startswith('sky') or k in('skip','qdc_black','water_fall','lava_fall','blood_fall','void_fall'): continue
+        if k[0] in '*+#' or k.startswith('sky') or k in('skip','qdc_black','water_fall','lava_fall','blood_fall','void_fall','slime_fall','brine_fall','melt_fall'): continue
         w,h,m=struct.unpack('<iii',b[p+16:p+28]); q=np.frombuffer(b[p+m:p+m+w*h],np.uint8).reshape(h,w); T[k]=pal[q]
         if (q>=224).any(): GLOW[k]=np.dstack([pal[q]*(q>=224)[...,None],(q>=224)*np.uint8(255)]).astype(np.uint8)
     return T
 def job(a):
     k,o=a; do(k,o,100+7*sum(map(ord,k)),**SPEC.get(k,{})); return k
+COOL={'pit_floor'}      # what glows, hurts: these are only floors, so their cracks have nearly gone out
+def cool():
+    for k in COOL:
+        for f,much in((k,.42),('old/'+k,.42),('old/'+k+'_glow',.2)):
+            i=Image.open(f'{OUT}/{f}.tga'); a=np.asarray(i).astype(float); c=a[...,:3]
+            hot=np.clip((c[...,0]-c[...,2]*2-30)/60,0,1)[...,None]*(1-much)
+            a[...,:3]=c*(1-hot*np.array([1,1.15,1.15])).clip(0); Image.fromarray(a.astype(np.uint8),i.mode).save(f'{OUT}/{f}.tga')
 if __name__=='__main__':
     os.makedirs(OUT,exist_ok=True); T=old(); W_=[(k,o) for k,o in T.items() if not sys.argv[1:] or k in sys.argv[1:]]
     for i in range(1,13):           # the tops of the rock
@@ -86,6 +93,7 @@ if __name__=='__main__':
     for k,g in GLOW.items(): Image.fromarray(g).save(f'{OUT}/old/{k}_glow.tga')
     with Pool(3) as p:
         for k in p.imap_unordered(job,W_,1): print(k,flush=True)
+    cool()
     for i in range(1,13):
         if os.path.exists(f'{OUT}/ceil{i}_norm.tga'): os.remove(f'{OUT}/ceil{i}_norm.tga')
     with open(TOP+'/qdc/scripts/qdc_sharp.shader','w',newline='\n') as f:

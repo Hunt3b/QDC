@@ -64,6 +64,7 @@ float Sheet_Click(float button);   // sheet.qc
 float Sheet_Key(float k, float act);
 float Set_Key(float k);         // settings.qc: a key somebody is choosing
 void Inv_Release();             // inventory.qc
+void Stash_Release();           // stash.qc
 void Sheet_Toggle();
 
 float sheet_grab;
@@ -271,6 +272,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 				Set_Save();
 			set_drag = sheet_grab = 0;
 			Inv_Release();
+			Stash_Release();
 			return TRUE;
 		}
 		if (scanx == K_SPACE)

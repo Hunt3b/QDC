@@ -145,7 +145,7 @@ MINE = dict(
 SALT = dict(
     deck=("vil_beam", "vil_beam"), caves=0.6, wall_mix=0.4, hall=True, shapes=15, rough="sal_wall2",
     floor="sal_path", floor2="sal_wet", metal="mar_plank", side="sal_wall", wall="sal_wall", wall2="sal_wall2",
-    trim="vil_beam", pillar="sal_wall2", door="dun_door", door_x="dun_doorx", cracked="sal_crack", raised="mar_plank", water="*slime_brine",
+    trim="vil_beam", pillar="sal_wall2", door="dun_door", door_x="dun_doorx", cracked="sal_crack", raised="mar_plank",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_brine", hazard_light=190, hazard_color="1 0.35 0.35",
     torch_color="1 0.74 0.46", torch=280, ambient=250, ambient_color="0.86 0.74 0.78", minlight=18, patch=0.4,
     rooms=("cells", "crypt", "pool", "canal", "islands", "causeway", "nave", "nooks", "river", "well", "hall", "maze", "colonnade", "span"))
