@@ -13,8 +13,30 @@ void Title_World()
 		registercvar(argv(i), (argv(i) == "qdc_wood" || argv(i) == "qdc_quests") ? "" : ((argv(i) == "qdc_party") ? "1" : "0"));
 }
 
+// A friend whose game is still loading when the host sets off gets lost between the two maps,
+// and looks at LOADING for good. So the host's choice waits for them, but not for ever.
+#define TITLE_SETTLE 1.5      // their first picture has been up this long
+#define TITLE_LONGEST 10
+.float title_seen;            // when their screen said it had begun
+string title_what;            // what the host chose
+float title_asked;
+void Title_Leave(string what);
+
+float Title_Ready()
+{
+	float i;
+	for (i = 1; i <= 4; i++)
+	{
+		entity e = edict_num(i);
+		if (infokey(e, "name") != "" && (!e.title_seen || time < e.title_seen + TITLE_SETTLE))
+			return FALSE;
+	}
+	return TRUE;
+}
+
 void Title_Player()
 {
+	self.title_seen = 0;
 	entity e = find(world, classname, "info_player_start");
 	self.classname = "player";
 	self.solid = SOLID_NOT;
@@ -38,6 +60,8 @@ void Title_Frame()
 		here |= pow(2, num_for_edict(p) - 1);
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		p.qdc_talk = here;
+	if (title_asked && !level_ending && (time > title_asked + TITLE_LONGEST || Title_Ready()))
+		Title_Leave(title_what);
 }
 
 // Rounds 42 to 44 lost count of how often the campaign had been beaten: the settings had a
@@ -73,11 +97,20 @@ float Title_Beaten()
 // here comes along.
 void Title_Go(entity p, string what)
 {
+	if (what == "here")
+		p.title_seen = time;
+	else if (p == edict_num(1) && !title_asked)
+	{
+		title_asked = time;
+		title_what = strzone(what);
+	}
+}
+
+void Title_Leave(string what)
+{
 	float f, to = -1, n = 0, made = 0;
 	string s;
 	entity q;
-	if (p != edict_num(1) || level_ending)
-		return;
 	level_ending = TRUE;
 	for (q = find(world, classname, "player"); q; q = find(q, classname, "player"))
 		n++;

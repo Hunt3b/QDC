@@ -9,6 +9,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Never lose sight of each other.** A hero behind a wall or anything else now gets a green outline, in every level: yours and your friends'. In first person you see your friends' outlines through walls too.
 - **The Prince of Mirkwood is louder**, as he always felt he should be, and you still hear the wind and the water round him.
 - **Days and nights.** Monsters in the open country are stronger by night, and worth more experience. A day and a night take 24 minutes of play. The hour stands on the small map, the light, the haze and the sky go with it, and everybody in the game has the same time. A saved game remembers it. `qdc_day_minutes` makes the days longer or shorter (0 stops the clock), `qdc_night` sets how much stronger the monsters get (1 as intended, 0 not at all), and the host can type `qdc_time 22` in the console to turn it.
+- **Friends no longer get stuck on LOADING** when the host sets off while they are still joining. The game waits a moment for them.
 
 **New in round 51:**
 
