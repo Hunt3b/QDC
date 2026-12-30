@@ -6,8 +6,10 @@
 //
 // It goes by where the hero is and not by the clock. Half way on to the bridge it is half way
 // round, and whoever turns back takes it back with them. So it never moves under a hero who
-// stands still, in a fight or out of one. The keys go on meaning north, south, east and west:
-// it never turns so far that this looks wrong. Everybody has their own camera.
+// stands still, in a fight or out of one. The keys go on meaning north, south, east and west
+// but where it goes round to another side altogether (at the rope swings, which go across the
+// screen). There they go by the screen, but a key that is held goes on the way it went, and so
+// does a held mouse button (Views_Hold). Everybody has their own camera.
 //
 // The walls have to know (qdc_cut_turn): the window that opens in front of a hidden hero
 // lies between them and the camera, wherever that is.
@@ -17,6 +19,7 @@ vector vw_look[VIEWS];               // degrees round (+ = to the left), degrees
 float vw_n;
 string vw_map;
 vector vw_now;
+float vw_across;             // it goes to another side altogether here
 string vw_sent;
 
 void Views_Load()
@@ -39,12 +42,47 @@ void Views_Load()
 	fclose(f);
 }
 
+// Which way up is, for the keys
+void Views_Keys()
+{
+	tn_to = vw_across ? cam_yaw : 90;
+}
+
+// Holding the button sends the hero to where the pointer is, and when the camera comes round
+// the ground moves away under the pointer. They go on the way they were going, until the
+// player moves the mouse.
+#define HOLD_STILL 14
+vector hold_pos, hold_way;
+float hold_yaw, hold_on;
+vector Views_Hold(float down, vector to)
+{
+	if (!down || cam_first)
+	{
+		hold_on = FALSE;
+		return to;
+	}
+	if (hold_on && fabs(cam_yaw - hold_yaw) > 2 && vlen(cursor_pos - hold_pos) < HOLD_STILL)
+		return player_org + hold_way;
+	if (!hold_on || fabs(cam_yaw - hold_yaw) <= 2 || vlen(cursor_pos - hold_pos) >= HOLD_STILL)
+	{
+		if (!hold_on || vlen(cursor_pos - hold_pos) >= HOLD_STILL)
+		{
+			hold_pos = cursor_pos;
+			hold_yaw = cam_yaw;
+		}
+		hold_on = TRUE;
+		hold_way = to - player_org;
+	}
+	return to;
+}
+
 void Views_Update()
 {
 	float i, k, all = 0;
 	vector want = '0 0 0', p = player_org;
 	if (mapname != vw_map)
 		Views_Load();
+	vw_across = FALSE;
 	if (autocvar_qdc_cam_turn)
 		for (i = 0; i < vw_n; i++)
 		{
@@ -55,6 +93,9 @@ void Views_Update()
 				continue;
 			k = k * k * (3 - 2 * k);
 			all += k;
+			vector look = vw_look[i];
+			if (fabs(look_x) > 45)
+				vw_across = TRUE;
 			want += vw_look[i] * k;
 		}
 	want = want * ((1 - cam_pull) / max(1, all));      // (a boss gets the usual view)

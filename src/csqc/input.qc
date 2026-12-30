@@ -455,9 +455,11 @@ void Input_Frame()
 		}
 	}
 
-	if (mouse1_down && !press_open && !lock_ent && !ctrl_down && !keys_fight)
+	float going = (mouse1_down && !press_open && !lock_ent && !ctrl_down && !keys_fight);
+	vector goal = Views_Hold(going, cursor_world);
+	if (going)
 	{
-		dest = cursor_world;
+		dest = goal;
 		has_dest = TRUE;
 	}
 

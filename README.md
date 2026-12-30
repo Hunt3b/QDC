@@ -13,6 +13,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Paste to join.** Copy the room name or address your friend sent, choose **Join a friend** and press **Ctrl+V** (or click **Paste**). You can copy the whole message: the game picks the address out of it. **Ctrl+C** copies what is in the box.
 - **Back to the main menu while you wait for the host.** Click it, or press **Escape**. The host sees at once that you have gone, and doesn't wait for you.
 - Your saves and quests are as they were: everybody and every door is where you left them.
+- **At the ropes in the Grike the camera comes round**, so that you swing across the screen and see where you will land. A key or button you are holding goes on the way it went. The same setting as above switches it off.
 
 **New in round 52:**
 
