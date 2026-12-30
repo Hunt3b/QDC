@@ -1,15 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 56)
+# QDC: Quake Dungeon Crawler (prototype, round 57)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:**
+**New in round 57:**
 
+- **This update is about 5 MB** from round 56. Everybody needs it before you play together.
 - **The camera is calm outdoors too.** At the bridges and the waterfalls it comes round a quarter as far as it did, always the same way, and steps back. It does so once, slowly, and then it keeps still. On the climb up the tower it still goes round the corners with you, but it takes its time, and a few steps back round a corner don't turn it back. The rope swings are as they were.
 - **The help text makes room for the big map** while that is at the left side, and comes back afterwards.
 
-**New in round 56:**
+**From round 56:**
 
-- **This update is about 10 MB** from round 55. Everybody needs it before you play together.
+- That update was about 10 MB from round 55.
 - **Move the big map aside.** With the big map (**M**) up, the **left** and **right arrow** keys put it at that side of the screen, clear of your hero, or back in the middle. The game remembers it, and it is in the settings too (**O**, Map).
 - **The party stays together.** Leaving a dungeon could put some of you at the way out and the rest at the far end of the map. It happened when somebody had taken a step before the others had loaded, and nearly always with three or four of you coming up out of a hole. Now everybody arrives at the same spot, next to whoever is already there.
 
