@@ -81,6 +81,7 @@ void Fog_Place(float lv)
 		mist_dense = 0.22 + 0.5 * fog_dread;
 		mist_col = '0.6 0.52 0.52';
 		return;
+	case PLACE_TOWER: fog_dense = 0.5; fog_col = '0.035 0.045 0.075'; return;            // the bottom is lost in it
 	case PLACE_MARROW: fog_dense = 0.42; fog_col = '0.2 0.25 0.31'; mist_dense = 0.26; mist_col = '0.4 0.47 0.54'; return;
 	}
 }

@@ -157,6 +157,7 @@
 #ifndef CSQC
 float delve_hall;            // the level a random dungeon ends on (src/ssqc/delve.qc)
 #endif
+#define PLACE_TOWER 61       // a test: a climb round a tower (src/ssqc/tower.qc). Never saved either
 #define PLACE_TITLE 90       // the title screen (src/ssqc/title.qc, src/csqc/title.qc): nobody plays here
 // Dug out of the rock or under a roof: made of rooms, with solid tops between them
 #define PLACE_ROOMS(l) Place_Random(l)

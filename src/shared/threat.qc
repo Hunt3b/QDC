@@ -30,7 +30,7 @@ float Threat_Of(float place, float run, float tier)
 		t = 2.9;
 	else if (place == PLACE_ASK)
 		t = 6.3;
-	else if (place == PLACE_SLIP)
+	else if (place == PLACE_SLIP || place == PLACE_TOWER)
 		t = 1.5;
 	else if (place == PLACE_MINE)
 		t = 4.6;

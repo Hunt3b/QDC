@@ -23,7 +23,7 @@ void Sconce_Put(vector org, vector way, float lit)
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.effects = EF_NOSHADOW;
 	e.angles = [0, vectoyaw(way), 0];
-	e.scale = level_num ? SCONCE_BIG : SCONCE_TOWN_BIG;
+	e.scale = (level_num || place_num == PLACE_TOWER) ? SCONCE_BIG : SCONCE_TOWN_BIG;
 	setorigin(e, org);
 	e.drawflags = 6;
 	e.abslight = 0.25;

@@ -7,6 +7,9 @@
 //
 // The server works out who sees what (src/ssqc/sight.qc), and doesn't send what stands in the
 // other areas. The client's shaders leave their floors and walls out (glsl/defaultwall.glsl).
+#define TOWER_MAP "qdc_tower"
+#define TOWER_MID '1024 1024 0'
+#define TOWER_HALF 640           // from the middle to the wall: past that is the ledge (tools/tower.py)
 #define AREA_MAX 20
 #define AREA_BOXES 40
 #define AREA_WAYS 30
@@ -72,6 +75,12 @@ float Area_Touch(vector lo, vector hi, float bits)
 void Areas_Init()
 {
 	areas_n = area_boxes = area_ways = area_wells = 0;
+	if (mapname == TOWER_MAP)
+	{
+		// One area, all of it in sight: nothing on a side hides the side itself (tools/tower.py)
+		Area_Box(0, '-1020 -1020 -1020', '3068 3068 3068');
+		return;
+	}
 	if (mapname != "e1m1")
 		return;
 	// Quake's own first level (src/ssqc/classic.qc)

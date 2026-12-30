@@ -87,6 +87,7 @@
 	../shared/herofile.qc
 	heroes.qc
 	classic.qc
+	tower.qc
 	save.qc
 	title.qc
 	client.qc

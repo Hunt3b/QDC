@@ -22,11 +22,84 @@ float tn_fight, tn_hp, tn_hits;
 float tn_keysx, tn_keysy, tn_keysyaw;
 vector tn_spot[TURN_SPOTS];
 
+float tw_side;
+vector tw_go;
 void Turn_Init()
 {
+	tw_side = -1;
+	tw_go = '0 0 0';
 	cam_yaw = tn_from = tn_to = tn_keysyaw = 90;
 	tn_area = tn_done = -1;
 	tn_hand = tn_at = tn_fight = tn_since = 0;
+}
+
+// ---------------------------------------------------------------------------
+// The tower (tools/tower.py). There the camera looks at the side of it the hero is on, and
+// turns as they round a corner, in the middle of a fight too: that is when it matters most.
+// Everybody has their own camera, so heroes on two sides each see their own.
+// It goes by where the hero will be in a moment, so the next side is in view by the time they
+// are round the corner, whichever way they are going. A corner has to be passed by some way
+// before it turns back, and it never turns twice in a hurry: somebody who fights on the
+// corner itself has the camera stand still.
+// ---------------------------------------------------------------------------
+#define TOWER_AHEAD 0.65         // seconds
+#define TOWER_PAST 40            // how far past the corner
+#define TOWER_REST 1.6           // from one turn to the next
+float tw_side;                   // 0 south, 1 east, 2 north, 3 west; -1 = not known yet
+vector tw_go;                    // which way the hero is going, evened out
+
+void Turn_Go(float yaw);
+float Tower_On() { return mapname == TOWER_MAP; }
+
+// How far out on that side this is
+float Tower_Out(float side, vector d)
+{
+	return (side == 0) ? -d_y : (side == 1) ? d_x : (side == 2) ? d_y : -d_x;
+}
+
+void Tower_Turn(float put)
+{
+	vector d = player_org - TOWER_MID;
+	float k, best = 0;
+	if (put || tw_side < 0)
+	{
+		// The furthest out. On a corner it is the side that goes up from there
+		for (k = 1; k < 4; k++)
+			if (Tower_Out(k, d) > Tower_Out(best, d) + 1)
+				best = k;
+		for (k = 0; k < 4; k++)
+			if (Tower_Out(k, d) > TOWER_HALF && fabs(Tower_Out(k, d) - Tower_Out((k + 3) % 4, d)) < TOWER_PAST)
+				best = k;
+		if (max(fabs(d_x), fabs(d_y)) < TOWER_HALF)
+			best = 0;                  // on the roof: as it is when they come up to it
+		tw_side = best;
+		tw_go = '0 0 0';
+		Turn_Go(90 + best * 90);
+		tn_at = -10;
+		return;
+	}
+	if (frametime > 0)
+	{
+		vector go = (player_org - cam_was) * (1 / frametime);
+		go_z = 0;
+		if (vlen(go) > 900)
+			go = '0 0 0';                  // (put somewhere else)
+		else if (vlen(go) > 320)
+			go = normalize(go) * 320;      // (knocked about, or a dash)
+		tw_go += (go - tw_go) * min(0.5, frametime * 4);
+	}
+	if (max(fabs(d_x), fabs(d_y)) < TOWER_HALF || time < tn_at + TOWER_REST)
+		return;
+	d += tw_go * TOWER_AHEAD;
+	best = tw_side;
+	for (k = 0; k < 4; k++)
+		if (Tower_Out(k, d) > Tower_Out(best, d) + ((best == tw_side) ? TOWER_PAST : 0))
+			best = k;
+	if (best == tw_side)
+		return;
+	tw_side = best;
+	tn_hand = FALSE;
+	Turn_Go(90 + best * 90);
 }
 
 // Is this spot behind something that is on the screen, seen from there?
@@ -131,7 +204,7 @@ void Turn_Go(float yaw)
 {
 	if (yaw == tn_to)
 		return;
-	tn_from = cam_yaw;
+	tn_from = anglemod(cam_yaw);
 	tn_to = yaw;
 	tn_at = time;
 	dprint(sprintf("turn: area %g, %g to %g, hero at %v\n", tn_area, tn_from, yaw, player_org));
@@ -149,7 +222,12 @@ void Turn_Key()
 // turns, or the hero would walk in a bend.
 vector Turn_Way(float ahead, float right)
 {
-	if (ahead != tn_keysx || right != tn_keysy)
+	if (Tower_On())
+	{
+		// Along with the camera, there: "right" is on up the tower all the way round
+		tn_keysyaw = cam_yaw;
+	}
+	else if (ahead != tn_keysx || right != tn_keysy)
 	{
 		tn_keysx = ahead;
 		tn_keysy = right;
@@ -176,6 +254,12 @@ void Turn_Update()
 
 	float put = (vlen(player_org - cam_was) > 200);           // they came, or were put somewhere else
 	a = Area_At(player_org + '0 0 22');
+	if (Tower_On())
+	{
+		Tower_Turn(put);
+		tn_done = tn_area = a;
+		tn_since = time;
+	}
 	if (a != tn_area && a >= 0)
 	{
 		tn_area = a;
@@ -183,7 +267,7 @@ void Turn_Update()
 		if (autocvar_qdc_cam_turn)
 			tn_hand = FALSE;
 	}
-	if (!tn_hand && tn_area >= 0)
+	if (!Tower_On() && !tn_hand && tn_area >= 0)
 	{
 		if (!autocvar_qdc_cam_turn)
 			Turn_Go(90);
@@ -204,6 +288,8 @@ void Turn_Update()
 	}
 	else
 		tn_done = tn_area;
+	if (hp <= 0)
+		tw_side = -1;                  // (they get up again somewhere else)
 	k = bound(0, (time - tn_at) / TURN_TIME, 1);
 	k = k * k * (3 - 2 * k);
 	cam_yaw = (k >= 1) ? tn_to : tn_from + (anglemod(tn_to - tn_from + 180) - 180) * k;

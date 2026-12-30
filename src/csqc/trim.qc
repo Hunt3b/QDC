@@ -455,6 +455,8 @@ void Trim_Init()
 	vector a, b, c, d;
 	tf_n = tr_n = 0;
 	tr_ready = TRUE;
+	if (mapname == TOWER_MAP)
+		return;                    // (built to be seen from up here: nothing hangs in the way)
 	for (i = 0; i < area_wells; i++)       // (frames under a hole in the ceiling)
 		Trim_Add(well_of[i], well_lo[i], well_hi[i], TRUE);
 	Pool_Faces();
