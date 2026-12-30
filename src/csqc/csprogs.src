@@ -16,6 +16,7 @@
 	../shared/skills.qc
 	../shared/grafts.qc
 	../shared/threat.qc
+	../shared/runewords.qc
 ../shared/songs.qc
 	../shared/clock.qc
 	fontdata.qc
@@ -44,6 +45,7 @@
 	inventory.qc
 	stash.qc
 	tips.qc
+	forge.qc
 	grafts.qc
 	bard.qc	music.qc
 	quests.qc

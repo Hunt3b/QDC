@@ -334,6 +334,7 @@ void Boss_Die(entity attacker, float overkill, float heavy)
 	{
 		Hoard_Rise(self.qdc_pos, HOARD_BOSS);
 		Loot_Drop(Leg_Random(), self.qdc_pos + '0 0 16');
+		Word_Drop(self.qdc_pos + '-50 0 16');
 	}
 	Loot_Drop(Gem_Random(0.6), self.qdc_pos + '0 0 16');
 	Graft_Boss(self.qdc_pos + '0 -60 16', self.netname);

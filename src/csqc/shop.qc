@@ -65,26 +65,48 @@ void Shop_Name(vector p, string t, float width, float height, float fs, vector c
 	Inv_Text(p + [0, height / 2 + fs * 0.2, 0], b, fs, col);
 }
 
+void Forge_Draw(float w, float h, float u);     // forge.qc
+float Forge_On();
+float Forge_Click(float button);
+void Words_Draw(float w, float h, float u);
+float Words_Click();
+float words_open, forge_over;
+#define FORGE_ROOM 19             // for the way to the forge, under the shelves
+void Forge_Way(vector p, float wide, string t, float u);
+
 void Shop_Draw(float w, float h, float u)
 {
 	shop_hover = -1;
+	forge_over = FALSE;
 	if (!shop_open)
 		shop_rows = 0;
-	if (!shop_open || set_open)
+	if (set_open)
 		return;
+	if (words_open && inv_open)
+	{
+		Words_Draw(w, h, u);
+		return;
+	}
+	if (!shop_open)
+		return;
+	if (Forge_On())
+	{
+		Forge_Draw(w, h, u);
+		return;
+	}
 	if (shop_open == VENDOR_STASH)
 	{
 		Stash_Draw(w, h, u);
 		return;
 	}
-	float row = 29 * u, i, n = 0;
+	float row = 29 * u, i, n = 0, more = VENDOR_FORGES(shop_open) ? FORGE_ROOM * u : 0;
 	for (i = 0; i < SHOP_MAX; i++)
 		if (shop_used[i])
 			shop_rows = max(shop_rows, i + 1);
 	n = shop_rows;             // sold things leave a gap, so nothing moves under the mouse
 	// Their face, as big as there is room for
-	float pic = bound(30 * u, h - 74 * u - n * row, 46 * u), side = pic + 8 * u, top = pic + 12 * u;
-	shop_size = [250 * u, top + 14 * u + n * row, 0];
+	float pic = bound(30 * u, h - 74 * u - n * row - more, 46 * u), side = pic + 8 * u, top = pic + 12 * u;
+	shop_size = [250 * u, top + 14 * u + n * row + more, 0];
 	shop_pos = [8 * u, max(6 * u, (h - 44 * u - shop_size_y) * 0.35), 0];
 	drawfill(shop_pos + [4 * u, 5 * u, 0], shop_size, '0 0 0', 0.45, 0);
 	drawpic(shop_pos, Gfx("panel"), shop_size, '1 1 1', 0.97, 0);
@@ -126,12 +148,18 @@ void Shop_Draw(float w, float h, float u)
 			(getstatf(STAT_QDC_GOLD) >= shop_price[i]) ? '0.88 0.68 0.36' : '1 0.35 0.3');
 		y += row;
 	}
+	if (more)
+		Forge_Way(shop_pos + [10 * u, top + n * row + 2 * u, 0], shop_size_x - 20 * u, "The rune forge: burn runes to better your gear", u);
 }
 
 float Shop_Click(float button)
 {
+	if (words_open && inv_open && !set_open)
+		return Words_Click();
 	if (!shop_open || !Inv_CursorIn(shop_pos, shop_size))
 		return FALSE;
+	if (Forge_Click(button))
+		return TRUE;
 	if (shop_open == VENDOR_STASH)
 		Stash_Click(button);
 	else if (button == 1 && shop_hover >= 0)

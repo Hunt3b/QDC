@@ -81,6 +81,7 @@ string Item_Save(entity e)
 	s = strcat(s, Bar(e.af_pow, e.af_graft, e.af_stam), Bar(e.af_thorn, e.af_feast, e.it_flesh));
 	s = strcat(s, Bar(e.it_fgrade, e.it_ipow, e.it_rmul));
 	s = strcat(s, Bar(e.af_rfire, e.af_rcold, e.af_rpois), Bar(e.af_rstorm, e.af_rall, e.it_rune));
+	s = strcat(s, ftos(e.it_word), "|", ftos(e.it_forge), "|");
 	return strcat(s, "39|", e.netname);        // which round's rules it was made by
 }
 
@@ -214,6 +215,11 @@ entity Item_Load(entity p, string s)
 		e.af_rstorm = stof(argv(39));
 		e.af_rall = stof(argv(40));
 		e.it_rune = stof(argv(41));
+	}
+	if (n >= 46)
+	{
+		e.it_word = stof(argv(42));
+		e.it_forge = stof(argv(43));
 	}
 	float old = (n < 38), before = (n < 44 || stof(argv(n - 2)) < 39);
 	e.netname = argv(n - 1);           // older ones have fewer numbers

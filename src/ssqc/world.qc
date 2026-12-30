@@ -237,6 +237,7 @@ void worldspawn()
 	Tower_Stats();
 	Areas_Init();
 	clientstat(STAT_QDC_RULES, EV_FLOAT, qdc_rulestat);
+	clientstat(STAT_QDC_WORDS, EV_FLOAT, qdc_words);
 
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");
