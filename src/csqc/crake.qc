@@ -19,7 +19,7 @@ entity lift_ring;
 float dark_at, dark_out, dark_hold, dark_in;      // going black, and back
 float bolt_at, bolt_big, bolt_seed;
 vector bolt_org;
-float sky_at, sky_next, sky_dist, sky_rolled;
+float storm_at, storm_next, storm_dist, storm_rolled;
 float scene_was;
 
 float Scene_T()
@@ -199,11 +199,11 @@ string Scene_Line(float t)
 void Crake_Over(float w, float h)
 {
 	float a = 0, t = Scene_T(), u = h / 400, d, b;
-	if (sky_at && time < sky_at + 0.5)
+	if (storm_at && time < storm_at + 0.5)
 	{
-		d = time - sky_at;
+		d = time - storm_at;
 		a = max(0, 0.34 - d * 1.6) + ((d > 0.16) ? max(0, 0.26 - (d - 0.16) * 1.2) : 0);
-		a *= 0.75 - sky_dist * 0.4;
+		a *= 0.75 - storm_dist * 0.4;
 	}
 	if (bolt_at && time < bolt_at + 0.7)
 		a = max(a, max(0, 0.75 - (time - bolt_at) * 1.6) * (bolt_big ? 1 : 0.4));
@@ -313,20 +313,20 @@ void Crake_Draw()
 		if (bad > 0.15)
 			Rain_Draw(bad);
 		// Far off, and then the sound of it
-		if (time > sky_next)
+		if (time > storm_next)
 		{
-			if (sky_next)
+			if (storm_next)
 			{
-				sky_at = time;
-				sky_dist = random();
-				sky_rolled = FALSE;
+				storm_at = time;
+				storm_dist = random();
+				storm_rolled = FALSE;
 			}
-			sky_next = time + (3 + random() * 9) / (0.35 + bad);
+			storm_next = time + (3 + random() * 9) / (0.35 + bad);
 		}
-		if (sky_at && !sky_rolled && time > sky_at + 0.2 + sky_dist * 1.6)
+		if (storm_at && !storm_rolled && time > storm_at + 0.2 + storm_dist * 1.6)
 		{
-			sky_rolled = TRUE;
-			localsound("ambience/thunder1.wav", CHAN_AUTO, 0.35 + 0.5 * bad * (1 - sky_dist));
+			storm_rolled = TRUE;
+			localsound("ambience/thunder1.wav", CHAN_AUTO, 0.35 + 0.5 * bad * (1 - storm_dist));
 		}
 	}
 	Bolt_Draw();
