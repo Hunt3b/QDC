@@ -2,6 +2,10 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **The dragon's castle shuts its doors behind you.** Each time you come back to the Scorched March, from another place, from the dragon or from a saved game, the great door is barred again: go in below, up through the cellars, and through the hall. Coming out of the cellars or the hall for a breath leaves it open.
+
 **New in round 57:**
 
 - **This update is about 5 MB** from round 56. Everybody needs it before you play together.
