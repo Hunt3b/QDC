@@ -403,8 +403,9 @@ float Hunter_Hidden(vector o)
 // picture drawn last, and that has to be the real one.
 float ht_shown;
 
-// Heroes under a catwalk or behind a wall, in green, their own player's as well. Each part of
-// them is kept as it was drawn (Hero_Predraw), and drawn again here in the next frame.
+// Heroes that something stands in front of, in green, in every level: the player's own and their
+// friends, also when no line runs between the two. Through a hero's own eyes only the friends.
+// Each part of them is kept as it was drawn (Hero_Predraw), and drawn again here in the next frame.
 #define COVER_MAX 40
 entity cv_part[COVER_MAX];
 float cv_n, cv_who[COVER_MAX];
@@ -412,7 +413,7 @@ float cv_a[64];                  // by player: how much of the outline there is
 vector cv_was[64];
 void Cover_Part(float who, entity from)
 {
-	if (!areas_n || cam_first || cv_n >= COVER_MAX || who > 63 || from.alpha < 0.2)
+	if ((cam_first && who == player_localentnum) || cv_n >= COVER_MAX || who > 63 || from.alpha < 0.2)
 		return;
 	if (!cv_part[cv_n])
 		cv_part[cv_n] = spawn();
@@ -431,12 +432,16 @@ void Cover_Stood(float who, vector o)
 	if (who < 64)
 		cv_was[who] = o;
 }
+float Cover_Hides(vector o)
+{
+	if (areas_n && !cam_first)
+		return Area_Hidden(o) || Storeys_Covered(o) || Storeys_Covered(o + '0 0 24');
+	return Hunter_Covered(o) && Hunter_Covered(o + '0 0 26');
+}
 float Cover_Watch()
 {
 	float i, any = 0, seen = 0;
 	vector o;
-	if (!areas_n || cam_first)
-		return cv_n = 0;
 	for (i = 0; i < cv_n; i++)
 	{
 		float n = cv_who[i];
@@ -444,7 +449,7 @@ float Cover_Watch()
 		{
 			seen = n;
 			o = (n == player_localentnum) ? player_org : (vector)getentity(n, GE_ORIGIN);
-			cv_a[n] = bound(0, cv_a[n] + ((Storeys_Covered(o) || Storeys_Covered(o + '0 0 24')) ? 1 : -1) * frametime * 5, 1);
+			cv_a[n] = bound(0, cv_a[n] + (Cover_Hides(o) ? 1 : -1) * frametime * 5, 1);
 			cv_was[n] = o - cv_was[n];                 // how far they came since then
 			if (vlen(cv_was[n]) > 60)
 				cv_was[n] = '0 0 0';
