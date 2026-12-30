@@ -36,6 +36,12 @@ float Slip_File()
 // Why nobody can go through, "" = they can. Everybody loads the level from their own
 // files, so everybody must have it, and the same one.
 entity Cl_Inside(vector lo, vector hi);
+// Whoever plays on the host's own computer has the host's files
+float Slip_Here(entity p)
+{
+	return strstrofs(strtolower(infokey(p, INFOKEY_P_IP)), "loopback", 0) >= 0;
+}
+
 string Slip_Shut()
 {
 	entity p;
@@ -45,7 +51,7 @@ string Slip_Shut()
 	// By slots: somebody who is still loading is not a "player" yet, and would be left behind
 	for (i = 1; (p = edict_num(i)) && clienttype(p) != CLIENTTYPE_NOTACLIENT; i++)
 	{
-		if (clienttype(p) != CLIENTTYPE_REAL || p.slip_has == slip_size)
+		if (clienttype(p) != CLIENTTYPE_REAL || (p.classname == "player" && Slip_Here(p)) || p.slip_has == slip_size)
 			continue;
 		if (p.classname != "player")
 			return "Somebody is still on their way here\n\nIt will take everybody or nobody";

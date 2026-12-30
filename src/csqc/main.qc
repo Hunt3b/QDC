@@ -192,7 +192,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 		localcmd("cmd qdc_hello\n");
 		Hero_Hello();
 		if (mapname == "qdc_village")
-			localcmd(sprintf("cmd qdc_slip %g\n", Slip_File()));
+			localcmd(sprintf("cmd qdc_slip %d\n", Slip_File()));       // (%g rounds: the file is over a million bytes)
 	}
 	// Black background: anything the camera sees outside the level stays dark.
 	drawfill('0 0 0', [vwidth, vheight, 0], '0 0 0', 1, 0);
