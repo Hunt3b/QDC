@@ -170,6 +170,13 @@ void Ring_Think()
 		remove(self);
 		return;
 	}
+	if (self.count)            // one that closes in
+	{
+		self.scale = max(0.3, self.mi_radius * (1 - k * k) / 16);
+		self.alpha = 0.25 + 0.6 * k;
+		self.nextthink = time + 0.03;
+		return;
+	}
 	self.scale = max(0.3, self.mi_radius * (1 - (1 - k) * (1 - k)) / 16);
 	self.alpha = max(0.02, 1 - k * k);
 	self.nextthink = time + 0.03;
@@ -269,8 +276,6 @@ void SkyStorm_Think()
 			n++;
 			if (random() * n < 1)
 				t = e;
-			if (self.mi_home && !e.qdc_elite && !e.qdc_riding && e != boss)
-				e.velocity = e.velocity * 0.5 + FlatDir(e.origin, self.origin) * 90;
 		}
 		e = e.chain;
 	}
@@ -282,8 +287,8 @@ void SkyStorm_Think()
 		particle(o, '0 0 3', 225, 30);
 		sound(self, CHAN_AUTO, "shambler/sboom.wav", 0.7, ATTN_NORM);
 		Hit_Elements(p.st_fire * self.mi_share, p.st_cold * self.mi_share, p.st_pois * self.mi_share, FALSE);
-		Skill_Blast(p, o, 62, self.mi_damage, 60, 0);
-		if (random() < 0.3)
+		Skill_Blast(p, o, 62, self.mi_damage, self.mi_home ? 0 : 60, 0);     // (it doesn't throw out what it drags in)
+		if (random() < 0.3 && !self.mi_home)
 			Skill_Ring(self.origin, r, 225, 10);
 		return;
 	}
@@ -310,6 +315,79 @@ void SkyStorm_Think()
 	Skill_Blast(p, self.origin, r, self.mi_damage * 0.55, 20, 0);
 	if (random() < 0.5)
 		sound(self, CHAN_AUTO, "weapons/tink1.wav", 0.6, ATTN_NORM);
+}
+
+// Eye of the Storm. Ten times a second it drags in whatever is near the
+// storm, and shows what it has hold of.
+#define EYE_REACH 240          // and 20 more for each point
+#define EYE_STEP 17            // and 2 more: this is how far, ten times a second
+.float pw_step;
+void StormEye_Think()
+{
+	entity e, held = world;
+	if (time > self.attack_finished || self.owner.classname != "player")
+	{
+		remove(self);
+		return;
+	}
+	self.nextthink = time + 0.1;
+	float r = self.mi_radius, n = 0, i;
+	vector o = self.origin;
+	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
+	{
+		if (e.health <= 0 || FlatDist(e.origin, o) > r || fabs(e.origin_z - o_z) > 110)
+			continue;
+		traceline(o + '0 0 20', e.origin + '0 0 10', MOVE_NOMONSTERS, e);
+		if (trace_fraction < 1 || !Mon_Drag(e, o, self.pw_step))
+			continue;
+		if (!e.enemy)
+			Mon_Alert(e, self.owner, FALSE);
+		if (FlatDist(e.origin, o) < 70)
+			continue;
+		n++;
+		if (random() * n < 1)
+			held = e;
+	}
+	for (i = 0; i < 12; i++)
+	{
+		float a = random() * 6.283, d = 60 + random() * (r - 60);
+		vector dir = [cos(a), sin(a), 0];
+		particle(o + dir * d + [0, 0, crandom() * 16], dir * -11 + [-dir_y, dir_x, 0] * 6, 225, 7);
+	}
+	self.count += 1;
+	if (held && self.count % 3 == 0)
+		te_lightning2(self, o + '0 0 26', (held.absmin + held.absmax) * 0.5);
+	if (self.count % 8 == 1)
+	{
+		entity ring = spawn();
+		setmodel(ring, "progs/qdc_ring.mdl");
+		ring.movetype = MOVETYPE_NOCLIP;
+		ring.solid = SOLID_NOT;
+		ring.colormod = Pal_Tint(225);
+		ring.effects = EF_FULLBRIGHT;
+		ring.count = 1;
+		ring.mi_radius = r;
+		ring.scale = r / 16;
+		ring.alpha = 0.25;
+		ring.ltime = time;
+		setorigin(ring, o - '0 0 12');
+		ring.think = Ring_Think;
+		ring.nextthink = time + 0.03;
+	}
+}
+
+void StormEye_Make(entity storm, float rank)
+{
+	entity e = spawn();
+	e.owner = storm.owner;
+	e.attack_finished = storm.attack_finished;
+	e.mi_radius = EYE_REACH + 20 * rank;
+	e.pw_step = EYE_STEP + 2 * rank;
+	setorigin(e, storm.origin);
+	e.think = StormEye_Think;
+	e.nextthink = time + 0.1;
+	sound(e, CHAN_AUTO, "misc/power.wav", 1, ATTN_NORM);
+	storm.mi_home = TRUE;
 }
 
 entity Skill_Sky(entity p, vector o, float kind, float r, float dmg, float secs)
@@ -789,7 +867,8 @@ void Skill_Do(entity p, float n)
 
 	case 32:     // Storm Call
 		m = Skill_Sky(p, Skill_Aim(p, 460), 1, 170, dmg, 6 + p.sk[8]);
-		m.mi_home = (p.sk[8] > 0);
+		if (p.sk[8])
+			StormEye_Make(m, p.sk[8]);
 		sound(p, CHAN_AUTO, "ambience/thunder1.wav", 1, ATTN_NORM);
 		break;
 

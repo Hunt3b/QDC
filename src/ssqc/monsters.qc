@@ -520,6 +520,35 @@ void Mon_Face()
 	changeyaw();
 }
 
+// Drag a monster this far towards a point (ten times a second, by whatever pulls it).
+// One that stands on the ground doesn't care about its velocity, so it is walked there,
+// round whatever is in the way. That also keeps it out of pits. The bigger they are the
+// less it moves them. TRUE if it has hold of this one.
+float Mon_Drag(entity e, vector to, float step)
+{
+	if (e == boss || e.health <= 0 || !e.takedamage || e.lure_hid || e.qdc_riding || !e.fn_run)
+		return FALSE;                  // (a rider comes along with its mount)
+	if (e.m_heavybody)
+		step = step * max(0.55, e.m_heavybody);
+	if (e.qdc_elite)
+		step = step * ((e.qdc_elite > 1) ? 0.5 : 0.75);
+	float d = FlatDist(e.origin, to), yaw = vectoyaw(FlatDir(e.origin, to)), side = (num_for_edict(e) & 1) ? 1 : -1;
+	if (d < 40 || time < e.hitstop_until)
+		return TRUE;
+	step = min(step, d - 30);
+	entity oself = self;
+	self = e;
+	if (!(self.flags & (FL_ONGROUND | FL_FLY | FL_SWIM)))
+	{
+		vector v = FlatDir(self.origin, to) * step * 10;
+		self.velocity = [v_x, v_y, self.velocity_z];
+	}
+	else if (!walkmove(yaw, step) && !walkmove(yaw + side * 45, step * 0.7) && !walkmove(yaw - side * 45, step * 0.7))
+		walkmove(yaw, step * 0.35);
+	self = oself;
+	return TRUE;
+}
+
 // ---------------------------------------------------------------------------
 // Attacks
 // ---------------------------------------------------------------------------
