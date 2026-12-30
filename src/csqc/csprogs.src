@@ -26,6 +26,7 @@
 	../shared/areas.qc
 	camera.qc
 	storeys.qc
+	trim.qc
 	shadows.qc
 	effects.qc
 	heroanims.qc
