@@ -90,6 +90,8 @@ float Beast_Shield(entity e, entity by, float heavy);      // beasts.qc
 void Crake_Hit(entity e, entity attacker, float damage);
 .float crk_mode;
 float Night_More(entity e);        // clock.qc
+.float pace;
+float Boss_Pace(entity e, float damage);       // party.qc
 void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
 {
 	float kind = hit_kind;
@@ -124,6 +126,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	// A burn or poison ticking: no blow, just health draining away.
 	if (dmg_dot)
 	{
+		if (targ.pace)
+			damage = Boss_Pace(targ, damage);
 		targ.health = targ.health - ((targ.classname == "enemy") ? damage / Night_More(targ) : damage);
 		if (targ.classname == "player")
 			targ.last_hurt = time;
@@ -251,6 +255,8 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		return;
 	}
 
+	if (targ.pace && attacker.classname == "player")
+		damage = Boss_Pace(targ, damage);
 	if (attacker.classname == "player" && attacker.qdc_class == CLASS_VOIDCALLER && attacker.sk[10] && targ.classname == "enemy")
 		Lifeline(attacker, min(damage, targ.health));
 	targ.health = targ.health - damage;

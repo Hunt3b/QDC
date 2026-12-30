@@ -1159,6 +1159,9 @@ string Cmp_Tenth(string what, float d)
 // Is it worth wearing? The answer in one word, for the picture beside its name, and how
 // much more or less a hero hits and stands with it on, in percent.
 float Inv_Gain(entity p, entity it);
+.float it_shots;             // a gun with something still in it, for whoever picks it up first
+float Gun_Shot(entity w);
+float Gun_Rate(entity w);
 float gain_att, gain_def;           // set by Inv_Gain
 #define WORTH_NONE 0                // a rune: nothing to compare
 #define WORTH_BETTER 1
@@ -1199,7 +1202,7 @@ string Inv_Compare(entity p, entity it)
 	{
 		if (!old)
 			return s;
-		return strcat(s, Cmp_Line("damage per shot", it.it_dmg - old.it_dmg, ""), Cmp_Line("element damage", it.af_fire + it.af_cold + it.af_pois - old.af_fire - old.af_cold - old.af_pois, ""));
+		return strcat(s, Cmp_Line("damage a second", Gun_Shot(it) * Gun_Rate(it) - Gun_Shot(old) * Gun_Rate(old), ""));
 	}
 	if (it.it_kind == SLOT_WEAPON && !Item_OneHanded(it.it_base))
 		old2 = Inv_Equipped(p, SLOT_OFF);
@@ -1512,12 +1515,9 @@ void Loot_Take(entity p, entity l)
 
 	// The first found weapon goes straight into its slot, ready to fire.
 	float ready = (l.it_kind == SLOT_FOUND && !Inv_Equipped(p, SLOT_FOUND));
+	float shots = (ready || l.it_shots);
 	if (ready)
-	{
-		if (l.it_base == ITEM_NAILGUN) p.qdc_nails = min(250, p.qdc_nails + 50);
-		else p.qdc_rockets = min(30, p.qdc_rockets + 6);
 		centerprint(p, strcat("You found the ", l.netname, "\n$fire$ fires it at the cursor"));
-	}
 	if (!Inv_Give(p, l, ready))
 	{
 		// Nothing worn there yet: put it straight on.
@@ -1531,6 +1531,12 @@ void Loot_Take(entity p, entity l)
 		Inv_Give(p, l, TRUE);
 		l.it_equip = slot;
 		sprint(p, strcat("Your pack is full, so you put it on\n"));
+	}
+	if (shots)
+	{
+		l.it_shots = FALSE;
+		if (l.it_base == ITEM_NAILGUN) p.qdc_nails = min(250, p.qdc_nails + 50);
+		else p.qdc_rockets = min(30, p.qdc_rockets + 6);
 	}
 	sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
 	if (l.it_rarity == RARITY_ACCURSED)
@@ -1784,6 +1790,11 @@ float Inv_Power(entity p)
 	return Player_Dps(p) * pow(p.max_health * (1 + p.st_armor * 0.03) * (1 + p.st_leech * 0.02) * (1 + (p.st_rfire + p.st_rcold + p.st_rpois + p.st_rstorm) * 0.0015), 0.6);
 }
 
+// Guns, by what they do in a second: a nail does little, but there are a great many of them
+float Gun_Shot(entity w) { return w.it_dmg + w.af_fire + w.af_cold + w.af_pois; }
+float Gun_Rate(entity w) { return 1 / ((w.it_base == ITEM_NAILGUN) ? NAILGUN_GAP : ((w.it_base == ITEM_GRENADES) ? GRENADES_GAP : ROCKETS_GAP)); }
+float Gun_Worth(entity w) { return Gun_Shot(w) * Gun_Rate(w) * (w.af_pow ? 1.1 : 1); }
+
 // How much stronger wearing this would make them: 1.1 is a tenth. 0 if they can't.
 float Inv_Gain(entity p, entity it)
 {
@@ -1796,7 +1807,7 @@ float Inv_Gain(entity p, entity it)
 	gain_att = gain_def = 1;
 	if (it.it_kind == SLOT_FOUND)
 	{
-		gain_att = old ? it.it_dmg / old.it_dmg + (it.af_pow != 0) * 0.1 + (it.af_fire + it.af_cold + it.af_pois - old.af_fire - old.af_cold - old.af_pois) * 0.004 - (old.af_pow != 0) * 0.1 : 1.5;
+		gain_att = old ? Gun_Worth(it) / Gun_Worth(old) : 1.5;
 		return gain_att;
 	}
 	if (it.it_kind == SLOT_WEAPON && !Item_OneHanded(it.it_base))
@@ -1823,31 +1834,93 @@ float Inv_Gain(entity p, entity it)
 	return was;
 }
 
-// Now and then a drop is chosen to be better than what somebody in the team is
-// wearing, and the longer that hasn't happened the likelier it gets. So good
-// gear never ends the hunt. qdc_luck changes how often: 0 = never.
+// Now and then a drop is picked for somebody: it is better than what they are wearing, by
+// enough to notice. Every hero has a count of their own of what has fallen since the last
+// thing that helped them, and the one who has waited longest is next. So nobody in a team
+// goes without, and good gear never ends the hunt. qdc_luck changes how often: 0 = never.
+// (The chances are in bounty.qc.)
 var float autocvar_qdc_luck = 1;
-float loot_dry;              // drops since the last one that helped anybody
+.float loot_dry;
+
+// Something they can use, of a kind that isn't a gun
+float Item_BaseFor(entity p)
+{
+	float b, c, i = 0;
+	do
+	{
+		b = Item_RandomBase();
+		c = Item_ForClass(b);
+	} while (c && c != p.qdc_class && ++i < 60);
+	return b;
+}
+
+// Which gun, of the three: rather one that nobody has yet
+float Gun_Kind()
+{
+	entity e;
+	float w[3], i, r;
+	w[0] = w[1] = w[2] = GUN_NEW;
+	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
+		if (e.it_base >= ITEM_GRENADES && e.it_base <= ITEM_ROCKETS)
+			w[e.it_base - ITEM_GRENADES] = 1;
+	r = random() * (w[0] + w[1] + w[2]);
+	for (i = 0; i < 2 && r >= w[i]; i++)
+		r -= w[i];
+	return ITEM_GRENADES + i;
+}
+
+// A gun somebody has left lying (it_shots)
+entity Gun_Find(float rarity)
+{
+	entity it = Item_Create(Gun_Kind(), rarity);
+	it.it_shots = TRUE;
+	return it;
+}
+
 entity Item_Lucky(float rarity)
 {
-	entity p, who = world, it = Item_Create(Item_RandomBase(), rarity);
-	float n = 0, i;
+	entity p, who = world, it, best;
+	float n = 0, i, g, bg, was = item_power;
+	if (random() < GUN_SHARE)
+		return Gun_Find(rarity);
+	it = Item_Create(Item_RandomBase(), rarity);
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class && p.health > 0)
 		{
-			n++;
+			if (who && p.loot_dry < who.loot_dry)
+				continue;
+			n = (who && p.loot_dry == who.loot_dry) ? n + 1 : 1;
 			if (random() * n < 1)
 				who = p;
 		}
 	if (!who)
 		return it;
-	if (random() < (0.08 + loot_dry * 0.05) * autocvar_qdc_luck)
-		for (i = 0; i < 9 && Inv_Gain(who, it) < 1.025; i++)
+	n = -1;
+	if (random() < min(LUCK_MOST, LUCK_FIRST + who.loot_dry * LUCK_STEP) * autocvar_qdc_luck)
+	{
+		best = it;
+		bg = Inv_Gain(who, it);
+		item_power = item_power * LUCK_POWER;
+		for (i = 0; i < LUCK_TRIES && bg < LUCK_WORTH; i++)
 		{
-			remove(it);
-			it = Item_Create(Item_RandomBase(), (i > 3) ? max(rarity, RARITY_ENCHANTED) : rarity);
+			it = Item_Create(Item_BaseFor(who), (i >= LUCK_PURPLE) ? max(rarity, RARITY_ACCURSED) : ((i > 1) ? max(rarity, RARITY_ENCHANTED) : rarity));
+			g = Inv_Gain(who, it);
+			if (g > bg)
+			{
+				remove(best);
+				best = it;
+				bg = g;
+			}
+			else
+				remove(it);
 		}
-	loot_dry = (Inv_Gain(who, it) < 1.025) ? loot_dry + 1 : 0;
+		it = best;
+		item_power = was;
+		who.loot_dry = n;             // they have had their turn, whatever came of it
+	}
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.qdc_class)
+			p.loot_dry = (Inv_Gain(p, it) >= LUCK_WORTH) ? 0 : p.loot_dry + 1;
 	return it;
 }
 
