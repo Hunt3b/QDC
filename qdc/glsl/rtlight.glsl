@@ -16,7 +16,27 @@
 !!cvarf qdc_seen_wide
 !!cvarf qdc_seen_high
 !!cvarf qdc_cut_open
-!!cvarf qdc_cut_storeys
+!!cvarf qdc_areas
+!!cvarv qdc_area_lo0
+!!cvarv qdc_area_hi0
+!!cvarv qdc_area_lo1
+!!cvarv qdc_area_hi1
+!!cvarv qdc_area_lo2
+!!cvarv qdc_area_hi2
+!!cvarv qdc_area_lo3
+!!cvarv qdc_area_hi3
+!!cvarv qdc_area_lo4
+!!cvarv qdc_area_hi4
+!!cvarv qdc_area_lo5
+!!cvarv qdc_area_hi5
+!!cvarv qdc_area_lo6
+!!cvarv qdc_area_hi6
+!!cvarv qdc_area_lo7
+!!cvarv qdc_area_hi7
+!!cvarv qdc_area_lo8
+!!cvarv qdc_area_hi8
+!!cvarv qdc_area_lo9
+!!cvarv qdc_area_hi9
 !!samps diffuse normalmap specular upper lower reflectcube reflectmask
 !!samps =PCF shadowmap
 !!samps =CUBE projectionmap
@@ -100,6 +120,7 @@ varying vec3 where;                  // the wall or floor itself, and 1 for part
 #endif
 
 
+varying vec3 area_at;
 varying vec2 cut_eye;        // where the camera is
 
 #ifdef VERTEX_SHADER
@@ -112,6 +133,7 @@ void main ()
 n = normalize(n);
 s = normalize(s);
 t = normalize(t);
+	area_at = (m_model * vec4(w + n * 2.0, 1.0)).xyz;
 	tcbase = v_texcoord;	//pass the texture coords straight through
 #ifdef ORTHO
 	vec3 lightminusvertex = -l_lightdirection;
@@ -161,6 +183,41 @@ t = normalize(t);
 #endif
 
 #ifdef FRAGMENT_SHADER
+// Levels with rooms above rooms (shared/areas.qc): only what is in one of these boxes is there.
+// How far each has come out of the dark is the fraction in its first number (csqc/storeys.qc).
+uniform float cvar_qdc_areas;         // how many boxes, 0 = another sort of level
+uniform vec3 cvar_qdc_area_lo0, cvar_qdc_area_hi0;
+uniform vec3 cvar_qdc_area_lo1, cvar_qdc_area_hi1;
+uniform vec3 cvar_qdc_area_lo2, cvar_qdc_area_hi2;
+uniform vec3 cvar_qdc_area_lo3, cvar_qdc_area_hi3;
+uniform vec3 cvar_qdc_area_lo4, cvar_qdc_area_hi4;
+uniform vec3 cvar_qdc_area_lo5, cvar_qdc_area_hi5;
+uniform vec3 cvar_qdc_area_lo6, cvar_qdc_area_hi6;
+uniform vec3 cvar_qdc_area_lo7, cvar_qdc_area_hi7;
+uniform vec3 cvar_qdc_area_lo8, cvar_qdc_area_hi8;
+uniform vec3 cvar_qdc_area_lo9, cvar_qdc_area_hi9;
+float area_box(vec3 p, vec3 lo, vec3 hi)
+{
+	vec3 a = step(vec3(floor(lo.x), lo.yz), p) * step(p, hi);
+	return a.x * a.y * a.z * fract(lo.x) / 0.9;
+}
+float area(vec3 p)
+{
+	float n = cvar_qdc_areas, a = 0.0;
+	if (n < 0.5)
+		return 1.0;
+	if (n > 0.5) a = max(a, area_box(p, cvar_qdc_area_lo0, cvar_qdc_area_hi0));
+	if (n > 1.5) a = max(a, area_box(p, cvar_qdc_area_lo1, cvar_qdc_area_hi1));
+	if (n > 2.5) a = max(a, area_box(p, cvar_qdc_area_lo2, cvar_qdc_area_hi2));
+	if (n > 3.5) a = max(a, area_box(p, cvar_qdc_area_lo3, cvar_qdc_area_hi3));
+	if (n > 4.5) a = max(a, area_box(p, cvar_qdc_area_lo4, cvar_qdc_area_hi4));
+	if (n > 5.5) a = max(a, area_box(p, cvar_qdc_area_lo5, cvar_qdc_area_hi5));
+	if (n > 6.5) a = max(a, area_box(p, cvar_qdc_area_lo6, cvar_qdc_area_hi6));
+	if (n > 7.5) a = max(a, area_box(p, cvar_qdc_area_lo7, cvar_qdc_area_hi7));
+	if (n > 8.5) a = max(a, area_box(p, cvar_qdc_area_lo8, cvar_qdc_area_hi8));
+	if (n > 9.5) a = max(a, area_box(p, cvar_qdc_area_lo9, cvar_qdc_area_hi9));
+	return min(a, 1.0);
+}
 
 #include "sys/fog.h"
 #include "sys/pcf.h"
@@ -193,7 +250,6 @@ vec2 relief(vec2 at, vec3 here)
 // is a clean one, with a dark rim: anything half there would have to be a pattern of
 // dots, and that shimmers with every step.
 uniform float cvar_qdc_cut_open;
-uniform float cvar_qdc_cut_storeys;   // as in defaultwall.glsl
 float chip(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float broken(vec2 p)
 {
@@ -208,7 +264,7 @@ float window(float east, float north, float high)
 	// a cliff to one side hides nobody, and has nothing in it)
 	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * 0.84 - 24.0);
 	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
-	float d = length(off) - (112.0 + ((cvar_qdc_cut_storeys > 0.0) ? 138.0 * smoothstep(80.0, 120.0, high) : 0.0)) * cvar_qdc_cut_open;
+	float d = length(off) - 112.0 * cvar_qdc_cut_open;
 	if (d < 20.0)
 	{
 		// Broken stone, not a circle. The breaks belong to the place, so they stay put.
@@ -216,8 +272,6 @@ float window(float east, float north, float high)
 		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
 	}
 	// (and rocks beside the hero stay whole out there: only what is south of them is in the way)
-	if (cvar_qdc_cut_storeys > 0.0 && high > 80.0)
-		return d;
 	return max(d, (north - (cvar_qdc_seen_wide > 0.0 ? 8.0 : -12.0)) * 3.0);
 }
 // Pillars and raised floors only open where they cover the hero. Low things never do.
@@ -265,14 +319,12 @@ vec3 lean(vec4 n) { vec2 a = n.xy * 2.0 - 1.0; return normalize(vec3(a, sqrt(max
 #endif
 void main ()
 {
-	float room = seen_room();
+	float room = seen_room() * area(area_at);
 	if (room <= 0.0)
 		discard;
 	float rimmed = 1.0;
-	if (cut.y > cut.z && cvar_qdc_cut_ahead > 0.0)
+	if (cut.y > cut.z && cvar_qdc_cut_ahead > 0.0 && cvar_qdc_areas < 0.5)
 	{
-		if (cvar_qdc_cut_storeys > 0.0 && cut.y > cvar_qdc_cut_storeys)
-			discard;
 		float in_wall = (cut_floor > 0.5 && cut_floor < 1.5) ? peephole(cut.w, cut.x, cut.y) : window(cut.w, cut.x, cut.y);
 		if (in_wall < 0.0)
 			discard;

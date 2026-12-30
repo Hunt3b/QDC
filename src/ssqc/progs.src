@@ -61,6 +61,7 @@
 	mine.qc
 	delve.qc
 
+	../shared/areas.qc
 	sight.qc
 	folk.qc
 	town.qc

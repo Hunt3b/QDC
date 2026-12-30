@@ -126,3 +126,68 @@ void Sight_Frame()
 		if (e.modelindex && !e.customizeentityforclient && e.classname != "room" && e.classname != "player" && e.classname != "plan")
 			e.customizeentityforclient = Sight_Entity;
 }
+
+// ---------------------------------------------------------------------------
+// A level that isn't made of cells: see shared/areas.qc
+// ---------------------------------------------------------------------------
+.float qdc_areas, areas_was, areas_wasat;
+float Area_Sees(vector eye, float w)
+{
+	vector lo = way_lo[w], hi = way_hi[w], p = [bound(lo_x, eye_x, hi_x), bound(lo_y, eye_y, hi_y), bound(lo_z, eye_z, hi_z)];
+	float i;
+	if (vlen(p - eye) < 40)              // standing in it
+		return TRUE;
+	for (i = 0; i < 10; i++)
+	{
+		if (i == 1)
+			p = (lo + hi) * 0.5;
+		else if (i > 1)
+			p = [(i & 1) ? hi_x * 0.9 + lo_x * 0.1 : lo_x * 0.9 + hi_x * 0.1, (i & 2) ? hi_y * 0.9 + lo_y * 0.1 : lo_y * 0.9 + hi_y * 0.1, (i & 4) ? hi_z * 0.85 + lo_z * 0.15 : lo_z * 0.85 + hi_z * 0.15];
+		traceline(eye, p, MOVE_NOMONSTERS, world);
+		if (trace_fraction >= 1 && !trace_startsolid)
+			return TRUE;
+	}
+	return FALSE;
+}
+
+float Areas_Entity()
+{
+	if (other.first_person || self.classname == "player")
+		return TRUE;
+	if (self.solid == SOLID_BSP)
+		return Area_Touch(self.absmin - '4 4 4', self.absmax + '4 4 4', other.qdc_areas);
+	float a = Area_At(self.origin);
+	return a < 0 || (other.qdc_areas & pow(2, a));
+}
+
+void Areas_Frame()
+{
+	entity e;
+	float i, now;
+	if (time < sight_next)
+		return;
+	sight_next = time + 0.1;
+	for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+	{
+		vector eye = e.origin + e.view_ofs;
+		i = Area_At(eye);
+		if (i < 0)
+			continue;
+		now = pow(2, i);
+		for (i = 0; i < area_ways; i++)
+			if (Area_Sees(eye, i))
+				now |= pow(2, way_a[i]) | pow(2, way_b[i]);
+		// What was in sight stays a moment, or it would come and go as you pass a pillar
+		e.qdc_areas = now | e.areas_was;
+		if (time > e.areas_wasat)
+		{
+			e.areas_was = now;
+			e.areas_wasat = time + 0.6;
+		}
+		else
+			e.areas_was |= now;
+	}
+	for (e = nextent(world); e; e = nextent(e))
+		if (e.modelindex && !e.customizeentityforclient && e.classname != "player")
+			e.customizeentityforclient = Areas_Entity;
+}

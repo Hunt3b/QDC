@@ -457,6 +457,8 @@ float Map_Seen(float x, float y)
 // Is this spot in a secret room that hasn't been opened?
 float Map_Hidden(vector o)
 {
+	if (Area_Hidden(o))
+		return TRUE;
 	if (mm_loaded != 1)
 		return FALSE;
 	float x = floor((o_x - mm_ox) / QDC_TILE), y = floor((o_y - mm_oy) / QDC_TILE);

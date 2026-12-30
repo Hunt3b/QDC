@@ -232,6 +232,8 @@ void worldspawn()
 	clientstat(STAT_QDC_SEEN1, EV_FLOAT, qdc_seen1);
 	clientstat(STAT_QDC_SEEN2, EV_FLOAT, qdc_seen2);
 	clientstat(STAT_QDC_SEEN3, EV_FLOAT, qdc_seen3);
+	clientstat(STAT_QDC_AREAS, EV_FLOAT, qdc_areas);
+	Areas_Init();
 	clientstat(STAT_QDC_RULES, EV_FLOAT, qdc_rulestat);
 
 	// Lightstyle 0 is normal light. Others flicker for torches.
@@ -257,6 +259,8 @@ void StartFrame()
 		Shuffle_Go();
 	if (gd_w)
 		Sight_Frame();
+	else if (areas_n)
+		Areas_Frame();
 	Riders_Frame();
 	Save_Frame();
 	Heroes_Frame();
