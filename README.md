@@ -6,6 +6,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 - **Grey Wethers break into stone.** They were coming apart into rocket launchers.
 - **A moon over the lake.** It hangs in the sky of the open country, and the mere at Marrowby and other open water mirror it. The clouds drift about a fifth as fast as they did, in the sky and in the water.
+- **Never lose sight of each other.** A hero behind a wall or anything else now gets a green outline, in every level: yours and your friends'. In first person you see your friends' outlines through walls too.
 
 **New in round 51:**
 
