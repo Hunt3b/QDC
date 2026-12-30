@@ -23,6 +23,7 @@
 	herosync.qc
 	keys.qc
 	worth.qc
+	../shared/areas.qc
 	camera.qc
 	storeys.qc
 	shadows.qc

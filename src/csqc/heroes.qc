@@ -173,6 +173,9 @@ void Hero_Part(string mdl, vector o, vector ang, float sc, vector tint, float a)
 }
 
 entity hv_body;
+float hv_who;                  // whose parts are being drawn in the world, 0 = nobody's (a screen)
+void Cover_Part(float who, entity from);       // signs.qc
+void Cover_Stood(float who, vector o);
 float hv_show;                 // on the character screen: no world, so no light but their own
 void Hero_Half(string mdl, float fa, float fb, float lf, vector o, float yaw, float sc, vector tint, float a)
 {
@@ -197,6 +200,8 @@ void Hero_Half(string mdl, float fa, float fb, float lf, vector o, float yaw, fl
 	}
 	Hero_ViewEnt(e, [cos(yaw * M_PI / 180), sin(yaw * M_PI / 180), 0], '0 0 1');
 	addentity(e);
+	if (hv_who)
+		Cover_Part(hv_who, e);
 }
 
 // Where a hand's weapon is between two frames, turned to face yaw.
@@ -236,6 +241,8 @@ void Hero_Weapon(float base, float look, float hand, float fa, float fb, float l
 	e.abslight = hv_dim ? 0.3 : 0;
 	Hero_ViewEnt(e, hw_fwd, crossproduct(hw_fwd, hw_left));
 	addentity(e);
+	if (hv_who)
+		Cover_Part(hv_who, e);
 	if (look >= 3)
 		dynamiclight_add(Hero_ViewPoint(o + hw_org + hw_fwd * 24), 70 + 12 * sin(time * 9), Weapon_Glow(look) * 0.7);
 }
@@ -524,6 +531,8 @@ float Hero_Predraw()
 		}
 		Hero_Aura(e, o);
 	}
+	hv_who = e.hv_ent;
+	Cover_Stood(hv_who, o);
 	string top = Hero_Model(e.hv_class, ""), low = Hero_Model(e.hv_class, "_l");
 	vector uo = o + [0, 0, bob * sc];
 	float i, r, a;
@@ -586,6 +595,7 @@ float Hero_Predraw()
 		}
 	}
 	hv_view = FALSE;
+	hv_who = 0;
 	Hero_Light(e, o, state);
 	if (time < e.hv_blades && state != HS_DEAD)
 	{

@@ -207,6 +207,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	// This only affects entities already added, so it must come after addentities.
 	setproperty(VF_VIEWENTITY, 0);
 	Seen_Update();
+	Storeys_Update();                      // (through the hero's eyes too: it lets go of them there)
 	if (cam_first)
 		Ceiling_Draw();
 	else

@@ -1,125 +1,98 @@
 // storeys.qc
-// Levels with rooms above rooms. Seen from up here the upper ones would hide the lower ones,
-// so they are taken off like the roof of a doll's house: everything from the lowest floor up
-// that hides something near the hero, all across the view (glsl/defaultwall.glsl). What still
-// stands in the way after that is a wall, and those open round the hero as they always do.
-//
-// It works on any level. The map says it has storeys with "_qdc_storeys" "1" in its
-// worldspawn; the one from Quake itself (src/ssqc/classic.qc) can't, so it is known by name.
-#define ST_NONE 3000             // nothing to take off
-#define ST_LOW 72                // lower than this over the hero's floor it isn't a storey
-#define ST_WAYS 16               // directions looked in, a few each frame
-#define ST_EACH 4
+// Levels with rooms above rooms, as the client sees them (shared/areas.qc says what an area
+// is, and src/ssqc/sight.qc who sees into which). The areas come out of the dark and go back
+// into it here, and the shaders are told which boxes there are (glsl/defaultwall.glsl).
+// Nothing is cut open in these levels, so a hero can be under a catwalk or behind a wall:
+// they get a green outline then (Hunters_View in signs.qc).
+#define AREA_SHADER 10           // boxes the shaders have room for
 
-float storeys;                   // this level has them
-float st_low[ST_WAYS], st_at[ST_WAYS];      // each way: the lowest floor in the way, and since when
-float st_next, st_cut, st_sent;
-float st_wall;                   // when a wall last hid something near the hero
+float area_in[AREA_MAX];         // how far each area has come out of the dark
+string area_sent[AREA_SHADER * 2 + 1];
+float area_begun;
 
 void Storeys_Init()
 {
 	float i;
-	string k;
-	storeys = (mapname == "e1m1");
-	getentitytoken(0);
-	if (getentitytoken() == "{")
-		for (i = 0; i < 40 && (k = getentitytoken()) != "}" && k != ""; i++)
-			if (getentitytoken() == "1" && k == "_qdc_storeys")
-				storeys = TRUE;
-	st_cut = ST_NONE;
-	for (i = 0; i < ST_WAYS; i++)
-		st_low[i] = ST_NONE;
-	st_sent = storeys ? ST_NONE : 0;
-	cvar_set("qdc_cut_storeys", ftos(st_sent));
+	Areas_Init();
+	registercvar("qdc_areas", "0");
+	cvar_set("qdc_areas", "0");
+	for (i = 0; i < AREA_SHADER; i++)
+	{
+		registercvar(sprintf("qdc_area_lo%d", i), "0 0 0");
+		registercvar(sprintf("qdc_area_hi%d", i), "0 0 0");
+	}
+	area_begun = 0;
 }
 
-// How high something is over the hero's floor, as the wall shader counts
-float Storeys_High(vector p) { return p_z - cam_focus_z + 24; }
-
-// From the camera to a spot, past everything that would be drawn on the way there. A look
-// that starts in solid rock goes on until it comes out, and then stops at the next floor or
-// wall that faces us, which is just what can be seen. all: go by the level as it was built,
-// or else by what is left of it. What comes back is TRUE if something hides the spot; for
-// the whole level st_floor is the lowest floor in the way, and st_side the lowest wall.
-float st_floor, st_side;
-float Storeys_Hidden(vector p, float all)
+void Storeys_Send(float n, string name, string v)
 {
-	vector from = cam_origin, dir = normalize(p - from);
-	float i, high;
-	st_floor = st_side = ST_NONE;
-	for (i = 0; i < 12; i++)
-	{
-		traceline(from, p, MOVE_NOMONSTERS, world);
-		if (trace_fraction >= 1 || trace_allsolid)
-			break;
-		high = Storeys_High(trace_endpos);
-		if (trace_plane_normal * dir < 0)
-		{
-			if (!all && !Camera_Storey(trace_endpos))
-				return TRUE;
-			if (trace_plane_normal_z > 0.7 && high > ST_LOW)
-				st_floor = min(st_floor, high);
-			else
-				st_side = min(st_side, high);
-		}
-		from = trace_endpos + dir * 3;
-		if ((p - from) * dir < 4)
-			break;
-	}
-	return all && min(st_floor, st_side) < ST_NONE;
+	if (area_sent[n] == v)
+		return;
+	if (area_sent[n])
+		strunzone(area_sent[n]);
+	area_sent[n] = strzone(v);
+	cvar_set(name, v);
 }
 
-// Around the hero, wherever they could walk to in a straight line
-void Storeys_Look(float n)
+// Is this spot in an area the hero doesn't see into?
+float Area_Hidden(vector p)
 {
-	float a = (n + 0.5) / ST_WAYS * 2 * M_PI, i, far, low = ST_NONE;
-	vector d = [cos(a), sin(a), 0], from = player_org, p;
-	traceline(from, from + d * 340, MOVE_NOMONSTERS, world);
-	far = trace_fraction * 340 - 12;
-	for (i = 0; i < 4; i++)
-	{
-		p = from + d * min(far, i * 105 + 12);
-		Storeys_Hidden(p, TRUE);
-		if (st_side < st_cut && i < 3)
-			st_wall = time;
-		low = min(low, st_floor);
-		if (i * 105 > far)
-			break;
-	}
-	// It comes off at once, and is put back when it hasn't been in the way for a while
-	if (low <= st_low[n] || time > st_at[n] + 0.7 || st_at[n] > time)
-	{
-		st_low[n] = low;
-		st_at[n] = time;
-	}
+	if (!areas_n || cam_first)
+		return FALSE;
+	float a = Area_At(p), bits = getstatf(STAT_QDC_AREAS);
+	return a >= 0 && bits && !(bits & pow(2, a));
 }
 
 void Storeys_Update()
 {
-	float i, to = ST_NONE;
-	if (!storeys)
+	float bits = getstatf(STAT_QDC_AREAS), i, n = 0, own, pass, a;
+	if (!areas_n)
 		return;
-	if (cam_first)
-		st_cut = ST_NONE;
-	else
+	if (cam_first || !bits)
 	{
-		for (i = 0; i < ST_EACH; i++)
-		{
-			st_next = (st_next + 5) % ST_WAYS;
-			Storeys_Look(st_next);
-		}
-		for (i = 0; i < ST_WAYS; i++)
-			to = min(to, st_low[i]);
-		if (to < ST_NONE)
-			to = max(ST_LOW, to - 6);
-		// Down from the top, and back up the same way, quickly
-		if (to < st_cut)
-			st_cut = max(to, min(st_cut, 500) - frametime * 1400);
-		else if (to > st_cut)
-			st_cut = (st_cut > 500) ? to : min(to, st_cut + frametime * 900);
-	}
-	if (fabs(st_cut - st_sent) < 0.5)
+		Storeys_Send(AREA_SHADER * 2, "qdc_areas", "0");
 		return;
-	st_sent = st_cut;
-	cvar_set("qdc_cut_storeys", sprintf("%.1f", st_cut));
+	}
+	for (i = 0; i < areas_n; i++)
+		area_in[i] = bound(0, area_in[i] + ((bits & pow(2, i)) ? 1 : -1) * (area_begun ? frametime * 4 : 1), 1);
+	area_begun = TRUE;
+	own = Area_At(player_org);
+	// Their own area first, in case there isn't room for all of them
+	for (pass = 0; pass < 2; pass++)
+		for (i = 0; i < area_boxes && n < AREA_SHADER; i++)
+		{
+			a = area_of[i];
+			if ((a == own) == pass || area_in[a] <= 0)
+				continue;
+			vector lo = area_lo[i], hi = area_hi[i];
+			Storeys_Send(n * 2, sprintf("qdc_area_lo%d", n), sprintf("%.3f %d %d", lo_x + 0.9 * area_in[a], lo_y, lo_z));
+			Storeys_Send(n * 2 + 1, sprintf("qdc_area_hi%d", n), sprintf("%d %d %d", hi_x, hi_y, hi_z));
+			n++;
+		}
+	Storeys_Send(AREA_SHADER * 2, "qdc_areas", ftos(n));
+}
+
+// Does something that is drawn stand between the camera and this spot? A look that starts in
+// solid rock goes on until it comes out, and then stops at the next floor or wall that faces
+// us: just what can be seen. Ceilings, and the backs of walls, can't.
+float Storeys_Covered(vector p)
+{
+	vector from = cam_origin, dir = normalize(p - from);
+	float i;
+	for (i = 0; i < 12; i++)
+	{
+		traceline(from, p, MOVE_NOMONSTERS, world);
+		if (trace_fraction >= 1 || trace_allsolid)
+			return FALSE;
+		// (the way out of the rock is reported too, with rock in front of it, and rock under a
+		// piece of sky isn't drawn either)
+		vector front = trace_endpos + trace_plane_normal * 2;
+		float in = pointcontents(front);
+		if (trace_plane_normal * dir < 0 && in != CONTENT_SOLID && in != CONTENT_SKY && !Area_Hidden(front))
+			return TRUE;
+		from = trace_endpos + dir * 3;
+		if ((p - from) * dir < 4)
+			return FALSE;
+	}
+	return FALSE;
 }

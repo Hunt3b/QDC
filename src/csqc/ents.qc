@@ -39,7 +39,7 @@ void Flat_Beam(vector o, float wide, float high, vector rgb, float a);
 // Loot spins slowly and pops up out of the body when it first drops.
 float Loot_Predraw()
 {
-	if (Map_Hidden(self.base_org) || (storeys && Storeys_High(self.base_org) > st_cut))
+	if (Map_Hidden(self.base_org))
 		return PREDRAW_NEXT;
 	float age = time - self.spawntime;
 	float pop = (age < 0.4) ? sin(age / 0.4 * M_PI) * 24 : 0;

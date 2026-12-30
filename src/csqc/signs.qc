@@ -363,8 +363,6 @@ void Hunters_Read()
 // that is something south of it.
 float Hunter_Covered(vector o)
 {
-	if (storeys && !cam_first)
-		return Storeys_Hidden(o, FALSE);
 	traceline(o, cam_origin, MOVE_NOMONSTERS, world);
 	// In the open the camera hangs above the sky, and in a cave above the roof. Neither is
 	// drawn from up there, so what is hit from below hides nothing.
@@ -375,6 +373,15 @@ float Hunter_Covered(vector o)
 // out of the hero's sight, or in the dark, isn't: just what stands behind something.
 float Hunter_Hidden(vector o)
 {
+	if (areas_n && !cam_first)
+	{
+		// Only what the hero could see from where they stand: not through a wall or a floor
+		vector eye = player_org + '0 0 22';
+		traceline(eye, o + '0 0 22', MOVE_NOMONSTERS, world);
+		if (trace_fraction < 1)
+			traceline(eye, o, MOVE_NOMONSTERS, world);
+		return trace_fraction >= 1 && Storeys_Covered(o) && Storeys_Covered(o + '0 0 26');
+	}
 	return Hunter_Covered(o) && Hunter_Covered(o + '0 0 26');
 }
 
@@ -383,13 +390,76 @@ float Hunter_Hidden(vector o)
 // and putting anything else in the view: project() and unproject() go by the size of the
 // picture drawn last, and that has to be the real one.
 float ht_shown;
+
+// Heroes under a catwalk or behind a wall, in green, their own player's as well. Each part of
+// them is kept as it was drawn (Hero_Predraw), and drawn again here in the next frame.
+#define COVER_MAX 40
+entity cv_part[COVER_MAX];
+float cv_n, cv_who[COVER_MAX];
+float cv_a[64];                  // by player: how much of the outline there is
+vector cv_was[64];
+void Cover_Part(float who, entity from)
+{
+	if (!areas_n || cam_first || cv_n >= COVER_MAX || who > 63 || from.alpha < 0.2)
+		return;
+	if (!cv_part[cv_n])
+		cv_part[cv_n] = spawn();
+	entity e = cv_part[cv_n];
+	e.modelindex = from.modelindex;
+	e.origin = from.origin;
+	e.angles = from.angles;
+	e.frame = from.frame;
+	e.frame2 = from.frame2;
+	e.lerpfrac = from.lerpfrac;
+	e.scale = from.scale;
+	cv_who[cv_n++] = who;
+}
+void Cover_Stood(float who, vector o)
+{
+	if (who < 64)
+		cv_was[who] = o;
+}
+float Cover_Watch()
+{
+	float i, any = 0, seen = 0;
+	vector o;
+	if (!areas_n || cam_first)
+		return cv_n = 0;
+	for (i = 0; i < cv_n; i++)
+	{
+		float n = cv_who[i];
+		if (n != seen)
+		{
+			seen = n;
+			o = (n == player_localentnum) ? player_org : (vector)getentity(n, GE_ORIGIN);
+			cv_a[n] = bound(0, cv_a[n] + ((Storeys_Covered(o) || Storeys_Covered(o + '0 0 24')) ? 1 : -1) * frametime * 5, 1);
+			cv_was[n] = o - cv_was[n];                 // how far they came since then
+			if (vlen(cv_was[n]) > 60)
+				cv_was[n] = '0 0 0';
+		}
+		any += cv_a[n] > 0;
+	}
+	return any;
+}
+void Cover_Draw()
+{
+	float i;
+	for (i = 0; i < cv_n; i++)
+		if (cv_a[cv_who[i]] > 0)
+		{
+			entity e = cv_part[i];
+			e.origin += cv_was[cv_who[i]];
+			e.forceshader = shaderforname("qdc_xray");
+			e.colormod = '0 1 0' * cv_a[cv_who[i]];
+			addentity(e);
+		}
+}
+
 void Hunters_View()
 {
-	float i, f, any = 0;
+	float i, f, any = 0, green = Cover_Watch(), red = autocvar_qdc_xray && time <= ht_at + 1 && ht_at <= time + 1;
 	ht_shown = FALSE;
-	if (!autocvar_qdc_xray || time > ht_at + 1 || ht_at > time + 1)
-		return;
-	for (i = 0; i < ht_n; i++)
+	for (i = 0; i < ht_n && red; i++)
 	{
 		if (!(float)getentity(ht_ent[i], GE_ACTIVE))
 			continue;
@@ -406,8 +476,11 @@ void Hunters_View()
 			ht_fat[i] = time;
 		}
 	}
-	if (!any)
+	if (!any && !green)
+	{
+		cv_n = 0;
 		return;
+	}
 	if (!ht_draw)
 		ht_draw = spawn();
 
@@ -424,7 +497,9 @@ void Hunters_View()
 	drawfill('0 0 0', scr, '0 0 0', 1, 0);
 	entity e = ht_draw;
 	e.forceshader = shaderforname("qdc_xray");
-	for (i = 0; i < ht_n; i++)
+	Cover_Draw();
+	cv_n = 0;
+	for (i = 0; i < ht_n && red; i++)
 	{
 		float n = ht_ent[i];
 		if (ht_a[i] <= 0 || !(float)getentity(n, GE_ACTIVE))
@@ -439,7 +514,7 @@ void Hunters_View()
 		e.lerpfrac = bound(0, 1 - (time - ht_fat[i]) / ht_flong[i], 1);
 		e.skin = (float)getentity(n, GE_SKIN);
 		e.scale = (float)getentity(n, GE_SCALE);
-		e.colormod = '1 1 1' * ht_a[i];
+		e.colormod = '1 0 0' * ht_a[i];
 		addentity(e);
 	}
 	renderscene();
@@ -460,7 +535,7 @@ void Hunters_Edge(float w, float h)
 {
 	vector scr = (vector)getproperty(VF_SCREENPSIZE);
 	if (ht_shown)
-		drawpic('0 0 0', "qdc_outline", [w, h, 0], '1 0.13 0.08', max(1.5, scr_y / 480) / 10, 0);
+		drawpic('0 0 0', "qdc_outline", [w, h, 0], '1 1 1', max(1.5, scr_y / 480) / 10, 0);
 }
 
 void Signs_Draw()
