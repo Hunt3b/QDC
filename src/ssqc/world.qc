@@ -281,6 +281,8 @@ void StartFrame()
 		Rime_Frame();
 	if (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE)
 		Clints_Frame();
+	if (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE || Place_Gorged(place_num))
+		Gorge_Frame();
 	Wcc_Frame();
 	Archer_Frame();
 	Prince_Frame();

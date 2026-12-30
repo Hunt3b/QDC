@@ -29,6 +29,7 @@
 	storeys.qc
 	trim.qc
 	turn.qc
+	views.qc
 	shadows.qc
 	effects.qc
 	heroanims.qc

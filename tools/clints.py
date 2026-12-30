@@ -49,19 +49,20 @@ class Gorge(High):
     """High ground with holes in it that go a long way down."""
     BASE, PIT, LIQUID = -640, -590, -540
     SWAP = SWAPS
+    FALLS = "water_fall", "*water_run_s"             # what comes over the edge, and what is on top of it
 
     def __init__(self, *a):
         super().__init__(*a)
         self.gorges, self.tall_at, self.meadow = [], [], []
 
-    def gorge(self, y, half, wind=1.0, seed=0.0):
-        """All the way across. Its two sides are the lists it hands back: the first tile past the edge, for every x."""
+    def gorge(self, y, half, wind=1.0, seed=0.0, x1=0, x2=999):
+        """All the way across, or from x1 to x2. Its two sides are the lists it hands back: the first tile past the edge, for every x."""
         south, north = [], []
         for x in range(self.w):
             k = wind * (math.sin(x * .21 + seed) + .6 * math.sin(x * .47 + seed * 2.3))
             a, b = round(y - half + k + .7 * self.noise(x, 3, 3)), round(y + half + k * .8 - .7 * self.noise(x, 9, 4))
             for j in range(a, b + 1):
-                if 1 < x < self.w - 2:
+                if max(1, x1 - 1) < x < min(self.w - 2, x2 + 1):
                     self.g[j][x] = HAZARD
             south.append(a - 1); north.append(b + 1)
         self.gorges.append((south, north))
@@ -128,6 +129,20 @@ class Gorge(High):
 
     falls = ()
 
+    def shine(self, colour, light=300, every=8):
+        """Daylight gets to the bottom somehow. (The Clints face the sun, and don't need it.)"""
+        for south, north in self.gorges:
+            for x in range(5, self.w - 5, every):
+                if self.at(x, (south[x] + north[x]) // 2) not in (HAZARD, SPAN):
+                    continue
+                px, py, _ = self.pos(x, (south[x] + north[x]) / 2 - .6)
+                self.ents.append(("light", (px, py, self.LIQUID + 170), dict(light=light, _color=colour)))
+        for x, y, low, (a, b, z1, c, d, z2) in self.falls:
+            if low is not None:                             # (that one is in the light already)
+                continue
+            self.ents.append(("light", ((a + c) / 2, b - 70, z1 + 90), dict(light=light * 1.3, _color=colour)))
+            self.ents.append(("light", ((a + c) / 2, b - 80, (z1 + z2) / 2), dict(light=light, _color=colour)))
+
     # --- bridges ------------------------------------------------------------------------------
     def rails(self, x1, x2, y1, y2):
         """Nobody walks off a bridge by accident."""
@@ -193,23 +208,23 @@ class Gorge(High):
                 self.ents.append(("qdc_scenery", (x, yy, 0), dict(netname="ropepost", height=1, angle=a)))
         self.rails(x1 + 4, x2 - 4, y1 - 8, y2 + 8)
 
-    def arch(self, x, gorge):
-        """The brothers built this one, and it took them a hundred and ten years."""
+    def arch(self, x, gorge, low_wall="pri_wall2", trim="pri_wall", floor="pri_floor"):
+        """The brothers built this one, and it took them a hundred and ten years. (There are others, of other people's stone.)"""
         x1, y1, x2, y2 = self.crossing(x, 3, gorge)
         W, D = self.world, self.detail
         L, n = y2 - y1, 18
-        W.append(box(x1, y1 - 40, -14, x2, y2 + 40, 0, "pri_wall2", top="pri_floor"))
+        W.append(box(x1, y1 - 40, -14, x2, y2 + 40, 0, low_wall, top=floor))
         for k in range(n):
             p, q = y1 + L * k / n, y1 + L * (k + 1) / n
             t = ((p + q) / 2 - y1) / L * 2 - 1
             low = -34 - 300 * (1 - math.sqrt(max(0, 1 - (abs(t) * .985) ** 2.2)))
-            D.append(box(x1 + 6, round(p), round(low), x2 - 6, round(q), -14, "pri_wall2"))
+            D.append(box(x1 + 6, round(p), round(low), x2 - 6, round(q), -14, low_wall))
             for x in (x1 + 1, x2 - 1):                      # the ring of the arch, standing a little proud
-                D.append(box(x - 7 if x == x2 - 1 else x, round(p), round(low - 4), x if x == x2 - 1 else x + 7, round(q), round(low + 16), "pri_wall"))
+                D.append(box(x - 7 if x == x2 - 1 else x, round(p), round(low - 4), x if x == x2 - 1 else x + 7, round(q), round(low + 16), trim))
         for x in (x1, x2 - 14):
-            D.append(box(x, y1 - 36, 0, x + 14, y2 + 36, 26, "pri_wall2")); D.append(box(x - 3, y1 - 38, 26, x + 17, y2 + 38, 32, "pri_wall"))
+            D.append(box(x, y1 - 36, 0, x + 14, y2 + 36, 26, low_wall)); D.append(box(x - 3, y1 - 38, 26, x + 17, y2 + 38, 32, trim))
             for y in (y1 - 40, (y1 + y2) / 2, y2 + 40):
-                D.append(box(x - 6, y - 14, 0, x + 20, y + 14, 46, "pri_wall")); D.append(box(x - 9, y - 17, 46, x + 23, y + 17, 52, "pri_wall2"))
+                D.append(box(x - 6, y - 14, 0, x + 20, y + 14, 46, trim)); D.append(box(x - 9, y - 17, 46, x + 23, y + 17, 52, low_wall))
         self.rails(x1 + 7, x2 - 7, y1 - 34, y2 + 34)
 
     # --- what grows ------------------------------------------------------------------------------
@@ -300,9 +315,9 @@ class Gorge(High):
                 self.brush_ents[i] = (c, k, [raised(b, dz) for b in lot] if dz else lot)
         for x, y, low, (a, b, z1, c, d, z2) in self.falls:
             dz = self.lift(round(x), y)
-            sheet = box(a, b, z1 + dz, c, d, z2 + dz, "skip", top="*water_run_s" if z2 < 0 else "skip")
+            sheet = box(a, b, z1 + dz, c, d, z2 + dz, "skip", top=self.FALLS[1] if z2 < 0 else "skip")
             k = (z2 - z1) / 128                             # its picture goes once from the top to the bottom
-            sheet[1] = re.sub(r" skip .*", f" water_fall 0 {(z2 + dz) / k:.3f} 0 1 {k:.5f}", sheet[1])
+            sheet[1] = re.sub(r" skip .*", f" {self.FALLS[0]} 0 {(z2 + dz) / k:.3f} 0 1 {k:.5f}", sheet[1])
             self.brush_ents.append(("qdc_curtain", {}, [sheet]))
 
 

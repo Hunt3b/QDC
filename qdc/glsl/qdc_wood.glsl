@@ -4,6 +4,7 @@
 !!permu FOG
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
+!!cvarv qdc_cut_turn
 !!samps diffuse
 !!samps =FULLBRIGHT fullbright
 
@@ -17,6 +18,7 @@
 
 uniform float cvar_qdc_cut_ahead;
 uniform float cvar_qdc_cut_drop;
+uniform vec3 cvar_qdc_cut_turn;      // the camera has swung round (csqc/views.qc): cos and sin of how far, and how flat it looks
 
 varying vec2 tc;
 varying vec3 light;
@@ -34,6 +36,7 @@ void main()
 	tc = v_texcoord;
 	vec3 at = (m_model * vec4(w, 1.0)).xyz, eye = (m_model * vec4(e_eyepos, 1.0)).xyz;
 	rel.xyz = at - eye;
+	rel.xy = vec2(cvar_qdc_cut_turn.x * rel.x + cvar_qdc_cut_turn.y * rel.y, cvar_qdc_cut_turn.x * rel.y - cvar_qdc_cut_turn.y * rel.x);
 	rel.w = rel.z + cvar_qdc_cut_drop;
 	light *= 0.75 + 0.75 * smoothstep(0.0, 190.0, w.z);     // dark underneath
 }

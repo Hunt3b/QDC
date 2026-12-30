@@ -3,7 +3,8 @@
 // hero comes into an area the camera turns to the side from which the least of its floor is
 // behind something, the floor round the hero before all, and stays there until the next one. It doesn't turn in a fight, nor while
 // a mouse button is held: the pointer would slide over the floor. A key turns it by hand, and
-// then it stays so for that area. QDC's own maps were built to be seen from the south.
+// then it stays so for that area. QDC's own maps were built to be
+// seen from the south; what the camera does in them is in views.qc.
 #define TURN_TIME 0.9            // how long a turn takes
 #define TURN_CALM 2              // how long after the last blow
 #define TURN_SPOTS 160
@@ -163,7 +164,8 @@ void Turn_Update()
 {
 	if (!areas_n)
 	{
-		cam_yaw = 90;
+		Views_Update();
+		cam_yaw = 90 + view_yaw;
 		return;
 	}
 	float hp = getstatf(STAT_HEALTH), hits = getstatf(STAT_QDC_HITCOUNT), a, k;

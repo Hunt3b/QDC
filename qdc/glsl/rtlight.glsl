@@ -9,6 +9,7 @@
 !!cvardf r_glsl_pcf
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
+!!cvarv qdc_cut_turn
 !!cvarf qdc_relief
 !!cvarv qdc_seen_old
 !!cvarv qdc_seen_new
@@ -87,6 +88,7 @@
 // them back in as a coloured ghost. The sums are those of defaultwall.glsl.
 uniform float cvar_qdc_cut_ahead;
 uniform float cvar_qdc_cut_drop;
+uniform vec3 cvar_qdc_cut_turn;      // the camera has swung round (csqc/views.qc): cos and sin of how far, and how flat it looks
 uniform float cvar_qdc_relief;       // 0 = flat
 varying vec3 to_eye;
 varying vec4 cut;            // north, height, limit, east
@@ -199,10 +201,11 @@ t = normalize(t);
 	vec4 at_w = m_model * vec4(v_position.xyz - vec3(v_normal.xy, 0.0) * 6.0, 1.0);
 	where = vec3(at_w.xy, (m_model[3].z < -400.0) ? 1.0 : 0.0);
 	vec3 rel = v_position.xyz - e_eyepos;
-	cut.x = (cvar_qdc_cut_ahead > 0.0) ? rel.y - cvar_qdc_cut_ahead : 9999.0;
+	vec2 swung = vec2(cvar_qdc_cut_turn.x * rel.x + cvar_qdc_cut_turn.y * rel.y, cvar_qdc_cut_turn.x * rel.y - cvar_qdc_cut_turn.y * rel.x);
+	cut.x = (cvar_qdc_cut_ahead > 0.0) ? swung.y - cvar_qdc_cut_ahead : 9999.0;
 	cut.y = rel.z + cvar_qdc_cut_drop;
 	cut.z = (dot(m_model[3].xyz, m_model[3].xyz) > 1.0 && m_model[3].z > -400.0) ? 72.0 : 12.0;
-	cut.w = rel.x;
+	cut.w = swung.x;
 	vec3 to_e = e_eyepos - w.xyz;
 	to_eye = vec3(dot(to_e, s), dot(to_e, t), dot(to_e, n));
 	cut_floor = (m_model[3].z < -2155.0) ? 2.0 : ((v_normal.z > 0.7 && cut.y < 105.0) || m_model[3].z < -2100.0) ? 1.0 : 0.0;
@@ -357,6 +360,7 @@ vec2 relief(vec2 at, vec3 here)
 // is a clean one, with a dark rim: anything half there would have to be a pattern of
 // dots, and that shimmers with every step.
 uniform float cvar_qdc_cut_open;
+vec2 swing_back(vec2 p) { return vec2(cvar_qdc_cut_turn.x * p.x - cvar_qdc_cut_turn.y * p.y, cvar_qdc_cut_turn.y * p.x + cvar_qdc_cut_turn.x * p.y); }
 float chip(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float broken(vec2 p)
 {
@@ -369,13 +373,13 @@ float window(float east, float north, float high)
 		return 99.0;
 	// (less of it towards the camera: there is only rock there. Outdoors it is narrower:
 	// a cliff to one side hides nobody, and has nothing in it)
-	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * 0.84 - 24.0);
+	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * cvar_qdc_cut_turn.z - 24.0);
 	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
 	float d = length(off) - 112.0 * cvar_qdc_cut_open;
 	if (d < 20.0)
 	{
 		// Broken stone, not a circle. The breaks belong to the place, so they stay put.
-		vec2 at = vec2(east, north + high * 0.84 + cvar_qdc_cut_ahead) + cut_eye;
+		vec2 at = swing_back(vec2(east, north + high * cvar_qdc_cut_turn.z + cvar_qdc_cut_ahead)) + cut_eye;
 		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
 	}
 	// (and rocks beside the hero stay whole out there: only what is south of them is in the way)
@@ -384,7 +388,7 @@ float window(float east, float north, float high)
 // Pillars and raised floors only open where they cover the hero. Low things never do.
 float peephole(float east, float north, float high)
 {
-	return (north > 40.0 || high < 44.0) ? 99.0 : length(vec2(east, (high - 24.0 + north * 1.19) * 0.7)) - 46.0;
+	return (north > 40.0 || high < 44.0) ? 99.0 : length(vec2(east, (high - 24.0 + north / cvar_qdc_cut_turn.z) * 0.7)) - 46.0;
 }
 float rim(float d) { return mix(0.3, 1.0, smoothstep(0.0, 14.0, d)); }
 float seen_bit(vec3 m, float c)

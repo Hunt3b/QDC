@@ -187,3 +187,16 @@ water_fall
 		blendfunc gl_one gl_one_minus_src_alpha
 	}
 }
+
+// the same, of something hotter
+lava_fall
+{
+	cull disable
+	surfaceparm nodlight
+	surfaceparm nomarks
+	{
+		program qdc_fall#LAVA
+		map $diffuse
+		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
