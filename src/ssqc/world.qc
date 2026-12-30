@@ -22,6 +22,7 @@ void Precache_All()
 	precache_model("progs/qdc_carcass.mdl");
 	precache_sound("qdc/heartbeat.ogg");
 	precache_sound("qdc/nemesis.ogg");
+	precache_sound("qdc/legend.ogg");
 	precache_sound("qdc/bell.ogg");
 	precache_sound("qdc/bleat.ogg");
 	precache_sound("qdc/lamb.ogg");
@@ -233,6 +234,7 @@ void worldspawn()
 	clientstat(STAT_QDC_SEEN2, EV_FLOAT, qdc_seen2);
 	clientstat(STAT_QDC_SEEN3, EV_FLOAT, qdc_seen3);
 	clientstat(STAT_QDC_AREAS, EV_FLOAT, qdc_areas);
+	Tower_Stats();
 	Areas_Init();
 	clientstat(STAT_QDC_RULES, EV_FLOAT, qdc_rulestat);
 
@@ -268,6 +270,7 @@ void StartFrame()
 	Heroes_Frame();
 	Worth_Frame();
 	Rules_Frame();
+	Leave_Frame();
 	Nem_Frame();
 	Count_Monsters();
 	Fx_Frame();
@@ -281,6 +284,8 @@ void StartFrame()
 		Rime_Frame();
 	if (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE)
 		Clints_Frame();
+	if (place_num == PLACE_TOWER)
+		Tower_Frame();
 	if (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE || Place_Gorged(place_num))
 		Gorge_Frame();
 	Wcc_Frame();

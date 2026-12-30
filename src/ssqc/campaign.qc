@@ -25,6 +25,7 @@ string Level_Map(float n)
 	if (n == PLACE_CLINTS) return "qdc_clints";
 	if (n == PLACE_GRIKE) return "qdc_grike";
 	if (n == PLACE_SLIP) return "e1m1";
+	if (n == PLACE_TOWER) return "qdc_tower";
 	return "qdc_village";
 }
 
@@ -58,6 +59,7 @@ string Level_Name(float n)
 	if (n == PLACE_CLINTS) return "The Clints";
 	if (n == PLACE_GRIKE) return "The Grike";
 	if (n == PLACE_SLIP) return "The Slipgate Complex";
+	if (n == PLACE_TOWER) return "Crake Tower";
 	return "Hallowmere";
 }
 
@@ -416,6 +418,7 @@ void Nem_Wounds();
 void Prize_Leave();        // quests.qc
 void Clints_Leave();       // clints.qc
 float Place_Bottom();      // ropes.qc
+float Tower_Fell(entity p);  // tower.qc
 void Level_Change()
 {
 	Prize_Leave();
@@ -502,31 +505,10 @@ string Cave_Onward(float n)
 	return (n >= PLACE_POST) ? "\n\nBack out into the wind" : "\n\nBack up into the trees";
 }
 
-void Exit_Think()
+// Once everybody is ready (leave.qc)
+void Exit_Go()
 {
-	self.nextthink = time + 0.1;
-	if (self.targetname != "" && !self.trap_state)
-		return;      // not open yet
-	float a = time * 4, i;
-	for (i = 0; i < 3; i++)
-	{
-		float ang = a + i * 2.09;
-		particle(self.origin + [cos(ang) * 44, sin(ang) * 44, -18 + random() * 60], '0 0 1', 145, 4);
-	}
-	if (level_ending)
-		return;
-	entity p = Player_Near(self.origin, 54);
-	if (!p)
-		return;
-	if (!p.qdc_class)
-	{
-		if (time > self.pain_finished)
-		{
-			self.pain_finished = time + 3;
-			centerprint(p, "Choose a class first:\nclick one of the cards, or press 1 to 4");
-		}
-		return;
-	}
+	entity p = leave_by;
 	float to = level_num + 1;
 	if (delve_on)
 		to = Delve_Onward();
@@ -557,6 +539,44 @@ void Exit_Think()
 	Level_Goto(to, FALSE, level_num ? 4 : 1.2);
 }
 
+// Where it goes, for the question. Nothing has happened yet
+string Exit_To()
+{
+	if (delve_on)
+		return (delve_floor < delve_floors) ? sprintf("floor %g of %g", delve_floor + 1, delve_floors) : Level_Name(delve_from);
+	if (Place_Cave(level_num))
+		return Level_Name(Place_Next(level_num));
+	return Level_Name((level_num < 4) ? level_num + 1 : 0);
+}
+
+void Exit_Think()
+{
+	self.nextthink = time + 0.1;
+	if (self.targetname != "" && !self.trap_state)
+		return;      // not open yet
+	float a = time * 4, i;
+	for (i = 0; i < 3; i++)
+	{
+		float ang = a + i * 2.09;
+		particle(self.origin + [cos(ang) * 44, sin(ang) * 44, -18 + random() * 60], '0 0 1', 145, 4);
+	}
+	if (level_ending)
+		return;
+	entity p = Player_Near(self.origin, 54);
+	if (!p)
+		return;
+	if (!p.qdc_class)
+	{
+		if (time > self.pain_finished)
+		{
+			self.pain_finished = time + 3;
+			centerprint(p, "Choose a class first:\nclick one of the cards, or press 1 to 4");
+		}
+		return;
+	}
+	Leave_At(54, Exit_To(), level_num ? sprintf("Secrets %g of %g", secrets_found, secrets_total) : "", Exit_Go);
+}
+
 void Exit_Used(entity activator)
 {
 	self.trap_state = 1;
@@ -574,7 +594,7 @@ void qdc_exit()
 }
 
 // ---------------------------------------------------------------------------
-// Checkpoints: a dead brazier that lights when you reach it.
+// Checkpoints: a dead brazier that lights when you reach it. Key: height = how near
 // ---------------------------------------------------------------------------
 void Checkpoint_Think()
 {
@@ -584,7 +604,7 @@ void Checkpoint_Think()
 		particle(self.origin + [crandom() * 8, crandom() * 8, 24], '0 0 4', 234, 6);
 		return;
 	}
-	entity p = Player_Near(self.origin, 90);
+	entity p = Player_Near(self.origin, self.height ? self.height : 90);
 	if (!p || self.trap_state)
 		return;
 	self.trap_state = 1;
@@ -638,7 +658,7 @@ void qdc_trigger()
 void Player_CheckHazard()
 {
 	float c = Contents_At(self.origin - '0 0 20');
-	float fell = (self.origin_z < Place_Bottom());
+	float fell = (self.origin_z < Place_Bottom() || Tower_Fell(self));
 	if (c == CONTENT_LAVA || c == CONTENT_SLIME || fell)
 	{
 		if (c == CONTENT_LAVA)

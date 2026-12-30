@@ -40,7 +40,7 @@ void Player_Respawn()
 	self.takedamage = DAMAGE_AIM;
 	self.solid = SOLID_SLIDEBOX;
 	self.movetype = MOVETYPE_WALK;
-	self.flags = FL_CLIENT;
+	self.flags = FL_CLIENT | (self.flags & FL_GODMODE);
 	self.deadflag = DEAD_NO;
 	self.th_pain = Player_Pain;
 	self.th_die = Player_Die;
@@ -97,6 +97,7 @@ void ClientConnect()
 {
 	if (place_num == PLACE_TITLE)
 		return;
+	Leave_Forget(self);
 	Hero_Blank(self);
 	Hero_FromParms();
 	bprint(self.netname, " joined\n");
@@ -109,6 +110,7 @@ void ClientDisconnect()
 		Title_Gone();
 		return;
 	}
+	Leave_Gone(self);
 	// They have their hero as they were at the last save, and what is newer waits here.
 	Save_Write();
 	entity e;

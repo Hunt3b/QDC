@@ -4,10 +4,11 @@
 // the host can change, and the keys (keys.qc). While it's open you can also drag the
 // minimap anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 35
+#define SET_COUNT 37
 #define SET_FILE "qdc_settings.txt"
 
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);   // hud.qc
+void Notice_Sample(float x, float bottom, float room, float u);           // notices.qc
 var float autocvar_qdc_help = 1;   // show the controls in the corner (set to 0 to hide)
 float set_drag;          // what the mouse is holding: 0 nothing, 1..n a slider, 100 the minimap
 vector set_grab;         // where on the minimap it was grabbed
@@ -55,6 +56,8 @@ string Set_Name(float i)
 	case 31: return "Good and bad effects";
 	case 32: return "Keep mouse in the window";
 	case 33: return "Screen";
+	case 36: return "Message size";
+	case 37: return "Message time";
 	}
 	return "";
 }
@@ -96,6 +99,8 @@ string Set_Cvar(float i)
 	case 32: return "qdc_mouselock";
 	case 34: return "qdc_water";
 	case 35: return "qdc_cam_turn";
+	case 36: return "qdc_msg_size";
+	case 37: return "qdc_msg_time";
 	case 33: return "vid_fullscreen";        // the engine's own: 0 a window, 1 fullscreen, 2 borderless
 	}
 	if (i == SET_COUNT + 4) return "qdc_pass";          // the host's rule (ssqc/rules.qc)
@@ -124,6 +129,8 @@ vector Set_Range(float i)
 	case 24: return '0.1 1 0';
 	case 25: return [BIG_NEAR, BIG_FAR, 0];
 	case 29: return '0.85 1.3 0';
+	case 36: return '0.7 1.6 0';
+	case 37: return '0.5 2.5 0';
 	case 33: return '0 2 3';
 	}
 	return '0 1 1';
@@ -236,6 +243,8 @@ void Set_Reset()
 	cvar_set("qdc_edges", "0");
 	cvar_set("qdc_sharp", "1");
 	cvar_set("qdc_text", "1");
+	cvar_set("qdc_msg_size", "1");
+	cvar_set("qdc_msg_time", "1");
 	cvar_set("qdc_xray", "1");
 	cvar_set("qdc_signs", "1");
 	cvar_set("qdc_mouselock", "1");
@@ -272,7 +281,7 @@ string Tab_Rows(float t)
 	{
 	case TAB_VIEW: return "6 5 35 7 12 13";
 	case TAB_MAP: return "1 2 3 4 24 25";
-	case TAB_SCREEN: return "29 15 16 17 8 11";
+	case TAB_SCREEN: return "29 36 37 15 16 17 8 11";
 	case TAB_GRAPHICS: return "33 10 28 19 20 34 21 22 23 26 27";
 	case TAB_PLAY: return "14 32 30 31 18 9";
 	}
@@ -283,6 +292,7 @@ string Tab_Hint(float t)
 	switch (t)
 	{
 	case TAB_VIEW: return "The mouse wheel changes the distance as well";
+	case TAB_SCREEN: return "Messages tell you what happens. The shortest still leave time to read them";
 	case TAB_MAP: return "Drag the small map to move it. Alt and the wheel zoom the big one";
 	case TAB_GRAPHICS: return "If it runs slowly: extra effects, shadows, water and relief cost the most";
 	case TAB_PLAY: return "Red shapes are monsters after you, behind something that hides them";
@@ -377,7 +387,7 @@ void Set_Credits(vector o, float wide, float u)
 		case 0: t = "QDC"; s = "Code, art and music: MIT licence, copyright (c) 2026 QDC contributors."; break;
 		case 1: t = "Engine"; s = "FTEQW by the FTE team, GNU GPL version 2. The shader for moving lights is adapted from it, under the same licence."; break;
 		case 2: t = "Wall and floor textures"; s = "Based on LibreQuake, copyright (c) 2019-2023 contributors to the LibreQuake project. BSD licence."; break;
-		case 3: t = "Lettering"; s = "Barlow Semi Condensed, copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1."; break;
+		case 3: t = "Lettering"; s = "Barlow Semi Condensed, copyright 2017 The Barlow Project Authors. On the map of the country, IM Fell English, copyright 2010 Igino Marini. SIL Open Font License 1.1."; break;
 		case 4: t = "Voices"; s = "Made with the speech synthesiser Kokoro. They are nobody's real voice."; break;
 		case 5: t = "Quake"; s = "QDC is an unofficial fan mod. Quake is a trademark of id Software. QDC is not made, checked or supported by id Software, and contains none of its game files."; break;
 		}
@@ -390,7 +400,7 @@ void Set_Credits(vector o, float wide, float u)
 float key_hover;
 void Set_Keys(vector o, float wide, float u)
 {
-	float a, half = ceil((ACT_COUNT - 1) / 2), colw = wide / 2 - 5 * u, rh = 13.1 * u, k;
+	float a, half = ceil((ACT_COUNT - 1) / 2), colw = wide / 2 - 5 * u, rh = min(13.1, 197 / half) * u, k;
 	key_hover = 0;
 	for (a = 1; a < ACT_COUNT; a++)
 	{
@@ -398,7 +408,7 @@ void Set_Keys(vector o, float wide, float u)
 		Inv_Text(p + [0, 2.2 * u, 0], Act_Name(a), Text_Fit(Act_Name(a), 6.2 * u, colw - 81 * u), '0.9 0.83 0.7');
 		for (k = 0; k < 2; k++)
 		{
-			vector b = p + [colw - (k ? 38 : 78) * u, 0, 0], bs = [37 * u, 11.4 * u, 0];
+			vector b = p + [colw - (k ? 38 : 78) * u, 0, 0], bs = [37 * u, rh - 1.2 * u, 0];
 			float over = Inv_CursorIn(b, bs), id = a + k * 100, wait = (key_wait == id);
 			if (over)
 				key_hover = id;
@@ -525,6 +535,8 @@ void Set_Draw(float w, float h, float u)
 				drawfill(p + [s_x * fr - 1.5 * u, -2 * u, 0], [3 * u, s_y + 4 * u, 0], '0.95 0.84 0.62', 1, 0);
 			Inv_Text([p_x + s_x + 8 * u, p_y, 0], Set_Value(i, v), 7.2 * u, '1 0.92 0.75');
 		}
+		if (set_tab == TAB_SCREEN)
+			Notice_Sample(set_left + Set_Wide() / 2, set_pos_y + set_size_y - 36 * u, Set_Wide() - 50 * u, u);
 	}
 
 	string say = (set_said != "" && time < set_saidat + 6 && time >= set_saidat) ? set_said : Tab_Hint(set_tab);

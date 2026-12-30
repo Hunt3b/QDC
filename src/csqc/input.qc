@@ -14,7 +14,9 @@
 //   Wheel                      look from closer or further off
 //   Space                      jump
 //   Alt                        show the names of everything lying about, while held
-//   Alt + wheel                more or less of the big map, while that is up
+//   Alt + wheel                more or less of the big map, while that is up. Out past its
+//                              end is the map of the whole country (worldmap.qc)
+//   J                          that one, from anywhere
 //   W A S D                    walk directly (optional; overrides clicking). The
 //                              left button then only attacks, toward the cursor,
 //                              and you keep walking while you do
@@ -87,7 +89,15 @@ float Input_MapZoom(float k, float act)
 	float in = (k == K_MWHEELUP || act == ACT_ZOOMIN);
 	if (!map_alt || !Map_BigShown() || !(in || k == K_MWHEELDOWN || act == ACT_ZOOMOUT))
 		return FALSE;
-	Map_BigZoom(in ? 1 / 1.12 : 1.12);
+	if (time < world_shut + 0.35 && time >= world_shut)
+		return TRUE;                // the rest of the turn that closed the other one
+	if (!in && autocvar_qdc_big_tiles >= BIG_FAR)
+		World_Beyond();
+	else
+	{
+		world_edge = 0;
+		Map_BigZoom(in ? 1 / 1.12 : 1.12);
+	}
 	names_off = TRUE;               // the names would cover it. They are back at the next press of Alt
 	zoom_saved = time + 1.5;
 	return TRUE;
@@ -118,7 +128,7 @@ float Input_Key(float k)
 		return TRUE;
 	if (Sheet_Key(k, act) || Talk_Key(k, act))
 		return TRUE;
-	if (Input_MapZoom(k, act))
+	if (World_Key(k, act, map_alt) || Input_MapZoom(k, act))
 		return TRUE;
 	if (k == K_ESCAPE && (set_open || inv_open || sk_open))
 	{
@@ -173,6 +183,9 @@ float Input_Key(float k)
 			Set_Save();
 		inv_open = sk_open = FALSE;
 		return TRUE;
+	case ACT_WORLD:
+		World_Open();
+		return TRUE;
 	case ACT_BIGMAP:
 		Map_Toggle();
 		return TRUE;
@@ -215,6 +228,8 @@ float Input_Key(float k)
 float Title_Key(float k, float c);      // title.qc
 float ti_ctrl;                          // Ctrl is down, on the title screen
 float Panel_Key(float k, float c);      // panel.qc
+float Leave_Key(float k);               // leave.qc
+float Leave_Click(float button);
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
 	switch (evtype)
@@ -234,7 +249,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			map_alt = TRUE;
 		if (title_on)
 			return Title_Key(scanx, chary);
-		if (Panel_Key(scanx, chary))
+		if (Panel_Key(scanx, chary) || Leave_Key(scanx))
 			return TRUE;
 		if (scanx == K_MOUSE1 || scanx == K_MOUSE2)
 		{
@@ -242,7 +257,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			// Clicks on the inventory screen, class cards or loot labels come first.
 			if (key_wait && scanx != K_MOUSE1 && Set_Key(scanx))
 				return TRUE;
-			if (Set_Click(b))
+			if (Leave_Click(b) || World_Click() || Set_Click(b))
 				return TRUE;
 			if (Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
@@ -381,15 +396,24 @@ void Input_First()
 		speed = getstatf(STAT_QDC_MOVESPEED) * 0.75;      // no sprinting while you swing
 	input_movevalues = (keys != '0 0 0' && !set_open) ? normalize(keys) * speed : '0 0 0';
 	input_buttons = set_open ? 8 : ((attack ? 1 : 0) | jump | (fire ? 4 : 0) | 8);   // 8 tells the server we aim by looking
-	input_cursor_screen = '0 0 0';
+	// (with a window open the pointer is about: that somebody moves it says they are there, ssqc/leave.qc)
+	input_cursor_screen = cam_look ? '0 0 0' : [cursor_pos_x / screen_size_x * 2 - 1, cursor_pos_y / screen_size_y * 2 - 1, 0];
 	input_cursor_trace_start = cam_origin;
 	input_cursor_trace_endpos = cursor_world;
 	input_cursor_entitynumber = 0;
 }
 
 // Called once for every input packet sent to the server.
+float Scene_T();              // crake.qc
 void Input_Frame()
 {
+	if (Scene_T())
+	{
+		input_movevalues = '0 0 0';
+		input_buttons = input_buttons & 2;      // (a jump skips the rest of it)
+		has_dest = lock_ent = pending_swing = mouse1_clicked = FALSE;
+		return;
+	}
 	if (cam_first)
 	{
 		Input_First();

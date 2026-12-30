@@ -18,6 +18,7 @@ float Mon_Big(float t);
 
 void Gore_Precache()
 {
+	precache_model("progs/qdc_cleaver.mdl");           // (the Carver throws his)
 	float i, n = tokenize("knight hellknight soldier enforcer dog zombie ogre scrag fiend spawn vore shambler husk crab treant floater marine horror stone splat");
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_gib_", argv(i), ".mdl"));

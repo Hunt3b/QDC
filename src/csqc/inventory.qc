@@ -10,6 +10,7 @@ string boss_name;
 void Sense_Read();              // grafts.qc
 void Sign_Read();               // signs.qc
 void Mark_Read();
+void Tower_Read();
 void Down_Read();
 void Note_Read();
 void Panel_Read();
@@ -94,6 +95,7 @@ void Hero_Asked();
 void Stash_Remove(float ent);
 float stash_count;
 
+void Leave_Read();           // leave.qc
 // Server -> client messages
 void CSQC_Parse_Event()
 {
@@ -144,10 +146,14 @@ void CSQC_Parse_Event()
 		Sign_Read();
 	else if (type == EVT_MARK)
 		Mark_Read();
+	else if (type == EVT_TOWER)
+		Tower_Read();
 	else if (type == EVT_DOWN)
 		Down_Read();
 	else if (type == EVT_PANEL)
 		Panel_Read();
+	else if (type == EVT_LEAVE)
+		Leave_Read();
 	else if (type == EVT_NOTE)
 		Note_Read();
 	else if (type == EVT_HUNTERS)

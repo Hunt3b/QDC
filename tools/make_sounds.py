@@ -12,7 +12,7 @@ import sys
 
 import numpy as np
 
-from make_music import SR, band, jingle, said, whisper, whistled
+from make_music import SR, band, jingle, monk, said, whisper, whistled
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "sound", "qdc")
 
@@ -462,7 +462,62 @@ def mine():
     save("king3", room(rng, x * shape(len(x), .04, 1.8), 2.6, .5, 50, 2600))
 
 
+def storm():
+    """Rain on stone, to be started every four seconds (it swells and fades over eight), a clap of
+    thunder close by, and one that only rolls."""
+    rng = np.random.default_rng(77)
+    n = 8 * SR
+    t = np.arange(n) / SR
+    x = band(rng.normal(0, 1, n), 500, 6500) * .5 + band(rng.normal(0, 1, n), 120, 500) * .5
+    for _ in range(900):                                    # drops near enough to tell apart
+        d = np.arange(int(.03 * SR)) / SR
+        put(x, rng.uniform(0, 7.9), np.sin(2 * np.pi * rng.uniform(900, 3200) * d) * np.exp(-160 * d) * rng.uniform(.1, .6))
+    save("rain", x * np.sin(np.pi * t / 8) ** 2)
+    for name, dur, near in (("thunder1", 5.5, 1), ("thunder2", 6.5, 0)):
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        x = np.zeros(n)
+        for k in range(16):                                 # it comes from all along the bolt
+            at = 0 if not k else rng.uniform(.05, dur * .55)
+            m = n - int(at * SR)
+            u = np.arange(m) / SR
+            put(x, at, band(rng.normal(0, 1, m), 28, 170) * np.minimum(1, u * (40 if near else 5)) * np.exp(-u * 1.6) * rng.uniform(.4, 1) * (1 - at / dur))
+        if near:
+            for at in (0, .05, .13, .21):
+                m = int(.5 * SR)
+                u = np.arange(m) / SR
+                put(x, at, band(rng.normal(0, 1, m), 200, 5000) * np.exp(-u * 14) * rng.uniform(.5, 1))
+        save(name, np.tanh(x / np.abs(x).max() * 1.8) * np.minimum(1, (dur - t) * 1.5))
+
+
+def legend():
+    """A legendary falls: the floor is struck, light goes up out of it, and bells and voices
+    stay behind in D, open and bright."""
+    rng = np.random.default_rng(1217)
+    n = int(4.2 * SR)
+    s = np.arange(n) / SR
+    x = np.zeros(n)
+    put(x, 0, thud(41, 1.1, 1.5))                                          # the blow
+    put(x, 0, knock(rng, .3, 60, 900, 16, .7))
+    m = int(.9 * SR)                                                       # and the light going up
+    q = np.arange(m) / SR
+    air = sum(band(rng.normal(0, 1, m), f, f * 1.9) * np.exp(-((q - at) / .13) ** 2) for f, at in ((300, .07), (800, .17), (2000, .29), (4600, .42)))
+    put(x, 0, air / np.abs(air).max() * .55)
+    for at, f, g in ((.03, 293.66, .62), (.13, 440, .5), (.23, 587.33, .5), (.33, 739.99, .46), (.45, 880, .42), (.6, 1174.66, .4)):
+        t = np.arange(int(3.4 * SR)) / SR                                  # bells, climbing with it
+        ring = sum(a * np.sin(2 * np.pi * f * k * (1 + det) * t + k) * np.exp(-d * t)
+                   for k, a, d in ((1, 1, 1.3), (2, .5, 2), (2.76, .3, 3.2), (4.07, .16, 5), (5.4, .1, 8)) for det in (-.0009, .0011))
+        put(x, at, ring * .5 * g * np.minimum(1, t * 900))
+    v = sum(g * monk(k, 3.2, rng, "a") for k, g in ((50, 1), (57, .8), (62, .8), (66, .5), (69, .45)))
+    put(x, .12, v / np.abs(v).max() * .5)
+    x = room(rng, x * np.clip((4.2 - s) / 1.4, 0, 1), 2.4, .5, 120, 6500)
+    save("legend", np.tanh(x / np.abs(x).max() * 1.7) * np.clip((len(x) - np.arange(len(x))) / (1.2 * SR), 0, 1))
+
+
 def main():
+    if sys.argv[1:] == ["legend"]:
+        legend()
+        return
     if sys.argv[1:] == ["mine"]:
         os.makedirs(OUT, exist_ok=True)
         mine()
@@ -497,7 +552,7 @@ def main():
     bleat("bleat", 5, 2.2, 92, .5, 4)
     bleat("lamb", 8, .75, 236, .3, 2)
     horn("horn", 51, 4.2, 82, .7), deep(), beam(), whorl()
-    traps(), bows(), hawking()
+    traps(), bows(), hawking(), legend()
     for i, (line, slower) in enumerate((("w_help", 1.5), ("m_letdie", 1.7), ("w_skin", 1.6), ("m_killme", 1.8))):
         rng = np.random.default_rng(900 + i)
         n = int(5.5 * SR)

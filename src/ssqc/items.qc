@@ -52,6 +52,8 @@ void Clock_Set(float h);      // clock.qc
 
 void Team_Print(string s);
 string Leg_Name(float l);
+void Tower_Skip(float n);       // tower.qc
+float Made_Bite(entity by);     // crake.qc
 float Set_Of(float l);        // sets.qc
 string Set_Piece(float l);
 string Set_Lines(entity it);
@@ -1355,6 +1357,10 @@ void Inv_Send(entity p)
 
 void Graft_Hands(entity p);        // grafts.qc
 void Stash_Untold(entity p);       // stash.qc
+#ifdef TOWER_TEST
+void Pilot_Ready(entity p, float lv);
+void Pilot_Start(entity p, float on);
+#endif
 void Inv_Changed(entity p)
 {
 	Graft_Hands(p);
@@ -1418,6 +1424,7 @@ void Worth_Frame()
 		worth_more = FALSE;
 }
 
+.float leg_fell;             // a legendary: when it fell (Legend_Falls)
 float Loot_Send(entity to, float sendflags)
 {
 	if (self.classname != "loot")
@@ -1429,7 +1436,7 @@ float Loot_Send(entity to, float sendflags)
 	WriteCoord(MSG_ENTITY, self.origin_z);
 	WriteByte(MSG_ENTITY, self.loot_kind);
 	WriteByte(MSG_ENTITY, self.it_base);
-	WriteByte(MSG_ENTITY, self.it_rarity);
+	WriteByte(MSG_ENTITY, self.it_rarity + ((self.leg_fell && time < self.leg_fell + 1) ? LOOT_FELL : 0));
 	WriteByte(MSG_ENTITY, (self.loot_kind == LOOT_ITEM) ? Inv_Worth(to, self) : 0);
 	WriteByte(MSG_ENTITY, worth_pct + 128);
 	if (self.loot_kind == LOOT_GOLD)
@@ -1683,6 +1690,7 @@ vector Loot_Settle(entity l, vector org)
 void Loot_Place(entity l, vector org)
 {
 	l.classname = "loot";
+	l.leg_fell = 0;
 	l.owner = world;
 	l.it_equip = 0;
 	setmodel(l, Item_Model(l.loot_kind, l.it_base));
@@ -1764,18 +1772,32 @@ void Player_Give(entity p, float kind)
 	sound(p, CHAN_ITEM, "weapons/lock4.wav", 0.8, ATTN_NORM);
 }
 
+// A legendary comes out of a monster or a chest. Everybody hears it, and sees the light go up
+// (csqc/legend.qc). One that a hero puts down only has the light standing over it.
+float leg_rang;
+string leg_told;             // what it was, for whoever has more to say the same moment (Set_Announce)
+void Legend_Falls(entity it)
+{
+	if (it.it_rarity != RARITY_LEGENDARY)
+		return;
+	it.leg_fell = time;
+	Glory(it.origin, 60);
+	if (time > leg_rang + 0.3 || time < leg_rang)        // two at once ring once
+	{
+		leg_rang = time;
+		sound(it, CHAN_AUTO, "qdc/legend.ogg", 1, ATTN_NONE);
+	}
+	leg_told = it.netname;
+	Team_Print(strcat("A legendary falls\n\n", it.netname));
+}
+
 void Loot_Drop(entity it, vector org)
 {
 	it.loot_kind = LOOT_ITEM;
 	Loot_Place(it, org + [crandom() * 24, crandom() * 24, 8]);
 	if (it.it_rarity == RARITY_ACCURSED)
 		particle(it.origin, '0 0 4', 145, 60);   // a purple puff for the good stuff
-	if (it.it_rarity == RARITY_LEGENDARY)
-	{
-		Glory(it.origin, 60);
-		sound(it, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
-		Team_Print(strcat("A legendary falls\n\n", it.netname));
-	}
+	Legend_Falls(it);
 }
 
 // How strong a hero is, all in one number
@@ -2298,6 +2320,8 @@ void Goto_Plan()
 }
 
 void Title_Go(entity p, string what);     // title.qc
+void Leave_Command(entity p, float yes);  // leave.qc
+void Leave_Forget(entity p);
 void SV_ParseClientCommand(string cmd)
 {
 	float n = tokenize(cmd);
@@ -2308,6 +2332,11 @@ void SV_ParseClientCommand(string cmd)
 			Title_Go(self, argv(1));
 		else
 			clientcommand(self, cmd);     // "drop" is one: without it nobody hears that somebody left
+		return;
+	}
+	if (c == "qdc_leave")
+	{
+		Leave_Command(self, stof(argv(1)));
 		return;
 	}
 	if (c == "qdc_use" || c == "qdc_drop")
@@ -2429,6 +2458,7 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_hello")
 	{
+		Leave_Forget(self);
 		Inv_Unsent(self);            // their screen has only just begun
 		Inv_Send(self);
 		return;
@@ -2507,6 +2537,25 @@ void SV_ParseClientCommand(string cmd)
 		Inv_Changed(self);
 		return;
 	}
+#ifdef TOWER_TEST            // (only in a build made with -DTOWER_TEST: nobody who plays has these)
+	if (c == "qdc_ready" && cvar("sv_cheats"))
+	{
+		Pilot_Ready(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_pilot" && cvar("sv_cheats"))
+	{
+		Pilot_Start(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_bite" && cvar("sv_cheats") && Made_Bite(self))
+		return;           // (testing: a fifth of what the doctor made)
+	if (c == "qdc_storey" && cvar("sv_cheats") && place_num == PLACE_TOWER)
+	{
+		Tower_Skip(stof(argv(1)));       // (testing: 1 the lift, 2 the climb, 3 the roof)
+		return;
+	}
+#endif
 	if (c == "qdc_goto" && cvar("sv_cheats"))
 	{
 		// Testing: stand in front of the nth thing of a class, or with a model:
