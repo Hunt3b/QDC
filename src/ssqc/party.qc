@@ -63,7 +63,8 @@ var float autocvar_qdc_boss_least = 200;     // 0 = no such thing
 .float pace, pace_room, pace_time;
 
 // A long fight has to be one you can get through. Each time a boss has lost another quarter,
-// everybody gets some health back and finds a medkit at their feet, and the team has a life back, or two if it is a big one.
+// everybody gets some health back and finds a medkit at their feet, and the team has a life back,
+// or two if it is a big one. (Nobody counts lives in the open country.)
 .float pace_mark;            // quarters gone
 entity Loot_Spawn(float kind, vector org, float amount);
 void Team_Print(string s);
@@ -82,8 +83,9 @@ void Boss_Wane(entity e, float left)
 			Loot_Spawn(LOOT_POTION, p.origin + '0 30 8', 1);
 		}
 	gone = (Party_Extra() >= 2) ? 2 : 1;
-	team_lives += gone;
-	Team_Print((gone > 1) ? "It is weakening, and you take heart\n\nTwo more lives" : "It is weakening, and you take heart\n\nOne more life");
+	if (level_num)
+		team_lives += gone;
+	Team_Print(!level_num ? "It is weakening, and you take heart" : (gone > 1) ? "It is weakening, and you take heart\n\nTwo more lives" : "It is weakening, and you take heart\n\nOne more life");
 	sound(e, CHAN_AUTO, "items/protect.wav", 1, ATTN_NONE);
 }
 
