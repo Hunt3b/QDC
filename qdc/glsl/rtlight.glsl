@@ -41,27 +41,27 @@
 !!cvarv qdc_trim21
 !!cvarv qdc_trim22
 !!cvarv qdc_trim23
+!!cvarv qdc_trim24
+!!cvarv qdc_trim25
+!!cvarv qdc_trim26
+!!cvarv qdc_trim27
+!!cvarv qdc_trim28
+!!cvarv qdc_trim29
 !!cvarf qdc_areas
-!!cvarv qdc_area_lo0
-!!cvarv qdc_area_hi0
-!!cvarv qdc_area_lo1
-!!cvarv qdc_area_hi1
-!!cvarv qdc_area_lo2
-!!cvarv qdc_area_hi2
-!!cvarv qdc_area_lo3
-!!cvarv qdc_area_hi3
-!!cvarv qdc_area_lo4
-!!cvarv qdc_area_hi4
-!!cvarv qdc_area_lo5
-!!cvarv qdc_area_hi5
-!!cvarv qdc_area_lo6
-!!cvarv qdc_area_hi6
-!!cvarv qdc_area_lo7
-!!cvarv qdc_area_hi7
-!!cvarv qdc_area_lo8
-!!cvarv qdc_area_hi8
-!!cvarv qdc_area_lo9
-!!cvarv qdc_area_hi9
+!!cvarv qdc_area0
+!!cvarv qdc_area1
+!!cvarv qdc_area2
+!!cvarv qdc_area3
+!!cvarv qdc_area4
+!!cvarv qdc_area5
+!!cvarv qdc_area6
+!!cvarv qdc_area7
+!!cvarv qdc_area8
+!!cvarv qdc_area9
+!!cvarv qdc_areain0
+!!cvarv qdc_areain1
+!!cvarv qdc_areain2
+!!cvarv qdc_areain3
 !!samps diffuse normalmap specular upper lower reflectcube reflectmask
 !!samps =PCF shadowmap
 !!samps =CUBE projectionmap
@@ -236,6 +236,12 @@ uniform vec3 cvar_qdc_trim20;
 uniform vec3 cvar_qdc_trim21;
 uniform vec3 cvar_qdc_trim22;
 uniform vec3 cvar_qdc_trim23;
+uniform vec3 cvar_qdc_trim24;
+uniform vec3 cvar_qdc_trim25;
+uniform vec3 cvar_qdc_trim26;
+uniform vec3 cvar_qdc_trim27;
+uniform vec3 cvar_qdc_trim28;
+uniform vec3 cvar_qdc_trim29;
 // Each number holds both ends of the box, and x is below nothing when the tops of things go
 // too, not only their sides
 bool in_trim(vec4 p, vec3 box)
@@ -274,41 +280,49 @@ bool trimmed(vec4 p)
 	if (n > 21.5 && in_trim(p, cvar_qdc_trim21)) return true;
 	if (n > 22.5 && in_trim(p, cvar_qdc_trim22)) return true;
 	if (n > 23.5 && in_trim(p, cvar_qdc_trim23)) return true;
+	if (n > 24.5 && in_trim(p, cvar_qdc_trim24)) return true;
+	if (n > 25.5 && in_trim(p, cvar_qdc_trim25)) return true;
+	if (n > 26.5 && in_trim(p, cvar_qdc_trim26)) return true;
+	if (n > 27.5 && in_trim(p, cvar_qdc_trim27)) return true;
+	if (n > 28.5 && in_trim(p, cvar_qdc_trim28)) return true;
+	if (n > 29.5 && in_trim(p, cvar_qdc_trim29)) return true;
 	return false;
 }
 // Levels with rooms above rooms (shared/areas.qc): only what is in one of these boxes is there.
-// How far each has come out of the dark is the fraction in its first number (csqc/storeys.qc).
 uniform float cvar_qdc_areas;         // how many boxes, 0 = another sort of level
-uniform vec3 cvar_qdc_area_lo0, cvar_qdc_area_hi0;
-uniform vec3 cvar_qdc_area_lo1, cvar_qdc_area_hi1;
-uniform vec3 cvar_qdc_area_lo2, cvar_qdc_area_hi2;
-uniform vec3 cvar_qdc_area_lo3, cvar_qdc_area_hi3;
-uniform vec3 cvar_qdc_area_lo4, cvar_qdc_area_hi4;
-uniform vec3 cvar_qdc_area_lo5, cvar_qdc_area_hi5;
-uniform vec3 cvar_qdc_area_lo6, cvar_qdc_area_hi6;
-uniform vec3 cvar_qdc_area_lo7, cvar_qdc_area_hi7;
-uniform vec3 cvar_qdc_area_lo8, cvar_qdc_area_hi8;
-uniform vec3 cvar_qdc_area_lo9, cvar_qdc_area_hi9;
-float area_box(vec3 p, vec3 lo, vec3 hi)
+uniform vec3 cvar_qdc_area0;
+uniform vec3 cvar_qdc_area1;
+uniform vec3 cvar_qdc_area2;
+uniform vec3 cvar_qdc_area3;
+uniform vec3 cvar_qdc_area4;
+uniform vec3 cvar_qdc_area5;
+uniform vec3 cvar_qdc_area6;
+uniform vec3 cvar_qdc_area7;
+uniform vec3 cvar_qdc_area8;
+uniform vec3 cvar_qdc_area9;
+uniform vec3 cvar_qdc_areain0, cvar_qdc_areain1, cvar_qdc_areain2, cvar_qdc_areain3;     // how far each is out of the dark
+// Each number holds both ends of the box
+float area_box(vec3 p, vec3 box)
 {
-	vec3 a = step(vec3(floor(lo.x), lo.yz), p) * step(p, hi);
-	return a.x * a.y * a.z * fract(lo.x) / 0.9;
+	vec3 hi = floor(box / 4096.0), lo = box - hi * 4096.0;
+	vec3 a = step(lo, p + 1024.0) * step(p + 1024.0, hi);
+	return a.x * a.y * a.z;
 }
 float area(vec3 p)
 {
 	float n = cvar_qdc_areas, a = 0.0;
 	if (n < 0.5)
 		return 1.0;
-	if (n > 0.5) a = max(a, area_box(p, cvar_qdc_area_lo0, cvar_qdc_area_hi0));
-	if (n > 1.5) a = max(a, area_box(p, cvar_qdc_area_lo1, cvar_qdc_area_hi1));
-	if (n > 2.5) a = max(a, area_box(p, cvar_qdc_area_lo2, cvar_qdc_area_hi2));
-	if (n > 3.5) a = max(a, area_box(p, cvar_qdc_area_lo3, cvar_qdc_area_hi3));
-	if (n > 4.5) a = max(a, area_box(p, cvar_qdc_area_lo4, cvar_qdc_area_hi4));
-	if (n > 5.5) a = max(a, area_box(p, cvar_qdc_area_lo5, cvar_qdc_area_hi5));
-	if (n > 6.5) a = max(a, area_box(p, cvar_qdc_area_lo6, cvar_qdc_area_hi6));
-	if (n > 7.5) a = max(a, area_box(p, cvar_qdc_area_lo7, cvar_qdc_area_hi7));
-	if (n > 8.5) a = max(a, area_box(p, cvar_qdc_area_lo8, cvar_qdc_area_hi8));
-	if (n > 9.5) a = max(a, area_box(p, cvar_qdc_area_lo9, cvar_qdc_area_hi9));
+	if (n > 0.5) a = max(a, area_box(p, cvar_qdc_area0) * cvar_qdc_areain0.x);
+	if (n > 1.5) a = max(a, area_box(p, cvar_qdc_area1) * cvar_qdc_areain0.y);
+	if (n > 2.5) a = max(a, area_box(p, cvar_qdc_area2) * cvar_qdc_areain0.z);
+	if (n > 3.5) a = max(a, area_box(p, cvar_qdc_area3) * cvar_qdc_areain1.x);
+	if (n > 4.5) a = max(a, area_box(p, cvar_qdc_area4) * cvar_qdc_areain1.y);
+	if (n > 5.5) a = max(a, area_box(p, cvar_qdc_area5) * cvar_qdc_areain1.z);
+	if (n > 6.5) a = max(a, area_box(p, cvar_qdc_area6) * cvar_qdc_areain2.x);
+	if (n > 7.5) a = max(a, area_box(p, cvar_qdc_area7) * cvar_qdc_areain2.y);
+	if (n > 8.5) a = max(a, area_box(p, cvar_qdc_area8) * cvar_qdc_areain2.z);
+	if (n > 9.5) a = max(a, area_box(p, cvar_qdc_area9) * cvar_qdc_areain3.x);
 	return min(a, 1.0);
 }
 
