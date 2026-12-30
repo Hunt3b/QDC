@@ -158,7 +158,7 @@ void Prince_Think()
 			string c = Prince_Charge(self.pr_n);
 			self.pr_n += 1;
 			self.fk_next = time + 6 + random() * 3;
-			Say_At(self, "The Prince of Mirkwood", c, 2.2 + strlen(c) * 0.04);
+			Say_At(self, "The Brave Prince of Mirkwood", c, 2.2 + strlen(c) * 0.04);
 		}
 		self.frame = 24 + self.m_f * 2 % 8;
 		Prince_Step(21, foe);
@@ -227,7 +227,7 @@ entity Prince_Make(vector org)
 	e.think = Prince_Think;
 	e.nextthink = time + 0.2;
 	self = oself;
-	dprint(sprintf("The Prince of Mirkwood at %v\n", org));
+	dprint(sprintf("The Brave Prince of Mirkwood at %v\n", org));
 	return e;
 }
 

@@ -284,7 +284,7 @@ string Folk_Name(float k)
 	if (k == FOLK_ARCHER)
 		return "Alatreon";
 	if (k == FOLK_PRINCE)
-		return "The Prince of Mirkwood";
+		return "The Brave Prince of Mirkwood";
 	if (Tavern_Kind(k))
 		return Tavern_Name(k);
 	if (Home_Kind(k))
