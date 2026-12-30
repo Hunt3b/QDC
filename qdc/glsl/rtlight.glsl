@@ -208,7 +208,7 @@ float window(float east, float north, float high)
 	// a cliff to one side hides nobody, and has nothing in it)
 	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * 0.84 - 24.0);
 	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
-	float d = length(off) - (112.0 + 138.0 * cvar_qdc_cut_storeys * smoothstep(110.0, 150.0, high)) * cvar_qdc_cut_open;
+	float d = length(off) - (112.0 + ((cvar_qdc_cut_storeys > 0.0) ? 138.0 * smoothstep(80.0, 120.0, high) : 0.0)) * cvar_qdc_cut_open;
 	if (d < 20.0)
 	{
 		// Broken stone, not a circle. The breaks belong to the place, so they stay put.
@@ -216,7 +216,7 @@ float window(float east, float north, float high)
 		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
 	}
 	// (and rocks beside the hero stay whole out there: only what is south of them is in the way)
-	if (cvar_qdc_cut_storeys > 0.0 && high > 110.0)
+	if (cvar_qdc_cut_storeys > 0.0 && high > 80.0)
 		return d;
 	return max(d, (north - (cvar_qdc_seen_wide > 0.0 ? 8.0 : -12.0)) * 3.0);
 }
@@ -271,6 +271,8 @@ void main ()
 	float rimmed = 1.0;
 	if (cut.y > cut.z && cvar_qdc_cut_ahead > 0.0)
 	{
+		if (cvar_qdc_cut_storeys > 0.0 && cut.y > cvar_qdc_cut_storeys)
+			discard;
 		float in_wall = (cut_floor > 0.5 && cut_floor < 1.5) ? peephole(cut.w, cut.x, cut.y) : window(cut.w, cut.x, cut.y);
 		if (in_wall < 0.0)
 			discard;

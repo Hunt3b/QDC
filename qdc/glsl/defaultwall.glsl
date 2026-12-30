@@ -137,7 +137,9 @@ vec2 relief(vec2 at, vec3 here)
 // is a clean one, with a dark rim: anything half there would have to be a pattern of
 // dots, and that shimmers with every step.
 uniform float cvar_qdc_cut_open;
-uniform float cvar_qdc_cut_storeys;   // 1 = this place has rooms above rooms: what is a storey up opens much wider
+// Places with rooms above rooms (csqc/storeys.qc): 0 = this isn't one. Otherwise nothing is
+// drawn that is higher than this over the hero's floor.
+uniform float cvar_qdc_cut_storeys;
 float chip(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float broken(vec2 p)
 {
@@ -152,7 +154,7 @@ float window(float east, float north, float high)
 	// a cliff to one side hides nobody, and has nothing in it)
 	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * 0.84 - 24.0);
 	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
-	float d = length(off) - (112.0 + 138.0 * cvar_qdc_cut_storeys * smoothstep(110.0, 150.0, high)) * cvar_qdc_cut_open;
+	float d = length(off) - (112.0 + ((cvar_qdc_cut_storeys > 0.0) ? 138.0 * smoothstep(80.0, 120.0, high) : 0.0)) * cvar_qdc_cut_open;
 	if (d < 20.0)
 	{
 		// Broken stone, not a circle. The breaks belong to the place, so they stay put.
@@ -160,7 +162,7 @@ float window(float east, float north, float high)
 		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
 	}
 	// (and rocks beside the hero stay whole out there: only what is south of them is in the way)
-	if (cvar_qdc_cut_storeys > 0.0 && high > 110.0)
+	if (cvar_qdc_cut_storeys > 0.0 && high > 80.0)
 		return d;                     // a floor overhead hides what is north of the hero as well
 	return max(d, (north - (cvar_qdc_seen_wide > 0.0 ? 8.0 : -12.0)) * 3.0);
 }
@@ -240,6 +242,8 @@ void main()
 	if (cut_height > cut_limit)
 	{
 		float in_wall = 99.0;
+		if (cvar_qdc_cut_storeys > 0.0 && cvar_qdc_cut_ahead > 0.0 && cut_height > cvar_qdc_cut_storeys)
+			discard;
 		if (cvar_qdc_cut_ahead > 0.0)
 			in_wall = (cut_floor > 0.5 && cut_floor < 1.5) ? peephole(cut_east, cut_north, cut_height) : window(cut_east, cut_north, cut_height);
 		if (in_wall < 0.0)
