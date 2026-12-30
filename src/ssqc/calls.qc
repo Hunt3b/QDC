@@ -274,7 +274,7 @@ void Visit_Frame()
 // ---------------------------------------------------------------------------
 void Dark_Step(float n)
 {
-	lightstyle(0, substring("mlkjihgf", bound(0, n, 7), 1));
+	Clock_Dark(bound(0, n, 7) / 12);
 }
 
 void Dark_Frame()

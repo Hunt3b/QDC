@@ -3,6 +3,7 @@
 !!cvarf qdc_areas
 !!cvarf qdc_moon
 !!cvarv qdc_moonway
+!!cvarv qdc_skytint
 !!samps 2
 
 // The engine's own shader for Quake's drifting skies, written again so that in levels with
@@ -25,6 +26,7 @@ void main()
 uniform float cvar_qdc_areas;
 uniform float cvar_qdc_moon;
 uniform vec3 cvar_qdc_moonway;
+uniform vec3 cvar_qdc_skytint;       // the time of day (src/csqc/clock.qc)
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float noise(vec2 p)
 {
@@ -44,7 +46,7 @@ void main()
 	dir.xy /= 0.5 * length(dir);
 	vec3 far = texture2D(s_t0, dir.xy + t).rgb;
 	vec4 near = texture2D(s_t1, dir.xy + t * 2.0);
-	vec3 c = mix(far, near.rgb, near.a);
+	vec3 c = mix(far, near.rgb, near.a) * cvar_qdc_skytint;
 	vec3 shown = fog3(c);
 	if (bright > 0.0)
 	{

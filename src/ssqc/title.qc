@@ -85,6 +85,7 @@ void Title_Go(entity p, string what)
 	cvar_set("qdc_from", "0");
 	cvar_set("qdc_wood", "");
 	cvar_set("qdc_beaten", "0");
+	cvar_set("qdc_clock", ftos(CLOCK_START));
 	cvar_set("qdc_party", ftos(n));
 	if (what == "continue")
 	{
@@ -95,6 +96,8 @@ void Title_Go(entity p, string what)
 			{
 				if (substring(s, 0, 2) == "B|")
 					made = stof(substring(s, 2, -1));
+				if (substring(s, 0, 2) == "T|")          // the time of day
+					cvar_set("qdc_clock", ftos(stof(substring(s, 2, -1))));
 				if (substring(s, 0, 2) == "C|" && tokenizebyseparator(s, "|") > 3)
 				{
 					to = bound(0, stof(argv(1)), PLACE_LAST);

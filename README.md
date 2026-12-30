@@ -6,6 +6,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 - **Grey Wethers break into stone.** They were coming apart into rocket launchers.
 - **A moon over the lake.** It hangs in the sky of the open country, and the mere at Marrowby and other open water mirror it. The clouds drift about a fifth as fast as they did, in the sky and in the water.
+- **Days and nights.** Monsters in the open country are stronger by night, and worth more experience. A day and a night take 24 minutes of play. The hour stands on the small map, the light, the haze and the sky go with it, and everybody in the game has the same time. A saved game remembers it. `qdc_day_minutes` makes the days longer or shorter (0 stops the clock), `qdc_night` sets how much stronger the monsters get (1 as intended, 0 not at all), and the host can type `qdc_time 22` in the console to turn it.
 
 **New in round 51:**
 
