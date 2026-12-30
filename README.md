@@ -2,12 +2,13 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:**
+**New in round 51:**
 
 - **A large chest at the end of every dungeon.** There is one by the way out, or where the boss at the bottom has died. It holds a piece of gear for every hero in the team, picked for them and stronger than what else drops there, with runes, gold and a real chance of something rarer. The best corners of the country have a smaller share of the same.
 - **Every boss leaves one too**, on top of what it dropped before.
 - **Bosses last longer.** How much health they have now also goes by how hard your team hits, so strong heroes no longer end a fight in seconds. Good gear still makes it shorter. They hit a tenth harder as well. `qdc_boss_time` (below) turns it up or down.
 - **The slipgate in the fields outside Hallowmere is cold.** But somebody left one light on beside it. Bring your own copy of Quake.
+- **In that level the camera turns by itself**, to whichever side sees you best. **B** turns it by hand, and the settings (**O**, View) switch it off. It stays still everywhere else.
 - **Somebody has been singing in the open country.** You hear him before you see him. He would like it known that he is very brave.
 - **The drove road north doesn't go straight to the snow any more.** There is grass first, and there are stones, and some of it isn't there at all, so mind the edges.
 - The brothers take in guests. They don't say much. Ask them why.
@@ -16,12 +17,10 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - They say you should never look behind a waterfall. They say it rather quickly.
 - **Better water**, in every zone and below ground. You see through it to the bottom, it carries the moonlight and spreads rings where somebody wades, and in the open it mirrors what stands beside it. The beck in the Tithewood runs. **Water** in the settings (**O**, Graphics) goes from Full to Simple, which leaves out the mirrors, and a game that runs slowly does so by itself.
 - **You can't walk into the mere at Marrowby any more.** The jetty, and the way to Joss's door, are as they were.
-
-**New in round 51:**
-
 - **Rename your heroes.** Choose one on the title screen, then **Rename hero**.
 - **Old heroes that went missing come back.** Since round 42, somebody who had played alone and also in a friend's game could join that friend and never get the hero they had there. Join once more and it is added to your title screen, beside the ones you have. Leave to the title screen to choose it.
 - **The host is told** when heroes from before round 42 are still waiting and the game can't tell whose they are.
+- **This update is about 90 MB** from round 50, most of it the new country and its textures.
 
 **From round 50:**
 
