@@ -88,6 +88,7 @@
 	heroes.qc
 	classic.qc
 	tower.qc
+	crake.qc
 	save.qc
 	title.qc
 	client.qc

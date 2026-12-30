@@ -49,7 +49,7 @@ float tw_side;                   // 0 south, 1 east, 2 north, 3 west; -1 = not k
 vector tw_go;                    // which way the hero is going, evened out
 
 void Turn_Go(float yaw);
-float Tower_On() { return mapname == TOWER_MAP; }
+float Tower_On() { return mapname == TOWER_MAP && Area_At(player_org + '0 0 22') == TOWER_OUT; }
 
 // How far out on that side this is
 float Tower_Out(float side, vector d)
@@ -267,7 +267,18 @@ void Turn_Update()
 		if (autocvar_qdc_cam_turn)
 			tn_hand = FALSE;
 	}
-	if (!Tower_On() && !tn_hand && tn_area >= 0)
+	if (mapname == TOWER_MAP && !Tower_On())
+	{
+		// Indoors there it was built to be seen from the south
+		if (tn_to != 90)
+		{
+			Turn_Go(90);
+			tn_at = -10;
+		}
+		tw_side = -1;
+		tn_done = tn_area;
+	}
+	else if (!Tower_On() && !tn_hand && tn_area >= 0)
 	{
 		if (!autocvar_qdc_cam_turn)
 			Turn_Go(90);

@@ -233,6 +233,7 @@ void worldspawn()
 	clientstat(STAT_QDC_SEEN2, EV_FLOAT, qdc_seen2);
 	clientstat(STAT_QDC_SEEN3, EV_FLOAT, qdc_seen3);
 	clientstat(STAT_QDC_AREAS, EV_FLOAT, qdc_areas);
+	Tower_Stats();
 	Areas_Init();
 	clientstat(STAT_QDC_RULES, EV_FLOAT, qdc_rulestat);
 

@@ -49,6 +49,7 @@
 	ceiling.qc
 	glow.qc
 	air.qc
+	crake.qc
 	signs.qc
 	fire.qc
 	fog.qc

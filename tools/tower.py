@@ -1,35 +1,44 @@
-"""qdc_tower.map: the winding tower, a test of climbing round a solid middle.
+"""qdc_tower.map: Doctor Crake's tower. Four parts, all in one map:
 
-A square tower with a ledge that winds up round it, always to the right as you look at
-it. The camera looks at the side the hero is on, and turns as they round a corner
-(src/csqc/turn.qc). Nothing is drawn on a grid of tiles here, because every spot has
-others above and below it: it is all boxes, in the frame of the side they are on.
+  the ground floor   indoors, down at G, west. When it is clear the lift works
+  the lift           a chamber of its own in the east. The platform stands still, and the
+                     walls of the shaft go down past it: they are brush models that the
+                     client draws where they belong (src/csqc/crake.qc), RINGS below
+  the climb          once round the outside of the tower, always to the right as you look at
+                     it. The camera looks at the side the hero is on (src/csqc/turn.qc)
+  the roof           one open floor, R to each side, with the doctor's table on it
+
+Only the part the hero is in is drawn (src/shared/areas.qc), so they may lie above each
+other. Nothing here is on a grid of tiles: it is all boxes, outside in the frame of a side.
 
   u  along the ledge, the way up          v  out from the wall of the tower
 
 What the camera needs, looking down at 50 degrees: a spot stays in sight if whatever is
-RISE * 4 above it reaches out less than (height / 1.19) past it. So the ledge above has
-to be high enough for WIDE plus the DEEP of the rooms, and see() checks that it is.
+RISE * 4 above it reaches out less than (height / 1.19) past it. see() checks that.
 
-To make it taller, raise SIDES (4 are once round) and add to PLAN. The top is one open
-floor, R to each side, with nothing on it but the way out: there is room for a battle.
+To make the climb longer, raise SIDES (4 are once round) and add to PLAN.
 """
 import os
 
 from qmap import box
 
-C, R, WIDE, DEEP = 1024, 640, 384, 160     # the middle, half the tower, the ledge, the rooms in the wall
+CX, CY = 400, 1024                         # the middle of the tower (TOWER_MID in src/shared/areas.qc)
+R, WIDE, DEEP = 640, 384, 160              # half the tower, the ledge, the rooms in the wall
 RISE, STEP, TREAD = 192, 16, 32            # each side climbs this, in two flights
-SIDES = 8
+SIDES = 4
+Z0 = 900                                   # where the climb begins
 BRIGHT = 1.6
 SLAB = 64                                  # how thick the ledge is where there is air below
-BASE, SKY = -700, 3000
+BASE, SKY = -560, 3000
+WEST, EAST = -1000, 1950                   # of the open air: the lift is east of it
 FLIGHTS = ((-480, -288), (288, 480))
 ROOM = 256                                 # how high the openings of the rooms are
 SILL = 32
 KNIGHT, ENFORCER, ZOMBIE, OGRE, SCRAG, FIEND, HELLKNIGHT, HUSK, MACER, BULWARK = 1, 3, 5, 6, 7, 8, 12, 13, 30, 31
 WALL, WALL2, FLOOR, FLOOR2, TRIM, PILLAR = "kep_wall", "kep_wall2", "kep_floor", "kep_floor2", "kep_trim", "kep_pillar"
 NUMBER = 61
+G, H = -960, -608                          # floor and ceiling of the ground floor
+LX, DOOR = 2520, 150                       # the middle of the lift shaft, how high its doors are
 
 
 def room(a, b, **k):
@@ -43,17 +52,13 @@ def window(a, b):
 # For every side: the openings in its wall, where the parapet is gone, who stands about, and who
 # comes out of the wall when somebody gets to the first flight. (kind, u, v)
 PLAN = [
-    dict(open=[room(-96, 96)], gaps=[], stand=[(KNIGHT, 20, 200), (KNIGHT, 160, 90), (KNIGHT, 560, 240)], ambush=[]),
-    dict(open=[window(-240, -112), window(112, 240)], gaps=[(-64, 64)], stand=[(ENFORCER, -176, -90), (ENFORCER, 176, -90), (ZOMBIE, 60, 200), (ZOMBIE, 230, 150)], ambush=[]),
-    dict(open=[room(-128, 128, fire=True)], gaps=[(180, 270)], stand=[(MACER, 540, 120), (KNIGHT, 580, 260)], ambush=[]),
-    dict(open=[room(-264, 264, posts=True)], gaps=[(-270, -170)], stand=[(SCRAG, 40, 330), (SCRAG, 240, 330)], ambush=[(ZOMBIE, -190, -80), (KNIGHT, -30, -80), (KNIGHT, 60, -80), (ZOMBIE, 200, -80)]),
-    dict(open=[window(-256, -144), window(-56, 56), window(144, 256)], gaps=[(60, 170)], stand=[(ENFORCER, -200, -90), (ENFORCER, 200, -90), (BULWARK, 0, 190)], ambush=[]),
-    dict(open=[room(-264, 264, posts=True)], gaps=[], stand=[(OGRE, 190, 150), (KNIGHT, -40, 230), (KNIGHT, 90, 90)], ambush=[(HUSK, -190, -80), (HUSK, 0, -80)]),
-    dict(open=[room(-128, 128, fire=True)], gaps=[(-270, -170)], stand=[(MACER, 200, 110), (MACER, 560, 230)], ambush=[]),
-    dict(open=[], gaps=[(-60, 60)], stand=[(HELLKNIGHT, 60, 190), (KNIGHT, 200, 110), (KNIGHT, 200, 280), (SCRAG, -40, 330)], ambush=[]),
+    dict(open=[window(-240, -112), window(112, 240)], gaps=[(-64, 64)], stand=[(ENFORCER, -176, -90), (ENFORCER, 176, -90), (ZOMBIE, 60, 200), (KNIGHT, 230, 150)], ambush=[]),
+    dict(open=[room(-264, 264, posts=True)], gaps=[(-270, -170)], stand=[(SCRAG, 40, 330), (SCRAG, 240, 330), (OGRE, 200, 150)], ambush=[(ZOMBIE, -190, -80), (HUSK, -30, -80), (HUSK, 60, -80), (ZOMBIE, 200, -80)]),
+    dict(open=[room(-128, 128, fire=True)], gaps=[(180, 270)], stand=[(MACER, 540, 120), (KNIGHT, 580, 260), (KNIGHT, 180, 90)], ambush=[]),
+    dict(open=[window(-256, -144), window(144, 256)], gaps=[(-60, 60)], stand=[(ENFORCER, -200, -90), (ENFORCER, 200, -90), (BULWARK, 0, 190), (HELLKNIGHT, 230, 240), (SCRAG, -40, 330)], ambush=[]),
 ]
 assert len(PLAN) == SIDES
-TOP = SIDES * RISE + RISE // 2             # the open floor of the last flight, and the roof with it
+TOP = Z0 + SIDES * RISE + RISE // 2             # the open floor of the last flight, and the roof with it
 
 
 def see():
@@ -66,13 +71,13 @@ def see():
 
 class Tower:
     def __init__(self):
-        self.world, self.detail, self.models, self.ents = [], [], [], []
+        self.world, self.detail, self.models, self.ents = [], [], [], []      # models: (keys, brushes)
 
     # --- from the frame of a side to the map -------------------------------------
     def at(self, side, u, v, z=0):
         o = R + v
         x, y = ((u, -o), (o, u), (-u, o), (-o, -u))[side % 4]
-        return C + x, C + y, z
+        return CX + x, CY + y, z
 
     def box(self, side, u1, u2, v1, v2, z1, z2, tex, top=None, to=None, **k):
         assert u2 > u1 and v2 > v1 and z2 > z1, (side, u1, u2, v1, v2, z1, z2, tex)
@@ -100,7 +105,7 @@ class Tower:
     # --- the parts ------------------------------------------------------------------
     def floor_at(self, i, u):
         """How high the ledge is on side i."""
-        z = i * RISE
+        z = Z0 + i * RISE
         for a, b in FLIGHTS:
             if u >= b:
                 z += RISE // 2
@@ -109,7 +114,7 @@ class Tower:
         return z
 
     def ledge(self, i, a, b, z, under, tex=FLOOR):
-        self.box(i, a, b, 0, WIDE, BASE if under < 4 * RISE else under - SLAB, z, WALL, top=tex)
+        self.box(i, a, b, 0, WIDE, BASE if under < Z0 + 4 * RISE else under - SLAB, z, WALL, top=tex)
 
     def parapet(self, i, a, b, z, v1=WIDE - 20, v2=WIDE, high=36):
         self.box(i, a, b, v1, v2, z, z + high - 8, WALL2)
@@ -117,7 +122,7 @@ class Tower:
         self.box(i, a, b, v1, v2, z + high, z + 260, "clip")
 
     def side(self, i, plan):
-        z0, T = i * RISE, i * RISE + RISE // 2
+        z0, T = Z0 + i * RISE, Z0 + i * RISE + RISE // 2
         self.ledge(i, -R, FLIGHTS[0][0], z0, z0)
         self.parapet(i, -R, FLIGHTS[0][0], z0)
         self.ledge(i, FLIGHTS[0][1], FLIGHTS[1][0], T, T, FLOOR2)
@@ -129,7 +134,7 @@ class Tower:
                 self.box(i, a, a + 14, WIDE - 18, WIDE, T, T + 14, WALL2, to=self.detail)
                 self.box(i, b - 22, b, WIDE - 18, WIDE, T, T + 20, WALL2, to=self.detail)
             at = b
-        z1 = (i + 1) * RISE
+        z1 = z0 + RISE
         self.ledge(i, FLIGHTS[1][1], R, z1, z1)
         self.parapet(i, FLIGHTS[1][1], R, z1)
         for f, (a, b) in enumerate(FLIGHTS):
@@ -139,7 +144,7 @@ class Tower:
                 self.parapet(i, a + k * TREAD, a + (k + 1) * TREAD, low + (k + 1) * STEP)
         self.corner(i, z1)
         self.wall(i, plan["open"], T)
-        for u, z in ((-560, z0), (560, z1)):
+        for u, z in ((-420 if not i else -560, z0), (560, z1)) if i else ((560, z1),):
             self.torch(i, u, z)
         for u in (-296, 296):
             clear = all(not (o["a"] - 40 < u < o["b"] + 40) for o in plan["open"])
@@ -166,11 +171,20 @@ class Tower:
     def wall(self, i, openings, T):
         """The shell of the tower on this side, once round high, with holes in it. Side by side
         the four shells go round the block in the middle like the blades of a windmill."""
-        top = min(TOP, (i + 4) * RISE + RISE // 2 if i + 4 < SIDES else TOP)
+        top = TOP
         low = BASE if i < 4 else T
         a = -R
+        if not i:                                   # the door the lift comes out at
+            for u1, u2, f, t in ((-R, -632, low, top), (-632, -504, low, Z0), (-632, -504, Z0 + 170, top)):
+                self.box(0, u1, u2, -DEEP, 0, f, t, WALL, top=FLOOR2)
+            for u in (-646, -504):
+                self.box(0, u, u + 14, 0, 10, Z0, Z0 + 170, PILLAR, to=self.detail)
+            self.box(0, -650, -486, 0, 12, Z0 + 170, Z0 + 188, TRIM, to=self.detail)
+            self.box(0, -632, -504, -DEEP, -DEEP + 8, Z0, Z0 + 170, "qdc_black", to=self.detail)
+            self.lamp(0, -568, -60, Z0 + 130, 260, "1 0.8 0.5")
+            a = -504
         for o in sorted(openings, key=lambda o: o["a"]):
-            floor, head = T + o["sill"], T + ROOM
+            floor, head = T + o["sill"], min(T + ROOM, TOP - 28)
             self.box(i, a, o["a"], -DEEP, 0, low, top, WALL, top=FLOOR2)
             if floor > low:
                 self.box(i, o["a"], o["b"], -DEEP, 0, low, floor, WALL, top=FLOOR2)
@@ -187,39 +201,35 @@ class Tower:
                 self.lamp(i, o["a"] + 90, -60, T + 120, 190); self.lamp(i, o["b"] - 90, -60, T + 120, 190)
             if o.get("posts"):
                 for u in (-110, 110):
-                    self.box(i, u - 14, u + 14, -34, -6, T, T + ROOM, PILLAR)
+                    self.box(i, u - 14, u + 14, -34, -6, T, head, PILLAR)
             if o.get("fire"):
                 self.box(i, mid - 14, mid + 14, -94, -66, T, T + 20, TRIM)
                 self.ent("qdc_checkpoint", i, mid, -80, T + 26)
         self.box(i, a, R - DEEP, -DEEP, 0, low, top, WALL, top=FLOOR2)
         # a band of stone round it at the height of every ledge, and lit panes higher up
-        if top - T > 400:
+        if top - T > 460:
             for u in (-420, 420):
                 self.box(i, u - 28, u + 28, 0, 3, T + 330, T + 450, "kep_glass", to=self.detail)
                 self.box(i, u - 34, u + 34, 0, 8, T + 322, T + 330, TRIM, to=self.detail)
                 self.lamp(i, u, 40, T + 380, 150)
 
     def start(self):
-        """Where they arrive: the corner before the first side, and a jetty of stone to the south."""
-        a, b = -R - WIDE, -R
-        self.box(0, a, b, 0, WIDE + 260, BASE, 0, WALL, top=FLOOR2)
-        self.parapet(0, a, b, 0, WIDE + 240, WIDE + 260)
-        self.box(0, a, a + 20, 0, WIDE + 240, 0, 28, WALL2); self.box(0, a, a + 20, 0, WIDE + 240, 36, 260, "clip")
-        self.box(0, a - 4, a + 24, 0, WIDE + 236, 28, 36, TRIM, to=self.detail)
-        self.box(0, a + 20, b, -20, 0, 0, 28, WALL2); self.box(0, a + 20, b, -20, 0, 36, 260, "clip")
-        self.box(0, a + 20, b, -24, 4, 28, 36, TRIM, to=self.detail)
-        self.box(0, b - 20, b, WIDE, WIDE + 240, 0, 28, WALL2); self.box(0, b - 20, b, WIDE, WIDE + 240, 36, 260, "clip")
-        self.box(0, b - 24, b + 4, WIDE, WIDE + 236, 28, 36, TRIM, to=self.detail)
-        mid = (a + b) / 2
+        """Out of the door: the corner before the first side, railed off."""
+        a, b, z = -R - WIDE, -R, Z0
+        self.box(0, a, b, 0, WIDE, BASE, z, WALL, top=FLOOR2)
+        self.parapet(0, a, b, z)
+        self.box(0, a, a + 20, 0, WIDE - 20, z, z + 28, WALL2); self.box(0, a, a + 20, 0, WIDE - 20, z + 36, z + 260, "clip")
+        self.box(0, a - 4, a + 24, 0, WIDE - 24, z + 28, z + 36, TRIM, to=self.detail)
+        self.box(0, a + 20, b, -20, 0, z, z + 28, WALL2); self.box(0, a + 20, b, -20, 0, z + 36, z + 260, "clip")
+        self.box(0, a + 20, b, -24, 4, z + 28, z + 36, TRIM, to=self.detail)
+        self.lamp(0, (a + b) / 2, 180, z + 150, 260, "0.62 0.72 1")
         for k in range(4):
-            self.ent("info_player_start", 0, mid + (k % 2 * 2 - 1) * 45, WIDE + 20 - k // 2 * 90, 25, angle=90)
-        self.ent("qdc_way", 0, mid, WIDE + 160, 26, qdc_to=0, message="the fields outside Hallowmere", height=44)
-        self.lamp(0, mid, WIDE + 100, 130, 300, "0.62 0.72 1")
-        self.lamp(0, mid, 180, 150, 260, "0.62 0.72 1")
+            self.ent("qdc_spot", 0, -590 + (k % 2) * 44, 40 + k // 2 * 50, z + 26, targetname="door", angle=270)
+        self.ent("qdc_checkpoint", 0, -760, 190, z + 26)
 
     def summit(self):
         """The last flight, and the roof it comes out on."""
-        z0, (a, b) = SIDES * RISE, FLIGHTS[0]
+        z0, (a, b) = Z0 + SIDES * RISE, FLIGHTS[0]
         self.ledge(SIDES, -R, a, z0, z0)
         self.parapet(SIDES, -R, a, z0)
         for k in range(RISE // 2 // STEP):
@@ -234,27 +244,199 @@ class Tower:
                 self.parapet(s, 64, R, TOP, -20, 0); self.parapet(s, -R, b, TOP, -20, 0)
             else:
                 self.parapet(s, -R, R, TOP, -20, 0)
-            x, y, _ = self.at(s, R - 34, -34)
-            self.world.append(box(x - 26, y - 26, TOP, x + 26, y + 26, TOP + 60, PILLAR, top=TRIM))
-            self.ents += [("qdc_bigflame", (x, y, TOP + 66), {}), ("light", (x, y, TOP + 130), dict(light=600, _color="1 0.62 0.28", style=1))]
-        self.ents += [("light", (C + a, C + b, TOP + 260), dict(light=480, _color="0.6 0.7 1")) for a in (-300, 300) for b in (-300, 300)]
-        # the way out, and the pay
-        self.world += [box(C - 200, C - 200, TOP, C + 200, C + 200, TOP + 8, TRIM, top=FLOOR), box(C - 56, C + 44, TOP + 8, C + 56, C + 156, TOP + 12, TRIM), box(C - 46, C + 54, TOP + 12, C + 46, C + 146, TOP + 14, "*qdc_gate")]
-        self.ents += [("qdc_towerexit", (C, C + 100, TOP + 36), {}), ("light", (C, C + 100, TOP + 90), dict(light=320, _color="0.75 0.5 1")),
-                      ("qdc_chest", (C, C - 90, TOP + 8), dict(ch_hoard=2, angle=270))]
-        for kind, x, y in ((OGRE, -180, 120), (HELLKNIGHT, 180, 60), (KNIGHT, -90, -260), (KNIGHT, 110, -250)):
-            self.ents.append(("qdc_monster", (C + x, C + y, TOP + 34), dict(qdc_mon=kind, angle=270)))
+            x, y, _ = self.at(s, R - 60, -60)
+            self.world += [box(x - 40, y - 40, TOP, x + 40, y + 40, TOP + 16, PILLAR, top=TRIM), box(x - 28, y - 28, TOP + 16, x + 28, y + 28, TOP + 28, TRIM)]
+            self.ents += [("qdc_bigcoil", (x, y, TOP + 28), dict(count=s)), ("light", (x, y, TOP + 190), dict(light=900, _color="0.5 0.75 1"))]
+        self.ents += [("light", (CX + a, CY + b, TOP + 280), dict(light=900, _color="0.6 0.72 1")) for a in (-300, 300) for b in (-300, 300)]
+        self.ent("qdc_checkpoint", SIDES, 0, 130, TOP + 26)
+        # the bars that shut behind them
+        x1, y1, _ = self.at(0, b, -20); x2, y2, _ = self.at(0, 64, 0)
+        self.bars("roof", min(x1, x2), min(y1, y2) + 6, max(x1, x2), max(y1, y2) - 6, TOP, 100, down=True)
+        # where it was made: a round of stone, the table (a model), and the mast over it
+        m = (CX, CY + 60)
+        self.world += [box(m[0] - 230, m[1] - 130, TOP, m[0] + 230, m[1] + 130, TOP + 2, TRIM, top=FLOOR)]
+        k = (CX - 210, CY + 60)
+        self.world.append(box(k[0] - 30, k[1] - 60, TOP + 2, k[0] + 20, k[1] + 60, TOP + 14, TRIM))
+        self.detail += [box(k[0] - 14, k[1] - 8, TOP + 14, k[0] + 2, k[1] + 8, TOP + 330, "kep_trim"), box(k[0] - 24, k[1] - 18, TOP + 14, k[0] + 12, k[1] + 18, TOP + 44, PILLAR)]
+        self.detail += [box(k[0] - 18, k[1] - 12, TOP + z, k[0] + 6, k[1] + 12, TOP + z + 8, WALL2) for z in (110, 190, 270)]
+        self.ents += [("qdc_crakelair", (CX, CY + 60, TOP + 26), dict(height=600)), ("qdc_towerexit", (CX, CY - 330, TOP + 36), dict(targetname="won")), ("qdc_spot", (CX, CY - 470, TOP + 26), dict(targetname="arena", angle=90))]
+        for x, y, what, way in ((-560, 60, "console", 0), (-560, 130, "console", 0), (-520, -160, "servers", 0), (560, 80, "servers", 180), (540, -40, "drums", 180), (-200, 575, "console", 270), (200, 575, "servers", 270), (330, 570, "valve", 270)):
+            self.prop(what, CX + x, CY + y, TOP, way)
+
+    # --- indoors --------------------------------------------------------------------
+    def prop(self, what, x, y, z, way=0, **k):
+        self.ents.append(("qdc_prop", (x, y, z), dict(netname=what, angle=way or 360, **k)))
+
+    def bars(self, name, x1, y1, x2, y2, z, high, down=False):
+        """Iron bars that go into the floor. down: they are in it to begin with."""
+        b, long, n = [], x2 - x1 > y2 - y1, 0
+        n = int(max(x2 - x1, y2 - y1) // 20)
+        for i in range(n + 1):
+            q = i * (max(x2 - x1, y2 - y1) - 6) / n
+            b.append(box(x1 + q, y1, z, x1 + q + 6, y2, z + high, "qdc_metal") if long else box(x1, y1 + q, z, x2, y1 + q + 6, z + high, "qdc_metal"))
+        for q in (.25, .8):
+            b.append(box(x1, y1 - 2, z + high * q, x2, y2 + 2, z + high * q + 6, "qdc_metal"))
+        self.models.append((dict(classname="qdc_bars", targetname=name, height=high + 4, count=int(down)), b))
+
+    def ground(self):
+        """G: the floor, H: the ceiling. Rooms are carved out of a block; walls that run east-west
+        inside are low, or they would hide what is north of them."""
+        rooms = [(784, -960, 1264, -480), (560, -480, 1488, 560), (0, -330, 528, 330), (1520, -330, 1930, 330), (704, 560, 1344, 1008)]
+        X0, Y0, X1, Y1 = -32, -992, 1962, 1040
+        xs = sorted({X0, X1, *[r[0] for r in rooms], *[r[2] for r in rooms]}); ys = sorted({Y0, Y1, *[r[1] for r in rooms], *[r[3] for r in rooms]})
+        for y1, y2 in zip(ys, ys[1:]):
+            run = None
+            for x1, x2 in zip(xs, xs[1:]):
+                solid = not any(r[0] <= x1 and x2 <= r[2] and r[1] <= y1 and y2 <= r[3] for r in rooms)
+                if solid:
+                    run = (run[0], x2) if run else (x1, x2)
+                if (not solid or x2 == X1) and run:
+                    self.world += self.holed(run, y1, y2); run = None
+        self.world += [box(X0, Y0, G - 32, X1, Y1, G, FLOOR), box(X0, Y0, H, X1, Y1, H + 16, WALL)]
+        lay = lambda x1, y1, x2, y2, t, h=1: self.detail.append(box(x1, y1, G, x2, y2, G + h, t))
+        lay(960, -900, 1088, -480, "kep_carpet"); lay(960, -480, 1088, 540, "kep_carpet")
+        lay(0, -330, 528, 330, FLOOR2); lay(1520, -330, 1930, 330, FLOOR2)
+        # the lift: the same platform, and the same shaft, as the one in the east
+        self.platform(1024, G)
+        for a, b in ((704, 896), (1152, 1344)):
+            self.world.append(box(a, 552, G, b, 570, G + 44, WALL2)); self.detail.append(box(a, 548, G + 44, b, 574, G + 52, TRIM)); self.world.append(box(a, 552, G + 52, b, 570, H, "clip"))
+        self.bars("lift", 896, 556, 1152, 564, G, 84)
+        for x in (700, 896 - 26, 1152, 1348 - 26):
+            self.world.append(box(x, 546, G, x + 26, 574, G + 110, PILLAR, top=TRIM))
+        for y in (1009,):
+            self.detail += [box(1024 + q - 30, y - 9, G + 90, 1024 + q + 30, y - 1, G + 200, "kep_glass") for q in (-220, 0, 220)]
+        # coils on plinths down the hall, and the engine in the middle of it all
+        for x in (690, 1358):
+            for y in (-330, 380):
+                self.world += [box(x - 30, y - 30, G, x + 30, y + 30, G + 24, PILLAR, top=TRIM)]
+                self.ents += [("qdc_bigcoil", (x, y, G + 24), dict(scale=1.6)), ("light", (x, y, G + 170), dict(light=520, _color="0.5 0.75 1"))]
+        for q in (-1, 1):                                      # chimney breasts, along the side walls
+            for y in (-460, 0, 460):
+                x = 1024 + q * 464
+                self.detail.append(box(min(x, x - q * 18), y - 22, G, max(x, x - q * 18), y + 22, H, PILLAR))
+        for x, y, w, d in ((850, -380, 90, 24), (1108, -380, 90, 24), (620, 120, 24, 100), (1404, 120, 24, 100), (860, 250, 100, 24), (1088, 250, 100, 24)):
+            self.world += [box(x, y, G, x + w, y + d, G + 36, WALL2, top=TRIM)]
+        P = self.prop
+        for x in (620, 1428):
+            P("banner", 562 if x < 1024 else 1486, -230, G + 180, 0 if x < 1024 else 180); P("banner", 562 if x < 1024 else 1486, 250, G + 180, 0 if x < 1024 else 180)
+        for y in (-820, -640):
+            P("statue", 806, y, G, 0); P("statue", 1242, y, G, 180)
+        for i, x in enumerate((50, 130, 210, 290, 370, 450)):
+            P("pod", x, 306, G, 270)
+        for y, w in ((-220, "servers"), (-150, "servers"), (0, "console"), (70, "console"), (140, "console")):
+            P(w, 20, y, G, 0)
+        P("reactor", 250, -10, G); P("worklamp", 420, -250, G, 120); P("drums", 120, -290, G, 90); P("valve", 200, -308, G, 90); P("shelf", 330, -308, G, 90)
+        for y in (-200, -20, 160):
+            for x in (1620, 1790):
+                P("slab", x, y, G, 90)
+        P("hung", 1700, 300, G + 200, 270);
+        P("shelf", 1906, -120, G, 180); P("shelf", 1906, 60, G, 180); P("worklamp", 1550, 280, G, 300); P("bones", 1890, -285, G); P("drums", 620, -430, G, 45); P("drums", 1430, -430, G, 135); P("bones", 610, 500, G); P("candles", 1440, 500, G)
+        for x, y, z, l, c in ((1024, -720, 200, 380, "1 0.72 0.42"), (1024, -200, 230, 460, "1 0.72 0.42"), (1024, 330, 230, 460, "1 0.72 0.42"), (720, 30, 200, 320, "1 0.72 0.42"), (1330, 30, 200, 320, "1 0.72 0.42"),
+                              (120, 180, 190, 330, "0.5 1 0.66"), (400, 180, 190, 330, "0.5 1 0.66"), (250, -10, 160, 300, "0.6 0.85 1"), (120, -200, 190, 260, "1 0.8 0.6"), (430, -200, 190, 300, "1 0.8 0.6"),
+                              (1640, -180, 190, 330, "1 0.55 0.4"), (1820, 40, 190, 330, "1 0.55 0.4"), (1640, 220, 190, 330, "1 0.55 0.4"), (1024, 780, 220, 520, "1 0.8 0.5"), (800, 680, 160, 260, "1 0.8 0.5"), (1250, 680, 160, 260, "1 0.8 0.5")):
+            self.ents.append(("light", (x, y, G + z), dict(light=round(l * 1.7), _color=c)))
+        for k in range(4):
+            self.ents.append(("info_player_start", (980 + k % 2 * 90, -860 + k // 2 * 80, G + 26), dict(angle=90)))
+        self.ents += [("qdc_way", (1024, -935, G + 26), dict(qdc_to=0, message="the fields outside Hallowmere", height=30)), ("qdc_towerlift", (1024, 784, G + 26), {}), ("qdc_checkpoint", (1200, -540, G + 26), {})]
+        for kind, x, y, w in ((ZOMBIE, 960, -560, 0), (ZOMBIE, 1090, -590, 0), (KNIGHT, 1020, -330, 0), (KNIGHT, 800, -160, 0), (KNIGHT, 1250, -160, 0), (OGRE, 1024, 120, 0), (MACER, 860, 400, 0), (KNIGHT, 1190, 400, 0),
+                              (ENFORCER, 120, 60, 0), (ENFORCER, 400, 120, 0), (HUSK, 330, -200, 0), (HUSK, 160, -160, 0),
+                              (ZOMBIE, 1705, -110, 0), (ZOMBIE, 1705, 70, 0), (ZOMBIE, 1880, 200, 0), (FIEND, 1840, -240, 0)):
+            self.ents.append(("qdc_monster", (x, y, G + 26), dict(qdc_mon=kind, angle=270)))
+        self.ents += [("qdc_chest", (60, -290, G), dict(ch_gold=60, ch_rarity=1, ch_potions=1, angle=90)), ("qdc_chest", (1890, 280, G), dict(ch_gold=60, ch_rarity=1, ch_potions=1, angle=270))]
+
+    def holed(self, run, y1, y2):
+        """A bit of wall; the ones between the hall and the wings have two ways through."""
+        out = []
+        cuts = [(528, 560), (1520 - 32, 1520)]
+        x1, x2 = run
+        if (x1, x2) in cuts:
+            y, holes = y1, [h for h in ((-230, -90), (90, 230)) if h[0] >= y1 and h[1] <= y2]
+            for a, b in holes:
+                out += [box(x1, y, G, x2, a, H, WALL), box(x1, a, G + 190, x2, b, H, WALL)]
+                self.detail += [box(x1 - 6, q, G, x2 + 6, q + 12, G + 190, PILLAR) for q in (a, b - 12)] + [box(x1 - 6, a, G + 190, x2 + 6, b, G + 204, TRIM)]
+                y = b
+            return out + [box(x1, y, G, x2, y2, H, WALL)]
+        return [box(x1, y1, G, x2, y2, H, WALL)]
+
+    def platform(self, cx, z):
+        """What rides. Drawn twice, down there and in the shaft, and the same to an inch."""
+        D = self.detail
+        x1, y1, x2, y2 = cx - 320, 560, cx + 320, 1008
+        for a, b, c, d in ((x1, y1, x2, y1 + 16), (x1, y2 - 16, x2, y2), (x1, y1 + 16, x1 + 16, y2 - 16), (x2 - 16, y1 + 16, x2, y2 - 16)):
+            D.append(box(a, b, z, c, d, z + 3, TRIM))
+        for q in (-1, 1):
+            D.append(box(cx + q * 150 - 6, y1 + 16, z, cx + q * 150 + 6, y2 - 16, z + 1, "qdc_metal"))
+        D.append(box(cx - 60, 724, z, cx + 60, 844, z + 1, "qdc_metal")); D.append(box(cx - 48, 736, z, cx + 48, 832, z + 2, FLOOR2))
+
+    # --- the lift ---------------------------------------------------------------------
+    def shaft(self):
+        """The chamber it rides in. LX is its middle, and its floor is at 0."""
+        W, black = self.world, "qdc_black"
+        x1, y1, z1, x2, y2, z2 = 2000, 300, -900, 3040, 1200, 900
+        for o in ((x1, y1, z1 - 16, x2, y2, z1), (x1, y1, z2, x2, y2, z2 + 16), (x1 - 16, y1, z1, x1, y2, z2), (x2, y1, z1, x2 + 16, y2, z2), (x1, y1 - 16, z1, x2, y1, z2), (x1, y2, z1, x2, y2 + 16, z2)):
+            W.append(box(*o, black))
+        x1, x2 = LX - 320, LX + 320
+        W += [box(x1, 560, -20, x2, 1008, 0, WALL2, top=FLOOR), box(x1 + 60, 600, -60, x1 + 100, 968, -20, PILLAR), box(x2 - 100, 600, -60, x2 - 60, 968, -20, PILLAR), box(x1 + 20, 580, -36, x2 - 20, 610, -20, "qdc_metal")]
+        self.platform(LX, 0)
+        for o in ((x1 - 16, 544, 0, x1, 1024, 700), (x2, 544, 0, x2 + 16, 1024, 700), (x1, 544, 0, x2, 560, 700), (x1, 1008, 0, x2, 1024, 700)):
+            W.append(box(*o, "clip"))
+        for x in (x1, x2 - 14):                               # a rail in front, too low to hide anything
+            W.append(box(x, 560, 0, x + 14, 574, 30, PILLAR))
+        self.detail.append(box(x1 + 14, 564, 20, x2 - 14, 570, 26, "qdc_metal"))
+        self.ents += [("light", (LX + x, y, z), dict(light=round(l * 2.1), _color=c)) for x, y, z, l, c in ((-180, 760, 190, 420, "1 0.78 0.5"), (180, 760, 190, 420, "1 0.78 0.5"), (0, 900, 60, 260, "1 0.7 0.42"), (0, 640, 240, 300, "0.8 0.85 1"), (0, 480, 60, 200, "1 0.7 0.42"))]
+        for k in range(4):
+            self.ents.append(("qdc_spot", (LX - 45 + k % 2 * 90, 740 + k // 2 * 80, 26), dict(targetname="ride", angle=90)))
+
+    def ring(self, north=(), sides=False, glass=True):
+        """256 of the shaft: the wall to the north, and one to each side. north: where the
+        doors in it are (from the middle, half as wide). No wall to the south: nobody would see
+        it but from behind. Made at the height of the platform, and drawn wherever it is wanted."""
+        b, black, z = [], "qdc_black", 256
+        n1, n2, w, e = 1012, 1048, LX - 324, LX + 324
+
+        def wall(lay, a, c, holes):
+            """lay(along1, along2, in1, in2, z1, z2, tex): in = how deep behind the face of it."""
+            at = a
+            for q, half in holes:
+                b.append(lay(at, q - half, 0, 36, 0, z, WALL)); b.append(lay(q - half, q + half, 0, 36, DOOR, z, WALL)); b.append(lay(q - half, q + half, 28, 36, 0, DOOR, black))
+                for s in (-1, 1):
+                    b.append(lay(min(q + s * half, q + s * (half + 14)), max(q + s * half, q + s * (half + 14)), -4, 0, 0, DOOR, PILLAR))
+                b.append(lay(q - half - 14, q + half + 14, -4, 0, DOOR, DOOR + 16, TRIM))
+                at = q + half
+            b.append(lay(at, c, 0, 36, 0, z, WALL))
+            b.append(lay(a, c, -4, 0, z - 20, z - 8, TRIM))
+        wall(lambda a, c, i1, i2, z1, z2, t: box(a, n1 + i1, z1, c, n1 + i2, z2, t), w - 36, e + 36, [(LX + q, h) for q, h in north])
+        for s in (-1, 1):
+            f = w if s < 0 else e
+            wall(lambda a, c, i1, i2, z1, z2, t: box(min(f + s * i1, f + s * i2), a, z1, max(f + s * i1, f + s * i2), c, z2, t), 470, n1, [(784, 60)] if sides else [])
+            for y in ((560, 940) if sides else (560, 750, 940)):
+                b.append(box(min(f, f - s * 4), y - 12, 0, max(f, f - s * 4), y + 12, z - 20, PILLAR))
+        if glass:
+            for q in (-230, -75, 75, 230) if not north else ((0,) if len(north) > 1 else (-230, 230)):
+                b += [box(LX + q - 24, n1 - 3, 70, LX + q + 24, n1, 180, "kep_glass"), box(LX + q - 32, n1 - 6, 58, LX + q + 32, n1, 70, TRIM)]
+        return b
+
+    def rings(self):
+        """In this order: the client asks for them by number (*1 and on)."""
+        N = ((-170, 62), (170, 62))
+        leaf = lambda q, h: box(LX + q - h, 1018, 0, LX + q + h, 1026, DOOR, "kep_door", scale=DOOR / 128)
+        for b in (self.ring(), self.ring(N), self.ring(sides=True), self.ring(N, True), self.ring(((0, 90),)),
+                  [leaf(*n) for n in N], [box(LX + s * 334 - 4, 724, 0, LX + s * 334 + 4, 844, DOOR, "kep_door", scale=DOOR / 128) for s in (-1, 1)], [leaf(0, 90)]):
+            self.models.append((dict(classname="qdc_ring", _minlight=46), b))
 
     def shell(self):
-        a, b = -1000, 2 * C + 1000
-        for o in ((a, a, SKY, b, b, SKY + 16), (a, a, BASE - 16, b, b, BASE), (a - 16, a, BASE, a, b, SKY), (b, a, BASE, b + 16, b, SKY), (a, a - 16, BASE, b, a, SKY), (a, b, BASE, b, b + 16, SKY)):
+        a, b, c, d = WEST, -1000, EAST, 3040
+        for o in ((a, b, SKY, c, d, SKY + 16), (a, b, BASE - 16, c, d, BASE), (a - 16, b, BASE, a, d, SKY), (c, b, BASE, c + 16, d, SKY), (a, b - 16, BASE, c, b, SKY), (a, d, BASE, c, d + 16, SKY)):
             self.world.append(box(*o, "skyqdc"))
-        self.world.append(box(a, a, BASE, b, b, BASE + 4, "far_rock2"))
+        self.world.append(box(a, b, BASE, c, d, BASE + 4, "far_rock2"))
         k = R - DEEP
-        self.world.append(box(C - k, C - k, BASE, C + k, C + k, TOP, WALL, top=FLOOR2))
+        self.world.append(box(CX - k, CY - k, BASE, CX + k, CY + k, TOP, WALL, top=FLOOR2))
 
     def build(self):
         see()
+        self.rings()
+        self.shaft()
+        self.ground()
         self.shell()
         self.start()
         for i, plan in enumerate(PLAN):
@@ -262,7 +444,7 @@ class Tower:
         self.summit()
 
     def write(self, path):
-        out = ["// The Winding Tower. Generated by tools/tower.py", "{", '"classname" "worldspawn"', '"wad" "qdc.wad"', '"message" "The Winding Tower"', f'"qdc_zone" "{NUMBER}"',
+        out = ["// Doctor Crake's tower. Generated by tools/tower.py", "{", '"classname" "worldspawn"', '"wad" "qdc.wad"', '"message" "Crake Tower"', f'"qdc_zone" "{NUMBER}"',
                '"_minlight" "34"', '"_sunlight" "190"', '"_sun_mangle" "-60 -52 0"', '"_sunlight_color" "0.6 0.72 1"', '"_sunlight2" "190"', '"_sunlight2_color" "0.46 0.54 0.8"']
         for faces in self.world:
             out += ["{", *faces, "}"]
@@ -270,6 +452,11 @@ class Tower:
         for faces in self.detail:
             out += ["{", *faces, "}"]
         out.append("}")
+        for keys, brushes in self.models:
+            out += ["{", *(f'"{k}" "{v}"' for k, v in keys.items())]
+            for faces in brushes:
+                out += ["{", *faces, "}"]
+            out.append("}")
         for name, o, keys in self.ents:
             out += ["{", f'"classname" "{name}"', '"origin" "%g %g %g"' % o, *(f'"{k}" "{v}"' for k, v in keys.items()), "}"]
         open(path, "w").write("\n".join(out) + "\n")

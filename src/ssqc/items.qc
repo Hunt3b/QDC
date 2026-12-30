@@ -51,6 +51,7 @@ entity Set_Create(float l);
 
 void Team_Print(string s);
 string Leg_Name(float l);
+float Made_Bite(entity by);     // crake.qc
 float Set_Of(float l);        // sets.qc
 string Set_Piece(float l);
 string Set_Lines(entity it);
@@ -2417,6 +2418,8 @@ void SV_ParseClientCommand(string cmd)
 		Inv_Changed(self);
 		return;
 	}
+	if (c == "qdc_bite" && cvar("sv_cheats") && Made_Bite(self))
+		return;           // (testing: a fifth of what the doctor made)
 	if (c == "qdc_goto" && cvar("sv_cheats"))
 	{
 		// Testing: stand in front of the nth thing of a class, or with a model:

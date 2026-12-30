@@ -87,6 +87,8 @@ float Res_Through(entity p, float kind)
 // Deal damage. dir is the flat direction of the blow (attacker -> target).
 // knockback is speed in units per second. stop is hit stop duration.
 float Beast_Shield(entity e, entity by, float heavy);      // beasts.qc
+void Crake_Hit(entity e, entity attacker, float damage);
+.float crk_mode;
 void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
 {
 	float kind = hit_kind;
@@ -95,6 +97,11 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 		return;
 	if (targ.classname == "brawler")
 		return;                  // that is between them and somebody's fists (tavern.qc)
+	if (targ.crk_mode)
+	{
+		Crake_Hit(targ, attacker, damage);        // (he can't be killed, only stopped: crake.qc)
+		return;
+	}
 	if (targ.hz_core)
 	{
 		// One link of a long thing. A blast that catches many links at once

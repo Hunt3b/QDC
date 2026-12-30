@@ -137,6 +137,9 @@ vector Camera_Ahead()
 	return trace_endpos - cam_fwd * 4;
 }
 
+var float cam_tilt = 50;                 // crake.qc
+void Crake_Tilt();
+void Scene_Camera();
 float Rope_Holds(float n);       // ropes.qc
 vector Rope_Where(vector org);
 void Camera_Update(float w, float h)
@@ -184,7 +187,8 @@ void Camera_Update(float w, float h)
 	}
 
 	Turn_Update();
-	vector ang = [autocvar_qdc_cam_pitch, cam_yaw, 0];   // yaw 90: up on screen is north (+Y)
+	Crake_Tilt();
+	vector ang = [cam_tilt, cam_yaw, 0];   // yaw 90: up on screen is north (+Y)
 	makevectors(ang);
 
 	// The camera follows height lazily, so a jump reads as the hero leaving
@@ -207,7 +211,7 @@ void Camera_Update(float w, float h)
 			cam_pull = pull;
 	}
 	float ease = cam_pull * cam_pull * (3 - 2 * cam_pull), dist = autocvar_qdc_cam_dist * (1 + 0.28 * ease);
-	vector focus = [player_org_x, player_org_y, cam_focus_z + 16] + [v_forward_x, v_forward_y, 0] * (70 * ease / max(0.1, cos(autocvar_qdc_cam_pitch * M_PI / 180)));
+	vector focus = [player_org_x, player_org_y, cam_focus_z + 16] + [v_forward_x, v_forward_y, 0] * (70 * ease / max(0.1, cos(cam_tilt * M_PI / 180)));
 	cam_origin = focus - v_forward * dist;
 	if (shake && autocvar_qdc_shake)
 		cam_origin = cam_origin + (v_right * crandom() + v_up * crandom()) * shake * 7 * autocvar_qdc_shake;
@@ -217,8 +221,9 @@ void Camera_Update(float w, float h)
 	Camera_Lens(autocvar_qdc_cam_fov);
 	setproperty(VF_MINDIST, 100);
 	cam_floor = cam_focus_z - 40;
-	float sp = sin(autocvar_qdc_cam_pitch * M_PI / 180), cp = cos(autocvar_qdc_cam_pitch * M_PI / 180);
+	float sp = sin(cam_tilt * M_PI / 180), cp = cos(cam_tilt * M_PI / 180);
 	Camera_SendCut(dist * cp - 70 * ease, dist * sp + 40);
+	Scene_Camera();
 	setproperty(VF_DRAWCROSSHAIR, FALSE);
 	setproperty(VF_DRAWENGINESBAR, FALSE);
 }
