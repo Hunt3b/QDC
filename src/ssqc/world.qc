@@ -239,6 +239,8 @@ void worldspawn()
 
 	// Lightstyle 0 is normal light. Others flicker for torches.
 	lightstyle(0, "m");
+	Clock_Init();
+	Clock_Shine(TRUE);           // (by the time of day)
 	lightstyle(1, "mmnmmommommnonmmonqnmmo");
 	lightstyle(12, "jjkkllmmnnooppqqrrrqqppoonnmmllkkj");      // something breathing
 	lightstyle(10, "mmmmjmmmmmjjmjmjmmmmmmmmmmmmmjmjjjmmmmmmmmm");   // a dying lamp: it dips, never goes out
@@ -282,10 +284,13 @@ void StartFrame()
 		Clints_Frame();
 	if (place_num == PLACE_TOWER)
 		Tower_Frame();
+	if (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE || Place_Gorged(place_num))
+		Gorge_Frame();
 	Wcc_Frame();
 	Archer_Frame();
 	Prince_Frame();
 	Quests_Frame();
+	Clock_Frame();
 	Calls_Frame();
 	Gent_Frame();
 	Tavern_Frame();

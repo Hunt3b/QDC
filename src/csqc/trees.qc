@@ -72,6 +72,12 @@ void Trees_Draw()
 		return;
 	// From above the view runs a long way north, not far south
 	float wide = cam_first ? 1500 : 1000, north = cam_first ? 1500 : 1250, south = cam_first ? 1500 : 620;
+	if (view_far || view_pitch || view_yaw)
+	{
+		wide = 1500;                      // (it looks further, and round a corner: views.qc)
+		north = 1900;
+		south = 900;
+	}
 	float x1 = player_org_x - wide, x2 = player_org_x + wide, y1 = player_org_y - south, y2 = player_org_y + north;
 	float a = max(0, floor((x1 - tree_ox) / TREE_SQUARE)), b = min(tree_w - 1, floor((x2 - tree_ox) / TREE_SQUARE));
 	float c = max(0, floor((y1 - tree_oy) / TREE_SQUARE)), d = min(tree_h - 1, floor((y2 - tree_oy) / TREE_SQUARE));

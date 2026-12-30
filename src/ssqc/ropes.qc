@@ -36,7 +36,9 @@ float Rope_Send(entity to, float flags)
 	return TRUE;
 }
 
-float Place_Bottom() { return (place_num == PLACE_TOWER) ? -5000 : (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE) ? -230 : -600; }
+// Old country with new holes in it
+float Place_Gorged(float n) { return n == PLACE_RIME || n == PLACE_FELL || n == PLACE_ASH; }
+float Place_Bottom() { return (place_num == PLACE_TOWER) ? -5000 : (place_num == PLACE_CLINTS || place_num == PLACE_GRIKE || Place_Gorged(place_num)) ? -230 : -600; }
 
 // Somebody has taken hold, or let go
 void Rope_Weigh(entity r)

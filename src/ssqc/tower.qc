@@ -623,10 +623,10 @@ void Tower_ExitThink()
 	entity p = Player_Near(self.origin, 50);
 	if (level_ending || !p || !p.qdc_class)
 		return;
-	Team_Print(sprintf("%s\n\nMonsters left behind: %g\n\nBack to Hallowmere", Level_Name(PLACE_TOWER), enemies_alive));
+	Team_Print(sprintf("%s\n\nMonsters left behind: %g\n\nBack to the Clints", Level_Name(PLACE_TOWER), enemies_alive));
 	te_teleport(p.origin);
 	sound(p, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
-	Level_Goto(PLACE_TOWN, FALSE, 3);
+	Level_Goto(PLACE_CLINTS, FALSE, 3);
 }
 void Tower_ExitUsed(entity activator)
 {

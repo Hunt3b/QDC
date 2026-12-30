@@ -127,17 +127,73 @@ void Stash_Put(entity p, entity it, float gx, float gy)
 	Save_Soon();
 }
 
-void Stash_Take(entity p, entity it)
+// Dragged to another place in the chest. What lies there changes places with it, or makes
+// room somewhere else, as in the pack (Inv_Move). On top of two things it goes nowhere.
+void Stash_Move(entity p, entity it, float gx, float gy)
 {
 	if (!Stash_Open(p) || p.health <= 0 || it.classname != "stashitem" || it.owner != p)
 		return;
-	float x = it.it_gx, y = it.it_gy;
+	entity e, o = world;
+	float ox = it.it_gx, oy = it.it_gy, x, y;
+	gx = bound(0, floor(gx), STASH_W - it.it_w);
+	gy = bound(0, floor(gy), STASH_H - it.it_h);
+	if (gx == ox && gy == oy)
+		return;
+	for (e = find(world, classname, "stashitem"); e; e = find(e, classname, "stashitem"))
+		if (e.owner == p && e != it && gx < e.it_gx + e.it_w && e.it_gx < gx + it.it_w && gy < e.it_gy + e.it_h && e.it_gy < gy + it.it_h)
+		{
+			if (o)
+				return;
+			o = e;
+		}
+	it.it_gx = gx;
+	it.it_gy = gy;
+	if (o)
+	{
+		float ok = Stash_Fits(p, ox, oy, o);
+		if (ok)
+		{
+			o.it_gx = ox;
+			o.it_gy = oy;
+		}
+		for (y = 0; y < STASH_H && !ok; y++)
+			for (x = 0; x < STASH_W && !ok; x++)
+				if (Stash_Fits(p, x, y, o))
+				{
+					o.it_gx = x;
+					o.it_gy = y;
+					ok = TRUE;
+				}
+		if (!ok)
+		{
+			// Nowhere to go: everything stays where it was
+			it.it_gx = ox;
+			it.it_gy = oy;
+			return;
+		}
+		o.stash_told = FALSE;
+	}
+	it.stash_told = FALSE;             // Stash_Think tells their screen
+	Save_Soon();
+}
+
+// Into the pack, at that place if it is free there, or else wherever there is room.
+void Stash_Take(entity p, entity it, float gx, float gy)
+{
+	if (!Stash_Open(p) || p.health <= 0 || it.classname != "stashitem" || it.owner != p)
+		return;
+	float x = it.it_gx, y = it.it_gy, there = Inv_Fits(p, gx, gy, it.it_w, it.it_h, it);
 	if (!Inv_Give(p, it, FALSE))
 	{
 		it.it_gx = x;
 		it.it_gy = y;
 		centerprint(p, strcat("No room for ", it.netname, "\nYour pack is full"));
 		return;
+	}
+	if (there)
+	{
+		it.it_gx = gx;
+		it.it_gy = gy;
 	}
 	Evt_Begin(EVT_STASH_GONE);
 	WriteShort(MSG_MULTICAST, num_for_edict(it));

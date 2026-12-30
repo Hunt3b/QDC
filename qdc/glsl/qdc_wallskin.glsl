@@ -4,6 +4,7 @@
 !!permu FOG
 !!cvarf qdc_cut_ahead
 !!cvarf qdc_cut_drop
+!!cvarv qdc_cut_turn
 !!cvarf qdc_cut_open
 !!cvarf qdc_seen_wide
 !!cvarf qdc_areas
@@ -33,6 +34,7 @@
 
 uniform float cvar_qdc_cut_ahead;
 uniform float cvar_qdc_cut_drop;
+uniform vec3 cvar_qdc_cut_turn;      // the camera has swung round (csqc/views.qc): cos and sin of how far, and how flat it looks
 
 varying vec2 tc;
 varying vec3 light;
@@ -53,6 +55,7 @@ void main()
 	light = e_light_ambient + ((d < 0.0) ? d * 0.3 : d) * e_light_mul;
 	tc = v_texcoord;
 	vec3 rel = (m_model * vec4(w, 1.0)).xyz - (m_model * vec4(e_eyepos, 1.0)).xyz;
+	rel.xy = vec2(cvar_qdc_cut_turn.x * rel.x + cvar_qdc_cut_turn.y * rel.y, cvar_qdc_cut_turn.x * rel.y - cvar_qdc_cut_turn.y * rel.x);
 	cut_at = vec3(rel.x, rel.y - cvar_qdc_cut_ahead, rel.z + cvar_qdc_cut_drop);
 }
 #endif
@@ -103,6 +106,7 @@ float area(vec3 p)
 // dots, and that shimmers with every step.
 uniform float cvar_qdc_cut_open;
 uniform float cvar_qdc_seen_wide;
+vec2 swing_back(vec2 p) { return vec2(cvar_qdc_cut_turn.x * p.x - cvar_qdc_cut_turn.y * p.y, cvar_qdc_cut_turn.y * p.x + cvar_qdc_cut_turn.x * p.y); }
 float chip(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float broken(vec2 p)
 {
@@ -115,13 +119,13 @@ float window(float east, float north, float high)
 		return 99.0;
 	// (less of it towards the camera: there is only rock there. Outdoors it is narrower:
 	// a cliff to one side hides nobody, and has nothing in it)
-	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * 0.84 - 24.0);
+	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * cvar_qdc_cut_turn.z - 24.0);
 	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
 	float d = length(off) - 112.0 * cvar_qdc_cut_open;
 	if (d < 20.0)
 	{
 		// Broken stone, not a circle. The breaks belong to the place, so they stay put.
-		vec2 at = vec2(east, north + high * 0.84 + cvar_qdc_cut_ahead) + cut_eye;
+		vec2 at = swing_back(vec2(east, north + high * cvar_qdc_cut_turn.z + cvar_qdc_cut_ahead)) + cut_eye;
 		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
 	}
 	// (and rocks beside the hero stay whole out there: only what is south of them is in the way)
@@ -130,7 +134,7 @@ float window(float east, float north, float high)
 // Pillars and raised floors only open where they cover the hero. Low things never do.
 float peephole(float east, float north, float high)
 {
-	return (north > 40.0 || high < 44.0) ? 99.0 : length(vec2(east, (high - 24.0 + north * 1.19) * 0.7)) - 46.0;
+	return (north > 40.0 || high < 44.0) ? 99.0 : length(vec2(east, (high - 24.0 + north / cvar_qdc_cut_turn.z) * 0.7)) - 46.0;
 }
 float rim(float d) { return mix(0.3, 1.0, smoothstep(0.0, 14.0, d)); }
 void main()

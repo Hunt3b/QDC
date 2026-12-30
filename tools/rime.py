@@ -7,7 +7,7 @@ better boots. The ground rises a step at a time (Hoar.lift).
 import math
 import re
 
-from qmap import ALT, FLOOR, HOUSE, SOLID, TILE, WATER, box, prism, roof
+from qmap import ALT, FLOOR, HOUSE, SOLID, TILE, WATER, box, prism, roof, shard
 from homes import common, door, feast, open_hall
 from town import GROUND
 from wood import Wood, palisade
@@ -19,12 +19,13 @@ JARL, CARVER, SKALD, HUNTER, SOLDIER = 12, 13, 14, 15, 16       # src/ssqc/rime.
 
 HOAR = dict(MOOR,
     floor="rim_snow", floor2="rim_snow2", metal="rim_path", side="rim_rock", wall="rim_snow", wall2="rim_rock", trim="rim_rock", pillar="rim_rock", cracked="rim_rock",
+    hazard="*water_run_w", water="*water_clints", rail=600, ceil=900,
     ambient=150, ambient_color="0.6 0.74 1", raised="rim_snow", minlight=18, patch=0.22, wall_mix=0.45,
     bank=(54, 72, 90, 62, 104, 78), bank_top="rim_snow",
     tiles={**GROUND, "y": "rim_path", "x": "rim_red", "k": "mar_plank", "g": "ice_floor2", "q": "rim_snow2"},
     world=dict(_sunlight=210, _sun_mangle="-60 -38 0", _sunlight_color="0.74 0.84 1", _sunlight2=190, _sunlight2_color="0.5 0.6 0.85"))
-STEPS = (56, 77, 98, 118, 133)
-SNOWED = {"fel_rock": "rim_rock", "fel_bank": "rim_snow2", "fel_grass": "rim_snow", "wod_rock": "rim_rock", "wod_bank": "rim_snow", "vil_dirt": "rim_path", "fel_heath": "rim_snow"}
+STEPS = (51, 77, 98, 113, 135)                  # (none of them inside a gorge: a bridge has to be level)
+SNOWED = {"fel_rock": "rim_rock", "fel_bank": "rim_snow2", "fel_grass": "rim_snow", "wod_rock": "rim_rock", "wod_bank": "rim_snow", "clt_rock": "rim_rock", "clt_turf": "rim_snow", "clt_grass": "rim_snow", "vil_dirt": "rim_path", "fel_heath": "rim_snow"}
 
 
 def raised(brush, dz):
@@ -161,9 +162,63 @@ def camp(m, x, y, what):
     m.use(int(x - 2), int(y - 2), 1, 1)
 
 
+def heights():
+    """The mountain, with the gorges and the falls of the Clints in it (tools/clints.py), and ice on them."""
+    from clints import Gorge
+
+    class Heights(Hoar, Gorge):
+        def ice_arch(self, x, gorge):
+            """Nobody built this one. The river used to be a good deal higher, and it froze."""
+            x1, y1, x2, y2 = self.crossing(x, 3, gorge)
+            W, D, r = self.world, self.detail, self.rng
+            L, n = y2 - y1, 14
+            W.append(box(x1, y1 - 30, -16, x2, y2 + 30, 0, "ice_wall", top="rim_snow"))
+            for k in range(n):
+                p, q = y1 + L * k / n, y1 + L * (k + 1) / n
+                t = ((p + q) / 2 - y1) / L * 2 - 1
+                low = -44 - 260 * abs(t) ** 2.6
+                D.append(box(x1 + r.uniform(2, 16), round(p), round(low), x2 - r.uniform(2, 16), round(q), -16, "ice_wall2" if k % 3 == 1 else "ice_wall"))
+                for _ in range(2):                          # what hangs from it
+                    u, v, w = r.uniform(x1 + 14, x2 - 30), (p + q) / 2, r.uniform(9, 16)
+                    D.append(shard((round(u), round(v - w / 2), round(low + 4)), (round(u + w), round(v - w / 2), round(low + 4)), (round(u + w / 2), round(v + w / 2), round(low + 4)), (round(u + w / 2), round(v), round(low - r.uniform(30, 96))), "ice_wall", .5))
+            for e, s in ((x1, 1), (x2, -1)):                # a lip of old snow, so you know where the side is
+                y = y1 - 20
+                while y < y2 + 10:
+                    d = r.uniform(26, 52)
+                    D.append(prism(hull([(round(e - s * 5), round(y)), (round(e + s * r.uniform(9, 17)), round(y + 4)), (round(e + s * r.uniform(9, 17)), round(y + d - 4)), (round(e - s * 5), round(y + d))]), -14, round(r.uniform(9, 20)), "rim_snow"))
+                    y += d
+            self.rails(x1 + 5, x2 - 5, y1 - 24, y2 + 24)
+
+        def icicles(self, x, y, wide, top, long):
+            """Down both sides of a fall, where the spray lands and stays. (x, y): the tile it goes over the edge of."""
+            r = self.rng
+            a, b, _ = self.pos(x - wide / 2, y - .5)
+            for s, e in ((-1, a + 6), (1, a + wide * TILE - 6)):
+                for i in range(8):
+                    u, w = e + s * (i * 11 + r.uniform(-3, 4)), r.uniform(13, 24)
+                    z, l = top - r.uniform(0, 14), long * r.uniform(.5, 1) * (1 - i * .085)
+                    self.detail.append(shard((round(u - w / 2), round(b + 6), round(z)), (round(u + w / 2), round(b + 6), round(z)), (round(u), round(b - w * .95), round(z)), (round(u), round(b + 1), round(z - l)), "ice_wall" if i % 3 else "ice_wall2", .6))
+
+        def floes(self):
+            """Ice, on its way down to be the Clints' river."""
+            r = self.rng
+            for south, north in self.gorges:
+                x = 4.0
+                while x < self.w - 4:
+                    i = int(x)
+                    y = r.uniform(south[i] + 1.8, north[i] - 1.8)
+                    k = r.uniform(18, 50)
+                    px, py, _ = self.pos(x, y)
+                    ring = hull([(round(px + k * r.uniform(.75, 1.2) * math.cos(q * math.tau / 7)), round(py + k * .7 * r.uniform(.75, 1.2) * math.sin(q * math.tau / 7))) for q in range(7)])
+                    self.detail.append(prism(ring, self.LIQUID - 8, self.LIQUID + 5, "ice_wall", top="rim_snow"))
+                    x += r.uniform(.9, 3.4)
+    return Heights
+
+
 def rime():
     from wider import carve, furnish, more
-    m = Hoar("qdc_rime", RIME, "The Hoarfell", 92 + more("qdc_rime"), 158, HOAR, 71)
+    m = heights()("qdc_rime", RIME, "The Hoarfell", 92 + more("qdc_rime"), 158, HOAR, 71)
+    m.falls = []
     m.corner = lambda i, j: m.pos(i - .5, j - .5)[:2]
     r, D, W = m.rng, m.detail, m.world
 
@@ -187,10 +242,60 @@ def rime():
     m.exit = (46, 5)
     carve(m)
     m.clearings(((46, 7, 9), (46, 30, 24), (46, 146, 10), (30, 91, 9)), thick=.34, size=10)
+    # --- two gorges, and what goes over them ----------------------------------------------------
+    low, high = m.gorge(61, 3, .7, 1.3), m.gorge(123, 4, 1, 3.1)
+    for south, north in m.gorges:                          # room to stand on both sides of a bridge
+        for a, b in ((38, 58), (100, 114)):
+            for x in range(a, b):
+                for q in (1, 2, 3):
+                    for y in (south[x] - q + 1, north[x] + q - 1):
+                        if m.at(x, y) == SOLID and r.random() < .8:
+                            m.g[y][x] = FLOOR
+    m.rect(FLOOR, 51, 114, 6, 5)                         # (a clear way up to the ropes)
+    m.logs(47, low); m.ice_arch(107, low)
+    m.ropes(53, high); m.ice_arch(108, high)
+    # the tall falls, a tarn that hasn't frozen, because it is never left alone, and the way out of it
+    m.cut_disc(WATER, 20, 71, 5.4, .5)
+    m.rect(SOLID, 12, 76, 17, 6)
+    m.cut_disc(WATER, 20, 74, 2.4, .1)
+    for x in range(17, 24):
+        m.g[75][x] = WATER; m.g[76][x] = SOLID
+    m.tall_at += [(13, 76, 15, 6, 290), (10, 77, 3, 5, 180), (28, 77, 4, 5, 200)]
+    sluice = low[1][20]
+    for y in range(sluice, 67):
+        for x in (19, 20, 21):
+            m.g[y][x] = WATER
+    m.runs("*water_run_s", 19, sluice, 21, 65)
+    pools = []
+    for x, g, k in ((66, low, 1), (86, low, 1), (30, high, 1), (68, high, 2), (96, high, 1)):
+        y = g[1][x]
+        for j in range(y, y + 5):
+            for i in range(x - k, x + k + 1):
+                if m.at(i, j) not in ("n", "y"):
+                    m.g[j][i] = WATER
+        m.runs("*water_run_s", x - k, y, x + k, y + 4)
+        pools.append((x, y, 2 * k + .4))
     m.fill_pockets()
     m.arrive(45, 8, CLINTS, 90)
     m.way(46, 4.4, CLINTS, "green grass, and the Clints", 80)
     m.ents.append(("qdc_haven", (*m.corner(26, 17), 0), dict(qdc_size=f"{41 * TILE} {27 * TILE} 0")))
+
+    for i, x in enumerate((18.6, 20, 21.4)):
+        m.fall(x, 76, 1.5, -10, 272 - 14 * (i % 2))
+    m.icicles(20, 76, 4.4, 274, 190)
+    m.fall(20, sluice, 2.6); m.icicles(20, sluice, 2.8, -4, 150)
+    for x, y, wide in pools:
+        m.fall(x, y, wide - .4); m.icicles(x, y, wide, -4, 170)
+    m.board(26.4, 69, "THE OLD MAN'S BEARD\nIt has never frozen. We have asked it to.")
+    m.light_at(20, 72, 120, 460, "0.62 0.82 1")
+    m.shine("0.6 0.8 1", 470)
+    # and where the camera has something to look at (src/csqc/views.qc)
+    m.view(47, 58, 48, 64, 5, -38, 15, .15)                 # over the logs: along the river to the falls in the east
+    m.view(106, 58, 110, 64, 5, 38, 14, .15)
+    m.view(53, 119, 54, 128, 5, -40, 16, .15)               # and over the ropes
+    m.view(107, 119, 111, 128, 5, 36, 14, .15)
+    m.view(15, 66, 26, 72, 6, 0, 17, .3)                    # the Old Man's Beard
+    m.view(42, 138, 50, 143, 6, 0, 12, .15)                 # the door
 
     # --- the road, and the gate -------------------------------------------------------------------
     m.board(42.6, 10, "SKARHOLD\nThere is a fire. Wipe the blood off first.")
@@ -248,7 +353,7 @@ def rime():
     m.light_at(62, 69.4, 88, 260, "1 0.25 0.15", 10)
     m.scenery("drums", 50.4, 70.6, 1, None, 22)
     m.crate((60, 65), (61, 65), (61, 66))
-    m.checkpoint(52, 63)
+    m.checkpoint(50, 67)
 
     # --- the second camp, and what they were building there ----------------------------------------------------
     m.scenery("ringgate", 28, 94.4, 1.9, 285, 60)
@@ -266,8 +371,8 @@ def rime():
         m.scenery("impaled", x, y, 1.05, a, 12)
     m.scenery("rack", 63.6, 113, 1, 270, 16)
     m.checkpoint(57, 104)
-    m.scenery("beacon", 53.4, 118.6, 1, 260, 16)
-    m.light_at(53.4, 118, 88, 240, "1 0.25 0.15", 10)
+    m.scenery("beacon", 56, 118.6, 1, 260, 16)
+    m.light_at(56, 118, 88, 240, "1 0.25 0.15", 10)
 
     # --- the door ------------------------------------------------------------------------------------------------------
     m.mouth(46, 147, COLD, "the cave", "rim_rock", "ice_wall", "0.5 0.75 1", "ice_wall2")
@@ -282,7 +387,7 @@ def rime():
     m.scenery("nest", 52, 139, 1.1, 260, 24); m.scenery("pile", 39.6, 139.6, 1.2, None, 18); m.scenery("ribs", 41, 134.4, 1.5, 200, 12)
     m.scenery("impaled", 50.4, 134, 1.1, 250, 12)
     m.ent("qdc_note", 44, 136.6, 2, count=4, angle=70)
-    m.checkpoint(48, 130)
+    m.checkpoint(48, 133)
 
     # --- off the road ------------------------------------------------------------------------------------------------------
     for x, y, q in ((80.6, 84.6, 2), (12, 110.4, 3), (83, 97.6, 2), (14, 140.4, 3), (78, 138.4, 2), (68, 53, 2)):
@@ -320,6 +425,8 @@ def rime():
         x, y = r.uniform(5, m.w - 6), r.uniform(5, m.h - 6)
         if m.free(int(round(x)) - 1, int(round(y)), 3, 1) and m.at(int(round(x)), int(round(y))) != "y" and not (24 < x < 68 and 15 < y < 45):
             m.drift(x, y, r.uniform(34, 80))
+    m.ledges()
+    m.floes()
     m.banks("rim_snow")
     m.thicket()
     m.finish()

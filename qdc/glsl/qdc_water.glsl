@@ -3,6 +3,8 @@
 !!cvarv qdc_rip1
 !!cvarv qdc_rip2
 !!cvarv qdc_rip3
+!!cvarf qdc_moon
+!!cvarv qdc_moonway
 !!samps reflect=0
 
 // Water you walk past (scripts/qdc_water.shader): the lake at Marrowby, becks, pools and
@@ -14,6 +16,7 @@
 //               "Water" in the settings is on Full. Without it the sky is made up.
 //   RUNX, RUNY  which way it runs, if it does
 //   CLEAR       a mountain stream, not a bog
+//   BELOW       under a roof: glints, but no moon in it
 // Rings spread from whoever wades (qdc_rip0 to 3: where, and how long ago; src/csqc/water.qc).
 
 #include "sys/defs.h"
@@ -37,6 +40,8 @@ uniform vec3 cvar_qdc_rip0;
 uniform vec3 cvar_qdc_rip1;
 uniform vec3 cvar_qdc_rip2;
 uniform vec3 cvar_qdc_rip3;
+uniform float cvar_qdc_moon;          // how bright it is, 0 to 1
+uniform vec3 cvar_qdc_moonway;        // the way to it (src/csqc/water.qc)
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float noise(vec2 p)
@@ -103,6 +108,20 @@ void main()
 #else
 	vec3 seen = vec3(0.0);
 #endif
+	vec3 to = normalize(vec3(-0.12, 0.66, 0.74));
+	float bright = 1.0;
+#ifndef BELOW
+	if (length(cvar_qdc_moonway) > 0.0)
+	{
+		to = normalize(cvar_qdc_moonway);
+		bright = cvar_qdc_moon;
+	}
+#endif
+	float off = length(back - to);        // how far from the moon in the mirror
+#ifdef MIRROR
+	// It is far brighter than a screen can say, so it keeps more of that than cloud does
+	seen *= 1.0 + 1.15 * smoothstep(0.62, 0.92, dot(seen, vec3(0.30, 0.55, 0.15))) * (1.0 - smoothstep(0.10, 0.20, off)) * bright;
+#endif
 	// Night sky, thin cloud in it
 	float cloud = noise(at.xy * 0.004 + back.xy * 3.0 + e_time * 0.01) * 0.6 + noise(at.xy * 0.011 + back.xy * 6.0) * 0.4;
 	vec3 sky = mix(vec3(0.030, 0.050, 0.065), vec3(0.12, 0.17, 0.20), cloud * cloud);
@@ -119,7 +138,7 @@ void main()
 	vec2 fine = vec2(noise(q + vec2(0.5, 0.0)) - noise(q - vec2(0.5, 0.0)), noise(q + vec2(0.0, 0.5)) - noise(q - vec2(0.0, 0.5)))
 		+ vec2(noise(r + vec2(0.5, 0.0)) - noise(r - vec2(0.5, 0.0)), noise(r + vec2(0.0, 0.5)) - noise(r - vec2(0.0, 0.5)));
 	vec3 m = normalize(vec3(-slope * 1.2 - fine * 0.24, 1.0));
-	float glint = pow(max(dot(reflect(-look, m), normalize(vec3(-0.12, 0.66, 0.74))), 0.0), 150.0);
+	float glint = pow(max(dot(reflect(-look, m), to), 0.0), 150.0) * bright;
 	// (broken up, so that they are sparks and not threads, and in patches, as a breeze leaves them)
 	glint *= smoothstep(0.45, 0.85, noise(r * 1.9 + 7.0)) * smoothstep(0.35, 0.8, noise(at.xy * 0.012 + e_time * 0.07));
 
@@ -135,7 +154,14 @@ void main()
 	murk = clamp(murk + (bank - 0.5) * 0.45, 0.0, 0.96);
 	deep *= 0.75 + 0.22 * h * 0.5;
 
-	vec3 c = deep * murk + seen * shine + vec3(0.42, 0.52, 0.56) * glint * 0.42;
+	vec3 c = deep * murk + seen * shine + vec3(0.42, 0.52, 0.56) * glint * 0.70;
+#ifndef MIRROR
+#if !defined(RUNS) && !defined(BELOW)
+	// No mirror: the moon by itself, with nothing ever before it
+	off = length(reflect(-look, normalize(vec3(-slope * 0.13, 1.0))) - to) / 0.027;
+	c += vec3(0.36, 0.41, 0.45) * ((1.0 - smoothstep(0.75, 1.15, off)) + 0.14 * exp(-off * 0.5)) * bright;
+#endif
+#endif
 	c += vec3(0.16, 0.22, 0.24) * max(rings.z, 0.0);
 #ifdef RUNS
 	// White where it breaks

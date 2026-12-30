@@ -1,14 +1,34 @@
-# QDC: Quake Dungeon Crawler (prototype, round 51)
+# QDC: Quake Dungeon Crawler (prototype, round 52)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**New in round 51:**
+**Next:**
+
+- **Tidy your chest.** Drag things to where you want them in the chest in Hallowmere, or straight between it and a place in your pack. Drop one thing on another and they change places. A click still takes it out.
+- **The Hoarfell** has two ravines across it now, five ways over them, and a waterfall that has never frozen.
+- **The Weathering** has two gorges, a stone bridge, a rope bridge and four of logs.
+- **The Tithewood**: the drowned lake lies under a cliff, with water coming down on both sides of the chapel door, and there are footbridges over the beck.
+- **The Scorched March**: the moat is deep, and it isn't water.
+- **The camera swings round** where there is something to see, for each player on their own. The settings (**O**, View, "Camera moves by itself") switch it off.
+- Your saves and quests are as they were: everybody and every door is where you left them.
+
+**New in round 52:**
+
+- **Grey Wethers break into stone.** They were coming apart into rocket launchers.
+- **A moon over the lake.** It hangs in the sky of the open country, and the mere at Marrowby and other open water mirror it. The clouds drift about a fifth as fast as they did, in the sky and in the water.
+- **Never lose sight of each other.** A hero behind a wall or anything else now gets a green outline, in every level: yours and your friends'. In first person you see your friends' outlines through walls too.
+- **The Prince of Mirkwood is louder**, as he always felt he should be, and you still hear the wind and the water round him.
+- **Days and nights.** Monsters in the open country are stronger by night, and worth more experience. A day and a night take 24 minutes of play. The hour stands on the small map, the light, the haze and the sky go with it, and everybody in the game has the same time. A saved game remembers it. `qdc_day_minutes` makes the days longer or shorter (0 stops the clock), `qdc_night` sets how much stronger the monsters get (1 as intended, 0 not at all), and the host can type `qdc_time 22` in the console to turn it.
+- **Friends no longer get stuck on LOADING** when the host sets off while they are still joining. The game waits a moment for them.
+- **This update is about 13 MB** from round 51.
+
+**From round 51:**
 
 - **A large chest at the end of every dungeon.** There is one by the way out, or where the boss at the bottom has died. It holds a piece of gear for every hero in the team, picked for them and stronger than what else drops there, with runes, gold and a real chance of something rarer. The best corners of the country have a smaller share of the same.
 - **Every boss leaves one too**, on top of what it dropped before.
 - **Bosses last longer.** How much health they have now also goes by how hard your team hits, so strong heroes no longer end a fight in seconds. Good gear still makes it shorter. They hit a tenth harder as well. `qdc_boss_time` (below) turns it up or down.
 - **The slipgate in the fields outside Hallowmere is cold.** But somebody left one light on beside it. Bring your own copy of Quake.
-- **In that level the camera turns by itself**, to whichever side sees you best. **B** turns it by hand, and the settings (**O**, View) switch it off. It stays still everywhere else.
+- **In that level the camera turns by itself**, to whichever side sees you best. **B** turns it by hand, and the settings (**O**, View) switch it off. (Since the older maps were done up, it also swings round at the bridges and falls out in the country.)
 - **Somebody has been singing in the open country.** You hear him before you see him. He would like it known that he is very brave.
 - **The drove road north doesn't go straight to the snow any more.** There is grass first, and there are stones, and some of it isn't there at all, so mind the edges.
 - The brothers take in guests. They don't say much. Ask them why.
@@ -20,7 +40,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Rename your heroes.** Choose one on the title screen, then **Rename hero**.
 - **Old heroes that went missing come back.** Since round 42, somebody who had played alone and also in a friend's game could join that friend and never get the hero they had there. Join once more and it is added to your title screen, beside the ones you have. Leave to the title screen to choose it.
 - **The host is told** when heroes from before round 42 are still waiting and the game can't tell whose they are.
-- **This update is about 145 MB** from round 50, most of it the new country and its textures.
+- That update was about 145 MB from round 50, most of it the new country and its textures.
 
 **From round 50:**
 
@@ -785,6 +805,8 @@ To rebuild after an edit:
   [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5)'s, a music model, and he is nobody's real voice either.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
   Python with numpy, and ffmpeg), and `tools\make_sounds.py` the whispers. To use your own, replace the files in `qdc\music`.
+  `python tools\make_music.py --air` renders the water and wind out of the music of the open country (`qdc\sound\qdc\air_*.ogg`),
+  which stay when the music makes room for the Prince of Mirkwood.
 - Textures come from LibreQuake (BSD licence, see
   `maps\LICENSE-LibreQuake-textures.txt`). The repository contains no files from
   id Software's Quake data; the other monsters and all sounds come from your own copy.

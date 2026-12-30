@@ -234,6 +234,7 @@ TEXTURES = {
     "pri_glass": ("drawn", "pri_glass"),
     "pri_cloth": ("drawn", "pri_cloth"),
     "water_fall": ("drawn", "water_fall"),
+    "lava_fall": ("drawn", "water_fall"),              # (the shader does the rest)
     "*water_clints": ("drawn", "clt_water"),
     "min_wall": ("drawn", "min_wall"),
     "min_wall2": ("drawn", "min_wall2"),

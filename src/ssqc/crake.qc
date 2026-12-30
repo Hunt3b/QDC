@@ -1190,12 +1190,16 @@ void Crake_Pay()
 	vector o = self.origin;
 	Glory(o, 80);
 	sound(self, CHAN_AUTO, "misc/secret.wav", 1, ATTN_NONE);
-	Hoard_Rise(o, HOARD_BOSS);
-	Loot_Item(o + '40 -40 16', RARITY_LEGENDARY);
-	Loot_Item(o + '-40 -40 16', RARITY_ACCURSED);
+	// The first time it is something to remember. After that, what any boss leaves
+	float first = !Marks_Have(MARKS_CRAKE);
+	Marks_Set(MARKS_CRAKE);
+	Boss_Prize(o + '-40 -40 16', first);
+	if (first)
+		Loot_Item(o + '40 -40 16', RARITY_LEGENDARY);
 	Loot_Drop(Gem_Random(0.7), o + '0 -60 16');
-	Rune_Drop(o + '-60 0 16', 1);
-	Epic_Drop(o + '60 0 16', 0.5);
+	Rune_Drop(o + '-60 0 16', first ? 1 : 0.3);
+	Epic_Drop(o + '60 0 16', first ? 0.5 : 0.1);
+	Save_Soon();
 }
 
 // ---------------------------------------------------------------------------

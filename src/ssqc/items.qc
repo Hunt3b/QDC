@@ -46,6 +46,7 @@ entity Set_Create(float l);
 #define AFX_RFIRE 18       // these five: anything you wear, never a weapon
 #define AFX_RCOLD 19
 #define AFX_RPOIS 20
+void Clock_Set(float h);      // clock.qc
 #define AFX_RSTORM 21
 #define AFX_RALL  22       // relics and rings only
 
@@ -2204,7 +2205,8 @@ void Player_SetClass(entity p, float c)
 void Shop_Buy(entity p, float n);
 void Shop_Sell(entity p, float n);
 void Stash_Put(entity p, entity it, float gx, float gy);     // stash.qc
-void Stash_Take(entity p, entity it);
+void Stash_Take(entity p, entity it, float gx, float gy);
+void Stash_Move(entity p, entity it, float gx, float gy);
 void Skill_Cast(entity p, float n);
 void Hero_Handover(entity host, float n, string whom);     // heroes.qc
 void Save_Write();
@@ -2274,6 +2276,13 @@ void SV_ParseClientCommand(string cmd)
 		Slip_Test(self, stof(argv(1)));
 		return;
 	}
+	if (c == "qdc_time")
+	{
+		// The host may turn the clock: qdc_time 22
+		if (self == edict_num(1) && argv(1) != "")
+			Clock_Set(stof(argv(1)));
+		return;
+	}
 	if (c == "qdc_rule")
 	{
 		Rule_Set(self, argv(1), stof(argv(2)));
@@ -2303,7 +2312,13 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_fetch")
 	{
-		Stash_Take(self, edict_num(stof(argv(1))));
+		Stash_Take(self, edict_num(stof(argv(1))), (argv(2) != "") ? floor(stof(argv(2))) : -1, floor(stof(argv(3))));
+		return;
+	}
+	if (c == "qdc_restow")
+	{
+		if (argv(3) != "")
+			Stash_Move(self, edict_num(stof(argv(1))), stof(argv(2)), stof(argv(3)));
 		return;
 	}
 	if (c == "qdc_socket")
@@ -2419,6 +2434,7 @@ void SV_ParseClientCommand(string cmd)
 		Inv_Changed(self);
 		return;
 	}
+#ifdef TOWER_TEST            // (only in a build made with -DTOWER_TEST: nobody who plays has these)
 	if (c == "qdc_bite" && cvar("sv_cheats") && Made_Bite(self))
 		return;           // (testing: a fifth of what the doctor made)
 	if (c == "qdc_storey" && cvar("sv_cheats") && place_num == PLACE_TOWER)
@@ -2426,6 +2442,7 @@ void SV_ParseClientCommand(string cmd)
 		Tower_Skip(stof(argv(1)));       // (testing: 1 the lift, 2 the climb, 3 the roof)
 		return;
 	}
+#endif
 	if (c == "qdc_goto" && cvar("sv_cheats"))
 	{
 		// Testing: stand in front of the nth thing of a class, or with a model:

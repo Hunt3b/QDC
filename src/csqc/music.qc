@@ -73,7 +73,9 @@ void Music_Update()
 	else
 		music_fade += frametime / 1.6;
 	music_fade = bound(0, music_fade, 1);
-	float vol = autocvar_qdc_music * music_fade * (1 - 0.93 * Bard_Update(isboss));
+	float sung = Bard_Update(isboss), vol = autocvar_qdc_music * music_fade;
+	Air_Update(music_now, vol * sung);
+	vol *= 1 - 0.93 * sung;
 	if (fabs(cvar("musicvolume") - vol) > 0.004)
 		cvar_set("musicvolume", ftos(vol));
 }

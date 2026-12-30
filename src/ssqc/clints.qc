@@ -209,9 +209,26 @@ void qdc_officechest()
 // From Level_Change. Down the hole and back again doesn't count as going away
 void Clints_Leave()
 {
-	if ((place_num == PLACE_CLINTS || place_num == PLACE_GRIKE) && (next_level == PLACE_GRIKE || next_level == PLACE_CLINTS))
+	if ((place_num == PLACE_CLINTS || Place_Above(place_num) == PLACE_CLINTS) && (next_level == PLACE_CLINTS || Place_Above(next_level) == PLACE_CLINTS))
 		return;
 	cvar_set("qdc_office", "0");
+}
+
+// What has gone over the edge isn't coming back. (Four times a second, in every place with a gorge in it)
+float gorge_next;
+void Gorge_Frame()
+{
+	entity e, oself = self;
+	if (time < gorge_next)
+		return;
+	gorge_next = time + 0.25;
+	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
+		if (e.health > 0 && e.origin_z < Place_Bottom() && !(e.flags & FL_FLY))
+		{
+			self = e;
+			T_Damage(e, (e.enemy.classname == "player") ? e.enemy : world, e.health + 500, '0 0 -1', 0, 1, FALSE);
+			self = oself;
+		}
 }
 
 // ---------------------------------------------------------------------------
@@ -220,7 +237,7 @@ void Clints_Leave()
 float clint_next;
 void Clints_Frame()
 {
-	entity e, oself = self;
+	entity e;
 	if (time < clint_next)
 		return;
 	clint_next = time + 0.25;
@@ -243,14 +260,6 @@ void Clints_Frame()
 				if (creel_seen && !Marks_Have(MARKS_CREEL_N) && vlen(e.origin - Creel_Num(3).origin) < 700)
 					Marks_Set(MARKS_CREEL_N);
 			}
-	// What has gone over the edge isn't coming back
-	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
-		if (e.health > 0 && e.origin_z < Place_Bottom() && !(e.flags & FL_FLY))
-		{
-			self = e;
-			T_Damage(e, (e.enemy.classname == "player") ? e.enemy : world, e.health + 500, '0 0 -1', 0, 1, FALSE);
-			self = oself;
-		}
 }
 
 // ---------------------------------------------------------------------------
@@ -259,8 +268,8 @@ void Clints_Frame()
 // ---------------------------------------------------------------------------
 void Wether_Setup(entity e)
 {
-	Gore_Set(e, "ironclad", BLOOD_AMBER);
-	e.gib_model = "progs/g_rock.mdl";
+	Gore_Set(e, "stone", BLOOD_AMBER);
+	e.gib_stony = TRUE;
 	e.health = 340;
 	e.m_speed = 6;
 	e.m_melee = 62;

@@ -89,6 +89,7 @@ float Res_Through(entity p, float kind)
 float Beast_Shield(entity e, entity by, float heavy);      // beasts.qc
 void Crake_Hit(entity e, entity attacker, float damage);
 .float crk_mode;
+float Night_More(entity e);        // clock.qc
 void T_Damage(entity targ, entity attacker, float damage, vector dir, float knockback, float stop, float heavy)
 {
 	float kind = hit_kind;
@@ -123,7 +124,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	// A burn or poison ticking: no blow, just health draining away.
 	if (dmg_dot)
 	{
-		targ.health = targ.health - damage;
+		targ.health = targ.health - ((targ.classname == "enemy") ? damage / Night_More(targ) : damage);
 		if (targ.classname == "player")
 			targ.last_hurt = time;
 		if (targ.health <= 0 && !Graft_Rise(targ))
@@ -188,8 +189,11 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 	// Difficulty: scale what monsters and traps do to players.
 	if (targ.classname == "player" && attacker != targ)
 		damage = damage * autocvar_qdc_enemy_damage * Threat_Damage(Threat()) * Party_Damage() * ((attacker == boss && boss) ? BOSS_BITE : 1);   // later levels bite harder
+	if (targ.classname == "player" && attacker.classname == "enemy")
+		damage = damage * Night_More(attacker);
 	if (targ.classname == "enemy" && attacker.classname == "player")
 	{
+		damage = damage / Night_More(targ);
 		if (time < targ.cry_until)
 			damage = damage * (1 + targ.cry_dmg / 100);
 		if (attacker.qdc_class == CLASS_VOIDCALLER && attacker.sk[6] && time < max(targ.fx_cold_until, targ.fx_frozen_until))

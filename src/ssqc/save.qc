@@ -41,8 +41,8 @@ void Save_World()
 	f = fopen(SAVE_FILE, FILE_WRITE);
 	if (f < 0)
 		return;
-	fputs(f, "QDC save 1\nB|45\n");
-	fputs(f, sprintf("C|%g|%g|", delve_on ? ((delve_mouth < 0) ? PLACE_MINE : delve_from) : ((place_num == PLACE_SLIP || place_num == PLACE_TOWER) ? PLACE_TOWN : place_num), run_num), strftime(TRUE, "%b %d, %H:%M"), "|", ftos(deeds), sprintf("|%g|%g|", tier_num, Dry()), strcat(cvar_string("qdc_marks"), "|", cvar_string("qdc_quests"), "\n"));
+	fputs(f, sprintf("QDC save 1\nB|45\nT|%g\n", clock_hour));
+	fputs(f, sprintf("C|%g|%g|", delve_on ? ((delve_mouth < 0) ? PLACE_MINE : delve_from) : ((place_num == PLACE_SLIP) ? PLACE_TOWN : (place_num == PLACE_TOWER) ? PLACE_CLINTS : place_num), run_num), strftime(TRUE, "%b %d, %H:%M"), "|", ftos(deeds), sprintf("|%g|%g|", tier_num, Dry()), strcat(cvar_string("qdc_marks"), "|", cvar_string("qdc_quests"), "\n"));
 	fclose(f);
 }
 

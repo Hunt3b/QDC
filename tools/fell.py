@@ -17,7 +17,7 @@ KESH, PERRIN = 10, 11              # src/ssqc/fell.qc
 
 MOOR = dict(
     floor="fel_heath", floor2="fel_grass", metal="fel_peat", side="fel_bank", wall="fel_bank", wall2="fel_rock", trim="fel_rock", pillar="fel_rock", door="vil_door", cracked="fel_rock",
-    crate=[("tec_crate", "tec_cratet"), ("crate_a", "crate_c")], hazard="*water_qdc", water="*vil_marsh", torch_color="1 0.6 0.25", torch=300, dress=False, sky="skyqdc", ceil=640,
+    crate=[("tec_crate", "tec_cratet"), ("crate_a", "crate_c")], hazard="*marsh_run_w", water="*vil_marsh", torch_color="1 0.6 0.25", torch=300, dress=False, sky="skyqdc", ceil=640,
     ambient=165, ambient_color="0.72 0.7 0.72", light_step=9, raised="fel_rock", minlight=16, patch=0.42, ground=True, wall_mix=0.4,
     grown=True, bank=(44, 58, 72, 50, 84, 64), bank_top="fel_grass",
     tiles={**GROUND, "y": "fel_peat", "x": "wod_ash", "k": "mar_plank", "g": "fel_grass"},
@@ -107,6 +107,17 @@ class Moor(Wood):
         self.use(x - 2, y - 2, 5, 3)
 
 
+def downs():
+    """The moor, with what the water has cut out of it (tools/clints.py)."""
+    from clints import Gorge
+
+    class Downs(Gorge):
+        thicket, tors, boulder = Moor.thicket, Moor.tors, Moor.boulder
+        SWAP = {"clt_rock": "fel_rock", "clt_turf": "fel_grass", "clt_path": "fel_peat"}
+        FALLS = "water_fall", "*marsh_run_s"
+    return Downs
+
+
 def hull(p):
     """Keeps a ring of points convex after it has been jostled."""
     p = sorted(set(p))
@@ -162,7 +173,7 @@ def manor(m, x, y):
 
 def fell():
     from wider import carve, furnish, more
-    m = Moor("qdc_fell", FELL, "The Weathering", 104 + more("qdc_fell"), 124, MOOR, 43)
+    m = downs()("qdc_fell", FELL, "The Weathering", 104 + more("qdc_fell"), 124, MOOR, 43)
     r, D, W = m.rng, m.detail, m.world
 
     # --- where you can walk --------------------------------------------------------------
@@ -192,14 +203,40 @@ def fell():
                 m.g[yy][xx] = SOLID
     m.trail((37, 52), (42, 48), (40, 58), (34, 76), r=1.6, ch=WATER, sway=2, rough=.6, only=(FLOOR, ALT))                 # bog
     m.trail((66, 26), (72, 30), (68, 58), r=1.3, ch=WATER, sway=2.4, rough=.6, only=(FLOOR, ALT))
+    # --- what the rain has cut -------------------------------------------------------------
+    m.falls = []
+    one, two = m.gorge(22, 2, .7, .9, 0, 103), m.gorge(74, 4, 1, 2.6, 0, 106)
+    m.arch(50, one, "vil_castle", "vil_block", "vil_block"); m.logs(28, one); m.logs(82, one)
+    m.ropes(51, two); m.logs(24, two); m.logs(88, two)
+    pools = []
+    for x, g, k in ((61, one, 1), (40, one, 1), (64, two, 2), (38, two, 1), (76, two, 1)):
+        y = g[1][x]
+        for j in range(y, y + 5):
+            for i in range(x - k, x + k + 1):
+                if m.at(i, j) in (FLOOR, ALT, SOLID):
+                    m.g[j][i] = WATER
+        m.runs("*marsh_run_s", x - k, y, x + k, y + 4)
+        pools.append((x, y, 2 * k))
     m.fill_pockets()
+    for p in pools:
+        m.fall(*p)
+    m.shine("0.8 0.78 0.72", 560)
+    m.view(50, 20, 52, 25, 5, -34, 14, .15)                 # over the gentleman's bridge
+    m.view(28, 20, 29, 25, 4, -36, 14, .1)
+    m.view(82, 20, 83, 25, 4, 36, 14, .1)
+    m.view(51, 71, 52, 78, 5, -40, 16, .15)                 # over the ropes, to the big fall
+    m.view(24, 71, 25, 78, 5, -38, 14, .15)
+    m.view(88, 71, 89, 78, 5, 38, 14, .15)
+    m.view(47, 99, 57, 109, 6, 0, 10, .15)                  # his lawn
+    for x in (48.4, 54):                                    # somebody's idea of a welcome
+        m.scenery("stonehawk", x, one[0][51] - 1.6, 1.1, 270, 14)
     m.arrive(51, 8, HALLOWMERE, 90)
     m.way(52, 4.4, HALLOWMERE, "the graves, and Hallowmere", 80)
 
     # --- where you come up ------------------------------------------------------------------
     m.gibbet(47.6, 13.4)
     m.gibbet(57.2, 12.4, "hung")
-    m.gibbet(56.6, 19.6)
+    m.gibbet(58.6, 16)
     m.lantern(49, 9.6, 240)
     m.lantern(55.4, 9.6, 240)
     m.board(48.4, 17, "THE WEATHERING\nWear a hat. Do not look up.")
@@ -282,8 +319,8 @@ def fell():
     m.lantern(50, 81, 260)
     m.lantern(55, 81, 260)
     m.scenery("hung", 48.8, 79.6, 1, 300)
-    m.board(55.6, 78.6, "THE WEATHERING LAWN\nThe gentleman is at home to those\nwho have seen both his houses.")
-    m.checkpoint(49, 77)
+    m.board(55.6, 82, "THE WEATHERING LAWN\nThe gentleman is at home to those\nwho have seen both his houses.")
+    m.checkpoint(49, 82)
     m.cut_disc("g", 52, 104, 9.4, .5, (FLOOR, ALT))
     for i in range(10):
         a = i * math.tau / 10 + .1
@@ -301,7 +338,7 @@ def fell():
     m.light_at(52, 104, 170, 560, "1 0.85 0.7")
 
     # --- off the road ----------------------------------------------------------------------------------------------------------
-    for x, y in ((64, 34), (38, 42), (62, 80), (30, 27), (72, 60)):
+    for x, y in ((64, 34), (38, 42), (62, 84), (31, 31), (72, 60)):
         i, j = int(x), int(y)
         if m.free(i - 1, j - 1, 3, 3):
             m.hide(x, y)
@@ -313,7 +350,7 @@ def fell():
     m.board(22, 93, "Cpl. Yates. He waved at it.")
     m.gibbet(35, 33.4)
     m.gibbet(66, 44.4, "hung")
-    m.gibbet(41.4, 73)
+    m.gibbet(41.4, 67)
     for x, y, what, k in ((40, 29, "bones", 1.2), (60, 27, "ribs", 1.3), (44, 52, "pile", 1), (60, 50, "skulls", 1), (31, 60, "bones", 1.2), (70, 78, "ribs", 1.4), (18, 72, "skulls", 1), (88, 70, "bones", 1.2), (22, 26, "impaled", 1), (72, 20, "wicker", 1.1), (62, 72, "wicker", 1)):
         if m.free(int(x), int(y)):
             m.scenery(what, x, y, k, r.randrange(360), 12)
@@ -322,7 +359,7 @@ def fell():
             m.lantern(x, y, 220)
 
     # --- who lives here ---------------------------------------------------------------------------------------------------------------
-    m.pack(52, 22, 4, (HOOD, 2, 1))
+    m.pack(52, 16, 4, (HOOD, 2, 1))
     m.pack(44, 33, 5, (HOOD, 3, 1), (HOOD, 1, 0))
     m.pack(34, 31, 4, (MARINE, 3, 0), (HUSK, 2, 1))
     m.pack(20, 38, 6, (MARINE, 5, 0), (HUSK, 3, 1))
@@ -334,15 +371,17 @@ def fell():
     m.monsters(HOOD, (52, 58), qdc_elite=1)
     m.pack(22, 61, 5, (HUSK, 5, 1), (MARINE, 2, 0))
     m.pack(34, 68, 4, (HOOD, 4, 1))
-    m.pack(72, 72, 5, (HOOD, 2, 0), (HUSK, 4, 1))
-    m.pack(52, 76, 4, (HOOD, 3, 0), (MARINE, 2, 0))
+    m.pack(72, 67, 5, (HOOD, 2, 0), (HUSK, 4, 1))
+    m.pack(54, 81, 4, (HOOD, 3, 0), (MARINE, 2, 0))
     for x, y in ((81, 20), (16, 18), (11, 80), (90, 82), (25, 92), (82, 98), (92, 33)):
         m.pack(x, y, 3, (HOOD, 2, 0), (HOOD, 2, 1))
     furnish(m)
     m.lurkers(20, ((HOOD, 3, 1),), ((HUSK, 4, 1),), ((MARINE, 2, 0),), ((HOOD, 1, 0), (HANGER, 2, 0)))
     m.tors()
+    m.ledges()
     m.banks("fel_rock")
     m.thicket()
+    m.finish()
     return m
 
 

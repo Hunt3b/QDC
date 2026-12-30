@@ -6189,8 +6189,8 @@
 {
 "classname" "qdc_way"
 "origin" "1024 -935 -934"
-"qdc_to" "0"
-"message" "the fields outside Hallowmere"
+"qdc_to" "25"
+"message" "the Clints"
 "height" "30"
 }
 {
