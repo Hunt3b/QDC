@@ -97,6 +97,7 @@ void Hero_ViewThink()
 
 void Hero_View(entity p)
 {
+	p.pvsflags = PVSF_IGNOREPVS;     // friends are outlined behind walls (src/csqc/signs.qc)
 	if (p.hero_view)
 		return;
 	entity e = spawn();

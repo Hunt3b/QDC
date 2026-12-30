@@ -2,7 +2,7 @@
 !!samps pic=0
 
 // Only the edge of what is in the picture: monsters behind walls (red) and heroes
-// under a floor (green), drawn on black into a picture as large as the screen (src/csqc/signs.qc). A pixel just outside one
+// behind anything (green), drawn on black into a picture as large as the screen (src/csqc/signs.qc). A pixel just outside one
 // is coloured, everything else is left alone.
 // The vertex colour's alpha is how wide it is, in tens of pixels.
 
