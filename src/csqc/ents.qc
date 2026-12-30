@@ -323,6 +323,7 @@ void CSQC_Ent_Remove()
 // ---------------------------------------------------------------------------
 
 float alt_down;       // input.qc
+float names_off;      // Alt is zooming the big map, not asking for names
 entity hover_loot;    // loot label under the cursor this frame
 float hover_exact;    // first person: the crosshair is right on it
 
@@ -410,7 +411,7 @@ var float autocvar_qdc_names = 0;
 #define NAME_FADE 0.8
 float Loot_NameAlpha(entity e)
 {
-	if (alt_down || autocvar_qdc_names)
+	if ((alt_down && !names_off) || autocvar_qdc_names)
 		return 1;
 	return bound(0, (NAME_TIME - (time - e.spawntime)) / NAME_FADE, 1);
 }

@@ -233,6 +233,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	Clock_Update();
 	Fog_Draw();
 	Air_Draw();
+	Harm_Draw();
 	Mad_Update();
 	Effects_Frame();
 	Water_Frame();

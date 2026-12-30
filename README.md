@@ -13,10 +13,14 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **The Weathering** has two gorges, a stone bridge, a rope bridge and four of logs.
 - **The Tithewood**: the drowned lake lies under a cliff, with water coming down on both sides of the chapel door, and there are footbridges over the beck.
 - **The Scorched March**: the moat is deep, and it isn't water.
-- **The camera swings round** where there is something to see, for each player on their own. The settings (**O**, View, "Camera moves by itself") switch it off.
+- **The dungeons go down.** All fifteen have rooms round a chasm now, with bridges over it and something pouring down the walls, and flooded halls that fill from the back.
+- **If it glows or bubbles, it hurts.** Lava, slime, brine, blood and the rest of them bubble and have a bright line of light all along the bank, below ground and in the open. Water that is safe to stand in is calm, and you see the bottom. The maps go by it too: what hurts has the color of its glow, and safe water is blue. The two pools in some of the Cellarage's caves looked like brine and never were, so they are water now.
+- **The camera swings round** where there is something to see, and in the big rooms below ground it draws back and turns, for each player on their own. The settings (**O**, View, "Camera moves by itself") switch it off.
 - **Paste to join.** Copy the room name or address your friend sent, choose **Join a friend** and press **Ctrl+V** (or click **Paste**). You can copy the whole message: the game picks the address out of it. **Ctrl+C** copies what is in the box.
 - **Back to the main menu while you wait for the host.** Click it, or press **Escape**. The host sees at once that you have gone, and doesn't wait for you.
 - Your saves and quests are as they were: everybody and every door is where you left them.
+- **At the ropes in the Grike the camera comes round**, so that you swing across the screen and see where you will land. A key or button you are holding goes on the way it went. The same setting as above switches it off.
+- **The big map (M) shows more**: about half as much again from top to bottom. Hold **Alt** and turn the wheel while it is up to see still more, up to a whole country at once, or to come closer. The game remembers what you chose.
 
 **New in round 52:**
 
@@ -330,6 +334,7 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | K | Skills: spend a point each time you level up |
 | 1 or Q | Use a medkit |
 | M | Show or hide the big map, over everything |
+| Alt + mouse wheel | Show more or less of the big map, while it is up |
 | N | Show or hide the small map in the corner |
 | O | Settings, in groups: camera, map, text and bars, graphics, play and sound, team and difficulty, keys |
 | W A S D | Walk directly (optional) |
@@ -817,6 +822,8 @@ To rebuild after an edit:
 - Textures come from LibreQuake (BSD licence, see
   `maps\LICENSE-LibreQuake-textures.txt`). The repository contains no files from
   id Software's Quake data; the other monsters and all sounds come from your own copy.
+
+Liquids go by their names. What begins with `*lava` or `*slime` hurts, and gets its bubbles from `qdc/glsl/qdc_harm.glsl` (one block for each name in `qdc/scripts/qdc_water.shader`) and the light along its bank from `src/csqc/harm.qc`. Everything else is water, which is safe and must look it.
 
 ## Notes and known limits
 

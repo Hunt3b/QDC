@@ -1,7 +1,7 @@
 place|L|The Boot Room|hall colonnade|nnN|sides:block north:shelf
 place|P|The Portrait Gallery|colonnade nave cloister|kkkkkKN;ssssssS*;nnnnnN|sides:statue north:skin flank:candles
-place|D|The Weighing Room|keep throne altar|nnnnnnN*;zzzzzzNN|mid:block sides:hooks hang:hooks north:cauldron
-place|H|The Long Mews|nave hall|nnnnnnnN*;nnnnnNN|rows:mewsbow north:perch flank:candles
+place|D|The Weighing Room|keep throne altar well|nnnnnnN*;zzzzzzNN|mid:block sides:hooks hang:hooks north:cauldron
+place|H|The Long Mews|nave hall span|nnnnnnnN*;nnnnnNN|rows:mewsbow north:perch flank:candles
 place|K|The Kitchen, For Them|crypt cells|kkkkkkK*;zzzzzzzZ*|north:cauldron sides:hooks flank:block
 place|F|The Feather Room|nooks maze|ssssssS*;nnnnNN|sides:shelf quad:pile mid:perch
 place|B|The Boy's Room|nooks cells|nnnnN*;aaaaaaA|north:shelf mid:perch sides:candles

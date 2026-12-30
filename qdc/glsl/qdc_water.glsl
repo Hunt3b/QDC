@@ -96,6 +96,9 @@ void main()
 	// More of a mirror the flatter you look at it. From above real water shows next to
 	// nothing, so this begins higher than it should.
 	float shine = 0.30 + 0.62 * pow(1.0 - clamp(dot(look, n), 0.0, 1.0), 2.5);
+#ifdef BELOW
+	shine *= 0.42;                        // no sky here, and the bottom matters more
+#endif
 	vec3 back = reflect(-look, n);
 #ifdef MIRROR
 	vec2 stc = (1.0 + tf.xy / tf.w) * 0.5;
@@ -145,9 +148,13 @@ void main()
 #ifdef CLEAR
 	vec3 deep = vec3(0.028, 0.092, 0.098);
 	float murk = 0.44;
+#elif defined(BELOW)
+	// Shallow, and safe to stand in: you see the bottom
+	vec3 deep = vec3(0.050, 0.200, 0.250);
+	float murk = 0.24;
 #else
-	vec3 deep = vec3(0.012, 0.034, 0.036);
-	float murk = 0.74;
+	vec3 deep = vec3(0.012, 0.036, 0.040);
+	float murk = 0.66;
 #endif
 	// Shallower in some places than in others
 	float bank = noise(at.xy * 0.009) * 0.65 + noise(at.xy * 0.031 + 9.0) * 0.35;
@@ -163,6 +170,12 @@ void main()
 #endif
 #endif
 	c += vec3(0.16, 0.22, 0.24) * max(rings.z, 0.0);
+#ifdef BELOW
+	// The light the ripples throw on the bottom
+	vec2 w = at.xy * 0.030 + vec2(noise(at.xy * 0.017 + e_time * 0.10), noise(at.yx * 0.017 - e_time * 0.12)) * 2.4;
+	float net = 1.0 - abs(noise(w + e_time * 0.05) + noise(w * 1.7 - e_time * 0.06) - 1.0) * 4.0;
+	c += vec3(0.020, 0.040, 0.042) * max(net, 0.0);
+#endif
 #ifdef RUNS
 	// White where it breaks
 	float white = smoothstep(2.35, 2.95, h);

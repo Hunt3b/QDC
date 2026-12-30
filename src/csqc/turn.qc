@@ -166,6 +166,7 @@ void Turn_Update()
 	{
 		Views_Update();
 		cam_yaw = 90 + view_yaw;
+		Views_Keys();
 		return;
 	}
 	float hp = getstatf(STAT_HEALTH), hits = getstatf(STAT_QDC_HITCOUNT), a, k;

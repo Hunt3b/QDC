@@ -1,6 +1,6 @@
 place|L|The Airlock|hall barricades|ggG|stack:crate flank:worklamp
 place|A|Accommodation|cells nooks blocks|mmmmM*;ggggggG;uuuuuuUM|sides:pod north:console floor:sigil
-place|W|The Wind Room|gantry catwalk|nnnnnN*;ddddddND|north:valve sides:drums
+place|W|The Wind Room|gantry catwalk span|nnnnnN*;ddddddND|north:valve sides:drums
 place|K|Stores|blocks barricades|ggggEE;mmmmmM*;(NM)ggg|stack:crate sides:drums flank:worklamp
 place|R|Forty-One Coats|colonnade hall|uuuuuuuU*;mmmmmmM*|sides:hung rows:block north:pile
 place|B|Interview Room|maze cells|nnnnnN;eeeeE*|mid:perch flank:worklamp north:hooks

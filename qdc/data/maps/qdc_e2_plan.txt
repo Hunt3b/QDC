@@ -1,9 +1,9 @@
 place|G|The Gatehouse|arena hall colonnade|kkk|flank:statue north:banner
-place|K|The Great Hall|commons nave|kkkkkkKK;kkkkkkH*;kkkkkddO;kkkkkkkkKK*;zzzzkkkkF|rows:mess north:banner flank:candles
+place|K|The Great Hall|commons nave span|kkkkkkKK;kkkkkkH*;kkkkkddO;kkkkkkkkKK*;zzzzkkkkF|rows:mess north:banner flank:candles
 place|C|Cell Block|cells wards crypt|zzzzzzzZZ*;zzzzzbbbb;kkkkkddO;(ZO)(ZO)kkk|sides:stocks north:skin hang:gibbet
 place|T|The Question Chamber|nooks keep wards|kkkkkSSS;zzzzzzzZZ*;(ZO)(ZO)kkk;gggggkkkkO*|mid:slab sides:stocks north:impaled hang:hung
 place|Y|The Crypt|crypt -rrotunda cloister|zzzzzzzZZ*;(SO)zzzzz;ssssssSS*;zzzzzbbbb|rows:tomb flank:candles north:skulls
-place|H|The Drowned Chapel|nave -rchapel altar causeway|ssssssSS*;kkkkkSSS;kkkkkkH*;zzzzkkkkF|rows:pew north:banner flank:candles mid:font
+place|H|The Drowned Chapel|nave -rchapel altar causeway river|ssssssSS*;kkkkkSSS;kkkkkkH*;zzzzkkkkF|rows:pew north:banner flank:candles mid:font
 place|L|The Library|commons blocks|kkkkkSSS;ssssssSS*;kkkkkkKK|north:shelf rows:shelf flank:candles
 place|W|The Cistern|flooded canal islands river gorge|zzzzzbbbb;(SO)zzzzz;zzzzzzzZZ*|sides:skulls north:statue
 place|A|The Armoury|wards hall commons|kkkkkkKK;(KD)(KD)(KD)kkk;kkkkkkkkKK*|north:rack sides:rack flank:banner stack:crate
