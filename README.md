@@ -790,6 +790,8 @@ To rebuild after an edit:
   [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5)'s, a music model, and he is nobody's real voice either.
 - `tools\make_music.py` composes and renders all the music from nothing (needs
   Python with numpy, and ffmpeg), and `tools\make_sounds.py` the whispers. To use your own, replace the files in `qdc\music`.
+  `python tools\make_music.py --air` renders the water and wind out of the music of the open country (`qdc\sound\qdc\air_*.ogg`),
+  which stay when the music makes room for the Prince of Mirkwood.
 - Textures come from LibreQuake (BSD licence, see
   `maps\LICENSE-LibreQuake-textures.txt`). The repository contains no files from
   id Software's Quake data; the other monsters and all sounds come from your own copy.
