@@ -93,7 +93,7 @@ void T_Damage(entity targ, entity attacker, float damage, vector dir, float knoc
 {
 	float kind = hit_kind;
 	hit_kind = 0;
-	if (!targ.takedamage || time < targ.protect_until)
+	if (!targ.takedamage || time < targ.protect_until || (targ.flags & FL_GODMODE))
 		return;
 	if (targ.classname == "brawler")
 		return;                  // that is between them and somebody's fists (tavern.qc)

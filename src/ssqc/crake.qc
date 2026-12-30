@@ -245,6 +245,75 @@ entity Made_Target()
 	return t;
 }
 
+// The table and the mast stand in the middle of everything. This is the ground they
+// take up, for something as wide as the monster, from the middle of the table
+// (-276 to 168 along x, and 94 to either side)
+
+// Does the way from a to b cross it?
+float Table_Between(vector a, vector b)
+{
+	float t0 = 0, t1 = 1, u, v, i, p, w, lo, hi;
+	a -= made_lair.origin;
+	b -= made_lair.origin;
+	for (i = 0; i < 2; i++)
+	{
+		p = i ? a_y : a_x;
+		w = (i ? b_y : b_x) - p;
+		lo = (i ? -94 : -276) + 1;
+		hi = (i ? 94 : 168) - 1;
+		if (fabs(w) < 0.01)
+		{
+			if (p <= lo || p >= hi)
+				return FALSE;
+			continue;
+		}
+		u = (lo - p) / w;
+		v = (hi - p) / w;
+		t0 = max(t0, min(u, v));
+		t1 = min(t1, max(u, v));
+	}
+	return t0 < t1;
+}
+
+// Where to walk to, to get at somebody: straight there, or by a corner of the table
+vector Table_Round(vector from, vector to)
+{
+	vector c, best = to, o = made_lair.origin;
+	float i, d, far = 99999;
+	// (somebody up on it: the nearer side will do, and an arm reaches)
+	if (to_x > o_x - 276 && to_x < o_x + 168 && fabs(to_y - o_y) < 94)
+		best_y = to_y = o_y + ((from_y > o_y) ? 95 : -95);
+	if (!Table_Between(from, to))
+		return to;
+	for (i = 0; i < 4; i++)
+	{
+		c = [o_x + ((i & 1) ? 168 : -276), o_y + ((i & 2) ? 94 : -94), from_z];
+		if (vlen(c - from) < 14)
+			continue;
+		d = vlen(c - from) + vlen([to_x - c_x, to_y - c_y, 0]);
+		if (Table_Between(from, c))
+			d += 2000;
+		if (Table_Between(c, to))
+			d += 300;
+		if (d < far)
+		{
+			far = d;
+			best = c;
+		}
+	}
+	return best;
+}
+
+// One stride of the monster's
+void Made_Stride(vector to, float dist)
+{
+	float yaw = vectoyaw(Table_Round(self.origin, to) - self.origin);
+	self.ideal_yaw = yaw;
+	changeyaw();
+	if (!walkmove(yaw, dist) && !walkmove(yaw + 40, dist) && !walkmove(yaw - 40, dist) && !walkmove(yaw + 80, dist))
+		walkmove(yaw - 80, dist);
+}
+
 // Everybody is dead. It stands by its table, and stitches a little
 void Made_Home()
 {
@@ -453,13 +522,20 @@ void Made_Think()
 	case MST_WALK:
 		self.frame = 8 + floor(f * 0.8) % 8;
 		self.yaw_speed = 30;
-		Mon_Face();
 		if (floor(f * 0.8) % 4 == 0 && floor((f - 1) * 0.8) % 4 != 0)
 			sound(self, CHAN_BODY, "qdc/tread.ogg", 0.8, 0.5);
 		if (d > 70)
-			movetogoal((7.5 + self.md_stage + fed * 5) * autocvar_qdc_enemy_speed);
+			Made_Stride(t.origin, (7.5 + self.md_stage + fed * 5) * autocvar_qdc_enemy_speed);
+		else
+			Mon_Face();
 		if (time > self.bw_next)
-			Made_Set(Made_Choose(d));
+		{
+			f = Made_Choose(d);
+			if (f == MST_CHARGE && Table_Between(self.origin, t.origin))
+				self.bw_next = time + 0.3;       // (round the table first)
+			else
+				Made_Set(f);
+		}
 		return;
 
 	case MST_SLAM:
@@ -599,6 +675,10 @@ void Made_Think()
 			self.bw_dir = t.origin + t.velocity * 0.3;
 			o = made_lair.origin;
 			self.bw_dir = [bound(o_x - 540, self.bw_dir_x, o_x + 540), bound(o_y - 580, self.bw_dir_y, o_y + 460), self.origin_z];
+			if (self.bw_dir_x > o_x - 276 && self.bw_dir_x < o_x + 168 && fabs(self.bw_dir_y - o_y) < 94)
+				self.bw_dir_y = o_y + ((self.bw_dir_y > o_y) ? 98 : -98);       // (not on the table)
+			self.bw_dir = Table_Round(self.origin, self.bw_dir);       // (nor over it)
+			self.bw_dir_z = self.origin_z;
 			Mark(MARK_FIRE, self.bw_dir - '0 0 22', 130, 1);
 			self.angles_y = vectoyaw(self.bw_dir - self.origin);
 			self.frame = 46;
@@ -1004,7 +1084,7 @@ void Scene_End()
 		Scene_Up();
 	scene_since = 0;
 	scene_done = TRUE;
-	setorigin(made, made_lair.origin + '0 -70 0');
+	setorigin(made, made_lair.origin + '0 -84 0');       // (clear of the table: it is 32 wide, and the table 44)
 	made.angles_y = 270;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		p.protect_until = min(p.protect_until, time + 1.2);

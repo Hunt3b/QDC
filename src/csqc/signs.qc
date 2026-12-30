@@ -359,6 +359,26 @@ void Hunters_Read()
 	ht_at = time;
 }
 
+// Is it sky that a line has run into here? (It counts as solid like any wall, so the only way
+// to know is to look at what is painted on it. That is slow, and the same places come up all
+// the time, so the answers are kept.)
+#define SKY_KEPT 512
+vector sky_at[SKY_KEPT];
+float sky_is[SKY_KEPT];      // 0 = not asked yet, 1 = no, 2 = yes
+float Sky_At(vector o)
+{
+	vector c = [floor(o_x / 32), floor(o_y / 32), floor(o_z / 32) + 0.5];
+	float k = c_x * 7 + c_y * 31 + (c_z - 0.5) * 131;
+	k = k - floor(k / SKY_KEPT) * SKY_KEPT;
+	if (!sky_is[k] || sky_at[k] != c)
+	{
+		string t = getsurfacetexture(world, getsurfacenearpoint(world, o));
+		sky_at[k] = c;
+		sky_is[k] = 1 + (substring(t, 0, 3) == "sky");
+	}
+	return sky_is[k] == 2;
+}
+
 // Does something stand between this spot and the camera? That is
 // something on the near side of it.
 float Hunter_Covered(vector o)
@@ -366,7 +386,10 @@ float Hunter_Covered(vector o)
 	traceline(o, cam_origin, MOVE_NOMONSTERS, world);
 	// In the open the camera hangs above the sky, and in a cave above the roof. Neither is
 	// drawn from up there, so what is hit from below hides nothing.
-	return trace_fraction < 1 && !trace_startsolid && (cam_first || trace_plane_normal_z > -0.3);
+	if (trace_fraction >= 1 || trace_startsolid || (!cam_first && trace_plane_normal_z <= -0.3))
+		return FALSE;
+	// The same for the sky that stands round the edge of the open country
+	return cam_first || !Sky_At(trace_endpos);
 }
 
 // Is one of them this near?
