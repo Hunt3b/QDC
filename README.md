@@ -2,6 +2,10 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **The camera is much calmer in the dungeons.** Over the deep places it comes round a quarter as far as it did, always the same way, once as you walk in, and then it keeps still. In the other big rooms and in a boss's hall it only steps back. The keys go the way you see again.
+
 **New in round 53:**
 
 - **This update is about 207 MB** from round 52. Everybody needs it before you play together.
