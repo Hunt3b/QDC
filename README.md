@@ -1,9 +1,10 @@
-# QDC: Quake Dungeon Crawler (prototype, round 52)
+# QDC: Quake Dungeon Crawler (prototype, round 53)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:**
+**New in round 53:**
 
+- **This update is about 207 MB** from round 52. Everybody needs it before you play together.
 - **Drops that make you stronger come more often**, with as many things on the ground as before. Each hero has a turn of their own now, and whoever has waited longest is next, so nobody in a team goes a whole evening without. In a team of four it is about two or three times as often as it was.
 - **Nailguns can be found.** So can the other guns: monsters never dropped any of them, and now about one piece in sixteen is a gun, more often a kind nobody in the team has. A gun you find has something in it to fire.
 - **Guns are compared by what they do in a second.** A nailgun used to look like a very bad grenade launcher.
@@ -30,7 +31,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **You will know when a legendary falls.** A pillar of golden light shoots up out of the floor with a sound of its own, and a beam stays over the thing until somebody picks it up. Everybody in the game sees and hears it. It works for the ones out of chests too, which used to fall without a word.
 - **Nobody is dragged off the map any more.** Stand at a road, a hole, a portal, a slipgate or any other way out and a small box asks first: **Y**, or a click, and you go. In a team your friends are asked too, and it waits while they finish looting or sewing. They press **Y** when they are ready, or **U** for not yet. **U** also calls it off, and so does walking away. Somebody who hasn't touched anything for half a minute, or who has lost their connection, gets ten seconds' warning and then doesn't hold you up. Both keys can be changed in the settings (**O**, Keys).
 
-**New in round 52:**
+**From round 52:**
 
 - **Grey Wethers break into stone.** They were coming apart into rocket launchers.
 - **A moon over the lake.** It hangs in the sky of the open country, and the mere at Marrowby and other open water mirror it. The clouds drift about a fifth as fast as they did, in the sky and in the water.
@@ -38,7 +39,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **The Prince of Mirkwood is louder**, as he always felt he should be, and you still hear the wind and the water round him.
 - **Days and nights.** Monsters in the open country are stronger by night, and worth more experience. A day and a night take 24 minutes of play. The hour stands on the small map, the light, the haze and the sky go with it, and everybody in the game has the same time. A saved game remembers it. `qdc_day_minutes` makes the days longer or shorter (0 stops the clock), `qdc_night` sets how much stronger the monsters get (1 as intended, 0 not at all), and the host can type `qdc_time 22` in the console to turn it.
 - **Friends no longer get stuck on LOADING** when the host sets off while they are still joining. The game waits a moment for them.
-- **This update is about 13 MB** from round 51.
+- That update was about 13 MB from round 51.
 
 **From round 51:**
 
