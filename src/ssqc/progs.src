@@ -52,6 +52,7 @@
 	ropes.qc
 	player.qc
 	rules.qc
+	leave.qc
 	campaign.qc
 	wardrobe.qc
 	far.qc

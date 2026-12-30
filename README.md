@@ -25,6 +25,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Smaller, shorter messages.** What the game tells you along the bottom of the screen (a level gained, a boss waking, a door that wants a key) is about a quarter smaller and goes away about twice as fast, and so do the lines at the left. **Message size** and **Message time** in the settings (**O**, Text and bars) make them larger or smaller and longer or shorter, with one shown there to try it on. The shortest still leaves time to read a long one.
 - **The big map (M) shows more**: about half as much again from top to bottom. Hold **Alt** and turn the wheel while it is up to see still more, up to a whole country at once, or to come closer. The game remembers what you chose.
 - **You will know when a legendary falls.** A pillar of golden light shoots up out of the floor with a sound of its own, and a beam stays over the thing until somebody picks it up. Everybody in the game sees and hears it. It works for the ones out of chests too, which used to fall without a word.
+- **Nobody is dragged off the map any more.** Stand at a road, a hole, a portal, a slipgate or any other way out and a small box asks first: **Y**, or a click, and you go. In a team your friends are asked too, and it waits while they finish looting or sewing. They press **Y** when they are ready, or **U** for not yet. **U** also calls it off, and so does walking away. Somebody who hasn't touched anything for half a minute, or who has lost their connection, gets ten seconds' warning and then doesn't hold you up. Both keys can be changed in the settings (**O**, Keys).
 
 **New in round 52:**
 
@@ -340,6 +341,8 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | M | Show or hide the big map, over everything |
 | Alt + mouse wheel | Show more or less of the big map, while it is up |
 | J | The map of the whole country. **Alt** and the wheel go from the big map to it and back |
+| Y | Leave the map, at a way out. Or: ready, when a friend asks |
+| U | Not yet. Or: call it off |
 | N | Show or hide the small map in the corner |
 | O | Settings, in groups: camera, map, text and bars, graphics, play and sound, team and difficulty, keys |
 | W A S D | Walk directly (optional) |

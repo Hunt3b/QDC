@@ -400,7 +400,7 @@ void Set_Credits(vector o, float wide, float u)
 float key_hover;
 void Set_Keys(vector o, float wide, float u)
 {
-	float a, half = ceil((ACT_COUNT - 1) / 2), colw = wide / 2 - 5 * u, rh = 13.1 * u, k;
+	float a, half = ceil((ACT_COUNT - 1) / 2), colw = wide / 2 - 5 * u, rh = min(13.1, 197 / half) * u, k;
 	key_hover = 0;
 	for (a = 1; a < ACT_COUNT; a++)
 	{
@@ -408,7 +408,7 @@ void Set_Keys(vector o, float wide, float u)
 		Inv_Text(p + [0, 2.2 * u, 0], Act_Name(a), Text_Fit(Act_Name(a), 6.2 * u, colw - 81 * u), '0.9 0.83 0.7');
 		for (k = 0; k < 2; k++)
 		{
-			vector b = p + [colw - (k ? 38 : 78) * u, 0, 0], bs = [37 * u, 11.4 * u, 0];
+			vector b = p + [colw - (k ? 38 : 78) * u, 0, 0], bs = [37 * u, rh - 1.2 * u, 0];
 			float over = Inv_CursorIn(b, bs), id = a + k * 100, wait = (key_wait == id);
 			if (over)
 				key_hover = id;

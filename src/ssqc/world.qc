@@ -270,6 +270,7 @@ void StartFrame()
 	Heroes_Frame();
 	Worth_Frame();
 	Rules_Frame();
+	Leave_Frame();
 	Nem_Frame();
 	Count_Monsters();
 	Fx_Frame();

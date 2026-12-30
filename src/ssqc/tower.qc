@@ -614,19 +614,23 @@ void Tower_Frame()
 }
 
 // Map entity: the way out, on the roof. Open when it has been used
+void Tower_ExitGo()
+{
+	Team_Print(sprintf("%s\n\nMonsters left behind: %g\n\nBack to the Clints", Level_Name(PLACE_TOWER), enemies_alive));
+	te_teleport(leave_by.origin);
+	sound(leave_by, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
+	Level_Goto(PLACE_CLINTS, FALSE, 3);
+}
+
 void Tower_ExitThink()
 {
 	float a = time * 4, i;
 	self.nextthink = time + 0.1;
 	for (i = 0; i < 3; i++)
 		particle(self.origin + [cos(a + i * 2.09) * 44, sin(a + i * 2.09) * 44, -18 + random() * 60], '0 0 1', 145, 4);
-	entity p = Player_Near(self.origin, 50);
-	if (level_ending || !p || !p.qdc_class)
+	if (level_ending)
 		return;
-	Team_Print(sprintf("%s\n\nMonsters left behind: %g\n\nBack to the Clints", Level_Name(PLACE_TOWER), enemies_alive));
-	te_teleport(p.origin);
-	sound(p, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
-	Level_Goto(PLACE_CLINTS, FALSE, 3);
+	Leave_At(50, Level_Name(PLACE_CLINTS), "", Tower_ExitGo);
 }
 void Tower_ExitUsed(entity activator)
 {

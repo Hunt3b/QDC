@@ -97,6 +97,7 @@ void ClientConnect()
 {
 	if (place_num == PLACE_TITLE)
 		return;
+	Leave_Forget(self);
 	Hero_Blank(self);
 	Hero_FromParms();
 	bprint(self.netname, " joined\n");
@@ -109,6 +110,7 @@ void ClientDisconnect()
 		Title_Gone();
 		return;
 	}
+	Leave_Gone(self);
 	// They have their hero as they were at the last save, and what is newer waits here.
 	Save_Write();
 	entity e;

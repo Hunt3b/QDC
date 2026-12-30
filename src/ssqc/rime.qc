@@ -428,15 +428,19 @@ void Rime_Frame()
 // A rope down the chimney: once you have been through the Long Cold, there is
 // no need to do it twice.
 // ---------------------------------------------------------------------------
+void Drop_Go()
+{
+	sound(leave_by, CHAN_AUTO, "doors/stndr1.wav", 0.7, ATTN_NONE);
+	Team_Print("Down the rope");
+	Level_Goto(PLACE_LARDER, FALSE, 1.2);
+}
+
 void Drop_Think()
 {
 	entity p = Player_Near(self.origin, 54);
 	self.nextthink = time + 0.1;
 	if (!p || level_ending || !p.qdc_class)
-	{
-		self.count = 0;
 		return;
-	}
 	if (!(deeds & DEED_COLD))
 	{
 		if (time > self.pain_finished)
@@ -444,14 +448,7 @@ void Drop_Think()
 		self.pain_finished = time + 2;
 		return;
 	}
-	self.count += 1;
-	if (self.count == 1)
-		centerprint(p, "The rope, and the Red Larder\n\nstay here to climb down");
-	if (self.count < 16)
-		return;
-	sound(p, CHAN_AUTO, "doors/stndr1.wav", 0.7, ATTN_NONE);
-	Team_Print("Down the rope");
-	Level_Goto(PLACE_LARDER, FALSE, 1.2);
+	Leave_At(54, "the Red Larder, down the rope", "", Drop_Go);
 }
 
 void qdc_drop()
