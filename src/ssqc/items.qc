@@ -52,6 +52,8 @@ void Clock_Set(float h);      // clock.qc
 
 void Team_Print(string s);
 string Leg_Name(float l);
+void Tower_Skip(float n);       // tower.qc
+float Made_Bite(entity by);     // crake.qc
 float Set_Of(float l);        // sets.qc
 string Set_Piece(float l);
 string Set_Lines(entity it);
@@ -1355,6 +1357,10 @@ void Inv_Send(entity p)
 
 void Graft_Hands(entity p);        // grafts.qc
 void Stash_Untold(entity p);       // stash.qc
+#ifdef TOWER_TEST
+void Pilot_Ready(entity p, float lv);
+void Pilot_Start(entity p, float on);
+#endif
 void Inv_Changed(entity p)
 {
 	Graft_Hands(p);
@@ -2531,6 +2537,25 @@ void SV_ParseClientCommand(string cmd)
 		Inv_Changed(self);
 		return;
 	}
+#ifdef TOWER_TEST            // (only in a build made with -DTOWER_TEST: nobody who plays has these)
+	if (c == "qdc_ready" && cvar("sv_cheats"))
+	{
+		Pilot_Ready(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_pilot" && cvar("sv_cheats"))
+	{
+		Pilot_Start(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_bite" && cvar("sv_cheats") && Made_Bite(self))
+		return;           // (testing: a fifth of what the doctor made)
+	if (c == "qdc_storey" && cvar("sv_cheats") && place_num == PLACE_TOWER)
+	{
+		Tower_Skip(stof(argv(1)));       // (testing: 1 the lift, 2 the climb, 3 the roof)
+		return;
+	}
+#endif
 	if (c == "qdc_goto" && cvar("sv_cheats"))
 	{
 		// Testing: stand in front of the nth thing of a class, or with a model:

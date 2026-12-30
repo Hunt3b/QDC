@@ -36,6 +36,8 @@
                               // which word turns it on, 1 to 7 (0: nobody has been near it yet)
 #define MARKS_CREEL_N 4096    // and as far as the north (clints.qc)
 
+#define MARKS_CRAKE 262144    // the doctor has thanked somebody (crake.qc)
+
 #define TAG_TARGET 100        // .qu_tag: 1 and up a guard of that job, and 100 more the one with the name
 
 float qu_kind[QUESTS];        // 0 = nothing here

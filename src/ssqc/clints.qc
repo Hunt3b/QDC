@@ -209,7 +209,7 @@ void qdc_officechest()
 // From Level_Change. Down the hole and back again doesn't count as going away
 void Clints_Leave()
 {
-	if ((place_num == PLACE_CLINTS || place_num == PLACE_GRIKE) && (next_level == PLACE_GRIKE || next_level == PLACE_CLINTS))
+	if ((place_num == PLACE_CLINTS || Place_Above(place_num) == PLACE_CLINTS) && (next_level == PLACE_CLINTS || Place_Above(next_level) == PLACE_CLINTS))
 		return;
 	cvar_set("qdc_office", "0");
 }

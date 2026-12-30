@@ -141,6 +141,9 @@ vector Camera_Ahead()
 	return trace_endpos - cam_fwd * 4;
 }
 
+var float cam_tilt = 50;                 // crake.qc
+void Crake_Tilt();
+void Scene_Camera();
 float Rope_Holds(float n);       // ropes.qc
 vector Rope_Where(vector org);
 void Camera_Update(float w, float h)
@@ -188,7 +191,8 @@ void Camera_Update(float w, float h)
 	}
 
 	Turn_Update();
-	float pitch = bound(24, autocvar_qdc_cam_pitch + view_pitch, 89);
+	Crake_Tilt();
+	float pitch = bound(24, cam_tilt + view_pitch, 89);
 	vector ang = [pitch, cam_yaw, 0];   // yaw 90: up on screen is north (+Y)
 	makevectors(ang);
 
@@ -224,6 +228,7 @@ void Camera_Update(float w, float h)
 	cam_floor = cam_focus_z - 40;
 	float sp = sin(pitch * M_PI / 180), cp = cos(pitch * M_PI / 180);
 	Camera_SendCut(dist * cp - 70 * ease, dist * sp + 40);
+	Scene_Camera();
 	setproperty(VF_DRAWCROSSHAIR, FALSE);
 	setproperty(VF_DRAWENGINESBAR, FALSE);
 }

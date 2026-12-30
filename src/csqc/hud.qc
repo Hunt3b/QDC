@@ -130,6 +130,7 @@ string Level_Title(float n)
 	if (n == PLACE_CLINTS) return "The Clints";
 	if (n == PLACE_GRIKE) return "The Grike";
 	if (n == PLACE_SLIP) return "The Slipgate Complex";
+	if (n == PLACE_TOWER) return "Crake Tower";
 	return "The Hollow Star";
 }
 

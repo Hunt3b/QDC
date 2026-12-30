@@ -404,8 +404,16 @@ void Input_First()
 }
 
 // Called once for every input packet sent to the server.
+float Scene_T();              // crake.qc
 void Input_Frame()
 {
+	if (Scene_T())
+	{
+		input_movevalues = '0 0 0';
+		input_buttons = input_buttons & 2;      // (a jump skips the rest of it)
+		has_dest = lock_ent = pending_swing = mouse1_clicked = FALSE;
+		return;
+	}
 	if (cam_first)
 	{
 		Input_First();

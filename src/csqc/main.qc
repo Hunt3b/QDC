@@ -230,6 +230,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	Signs_Draw();
 	Shadow_Done();
 	Trees_Draw();
+	Crake_Draw();
 	Clock_Update();
 	Fog_Draw();
 	Air_Draw();
@@ -254,7 +255,14 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	SetListener(player_org + '0 0 22', v_forward, v_right, v_up);
 
 	Music_Update();
+	if (Scene_T())
+	{
+		Text_Frame(vheight);
+		Crake_Over(vwidth, vheight);
+		return;
+	}
 	Hud_Draw(vwidth, vheight);
+	Crake_Over(vwidth, vheight);
 	Cursor_Draw(vwidth, vheight, notmenu);
 }
 

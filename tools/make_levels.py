@@ -12,6 +12,8 @@ something run tools/build_map.sh to compile the maps.
 import os
 import sys
 
+import tower
+
 from porch import porch
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, WATER, Level, box, roof
 from rooms import make_kit
@@ -193,6 +195,8 @@ def main():
             m.check()
             m.build()
             m.write(os.path.join(root, "maps", m.name + ".map"), os.path.join(data, m.name + ".txt"))
+    if want("qdc_tower"):
+        tower.make(root)
     if want("qdc_title"):
         porch().write(os.path.join(root, "maps", "qdc_title.map"), os.path.join(data, "qdc_title.txt"))
     for name, number, title, theme in KITS:

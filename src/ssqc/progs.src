@@ -90,8 +90,11 @@
 	../shared/herofile.qc
 	heroes.qc
 	classic.qc
+	tower.qc
+	crake.qc
 	save.qc
 	title.qc
 	client.qc
+	pilot.qc
 	world.qc
 #endlist

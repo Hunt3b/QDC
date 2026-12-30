@@ -10,14 +10,14 @@ A gorge is a pit that goes a good deal further down than pits usually do
 import math
 import re
 
-from qmap import ALT, FLOOR, HAZARD, SOLID, TILE, WATER, box, prism
+from qmap import ALT, FLOOR, HAZARD, HOUSE, SOLID, TILE, WATER, box, prism
 from town import GROUND
 from wood import HALLOWMERE
 from fell import MOOR
 from rime import RIME, High, raised
 from homes import Room, open_house
 
-CLINTS, GRIKE = 25, 26
+CLINTS, GRIKE, TOWER = 25, 26, 61
 DOG, SCRAG, LAMB, WOSE, DELVER, POWDER, WETHER = 4, 7, 18, 20, 34, 35, 39
 PRIOR, CUDDY, TOBIT, LULL, WREN, BROTHER = 25, 26, 27, 28, 29, 30        # src/ssqc/clints.qc
 SPAN = "n"                                      # what carries you over a gorge
@@ -486,6 +486,46 @@ def precinct(m, x1, y1, x2, y2, gates):
             D.append(box(s, q - 13, 44, e, q + 13, 51, "pri_wall") if flat else box(p - 13, s, 44, p + 13, e, 51, "pri_wall"))
 
 
+def crake_tower(m, x, y):
+    """Doctor Crake's, as it looks from the road: his door in the foot of it, and something on the roof
+    that hums. (x, y) is the tile in front of the door. What is inside is tools/tower.py."""
+    r, D, W = m.rng, m.detail, m.world
+    a, b, _ = m.pos(x - 3.5, y + .5)                       # seven tiles of rock, and the tower standing in it
+    c, back = a + 224, b + 384
+    wall, trim = "kep_wall", "kep_trim"
+    W += [box(c - 150, b + 6, -8, c + 150, back - 60, 250, wall, top=trim), box(c - 136, b + 20, 250, c + 136, back - 74, 470, wall, top=trim)]
+    D += [box(c - 158, b - 2, 0, c + 158, back - 52, 22, trim), box(c - 156, b, 250, c + 156, back - 54, 262, trim), box(c - 150, b + 6, 456, c + 150, back - 60, 474, trim)]
+    for k in range(7):                                      # teeth
+        q = c - 150 + k * 45.7
+        for v in (b + 6, back - 78):
+            D.append(box(round(q), v, 474, round(q + 26), v + 18, 500, wall, top=trim))
+    for k in range(1, 6):
+        for q in (c - 150, c + 132):
+            D.append(box(q, round(b + 6 + k * 50), 474, q + 18, round(b + 32 + k * 50), 500, wall, top=trim))
+    for q in (c - 150, c + 126):                            # buttresses up the corners
+        D.append(box(q - 6, b - 10, 0, q + 30, b + 26, 262, wall, top=trim))
+    # the stair that goes round the outside of it, as far as anybody can see
+    for k in range(9):
+        D.append(box(c - 118 + k * 26, b + 2, 278 + k * 15, c - 92 + k * 26, b + 20, 286 + k * 15, trim))
+    for q, z in ((-84, 120), (84, 120), (-70, 200), (70, 200), (0, 404)):
+        D += [box(c + q - 11, b + (4 if z < 250 else 18), z, c + q + 11, b + (10 if z < 250 else 24), z + 40, "kep_glass", scale=.5), box(c + q - 15, b + (2 if z < 250 else 16), z - 6, c + q + 15, b + (10 if z < 250 else 24), z, trim)]
+        m.ents.append(("light", (c + q, b - 26, z + 20), dict(light=130, _color="0.6 0.8 1", style=1)))
+    # the door
+    D += [box(c - 44, b - 3, 0, c + 44, b + 6, 104, "qdc_black"), box(c - 66, b - 20, 0, c - 42, b + 8, 112, trim), box(c + 42, b - 20, 0, c + 66, b + 8, 112, trim),
+          box(c - 80, b - 24, 112, c + 80, b + 10, 134, trim), box(c - 60, b - 46, 0, c + 60, b - 20, 5, trim)]
+    m.ents.append(("light", (c, b - 48, 70), dict(light=380, _color="0.55 0.75 1", style=1)))
+    # rods and coils on the roof
+    for q, v in ((-90, 60), (90, 60), (0, 170)):
+        D += [box(c + q - 7, b + v - 7, 470, c + q + 7, b + v + 7, 570, "qdc_metal")] + [box(c + q - 16 + k * 2, b + v - 16 + k * 2, 486 + k * 20, c + q + 16 - k * 2, b + v + 16 - k * 2, 494 + k * 20, trim) for k in range(4)]
+        m.ents.append(("light", (c + q, b + v - 30, 590), dict(light=300, _color="0.5 0.75 1", style=1)))
+    for s in (-1, 1):
+        m.rocks(x + s * 2.9, y + .5, 3, 34, "clt_rock", 40)
+    m.way(x, y + .2, TOWER, "Doctor Crake's tower", 60)
+    m.arrive(x - .5, y - 2, TOWER)
+    for i in range(-2, 3):
+        m.use(x + i, y - 2, 1, 3)
+
+
 def clints():
     m = Gorge("qdc_clints", CLINTS, "The Clints", 88, 178, LIME, 257)
     m.STEPS = (19, 36, 57, 60, 79, 82, 86, 90, 122, 142, 151, 155, 159, 163)
@@ -537,6 +577,12 @@ def clints():
     for x, y, k in ((44, 149, 4), (46, 158, 4), (44, 167, 4), (48, 80, 3), (66, 88, 3)):
         m.cut_disc("g", x, y, k, 1, (FLOOR, ALT))
     m.trail(*way, r=1.2, sway=1.2, ch="y", only=(FLOOR, ALT, "q", "x", "g"))
+    # a crag by the road, before the third gorge: the doctor's
+    m.rect(SOLID, 51, 112, 7, 10); m.rect(HOUSE, 51, 112, 7, 6)
+    m.tall_at.append((50, 118, 9, 4, 150))
+    for x, y in ((x, y) for x in range(52, 57) for y in range(108, 112)):
+        if m.at(x, y) == SOLID:
+            m.g[y][x] = FLOOR
     m.fill_pockets()
     m.arrive(43, 9, HALLOWMERE, 90)
     m.way(44, 4.4, HALLOWMERE, "the drove road, and Hallowmere", 80)
@@ -599,6 +645,13 @@ def clints():
         m.fall(x, 112, 1.5, -10, 280 - 14 * (i % 2))
     m.board(58, 97.6, "SAINT HUSH'S BASIN\nFor feet.")
     m.scenery("saint", 58.6, 107.4, 1.2, 300, 18)
+
+    # --- the doctor's ------------------------------------------------------------------------------------------------------------
+    dice = r.getstate()
+    crake_tower(m, 54, 111)
+    m.board(50.2, 109.4, "DR. A. CRAKE\nTeeth drawn. No appointment needed.\nNo screaming on the stairs.")
+    m.scenery("bones", 57.4, 109.6, 1, None, 0)
+    r.setstate(dice)
 
     # --- the third gorge ---------------------------------------------------------------------------------------------------------
     m.fall(27, three[1][27], 2.6); m.fall(62, three[1][62], 3.4)

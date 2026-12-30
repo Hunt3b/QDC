@@ -416,6 +416,9 @@ void Beast_Out(entity p)
 }
 
 // Client command: G went down or came up
+float Piece_Refused(entity p, entity c);         // crake.qc
+void Piece_Taken(entity p);
+.float md_piece;
 void Graft_Key(entity p, float down)
 {
 	p.carving = FALSE;
@@ -424,6 +427,8 @@ void Graft_Key(entity p, float down)
 	if (Carcass_Near(p))
 	{
 		if (down == 2 && !Inv_Equipped(p, SLOT_WEAPON))
+			return;
+		if (Piece_Refused(p, Carcass_Near(p)))
 			return;
 		p.carving = down;            // 1 for themselves, 2 for their weapon
 	}
@@ -467,6 +472,8 @@ void Carve_Frame(entity p)
 	p.carve_t = p.qdc_carvestat = 0;
 	float k = c.count, g = c.height;
 	string whose = c.netname;
+	if (c.md_piece)
+		Piece_Taken(p);
 	remove(c);
 	if (p.st_leg & LP_FLAY)
 		g += 2;

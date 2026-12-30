@@ -25,6 +25,7 @@ string Level_Map(float n)
 	if (n == PLACE_CLINTS) return "qdc_clints";
 	if (n == PLACE_GRIKE) return "qdc_grike";
 	if (n == PLACE_SLIP) return "e1m1";
+	if (n == PLACE_TOWER) return "qdc_tower";
 	return "qdc_village";
 }
 
@@ -58,6 +59,7 @@ string Level_Name(float n)
 	if (n == PLACE_CLINTS) return "The Clints";
 	if (n == PLACE_GRIKE) return "The Grike";
 	if (n == PLACE_SLIP) return "The Slipgate Complex";
+	if (n == PLACE_TOWER) return "Crake Tower";
 	return "Hallowmere";
 }
 
@@ -416,6 +418,7 @@ void Nem_Wounds();
 void Prize_Leave();        // quests.qc
 void Clints_Leave();       // clints.qc
 float Place_Bottom();      // ropes.qc
+float Tower_Fell(entity p);  // tower.qc
 void Level_Change()
 {
 	Prize_Leave();
@@ -591,7 +594,7 @@ void qdc_exit()
 }
 
 // ---------------------------------------------------------------------------
-// Checkpoints: a dead brazier that lights when you reach it.
+// Checkpoints: a dead brazier that lights when you reach it. Key: height = how near
 // ---------------------------------------------------------------------------
 void Checkpoint_Think()
 {
@@ -601,7 +604,7 @@ void Checkpoint_Think()
 		particle(self.origin + [crandom() * 8, crandom() * 8, 24], '0 0 4', 234, 6);
 		return;
 	}
-	entity p = Player_Near(self.origin, 90);
+	entity p = Player_Near(self.origin, self.height ? self.height : 90);
 	if (!p || self.trap_state)
 		return;
 	self.trap_state = 1;
@@ -655,7 +658,7 @@ void qdc_trigger()
 void Player_CheckHazard()
 {
 	float c = Contents_At(self.origin - '0 0 20');
-	float fell = (self.origin_z < Place_Bottom());
+	float fell = (self.origin_z < Place_Bottom() || Tower_Fell(self));
 	if (c == CONTENT_LAVA || c == CONTENT_SLIME || fell)
 	{
 		if (c == CONTENT_LAVA)

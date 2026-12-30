@@ -40,7 +40,7 @@ void Player_Respawn()
 	self.takedamage = DAMAGE_AIM;
 	self.solid = SOLID_SLIDEBOX;
 	self.movetype = MOVETYPE_WALK;
-	self.flags = FL_CLIENT;
+	self.flags = FL_CLIENT | (self.flags & FL_GODMODE);
 	self.deadflag = DEAD_NO;
 	self.th_pain = Player_Pain;
 	self.th_die = Player_Die;

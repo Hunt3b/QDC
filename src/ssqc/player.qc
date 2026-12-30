@@ -627,6 +627,11 @@ void Player_Respawn();
 void ImpulseCommands();
 void Player_CheckHazard();
 
+#ifdef TOWER_TEST
+void Pilot_Frame(entity p);
+void Pilot_Walk(entity p);
+#endif
+
 void PlayerPreThink()
 {
 	if (place_num == PLACE_TITLE)
@@ -634,6 +639,10 @@ void PlayerPreThink()
 	if (self.impulse)
 		ImpulseCommands();
 
+#ifdef TOWER_TEST
+	if (self.deadflag)
+		Pilot_Frame(self);
+#endif
 	if (self.deadflag)
 	{
 		if (self.down_until && self.raise_at == '0 0 0')
@@ -643,6 +652,9 @@ void PlayerPreThink()
 		return;
 	}
 
+#ifdef TOWER_TEST
+	Pilot_Frame(self);
+#endif
 	Skill_Frame(self);
 	Graft_Frame(self);
 	Drink_Frame(self);
@@ -814,6 +826,9 @@ void SV_RunClientCommand()
 	if (Rope_Rides(self, input_buttons))
 		return;
 	float grounded = self.flags & FL_ONGROUND;
+#ifdef TOWER_TEST
+	Pilot_Walk(self);
+#endif
 	runstandardplayerphysics(self);
 
 	// Jumping while you move always carries you the full distance, even from

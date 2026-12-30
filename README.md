@@ -14,6 +14,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **The Weathering** has two gorges, a stone bridge, a rope bridge and four of logs.
 - **The Tithewood**: the drowned lake lies under a cliff, with water coming down on both sides of the chapel door, and there are footbridges over the beck.
 - **The Scorched March**: the moat is deep, and it isn't water.
+- **Somebody has moved in on the crag in the Clints.** There is a light at the top of it now, a sign beside the door, and a storm that never leaves. It is a long way up. Take a friend, and something sharp: what you can cut off up there, you can keep.
 - **The dungeons go down.** All fifteen have rooms round a chasm now, with bridges over it and something pouring down the walls, and flooded halls that fill from the back.
 - **If it glows or bubbles, it hurts.** Lava, slime, brine, blood and the rest of them bubble and have a bright line of light all along the bank, below ground and in the open. Water that is safe to stand in is calm, and you see the bottom. The maps go by it too: what hurts has the color of its glow, and safe water is blue. The two pools in some of the Cellarage's caves looked like brine and never were, so they are water now.
 - **The camera swings round** where there is something to see, and in the big rooms below ground it draws back and turns, for each player on their own. The settings (**O**, View, "Camera moves by itself") switch it off.

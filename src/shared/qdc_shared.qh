@@ -99,6 +99,7 @@
 #define EVT_HERO       18    // one piece of a hero for their file: which, of how many, whether it is the one being played, the piece
 #define EVT_HEROASK    9     // the server wants this piece of that hero
 #define EVT_PANEL      21    // the panel by the slipgate wants its word: what it says ("" = it is satisfied)
+#define EVT_TOWER      22    // Doctor Crake's tower: a fade, or a bolt (csqc/crake.qc)
 #define EVT_LEAVE      24    // a way out of the map: go, or are you all ready? (ssqc/leave.qc, csqc/leave.qc)
 #define LEAVE_NONE 0
 #define LEAVE_HERE 1         // you stand at one
@@ -165,6 +166,7 @@
 #ifndef CSQC
 float delve_hall;            // the level a random dungeon ends on (src/ssqc/delve.qc)
 #endif
+#define PLACE_TOWER 61       // Doctor Crake's, on a crag in the Clints (src/ssqc/tower.qc). Never saved either: a save there is one in the Clints
 #define PLACE_TITLE 90       // the title screen (src/ssqc/title.qc, src/csqc/title.qc): nobody plays here
 // Dug out of the rock or under a roof: made of rooms, with solid tops between them
 #define PLACE_ROOMS(l) Place_Random(l)
@@ -172,8 +174,8 @@ float delve_hall;            // the level a random dungeon ends on (src/ssqc/del
 #define Place_Deep(n) ((n) == PLACE_POST || (n) == PLACE_MEWS || (n) == PLACE_COLD || (n) == PLACE_LARDER || (n) == PLACE_UNDER || (n) == PLACE_HALLS || (n) == PLACE_MINE || (n) == PLACE_SALT)
 #define Place_Cave(n) (((n) >= 5 && (n) <= 7) || Place_Deep(n))
 #define Place_Hall(n) ((n) == 4 || (n) == PLACE_LARDER || delve_hall)       // ends in a hall two rooms wide, with something in it
-#define Place_Above(n) (((n) == PLACE_GRIKE) ? PLACE_CLINTS : ((n) == PLACE_SALT) ? PLACE_PANS : ((n) == PLACE_MINE) ? PLACE_RIME : ((n) >= PLACE_ASH) ? PLACE_ASH : (((n) >= PLACE_RIME) ? PLACE_RIME : (((n) >= PLACE_POST) ? PLACE_FELL : PLACE_WOODS)))      // where a cave comes out
-#define Place_Hole(n) (Place_Cave(n) || (n) == PLACE_GRIKE)              // underneath somewhere: up there waits for you
+#define Place_Above(n) (((n) == PLACE_GRIKE || (n) == PLACE_TOWER) ? PLACE_CLINTS : ((n) == PLACE_SALT) ? PLACE_PANS : ((n) == PLACE_MINE) ? PLACE_RIME : ((n) >= PLACE_ASH) ? PLACE_ASH : (((n) >= PLACE_RIME) ? PLACE_RIME : (((n) >= PLACE_POST) ? PLACE_FELL : PLACE_WOODS)))      // where a cave comes out
+#define Place_Hole(n) (Place_Cave(n) || (n) == PLACE_GRIKE || (n) == PLACE_TOWER)              // underneath somewhere: up there waits for you
 #define Place_Next(n) (((n) == PLACE_COLD || (n) == PLACE_UNDER || (n) == PLACE_HALLS) ? (n) + 1 : Place_Above(n))      // and where its far end leads
 #define Place_North(n) ((n) >= PLACE_RIME && (n) <= PLACE_LARDER)
 #define Place_Burnt(n) ((n) >= PLACE_ASH && (n) <= PLACE_ROOST)
@@ -206,6 +208,22 @@ float delve_hall;            // the level a random dungeon ends on (src/ssqc/del
 #define STAT_QDC_BARD      100  // the Prince of Mirkwood, while he sings: which entity he is, + 65536 x the song (shared/songs.qc), and
 #define STAT_QDC_AREAS     102  // which areas of a level like Quake's own the hero sees into, a bit each (shared/areas.qc)
 #define STAT_QDC_CLOCK     103  // the time of day, in hours (shared/clock.qc)
+// Doctor Crake's tower (ssqc/tower.qc, ssqc/crake.qc, csqc/crake.qc)
+#define STAT_QDC_LIFTH     104  // how high the lift has come, 0 = it isn't going
+#define STAT_QDC_LIFTT     105  // ... at this time
+#define STAT_QDC_LIFTV     106  // ... and how fast it goes
+#define STAT_QDC_LIFTDOOR  107  // the doors that come next: which, + 8 x how high they are / 256
+#define STAT_QDC_STORM     108  // how bad the weather is, 0 to 1
+#define STAT_QDC_SCENE     109  // since when the scene on the roof has been going on, 0 = it isn't
+#define RING_PLAIN 0
+#define RING_NORTH 1            // two doors at the back
+#define RING_SIDES 2            // one on each side
+#define RING_ALL 3
+#define RING_OUT 4              // the one they leave by
+#define SCENE_BOLT 7.6          // when the lightning strikes, after the beginning of it
+#define SCENE_UP 9.4            // when it gets up
+#define SCENE_BACK 12.6         // when the camera goes home
+#define SCENE_END 14
 #define STAT_QDC_BARDSINCE 101  // when he began the song
 #define TIER_MAX 100
 #define SIGN_HEAL 1

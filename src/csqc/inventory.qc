@@ -10,6 +10,7 @@ string boss_name;
 void Sense_Read();              // grafts.qc
 void Sign_Read();               // signs.qc
 void Mark_Read();
+void Tower_Read();
 void Down_Read();
 void Note_Read();
 void Panel_Read();
@@ -145,6 +146,8 @@ void CSQC_Parse_Event()
 		Sign_Read();
 	else if (type == EVT_MARK)
 		Mark_Read();
+	else if (type == EVT_TOWER)
+		Tower_Read();
 	else if (type == EVT_DOWN)
 		Down_Read();
 	else if (type == EVT_PANEL)
