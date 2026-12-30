@@ -214,8 +214,14 @@ void Chest_Lift()
 
 // Somebody clicked it and is standing next to it (Player_CheckPick in items.qc).
 // Nothing else opens a chest: not a blade, not a rocket.
+void Slip_Panel(entity p, string said);        // classic.qc
 void Chest_Open(entity c)
 {
+	if (c.slip_panel)
+	{
+		Slip_Panel(self, "");
+		return;
+	}
 	c.clickable = FALSE;
 	c.ch_by = self;
 	sound(c, CHAN_VOICE, "qdc/chest.ogg", 1, ATTN_NORM);

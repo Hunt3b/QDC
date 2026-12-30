@@ -683,12 +683,14 @@ def town(theme, stall):
     m.disc("x", 81, 17, 9, only=(FLOOR, ALT, "y"), rough=2.4)
     px, py, _ = m.pos(81, 20)
     D = m.world
-    for s in (-1, 1):                      # a dead portal, still lit
+    for s in (-1, 1):                      # a dead portal
         D.append(box(px + s * 84 - 18, py - 16, 0, px + s * 84 + 18, py + 16, 150, "tec_pillar"))
         D.append(box(px + s * 84 - 26, py - 24, 0, px + s * 84 + 26, py + 24, 14, "tec_metal"))
     D.append(box(px - 102, py - 16, 150, px + 102, py + 16, 178, "tec_wall"))
-    D.append(box(px - 66, py - 3, 10, px + 66, py + 3, 150, "*qdc_gate"))
-    m.light_at(81, 19, 90, 420, "0.7 0.45 1")
+    # What is in it, and the light that comes out, only when it is switched on (src/ssqc/classic.qc)
+    m.brush_ents.append(("qdc_slipfilm", {}, [box(px - 66, py - 3, 10, px + 66, py + 3, 150, "*qdc_gate")]))
+    m.light_at(81, 19, 90, 420, "0.7 0.45 1", 40)
+    m.light_at(83.5, 18, 60, 190, "0.45 1 0.55")          # its panel, which classic.qc puts there
     m.use(79, 19, 5, 3)
     for x, y, w, h, z in ((75, 14, 100, 60, 52), (87, 13, 60, 100, 52), (84, 24, 100, 52, 60)):       # their boxes
         px, py, _ = m.pos(x, y)

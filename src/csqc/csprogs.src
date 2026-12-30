@@ -59,6 +59,7 @@
 	team.qc
 	notices.qc
 	madness.qc
+	panel.qc
 	hud.qc
 	select.qc
 	title.qc

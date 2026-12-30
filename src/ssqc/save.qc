@@ -24,7 +24,7 @@ void Save_World()
 	entity p;
 	float f, any = FALSE;
 	string s;
-	if (level_ending || (place_num == PLACE_TOWN && !run_num && !Save_Live()))
+	if (level_ending || (place_num == PLACE_TOWN && !run_num && !Save_Live() && !Marks_Have(MARKS_SLIP)))
 		return;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class)

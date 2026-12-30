@@ -12,6 +12,7 @@ void Sign_Read();               // signs.qc
 void Mark_Read();
 void Down_Read();
 void Note_Read();
+void Panel_Read();
 void Hunters_Read();
 float set_open;
 
@@ -145,6 +146,8 @@ void CSQC_Parse_Event()
 		Mark_Read();
 	else if (type == EVT_DOWN)
 		Down_Read();
+	else if (type == EVT_PANEL)
+		Panel_Read();
 	else if (type == EVT_NOTE)
 		Note_Read();
 	else if (type == EVT_HUNTERS)
