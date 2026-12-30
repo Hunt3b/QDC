@@ -7,7 +7,8 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Drops that make you stronger come more often**, with as many things on the ground as before. Each hero has a turn of their own now, and whoever has waited longest is next, so nobody in a team goes a whole evening without. In a team of four it is about two or three times as often as it was.
 - **Nailguns can be found.** So can the other guns: monsters never dropped any of them, and now about one piece in sixteen is a gun, more often a kind nobody in the team has. A gun you find has something in it to fire.
 - **Guns are compared by what they do in a second.** A nailgun used to look like a very bad grenade launcher.
-- **Bosses last longer again**, most of all against a team whose abilities build on each other. They have more life for each hero after the first, and however hard you hit them all at once, no part of the fight is over before it has begun. A hero alone will hardly notice. `qdc_boss_least` (below) turns it up or down.
+- **Bosses last longer again**, most of all against a team whose abilities build on each other. They have more life for each hero after the first, and however hard you hit them all at once, no part of the fight is over before it has begun. The strongest team should need two and a half minutes or so. Every time a boss has lost another quarter of its life, everybody gets some health and a medkit, and the team gets a life back, or two for three heroes or more. A hero alone will hardly notice the difference. `qdc_boss_least` (below) turns it up or down.
+- **The dragon has more to do** when strong heroes come. In its lair and when it comes over the country: what worked last time may not be enough.
 - **A map of the whole country.** Press **J**, or keep turning the wheel when the big map is as far out as it goes. It shows which place lies next to which, and the roads between them. It starts as plain ink, with what the signposts talk about. Every place you go to gets its color, and what nobody has told you about isn't on it until you have been there. A red banner shows where you are. It puts itself away when something hurts you. Country you walked in before this update is colored already. Dungeons you did before come onto it at your next visit.
 - **Tidy your chest.** Drag things to where you want them in the chest in Hallowmere, or straight between it and a place in your pack. Drop one thing on another and they change places. A click still takes it out.
 - **The Hoarfell** has two ravines across it now, five ways over them, and a waterfall that has never frozen.
@@ -664,7 +665,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_text` | 1 | Size of the letters, 0.85 to 1.2 (settings screen) |
 | `qdc_boss_health` | 11000 | The least health the last boss has, on the first run |
 | `qdc_boss_time` | 80 | How long bosses hold out against a strong team, in seconds of everybody's full damage. In a real fight it is a good deal longer. 0 = the same health for every team |
-| `qdc_boss_least` | 110 | Roughly how many seconds a boss holds out against even the strongest team. Blows count for less when they would finish it sooner. 0 = off |
+| `qdc_boss_least` | 200 | How fast a boss can be hurt in full: at the rate that would finish it in this many seconds (three fifths of that for a hero alone). Blows past that count for a tenth, so even the strongest team needs about two and a half minutes. 0 = off |
 | `qdc_boss` | 0 | 0 = a random boss. 1 to 8 always gives the same kind (8 is the Furnace God) |
 | `qdc_movespeed` | 115 | Your walking speed before class and items |
 | `qdc_swing_time` / `qdc_heavy_time` | 0.55 / 0.8 | Seconds per normal / heavy attack |
