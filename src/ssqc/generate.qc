@@ -1447,6 +1447,8 @@ float Put_Lash(float c)
 {
 	float x, y, d, n = 0;
 	vector at = '0 0 0';
+	if (kit_deep[cell_room[c]])                // (it would have to be a long one)
+		return FALSE;
 	for (y = Cell_Y(c) * CELL + 1; y < Cell_Y(c) * CELL + 15; y++)
 	for (x = Cell_X(c) * CELL + 1; x < Cell_X(c) * CELL + 15; x++)
 	{

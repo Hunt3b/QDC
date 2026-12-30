@@ -26,6 +26,7 @@ float kit_n;
 string kit_name[KIT_MAX];
 float kit_mask[KIT_MAX];        // corridors and odd rooms: the sides they reach (1 east, 2 north, 4 west, 8 south)
 float kit_px[KIT_MAX], kit_py[KIT_MAX];        // the special spot, -1 = none
+float kit_deep[KIT_MAX];        // how far down it is to the bottom of its pits, 0 = they are shallow
 float kit_tall[KIT_MAX];        // has more than one floor
 float kit_in[KIT_ROWS];         // walls that stand inside the room (tools/rooms.py): a bit for each tile of a row
 #ifdef CSQC
@@ -68,6 +69,7 @@ float Kit_Load(string map)
 			kit_mask[kit_n] = (substring(argv(1), 0, 1) == "-") ? stof(argv(2)) : 0;
 			kit_px[kit_n] = -1;
 			kit_tall[kit_n] = FALSE;
+			kit_deep[kit_n] = 0;
 			for (y = 0; y < CELL; y++)
 			{
 				kit_in[kit_n * CELL + y] = 0;
@@ -87,6 +89,8 @@ float Kit_Load(string map)
 			kit_px[kit_n - 1] = stof(argv(1));
 			kit_py[kit_n - 1] = stof(argv(2));
 		}
+		else if (c == "D ")
+			kit_deep[kit_n - 1] = stof(substring(s, 2, -1));
 		else if (c == "I ")
 		{
 			tokenize(s);
@@ -129,6 +133,15 @@ vector Grid_Pos(float x, float y)
 float Grid_AtPoint(vector o)
 {
 	return Grid_At(floor((o_x - gd_ox) / QDC_TILE), floor((o_y - gd_oy) / QDC_TILE));
+}
+
+// How far down the pits are here
+float Grid_Deep(vector o)
+{
+	float x = floor((o_x - gd_ox) / CELL_UNITS), y = floor((o_y - gd_oy) / CELL_UNITS);
+	if (x < 0 || y < 0 || x >= cw || y >= ch || cell_room[y * cw + x] < 0)
+		return 0;
+	return kit_deep[cell_room[y * cw + x]];
 }
 
 // Is this tile a wall that stands inside its room, and not part of what's around it?

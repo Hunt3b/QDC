@@ -71,7 +71,7 @@ def old():
     pal=np.frombuffer(open(TOP+'/tools/palette.lmp','rb').read(),np.uint8).reshape(-1,3)
     for i in range(n):
         p=struct.unpack('<i',b[o+32*i:o+32*i+4])[0]; k=b[o+32*i+16:o+32*i+32].split(b'\0')[0].decode().lower()
-        if k[0] in '*+#' or k.startswith('sky') or k in('skip','qdc_black','water_fall','lava_fall'): continue
+        if k[0] in '*+#' or k.startswith('sky') or k in('skip','qdc_black','water_fall','lava_fall','blood_fall','void_fall'): continue
         w,h,m=struct.unpack('<iii',b[p+16:p+28]); q=np.frombuffer(b[p+m:p+m+w*h],np.uint8).reshape(h,w); T[k]=pal[q]
         if (q>=224).any(): GLOW[k]=np.dstack([pal[q]*(q>=224)[...,None],(q>=224)*np.uint8(255)]).astype(np.uint8)
     return T

@@ -25,6 +25,7 @@ checks that.
 from collections import deque
 
 import math
+import re
 import passages
 import shapes
 from qmap import ALT, FLOOR, HAZARD, HOUSE, METAL, PILLAR, RAISED, SOLID, TILE, WATER, Level, box, octagon, prism
@@ -171,8 +172,8 @@ LAYOUTS = {
 ..O..O..O..O..
 ..............""",
 "flooded": """
-..............
-..............
+ww..........ww
+ww..........ww
 ..wwwwwwwwww..
 ..wwwwwwwwww..
 ..wwOwwwwOww..
@@ -183,8 +184,8 @@ LAYOUTS = {
 ..wwOwwwwOww..
 ..wwwwwwwwww..
 ..wwwwwwwwww..
-..............
-..............""",
+ww..........ww
+ww..........ww""",
 "barricades": """
 ..............
 ..............
@@ -594,6 +595,12 @@ abcddddPdddcba
 ..............
 ..............""",
 }
+# Rooms whose pits are chasms: how far down it is to what's at the bottom. (As far as you can see
+# down one from up here: about 76 for every tile it is wide.) The kit file says it to the game.
+DEEP = {"span": 230, "river": 230, "well": 250, "highway": 250, "catwalk": 230, "trenches": 130, "spine": 130}
+# What comes down the walls, by what lies at the bottom
+FALLS = (("*lava_void", "void_fall"), ("*lava", "lava_fall"), ("*slime_blood", "blood_fall"), ("*slime_brine", "blood_fall"), ("", "water_fall"))
+
 TALL = ("towers", "arenapit", "ziggurat", "gantry", "perches", "quarry", "causeway", "highway", "catwalk", "gorge")
 
 # The boss's hall takes four cells. Its way in is the doorway at the bottom left.
@@ -701,6 +708,9 @@ class Piece(Level):
         self.ox = self.oy = 0
         self.include = include
         self.sided = False
+        self.deep = DEEP.get(name, 0)
+        self.bottom = -112 if not self.deep else -self.deep - 92          # how far down its floors go
+        self.falls = next(f for h, f in FALLS if theme["hazard"].startswith(h))
         self.section = ""                      # a removable wall: "x" if all of it has the same x, or "y"
         self.upper = []                        # floors above the ground, and pillars
         self.stand = []                        # walls inside the room
@@ -778,7 +788,7 @@ class Piece(Level):
                     tex = t["wall2"] if self.noise(x, y, 3) < t.get("wall_mix", 0.3) else t["wall"]
                     pts, long = self.corner(x, y, -dx, -dy)
                     W = self.stand if (x, y) in self.inner else self.world
-                    W.append(prism(pts, -112, H, tex, hide=("t", "b")))
+                    W.append(prism(pts, self.bottom, H, tex, hide=("t", "b")))
                     if self.at(x + dx, y) == HAZARD:
                         continue
                     z = self.height(x + dx, y)
@@ -793,11 +803,11 @@ class Piece(Level):
                 W = self.world
                 if c:
                     pts, long = self.corner(x, y, *c)
-                    W.append(prism(pts, -112, 0, t["side"], top=t["floor"], hide=("b", 0, 2)))
+                    W.append(prism(pts, self.bottom, 0, t["side"], top=t["floor"], hide=("b", 0, 2)))
 
     def build(self):
         t, H, W = self.t, self.ceil, self.world
-        BASE, PIT, LIQUID = -112, -80, -20
+        BASE, PIT, LIQUID = (-112, -80, -20) if not self.deep else (self.bottom, -self.deep - 60, -self.deep)
 
         def floor_key(x, y):
             c = self.at(x, y)
@@ -829,6 +839,8 @@ class Piece(Level):
                 # them, but these only where they hide you (defaultwall.glsl).
                 (self.upper if k[0] > 0 else W).append(skip_faces(box(x1, y1, BASE, x2, y2, k[0], t["side"], top=k[1]), "b"))
         self.corners()
+        self.chasm()
+        self.spouts()
         self.decks()
         self.lips()
         self.posts()
@@ -883,6 +895,73 @@ class Piece(Level):
         self.dress_walls()
         self.dress_sides()
 
+    def sheet(self, x1, y, x2, low, top, deep=7):
+        """Water, or whatever they have here, coming down a wall that faces south at y. Its picture goes once from the
+        top to the bottom (qdc/glsl/qdc_fall.glsl), wherever model() moves it."""
+        b = box(round(x1), round(y - deep), low, round(x2), round(y - 1), top, "skip")
+        k = (top - low) / 128
+        b[1] = re.sub(r" skip .*", f" {self.falls} 0 {(top + Z_SHIFT) / k:.3f} 0 1 {k:.5f}", b[1])
+        self.detail.append(b)
+
+    def spout(self, x1, y, x2, top, out=16):
+        """Where it comes out: a black hole with a stone round it."""
+        t, D = self.t, self.detail
+        D.append(box(x1 - 2, y - 3, top - 26, x2 + 2, y, top, "qdc_black"))
+        D.append(box(x1 - 12, y - out, top, x2 + 12, y, top + 10, t["trim"], scale=.5))
+        for q in (x1 - 12, x2 + 2):
+            D.append(box(q, y - out + 4, top - 32, q + 10, y, top, t["trim"], scale=.5))
+
+    def chasm(self):
+        """The deep rooms: the ground under the removable walls round them, falls down the sides that face us, and light."""
+        if not self.deep:
+            return
+        t, W = self.t, self.world
+        for y in range(self.h):
+            for x in range(self.w):
+                if not self.include(x, y) and any(self.at(*q) == HAZARD or self.at(*q) == "n" for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)) if 0 <= q[0] < self.w and 0 <= q[1] < self.h):
+                    a, b, _ = self.pos(x - .5, y - .5)
+                    W.append(skip_faces(box(a, b, self.bottom, a + TILE, b + TILE, -112, t["side"]), "b", "t"))
+        n = 0
+        for y in range(1, self.h - 1):
+            x = 1
+            while x < self.w - 1:
+                run = 0
+                while x + run < self.w - 1 and self.at(x + run, y) == HAZARD and self.at(x + run, y + 1) in ".,=5#" and self.at(x + run, y - 1) == HAZARD and not self.bank(x + run, y):
+                    run += 1
+                if run >= 2:
+                    wide = min(run - .7, 1.3 + .5 * (n % 2))
+                    mid = x + run / 2 if run < 5 else x + run * (.32 if n % 2 else .68)
+                    a, b, _ = self.pos(mid - wide / 2 - .5, y + .5)
+                    c = a + wide * TILE
+                    a, c = round(a), round(c)
+                    top = -34 if self.deep > 200 else -28
+                    self.spout(a, b, c, top, 14)
+                    self.sheet(a, b, c, -self.deep - 3, top - 2, 9)
+                    self.ents.append(("light", ((a + c) / 2, b - 70, -self.deep * .55), dict(light=t["hazard_light"] * 1.5, _color=t["hazard_color"])))
+                    n += 1
+                x += max(run, 1)
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.at(x, y) == HAZARD and (x + 2 * y) % 5 == 0:
+                    px, py, _ = self.pos(x, y)
+                    self.ents.append(("light", (px, py, 50 - self.deep), dict(light=t["hazard_light"] * 1.4, _color=t["hazard_color"])))
+
+    def spouts(self):
+        """The flooded rooms fill from the two corners at the back: those walls are always there."""
+        if self.free or self.w != CELL or self.t.get("water", "*water_qdc") != "*water_qdc":
+            return
+        for x in (1, 13):
+            if any(self.at(x + i, 14) != WATER for i in (0, 1)) or any(self.at(x + i, 15) != SOLID or not self.include(x + i, 15) for i in (0, 1)):
+                continue
+            a, b, _ = self.pos(x - .5, 14.5)
+            was, self.falls = self.falls, "water_fall"
+            self.spout(a + 26, b, a + 102, 138, 18)
+            self.sheet(a + 26, b, a + 102, -9, 134, 12)
+            self.falls = was
+            self.ents.append(("light", (a + 64, b - 60, 90), dict(light=330, _color="0.55 0.85 0.95")))
+            self.ents.append(("light", (a + 64 + (190 if x == 1 else -190), b - 260, 60), dict(light=260, _color="0.45 0.75 0.85")))
+            self.no_torch |= {(x + i, j) for i in (0, 1) for j in (13, 14)}
+
     def decks(self):
         """Bridges: planks or grating on two beams, with a kerb and posts along the drops."""
         t = self.t
@@ -912,7 +991,7 @@ class Piece(Level):
                         px, py = x1 + TILE / 2, e
                     into.append(box(b[0], b[1], z - 14, b[2], b[3], z + 5, beam))
                     if (x + y) % 2 == 0:                     # a leg down into it, and a stump of railing
-                        into.append(box(px - 6, py - 6, -80 if c != "v" else -64, px + 6, py + 6, z + 18, beam, scale=.5))
+                        into.append(box(px - 6, py - 6, (-80 if not self.deep else -self.deep - 40) if c != "v" else -64, px + 6, py + 6, z + 18, beam, scale=.5))
 
     def lips(self):
         """A kerb along the drops, so they read from above."""
@@ -1150,11 +1229,11 @@ class Kit:
     def light(self, o, **keys):
         self.out += ["{", '"classname" "light"', f'"origin" "{o[0]:g} {o[1]:g} {o[2]:g}"'] + [f'"{k}" "{v}"' for k, v in keys.items()] + ["}"]
 
-    def blocker(self, x, y, w, h):
+    def blocker(self, x, y, w, h, low=-130):
         """Walls that only exist while the light is being worked out."""
         o = ["{", '"classname" "qdc_junk"', f'"origin" "{x:g} {y:g} 0"', '"_shadow" "1"']
         for b in ((-20, -20, w + 20, -4), (-20, h + 4, w + 20, h + 20), (-20, -4, -4, h + 4), (w + 4, -4, w + 20, h + 4)):
-            o += ["{", *box(b[0], b[1], -130, b[2], b[3], 260, "skip"), "}"]
+            o += ["{", *box(b[0], b[1], low, b[2], b[3], 260, "skip"), "}"]
         self.out += o + ["}"]
 
     def room(self, name, rows, flags=""):
@@ -1188,7 +1267,7 @@ class Kit:
                 a = i * math.pi / 4
                 self.light((ox + (16 + 7.5 * math.cos(a)) * TILE, oy + (17 + 7.5 * math.sin(a)) * TILE, 170), light=330, _color=self.t["torch_color"] if i % 2 else "0.7 0.55 1")
             self.light((ox + 16 * TILE, oy + 17 * TILE, 200), light=420, _color="1 0.45 0.25")
-        self.blocker(ox, oy, w * TILE, h * TILE)
+        self.blocker(ox, oy, w * TILE, h * TILE, p.bottom - 18)
         # The tiles, for the generator and the minimap; big rooms as several cells.
         for cy in range(0, h, CELL):
             for cx in range(0, w, CELL):
@@ -1198,6 +1277,8 @@ class Kit:
                     self.data.append("".join("." if c == "h" else (under(rows[y], cx + i) if c == "P" else c) for i, c in enumerate(rows[y][cx:cx + CELL])))
                 if p.special and not (cx or cy):
                     self.data.append(f"P {p.special[0]} {p.special[1]}")
+                if p.deep:
+                    self.data.append(f"D {p.deep}")
                 here = [sum(1 << x for x in range(CELL) if (cx + x, cy + y) in p.inner) for y in range(CELL)]
                 if any(here):                    # the walls inside the room, a bit for each tile
                     self.data.append("I " + " ".join(map(str, here)))

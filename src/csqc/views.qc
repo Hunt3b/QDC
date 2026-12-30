@@ -39,6 +39,61 @@ void Views_Load()
 	fclose(f);
 }
 
+// Under the ground nobody draws the places: the rooms are dealt out afresh. So it goes by what
+// sort of room it is. In the big ones the camera steps back and comes round as you walk in, one
+// way in this room and the other way in the next. In a boss's hall it goes round with you: walk
+// to one side and it looks across the hall at whatever is going to get up. Nothing on the way
+// there, in corridors and small rooms.
+vector Views_Look(float c)
+{
+	string n = kit_name[cell_room[c]];
+	float side = ((cell_room[c] * 3 + c) % 2) ? 1 : -1;
+	switch (n)
+	{
+	case "span": case "river": case "well": case "highway": case "catwalk":
+		return [side * 34, -3, 0.34];                         // over the deep places
+	case "gorge": case "causeway": case "quarry": case "arenapit": case "ziggurat":
+	case "flooded": case "throne": case "nave":
+		return [side * 26, -4, 0.28];
+	case "towers": case "gantry": case "perches": case "trenches": case "spine": case "islands":
+	case "pool": case "arena": case "commons": case "colonnade": case "cloister":
+		return [side * 18, -2, 0.18];
+	}
+	return '0 0 0';
+}
+
+// 1 in the middle of a room, 0 at its walls
+float Views_In(float x, float y, float half, float soft)
+{
+	float k = 1 - max(0, vlen([max(0, fabs(x) - half), max(0, fabs(y) - half), 0]) / soft);
+	return (k <= 0) ? 0 : k * k * (3 - 2 * k);
+}
+
+vector Views_Rooms(vector p)
+{
+	float x = (p_x - gd_ox) / CELL_UNITS, y = (p_y - gd_oy) / CELL_UNITS;
+	float cx = floor(x), cy = floor(y), i, j, c;
+	if (cx < 0 || cy < 0 || cx >= cw || cy >= ch)
+		return '0 0 0';
+	c = cy * cw + cx;
+	if (cell_room[c] < 0)
+		return '0 0 0';
+	// Four squares of a boss's hall: which is the first of them?
+	for (j = 0; j < 2; j++)
+		for (i = 0; i < 2; i++)
+		{
+			float b = c - i - j * cw;
+			if (cx < i || cy < j || cell_room[b] < 0 || (kit_name[cell_room[b]] != "boss" && kit_name[cell_room[b]] != "boss2"))
+				continue;
+			x = x - (cx - i) - 1;
+			y = y - (cy - j) - 1;
+			return [bound(-1, x * 1.6, 1) * 32, -4, 0.3] * Views_In(x, y, 0.55, 0.42);
+		}
+	x = x - cx - 0.5;
+	y = y - cy - 0.5;
+	return Views_Look(c) * Views_In(x, y, 0.14, 0.33);
+}
+
 void Views_Update()
 {
 	float i, k, all = 0;
@@ -57,6 +112,8 @@ void Views_Update()
 			all += k;
 			want += vw_look[i] * k;
 		}
+	if (gd_w && kit_n && autocvar_qdc_cam_turn)
+		want = Views_Rooms(p);
 	want = want * ((1 - cam_pull) / max(1, all));      // (a boss gets the usual view)
 	if (vlen(p - cam_was) > 200)
 		vw_now = want;

@@ -200,3 +200,28 @@ lava_fall
 		blendfunc gl_one gl_one_minus_src_alpha
 	}
 }
+
+// what comes down the walls of the Flesh Temple, and of the Hollow Star
+blood_fall
+{
+	cull disable
+	surfaceparm nodlight
+	surfaceparm nomarks
+	{
+		program qdc_fall#BLOOD
+		map $diffuse
+		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
+
+void_fall
+{
+	cull disable
+	surfaceparm nodlight
+	surfaceparm nomarks
+	{
+		program qdc_fall#VOID
+		map $diffuse
+		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
