@@ -81,7 +81,7 @@ void Stash_Tell(entity p, entity e)
 	Evt_Begin(EVT_STASH_ITEM);
 	WriteShort(MSG_MULTICAST, num_for_edict(e));
 	WriteByte(MSG_MULTICAST, e.it_base);
-	WriteByte(MSG_MULTICAST, e.it_rarity);
+	WriteByte(MSG_MULTICAST, Rarity_Shown(e));
 	WriteByte(MSG_MULTICAST, e.it_gx);
 	WriteByte(MSG_MULTICAST, e.it_gy);
 	WriteByte(MSG_MULTICAST, e.it_w);

@@ -13,6 +13,7 @@
 	../shared/skills.qc
 	../shared/grafts.qc
 	../shared/threat.qc
+	../shared/runewords.qc
 ../shared/songs.qc
 	../shared/clock.qc
 	defs.qc
@@ -79,6 +80,7 @@
 	prince.qc
 	events.qc
 	vendor.qc
+	forge.qc
 	stash.qc
 	quests.qc
 	clints.qc

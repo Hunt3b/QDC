@@ -238,6 +238,7 @@ float Rune_Base();
 
 #define LOOT_ROCKETS 4
 #define LOOT_NAILS 5
+#define LOOT_PAGE 6           // a runeword, written down (forge.qc)
 
 // How a class attacks
 #define STYLE_MELEE 0
@@ -388,6 +389,9 @@ float dmg_dot;               // this damage is a burn or poison ticking, not a b
 .float it_sock;              // number of sockets
 .float it_g1, it_g2, it_g3;  // what is in them: gem type x 10 + quality
 .float it_leg;               // which legendary (LEG_*), 0 = not one
+.float it_word;              // which runeword x 10 + how good its worst rune is (forge.qc), 0 = none
+.float it_forge;             // how often a bonus was changed at a rune forge, + 100 if one was added
+.float qdc_words;            // on a player: the runewords they know, 1 bit each
 .float it_price;             // on a vendor's shelf
 
 // Legendary powers, added together in st_leg

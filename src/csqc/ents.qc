@@ -3,6 +3,7 @@
 // class statues in the village. We draw these ourselves.
 
 .float loot_kind;
+#define LOOT_PAGE 6            // as in ssqc/defs.qc
 .float it_base;
 .float it_rarity;
 .string label;
@@ -17,6 +18,7 @@ vector Rarity_Color(float r)
 	if (r == 1) return '0.45 0.6 1';     // Enchanted: blue
 	if (r == 2) return '0.85 0.35 1';    // Accursed: purple
 	if (r == 3) return '1 0.62 0.15';    // Legendary: burning gold
+	if (r == 6) return '1 0.45 0.3';     // A runeword: hot iron
 	if (r == 5) return '0.25 0.95 0.9';  // An epic one: the colour of deep ice
 	if (r == 4) return '0.42 0.95 0.4';  // Part of a set: green
 	return '0.9 0.9 0.9';                // Common: white
@@ -28,6 +30,7 @@ vector Loot_LabelColor(entity e)
 	if (e.loot_kind == 3) return '1 0.35 0.3';   // potion
 	if (e.loot_kind == 4) return '1 0.6 0.35';   // rockets
 	if (e.loot_kind == 5) return '0.7 0.85 1';   // nails
+	if (e.loot_kind == LOOT_PAGE) return '1 0.8 0.5';
 	return Rarity_Color(e.it_rarity);
 }
 
@@ -43,14 +46,21 @@ float Loot_Predraw()
 {
 	if (Map_Hidden(self.base_org))
 		return PREDRAW_NEXT;
-	float age = time - self.spawntime;
+	float age = time - self.spawntime, glow;
 	float pop = (age < 0.4) ? sin(age / 0.4 * M_PI) * 24 : 0;
 	self.origin = self.base_org + [0, 0, pop + 2 + sin(time * 3) * 1.5];
 	self.angles_y = anglemod(time * 60 + self.srv_ent * 37);
+	if (self.loot_kind == LOOT_PAGE)
+	{
+		// So that nobody walks past it
+		glow = 0.8 + 0.2 * sin(time * 3 + self.srv_ent);
+		Flat_Ring(self.base_org + '0 0 2', 15, 19, '1 0.6 0.25', 0.9 * glow, 0.9 * glow);
+		Flat_Beam(self.base_org + '0 0 2', 18, 150, '1 0.62 0.3', 0.5 * glow);
+	}
 	if (self.loot_kind == 3 && !cam_first)
 	{
 		// A medkit stands in a light of its own
-		float glow = 0.8 + 0.2 * sin(time * 4 + self.srv_ent);
+		glow = 0.8 + 0.2 * sin(time * 4 + self.srv_ent);
 		Flat_Ring(self.base_org + '0 0 2', 17, 21, '0.3 1 0.45', 0.9 * glow, 0.9 * glow);
 		Flat_Ring(self.base_org + '0 0 2', 0, 17, '0.3 1 0.45', 0.05, 0.4 * glow);
 		Flat_Beam(self.base_org + '0 0 2', 22, 120, '0.35 1 0.5', 0.55 * glow);
@@ -97,7 +107,7 @@ void Loot_Update(float isnew)
 		}
 		else if (self.loot_kind >= 3)
 		{
-			setmodel(self, (self.loot_kind == 3) ? "progs/qdc_medkit.mdl" : ((self.loot_kind == 4) ? "progs/qdc_rocketbox.mdl" : "progs/qdc_nailbox.mdl"));
+			setmodel(self, (self.loot_kind == 3) ? "progs/qdc_medkit.mdl" : ((self.loot_kind == 4) ? "progs/qdc_rocketbox.mdl" : ((self.loot_kind == LOOT_PAGE) ? "progs/qdc_page.mdl" : "progs/qdc_nailbox.mdl")));
 			self.scale = 1.15;
 			self.drawflags = 6;
 			self.abslight = (self.loot_kind == 3) ? 1.3 : 0.9;
@@ -537,7 +547,7 @@ void Labels_Draw(float u)
 	// Medkits and ammunition can be seen from anywhere on the screen
 	for (e = find(world, classname, "loot"); e; e = find(e, classname, "loot"))
 	{
-		if (e.loot_kind < 3 || Map_Hidden(e.base_org) || (cam_first && vlen(e.base_org - player_org) > 420))
+		if (e.loot_kind < 3 || e.loot_kind == LOOT_PAGE || Map_Hidden(e.base_org) || (cam_first && vlen(e.base_org - player_org) > 420))
 			continue;
 		p = project(e.base_org + [0, 0, 44 + 5 * sin(time * 4 + e.srv_ent)]);
 		if (p_z <= 0)

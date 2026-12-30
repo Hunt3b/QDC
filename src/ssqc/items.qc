@@ -24,31 +24,8 @@ entity Set_Create(float l);
 #define CURSE_MOVE 6
 #define CURSE_ARMOUR 1
 
-// Affixes
-#define AFX_DMG   1
-#define AFX_SPD   2
-#define AFX_ARMOR 3
-#define AFX_HP    4
-#define AFX_LEECH 5
-#define AFX_MOVE  6
-#define AFX_CRIT  7
-#define AFX_COUNT 7        // the ones any item can roll
-#define AFX_EXPLODE 8      // weapons only: every third attack explodes
-#define AFX_CHAIN 9        // Voidcaller weapons: lightning jumps further
-#define AFX_SPLIT 10       // Stalker weapons: more bolts per shot
-#define AFX_FIRE  11       // weapons only: burning, freezing, poison
-#define AFX_COLD  12
-#define AFX_POIS  13
-#define AFX_GRAFT 14       // any item can roll these four as well
-#define AFX_STAM  15
-#define AFX_THORN 16
-#define AFX_FEAST 17
-#define AFX_RFIRE 18       // these five: anything you wear, never a weapon
-#define AFX_RCOLD 19
-#define AFX_RPOIS 20
+// Affixes: shared/runewords.qc
 void Clock_Set(float h);      // clock.qc
-#define AFX_RSTORM 21
-#define AFX_RALL  22       // relics and rings only
 
 void Team_Print(string s);
 string Leg_Name(float l);
@@ -78,6 +55,15 @@ entity Leg_May();
 void Loot_Piece(vector org, float rank);
 void Item_BuildText(entity it, string prefix, string suffix);
 
+float Word_Match(entity it);     // forge.qc
+void Word_Make(entity p, entity it);
+void Word_Add(entity it);
+string Word_Bonus(entity it);
+void Word_Read(entity page);
+void Word_Drop(vector org);
+float word_leg, word_rune;    // what the runewords a hero wears do, added up by Word_Add
+#define RARITY_WORD 6         // only on the screen: a runeword has a colour of its own
+float Rarity_Shown(entity it) { return it.it_word ? RARITY_WORD : it.it_rarity; }
 entity Inv_Equipped(entity p, float slot);
 void Sheet_Send(entity p);      // sheet.qc
 string Item_BaseName(float b)
@@ -425,6 +411,8 @@ float Pot_Max(entity p)
 
 float Item_GemCount(entity it) { return (it.it_g1 ? 1 : 0) + (it.it_g2 ? 1 : 0) + (it.it_g3 ? 1 : 0); }
 
+entity Gem_Random(float luck);
+void Loot_Drop(entity it, vector org);
 entity Gem_Create(float g, float q)
 {
 	entity it = spawn();
@@ -437,6 +425,17 @@ entity Gem_Create(float g, float q)
 	it.loot_kind = LOOT_ITEM;
 	Item_BuildText(it, "", "");
 	return it;
+}
+
+// Monsters and urns leave fewer of the lowest than they would: the others are what is worth
+// bending down for. (How many fewer: RUNE_CHIPPED in bounty.qc.)
+void Gem_Drop(float luck, vector org)
+{
+	entity it = Gem_Random(luck);
+	if (it.it_dmg <= 1 && random() > RUNE_CHIPPED)
+		remove(it);
+	else
+		Loot_Drop(it, org);
 }
 
 entity Gem_Random(float luck)
@@ -461,6 +460,7 @@ float Item_Value(entity it)
 	else v = 60;
 	if (it.it_kind == SLOT_WEAPON || it.it_kind == SLOT_FOUND) v = v * 1.25;
 	if (it.af_pow || it.it_rune) v += 260;
+	if (it.it_word) v += 500 * (it.it_word % 10);
 	v += (it.af_rfire + it.af_rcold + it.af_rpois + it.af_rstorm + it.af_rall * 4) * 5;
 	v += (it.af_fire + it.af_cold + it.af_pois) * 8 + it.it_sock * 60 + it.af_graft * 200 + (it.it_flesh ? 150 : 0);
 	return rint(v / 5) * 5;
@@ -498,13 +498,158 @@ float Base_Damage(float b)
 	return v_x;
 }
 
+// ---------------------------------------------------------------------------
+// The bonuses by number, for whatever has to go through all of them (the rune forge)
+// ---------------------------------------------------------------------------
+#define AFX_LISTED 22
+// In the order in which they are written on an item
+float Affix_Nth(float i)
+{
+	if (i < 3) return AFX_FIRE + i;
+	if (i < 10) return AFX_DMG + i - 3;
+	if (i < 18) return AFX_STAM + i - 10;
+	return (i == 18) ? AFX_GRAFT : AFX_EXPLODE + i - 19;
+}
+
+float Affix_Get(entity it, float a)
+{
+	switch (a)
+	{
+	case AFX_DMG: return it.af_dmg;
+	case AFX_SPD: return it.af_spd;
+	case AFX_ARMOR: return it.af_armor;
+	case AFX_HP: return it.af_hp;
+	case AFX_LEECH: return it.af_leech;
+	case AFX_MOVE: return it.af_move;
+	case AFX_CRIT: return it.af_crit;
+	case AFX_EXPLODE: return it.af_explode;
+	case AFX_CHAIN: return it.af_chain;
+	case AFX_SPLIT: return it.af_split;
+	case AFX_FIRE: return it.af_fire;
+	case AFX_COLD: return it.af_cold;
+	case AFX_POIS: return it.af_pois;
+	case AFX_GRAFT: return it.af_graft;
+	case AFX_STAM: return it.af_stam;
+	case AFX_THORN: return it.af_thorn;
+	case AFX_FEAST: return it.af_feast;
+	case AFX_RFIRE: return it.af_rfire;
+	case AFX_RCOLD: return it.af_rcold;
+	case AFX_RPOIS: return it.af_rpois;
+	case AFX_RSTORM: return it.af_rstorm;
+	case AFX_RALL: return it.af_rall;
+	}
+	return 0;
+}
+
+void Affix_Set(entity it, float a, float v)
+{
+	switch (a)
+	{
+	case AFX_DMG: it.af_dmg = v; break;
+	case AFX_SPD: it.af_spd = v; break;
+	case AFX_ARMOR: it.af_armor = v; break;
+	case AFX_HP: it.af_hp = v; break;
+	case AFX_LEECH: it.af_leech = v; break;
+	case AFX_MOVE: it.af_move = v; break;
+	case AFX_CRIT: it.af_crit = v; break;
+	case AFX_EXPLODE: it.af_explode = v; break;
+	case AFX_CHAIN: it.af_chain = v; break;
+	case AFX_SPLIT: it.af_split = v; break;
+	case AFX_FIRE: it.af_fire = v; break;
+	case AFX_COLD: it.af_cold = v; break;
+	case AFX_POIS: it.af_pois = v; break;
+	case AFX_GRAFT: it.af_graft = v; break;
+	case AFX_STAM: it.af_stam = v; break;
+	case AFX_THORN: it.af_thorn = v; break;
+	case AFX_FEAST: it.af_feast = v; break;
+	case AFX_RFIRE: it.af_rfire = v; break;
+	case AFX_RCOLD: it.af_rcold = v; break;
+	case AFX_RPOIS: it.af_rpois = v; break;
+	case AFX_RSTORM: it.af_rstorm = v; break;
+	case AFX_RALL: it.af_rall = v; break;
+	}
+}
+
+// The least and the most Item_AddAffix rolls, before anything is multiplied, and whether it
+// grows with the loot as flat numbers do. '0 0 0': it has no such range.
+vector Affix_Span(float a)
+{
+	switch (a)
+	{
+	case AFX_FIRE: case AFX_POIS: return '2 4 1';
+	case AFX_COLD: return '1.5 3.5 1';
+	case AFX_DMG: return '6 14 0';
+	case AFX_SPD: case AFX_MOVE: return '4 10 0';
+	case AFX_ARMOR: return '1 3 1';
+	case AFX_HP: return '8 25 1';
+	case AFX_LEECH: return '0.5 1.5 0';
+	case AFX_CRIT: return '2 5 0';
+	case AFX_STAM: return '10 24 0';
+	case AFX_THORN: return '6 14 1';
+	case AFX_FEAST: return '0.5 1.8 1';
+	case AFX_RFIRE: case AFX_RCOLD: case AFX_RPOIS: case AFX_RSTORM: return '8 18 0';
+	case AFX_RALL: return '3 7 0';
+	case AFX_EXPLODE: return '14 28 1';
+	}
+	return '0 0 0';
+}
+
+string Affix_Range(entity it, float a)
+{
+	vector s = Affix_Span(a);
+	if (a == AFX_LEECH)
+		return Rng_Half(it, a, s_x, s_y);
+	return s_y ? Rng(it, a, s_x, s_y, s_z) : "";
+}
+
+// The words around the number, "#" being where it goes
+string Affix_Words(float a, float v)
+{
+	switch (a)
+	{
+	case AFX_FIRE: return "# fire damage, burns";
+	case AFX_COLD: return "# cold damage, slows and freezes";
+	case AFX_POIS: return "# poison damage, weakens";
+	case AFX_DMG: return "#% damage";
+	case AFX_SPD: return "#% attack speed";
+	case AFX_ARMOR: return "# armour";
+	case AFX_HP: return "# health";
+	case AFX_LEECH: return "#% life steal";
+	case AFX_MOVE: return "#% move speed";
+	case AFX_CRIT: return "#% critical chance";
+	case AFX_STAM: return "#% stamina";
+	case AFX_THORN: return "+Whatever strikes you up close takes # damage";
+	case AFX_FEAST: return "# health for every kill";
+	case AFX_RFIRE: return "#% fire resistance";
+	case AFX_RCOLD: return "#% cold resistance";
+	case AFX_RPOIS: return "#% poison resistance";
+	case AFX_RSTORM: return "#% lightning resistance";
+	case AFX_RALL: return "#% to all four resistances";
+	case AFX_GRAFT: return (v > 1) ? "+Your grafts are # grades better" : "+Your grafts are # grade better";
+	case AFX_EXPLODE: return "+Every 3rd attack explodes for #";
+	case AFX_CHAIN: return (v > 1) ? "+Lightning jumps # more times" : "+Lightning jumps # more time";
+	case AFX_SPLIT: return (v > 1) ? "+Fires # more bolts, half as strong" : "+Fires # more bolt, half as strong";
+	}
+	return "";
+}
+
+// One line of an item's tooltip, or "" if it hasn't got this
+string Affix_Line(entity it, float a)
+{
+	float v = Affix_Get(it, a);
+	string w = Affix_Words(a, v);
+	if (!v)
+		return "";
+	return strcat(strreplace("#", (substring(w, 0, 1) == "+") ? ftos(v) : Signed(v), w), Affix_Range(it, a), "\n");
+}
+
 // Writes the item's tooltip from its numbers. The client takes these lines
 // apart again to compare two items (csqc/tips.qc): a line is told by its words,
 // and the last number in it is what counts.
 void Item_Describe(entity it)
 {
 	string d = "";
-	float i, g;
+	float i, g, n;
 	if (it.it_kind == SLOT_GEM)
 	{
 		d = strcat("In a weapon: ", Gem_Text(it.it_base, it.it_dmg, TRUE), "\n");
@@ -514,7 +659,7 @@ void Item_Describe(entity it)
 	}
 	if (it.it_kind == SLOT_WEAPON)
 	{
-		d = strcat("Damage ", ftos(it.it_dmg), it.it_ipow ? Rng_Text(Base_Damage(it.it_base) * Forge_Low(it.it_rarity) * Iron(it.it_ipow), Base_Damage(it.it_base) * (Forge_Low(it.it_rarity) + FORGE_WIDE) * Iron(it.it_ipow)) : "", "\n");
+		d = strcat("Damage ", ftos(it.it_dmg), (it.it_ipow && !it.it_leg) ? Rng_Text(Base_Damage(it.it_base) * Forge_Low(it.it_rarity) * Iron(it.it_ipow), Base_Damage(it.it_base) * (Forge_Low(it.it_rarity) + FORGE_WIDE) * Iron(it.it_ipow)) : "", "\n");
 		if (it.it_spd) d = strcat(d, "Speed ", Signed(it.it_spd), "%\n");
 		d = strcat(d, "Reach ", ftos(it.it_reach), "\n");
 	}
@@ -525,35 +670,21 @@ void Item_Describe(entity it)
 		if (it.it_base != ITEM_NAILGUN) d = strcat(d, "+Breaks cracked walls\n");
 	}
 	else if (it.it_dmg)
-		d = strcat("Armour ", ftos(it.it_dmg), it.it_ipow ? Rng_Text(Base_Damage(it.it_base), Base_Damage(it.it_base) + 1) : "", "\n");
+		d = strcat("Armour ", ftos(it.it_dmg), (it.it_ipow && !it.it_leg) ? Rng_Text(Base_Damage(it.it_base), Base_Damage(it.it_base) + 1) : "", "\n");
 
 	if (it.it_kind == SLOT_BELT) d = strcat(d, "+Room for ", ftos(Belt_Room(it)), " more medkits\n");
-	if (it.af_fire)  d = strcat(d, Signed(it.af_fire), " fire damage, burns", Rng(it, AFX_FIRE, 2, 4, TRUE), "\n");
-	if (it.af_cold)  d = strcat(d, Signed(it.af_cold), " cold damage, slows and freezes", Rng(it, AFX_COLD, 1.5, 3.5, TRUE), "\n");
-	if (it.af_pois)  d = strcat(d, Signed(it.af_pois), " poison damage, weakens", Rng(it, AFX_POIS, 2, 4, TRUE), "\n");
-	if (it.af_dmg)   d = strcat(d, Signed(it.af_dmg), "% damage", Rng(it, AFX_DMG, 6, 14, FALSE), "\n");
-	if (it.af_spd)   d = strcat(d, Signed(it.af_spd), "% attack speed", Rng(it, AFX_SPD, 4, 10, FALSE), "\n");
-	if (it.af_armor) d = strcat(d, Signed(it.af_armor), " armour", Rng(it, AFX_ARMOR, 1, 3, TRUE), "\n");
-	if (it.af_hp)    d = strcat(d, Signed(it.af_hp), " health", Rng(it, AFX_HP, 8, 25, TRUE), "\n");
-	if (it.af_leech) d = strcat(d, Signed(it.af_leech), "% life steal", Rng_Half(it, AFX_LEECH, 0.5, 1.5), "\n");
-	if (it.af_move)  d = strcat(d, Signed(it.af_move), "% move speed", Rng(it, AFX_MOVE, 4, 10, FALSE), "\n");
-	if (it.af_crit)  d = strcat(d, Signed(it.af_crit), "% critical chance", Rng(it, AFX_CRIT, 2, 5, FALSE), "\n");
-	if (it.af_stam)  d = strcat(d, Signed(it.af_stam), "% stamina", Rng(it, AFX_STAM, 10, 24, FALSE), "\n");
-	if (it.af_thorn) d = strcat(d, "+Whatever strikes you up close takes ", ftos(it.af_thorn), " damage", Rng(it, AFX_THORN, 6, 14, TRUE), "\n");
-	if (it.af_feast) d = strcat(d, Signed(it.af_feast), " health for every kill", Rng(it, AFX_FEAST, 0.5, 1.8, TRUE), "\n");
-	if (it.af_rfire) d = strcat(d, Signed(it.af_rfire), "% fire resistance", Rng(it, AFX_RFIRE, 8, 18, FALSE), "\n");
-	if (it.af_rcold) d = strcat(d, Signed(it.af_rcold), "% cold resistance", Rng(it, AFX_RCOLD, 8, 18, FALSE), "\n");
-	if (it.af_rpois) d = strcat(d, Signed(it.af_rpois), "% poison resistance", Rng(it, AFX_RPOIS, 8, 18, FALSE), "\n");
-	if (it.af_rstorm) d = strcat(d, Signed(it.af_rstorm), "% lightning resistance", Rng(it, AFX_RSTORM, 8, 18, FALSE), "\n");
-	if (it.af_rall)  d = strcat(d, Signed(it.af_rall), "% to all four resistances", Rng(it, AFX_RALL, 3, 7, FALSE), "\n");
-	if (it.af_graft) d = strcat(d, "+Your grafts are ", ftos(it.af_graft), (it.af_graft > 1) ? " grades better\n" : " grade better\n");
-	if (it.it_flesh) d = strcat(d, strcat("*", Part_Name(it.it_flesh), " ", Grade_Name(it.it_fgrade), ": "), Flesh_Text(it.it_flesh, it.it_fgrade), "\n");
-	if (it.af_explode) d = strcat(d, "+Every 3rd attack explodes for ", ftos(it.af_explode), Rng(it, AFX_EXPLODE, 14, 28, TRUE), "\n");
-	if (it.af_chain) d = strcat(d, "+Lightning jumps ", ftos(it.af_chain), (it.af_chain > 1) ? " more times\n" : " more time\n");
-	if (it.af_split) d = strcat(d, "+Fires ", ftos(it.af_split), (it.af_split > 1) ? " more bolts, half as strong\n" : " more bolt, half as strong\n");
+	for (i = 0; i < AFX_LISTED; i++)
+	{
+		n = Affix_Nth(i);
+		if (n == AFX_GRAFT && it.it_flesh)      // (what is sewn into it stands before the strange ones)
+			d = strcat(d, Affix_Line(it, AFX_GRAFT), strcat("*", Part_Name(it.it_flesh), " ", Grade_Name(it.it_fgrade), ": "), Flesh_Text(it.it_flesh, it.it_fgrade), "\n");
+		else
+			d = strcat(d, Affix_Line(it, n));
+	}
 	if (it.it_leg && Leg_Bits(it.it_leg)) d = strcat(d, "*", Leg_Power(it.it_leg), "\n");
 	if (it.it_rune)  d = strcat(d, "*", Rune_Text(it.it_rune), "\n");
 	if (it.af_pow)   d = strcat(d, "*", Power_Text(it.af_pow, it.it_kind == SLOT_FOUND), "\n");
+	if (it.it_word)  d = strcat(d, "*", Word_Bonus(it), "\n*", strcat(Word_Power(floor(it.it_word / 10)), "\n"));
 	if (it.it_curse) d = strcat(d, "Curse: ", (it.it_curse == 1) ? strcat("-", ftos(CURSE_HEALTH), " health") : ((it.it_curse == 2) ? strcat("-", ftos(CURSE_MOVE), "% move speed") : strcat("-", ftos(CURSE_ARMOUR), " armour")), "\n");
 
 	for (i = 0; i < it.it_sock; i++)
@@ -565,6 +696,7 @@ void Item_Describe(entity it)
 			d = strcat(d, "o Empty socket\n");
 	}
 
+	if (it.it_word)  d = strcat(d, "The runes are part of it now\n", Item_BaseName(it.it_base), "\n");
 	if (it.it_kind == SLOT_WEAPON) d = strcat(d, Class_Name(Item_ForClass(it.it_base)), " weapon", Item_OneHanded(it.it_base) ? ", one-handed" : ((Item_ForClass(it.it_base) <= CLASS_HEXBLADE) ? ", two-handed" : ""));
 	else if (it.it_kind == SLOT_FOUND) d = strcat(d, "Found weapon");
 	else if (it.it_kind == SLOT_RING) d = strcat(d, "Iron Band");
@@ -998,6 +1130,7 @@ void Player_RecalcStats(entity p)
 	sstam = sthorn = sfeast = sgraft = 0;
 	srfire = srcold = srpois = srstorm = 0;
 	p.st_leg = p.st_rune = 0;
+	word_leg = word_rune = 0;
 	p.st_pow = p.st_pow2 = p.st_flesh = p.st_fleshpow = p.st_madek = p.st_madeg = 0;
 	entity e;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
@@ -1042,7 +1175,10 @@ void Player_RecalcStats(entity p)
 		Gem_Add(e.it_g1, e.it_kind == SLOT_WEAPON);
 		Gem_Add(e.it_g2, e.it_kind == SLOT_WEAPON);
 		Gem_Add(e.it_g3, e.it_kind == SLOT_WEAPON);
+		if (e.it_word) Word_Add(e);
 	}
+	p.st_leg = p.st_leg | word_leg;
+	p.st_rune = p.st_rune | word_rune;
 	Set_Stats(p);
 	p.st_stam = Soft(sstam, 150);
 	p.st_thorn = sthorn;
@@ -1343,7 +1479,7 @@ void Inv_Send(entity p)
 		Evt_Begin(EVT_INV_ITEM);
 		WriteShort(MSG_MULTICAST, num_for_edict(e));
 		WriteByte(MSG_MULTICAST, e.it_base);
-		WriteByte(MSG_MULTICAST, e.it_rarity);
+		WriteByte(MSG_MULTICAST, Rarity_Shown(e));
 		WriteByte(MSG_MULTICAST, e.it_gx);
 		WriteByte(MSG_MULTICAST, e.it_gy);
 		WriteByte(MSG_MULTICAST, e.it_w);
@@ -1442,7 +1578,7 @@ float Loot_Send(entity to, float sendflags)
 	WriteCoord(MSG_ENTITY, self.origin_z);
 	WriteByte(MSG_ENTITY, self.loot_kind);
 	WriteByte(MSG_ENTITY, self.it_base);
-	WriteByte(MSG_ENTITY, self.it_rarity + ((self.leg_fell && time < self.leg_fell + 1) ? LOOT_FELL : 0));
+	WriteByte(MSG_ENTITY, Rarity_Shown(self) + ((self.leg_fell && time < self.leg_fell + 1) ? LOOT_FELL : 0));
 	WriteByte(MSG_ENTITY, (self.loot_kind == LOOT_ITEM) ? Inv_Worth(to, self) : 0);
 	WriteByte(MSG_ENTITY, worth_pct + 128);
 	if (self.loot_kind == LOOT_GOLD)
@@ -1453,6 +1589,8 @@ float Loot_Send(entity to, float sendflags)
 		WriteString(MSG_ENTITY, strcat(ftos(self.loot_amount), " Rockets"));
 	else if (self.loot_kind == LOOT_NAILS)
 		WriteString(MSG_ENTITY, strcat(ftos(self.loot_amount), " Nails"));
+	else if (self.loot_kind == LOOT_PAGE)
+		WriteString(MSG_ENTITY, "Torn Page");
 	else
 		WriteString(MSG_ENTITY, self.netname);
 	return TRUE;
@@ -1481,6 +1619,12 @@ void Loot_Take(entity p, entity l)
 			if (q == p || (q.health > 0 && FlatDist(q.origin, p.origin) < 900))
 				q.qdc_gold += ceil(l.loot_amount * (Has_Part(q, PT_TENTACLE) ? 0.75 : 1));
 		sound(p, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
+		remove(l);
+		return;
+	}
+	if (l.loot_kind == LOOT_PAGE)
+	{
+		Word_Read(l);
 		remove(l);
 		return;
 	}
@@ -1966,6 +2110,8 @@ void Hoard_Rise(vector org, float kind);         // hoard.qc
 void Boss_Prize(vector org, float first)
 {
 	Hoard_Rise(org, HOARD_BOSS);
+	if (random() < (first ? BOSS_PAGE_FIRST : BOSS_PAGE_AGAIN))
+		Word_Drop(org);
 	Loot_Item(org, Legend_Roll(first ? BOSS_LEGEND_FIRST : BOSS_LEGEND_AGAIN) ? RARITY_LEGENDARY : RARITY_ACCURSED);
 }
 
@@ -2005,7 +2151,9 @@ void Loot_EnemyDrop(vector org, float rank, float mon)
 	if (Set_Roll(Bounty_Set(rank)))
 		Set_Drop(org, Set_Here());
 	if (random() < Bounty_Rune(rank) * team)
-		Loot_Drop(Gem_Random((rank == 2) ? 0.3 : ((rank == 1) ? 0 : ((rank < 0) ? -0.3 : -0.1))), org);
+		Gem_Drop((rank == 2) ? 0.3 : ((rank == 1) ? 0 : ((rank < 0) ? -0.3 : -0.1)), org);
+	if (random() < Bounty_Page(rank))
+		Word_Drop(org);
 }
 
 // Crates and urns.
@@ -2016,7 +2164,7 @@ void Loot_CrateDrop(vector org)
 	else if (r < 0.27) Loot_Spawn(LOOT_POTION, org, 1);
 	else if (r < 0.36) Loot_Ammo(org);
 	else if (r < 0.37) Loot_Item(org, (random() < 0.3) ? RARITY_ENCHANTED : RARITY_COMMON);
-	else if (r < 0.38) Loot_Drop(Gem_Random(-0.1), org);
+	else if (r < 0.38) Gem_Drop(-0.1, org);
 }
 
 // ---------------------------------------------------------------------------
@@ -2049,7 +2197,8 @@ void Gem_Fuse(entity p, entity a, entity b)
 	Inv_Changed(p);
 }
 
-// Set a gem into an item. Only the jeweller can get it out again (vendor.qc).
+// Set a gem into an item. Only the jeweller can get it out again (vendor.qc), and not even
+// she if it was the last one of a runeword (forge.qc).
 void Inv_Socket(entity p, entity gem, entity it)
 {
 	if (gem.it_kind != SLOT_GEM)
@@ -2074,6 +2223,8 @@ void Inv_Socket(entity p, entity gem, entity it)
 	else if (!it.it_g2) it.it_g2 = code;
 	else it.it_g3 = code;
 	remove(gem);
+	if (Word_Match(it))
+		Word_Make(p, it);
 	Item_Describe(it);
 	sound(p, CHAN_ITEM, "misc/medkey.wav", 1, ATTN_NORM);
 	Glory(p.origin, 20);
@@ -2301,6 +2452,10 @@ void Player_SetClass(entity p, float c)
 	centerprint(p, strcat("You are a ", Class_Name(c), (place_num != PLACE_TOWN) ? "" : "\nStep into the gate to begin"));
 }
 
+void Forge_Ask(entity p, entity it, float type, string said);     // forge.qc
+void Forge_Do(entity p, entity it, float type, float work, float a, float price);
+float Word_Fits(entity it, float n);
+void Word_Learn(entity p, float n);
 void Shop_Buy(entity p, float n);
 void Shop_Sell(entity p, float n);
 void Stash_Put(entity p, entity it, float gx, float gy);     // stash.qc
@@ -2435,6 +2590,63 @@ void SV_ParseClientCommand(string cmd)
 		entity t = edict_num(stof(argv(2)));
 		if (g.classname == "invitem" && g.owner == self && t.classname == "invitem" && t.owner == self)
 			Inv_Socket(self, g, t);
+		return;
+	}
+	if (c == "qdc_forge")
+	{
+		Forge_Ask(self, edict_num(stof(argv(1))), stof(argv(2)), "");
+		return;
+	}
+	if (c == "qdc_forge_do")
+	{
+		// (all of them read first: what follows splits up strings of its own)
+		float fe = stof(argv(1)), ft = stof(argv(2)), fw = stof(argv(3)), fa = stof(argv(4)), fc = stof(argv(5));
+		Forge_Do(self, edict_num(fe), ft, fw, fa, fc);
+		return;
+	}
+	if (c == "qdc_page" && cvar("sv_cheats"))
+	{
+		// Testing: qdc_page 3 teaches the third runeword, qdc_page 0 leaves a page on the floor,
+		// and qdc_runes 4 5 puts five of each rune of the fourth quality in the pack
+		if (stof(argv(1)))
+			Word_Learn(self, stof(argv(1)));
+		else
+			Word_Drop(self.origin + '80 0 0');
+		return;
+	}
+	if (c == "qdc_runes" && cvar("sv_cheats"))
+	{
+		float rq = stof(argv(1)), rn = stof(argv(2)), ri, rk;
+		for (ri = 0; ri < rn; ri++)
+			for (rk = ITEM_RUBY; rk <= ITEM_DIAMOND; rk++)
+				Inv_Give(self, Gem_Create(rk, rq), FALSE);
+		Inv_Changed(self);
+		return;
+	}
+	if (c == "qdc_blank" && cvar("sv_cheats"))
+	{
+		// Testing: qdc_blank 4 2 3 hands over something fit for the fourth runeword and its
+		// runes, of the second quality, with the first three of them set in it already
+		float bn = stof(argv(1)), bq = max(1, stof(argv(2))), bs = stof(argv(3)), bk;
+		string br = Word_Runes(bn);
+		entity bi, bg;
+		bi = Item_Create(Item_BaseFor(self), 1);
+		while (!Word_Fits(bi, bn))
+		{
+			remove(bi);
+			bi = Item_Create(Item_BaseFor(self), 1);
+		}
+		bi.it_sock = strlen(br);
+		Item_Describe(bi);
+		Inv_Give(self, bi, FALSE);
+		for (bk = 0; bk < strlen(br); bk++)
+		{
+			bg = Gem_Create(18 + str2chr(br, bk) - '0', bq);
+			Inv_Give(self, bg, FALSE);
+			if (bk < bs)
+				Inv_Socket(self, bg, bi);
+		}
+		Inv_Changed(self);
 		return;
 	}
 	if (c == "qdc_sheet")

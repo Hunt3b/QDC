@@ -106,8 +106,13 @@ float Shop_Prise(entity p)
 {
 	float i, g;
 	entity w = world;
-	for (i = 0; i < 4 && (!w || !Item_GemCount(w)); i++)
+	for (i = 0; i < 4 && (!w || !Item_GemCount(w) || w.it_word); i++)
 		w = Inv_Equipped(p, (i == 0) ? SLOT_WEAPON : ((i == 1) ? SLOT_OFF : ((i == 2) ? SLOT_HEAD : SLOT_CHEST)));
+	if (w && w.it_word)
+	{
+		centerprint(p, "Those runes have become a word\nand won't come out again");
+		return FALSE;
+	}
 	if (!w || !Item_GemCount(w))
 	{
 		centerprint(p, "Nothing you wear has runes in it");
@@ -504,6 +509,7 @@ void Shop_Buy(entity p, float n)
 	else if (k == SHOP_SOCKET)
 	{
 		entity w = Inv_Equipped(p, SLOT_WEAPON);
+		if (w && w.it_word) { centerprint(p, "The word on it is finished\nThere is nothing to add"); return; }
 		if (!w || w.it_sock >= 3) { centerprint(p, "Your weapon can't take another socket"); return; }
 		w.it_sock += 1;
 		Item_Describe(w);

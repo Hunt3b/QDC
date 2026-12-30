@@ -96,6 +96,11 @@ void Stash_Remove(float ent);
 float stash_count;
 
 void Leave_Read();           // leave.qc
+void Forge_Read();           // forge.qc
+float Forge_On();
+void Forge_Choose(float i);
+float Words_Button(vector p, float u, float draw);
+float words_open, forge_on, fg_ent;
 // Server -> client messages
 void CSQC_Parse_Event()
 {
@@ -152,6 +157,8 @@ void CSQC_Parse_Event()
 		Down_Read();
 	else if (type == EVT_PANEL)
 		Panel_Read();
+	else if (type == EVT_FORGE)
+		Forge_Read();
 	else if (type == EVT_LEAVE)
 		Leave_Read();
 	else if (type == EVT_NOTE)
@@ -179,6 +186,8 @@ void CSQC_Parse_Event()
 			inv_open = TRUE;
 		if (!i && shop_open)
 			inv_open = FALSE;
+		if (i != shop_open)
+			forge_on = words_open = fg_ent = 0;
 		shop_open = i;
 		for (j = 0; j < SHOP_MAX; j++)
 			shop_used[j] = 0;
@@ -315,6 +324,7 @@ float inv_drag;
 #define DROP_FLOOR 4
 #define DROP_SELL 5
 #define DROP_STASH 6        // into the chest in the town
+#define DROP_FORGE 7        // onto the rune forge (forge.qc)
 float drop_x, drop_y, drop_item;
 
 float Stash_Aim(float iw, float ih, float but);       // stash.qc
@@ -341,7 +351,7 @@ float Inv_DropAt(float i)
 	if (!Inv_CursorIn(inv_panel_pos, inv_panel_size))
 	{
 		if (shop_open && Inv_CursorIn(shop_pos, shop_size))
-			return (shop_open == VENDOR_STASH) ? DROP_STASH : DROP_SELL;
+			return words_open ? DROP_NOWHERE : Forge_On() ? DROP_FORGE : (shop_open == VENDOR_STASH) ? DROP_STASH : DROP_SELL;
 		return DROP_FLOOR;
 	}
 	drop_item = inv_hover;
@@ -369,6 +379,7 @@ string Inv_DropWord(float i, float to)
 	case DROP_SOCKET: return strcat("Let go: put it in the ", inv_name[drop_item]);
 	case DROP_FLOOR: return "Let go: drop it on the floor";
 	case DROP_STASH: return "Let go: leave it in your chest";
+	case DROP_FORGE: return Is_Gem(inv_base[i]) ? "Let go: burn this kind" : "Let go: put it on the forge";
 	case DROP_SELL: return strcat("Let go: sell it for ", ftos(inv_value[i]));
 	}
 	return "";
@@ -432,6 +443,7 @@ void Inv_Draw(float w, float h, float u)
 	string t = "INVENTORY";
 	float ts = 9 * u;
 	Text_Title(inv_panel_pos + [(inv_panel_size_x - Title_Width(t, ts)) / 2, c * 0.33, 0], t, ts, '0.87 0.76 0.57', 1);
+	Words_Button(inv_panel_pos, u, TRUE);
 
 	// What you're carrying, beside the belt
 	float ms = c * 0.62, fs = 6.4 * u;
@@ -461,6 +473,8 @@ void Inv_Draw(float w, float h, float u)
 		vector ip = inv_rect_pos + [u, u, 0], is = inv_rect_size - [2 * u, 2 * u, 0];
 		// Rarity shows as a soft glow behind the item and a coloured edge.
 		drawfill(ip, is, col, (inv_rarity[i] ? 0.2 : 0.07) + (over ? 0.16 : 0), 0);
+		if (Forge_On() && inv_ent[i] == fg_ent)
+			drawfill(ip, is, '1 0.6 0.2', 0.3 + 0.1 * sin(time * 5), 0);
 		if (inv_rarity[i] || over)
 		{
 			drawfill(ip, [is_x, u, 0], col, 0.7, 0);
@@ -544,6 +558,8 @@ void Shop_Tip(float w, float h, float u)
 			foot = "Click: pick up";
 		if (shop_open == VENDOR_STASH)
 			foot = strcat(foot, "   Right click: leave it here");
+		else if (Forge_On())
+			foot = Is_Gem(inv_base[i]) ? "Click: burn this kind   Drag it onto one like it to join them" : "Click: put it on the forge";
 		else if (shop_open)
 			foot = strcat(foot, "   Right click: sell for ", ftos(inv_value[i]));
 		else
@@ -580,6 +596,11 @@ float Inv_Click(float button)
 		localcmd(strcat("cmd qdc_give ", ftos(inv_supply), "\n"));
 		return TRUE;
 	}
+	if (Words_Button(inv_panel_pos, 0, FALSE))
+	{
+		words_open = !words_open;
+		return TRUE;
+	}
 	if (inv_hover < 0)
 		return TRUE;
 	if (button == 1)
@@ -595,6 +616,8 @@ float Inv_Click(float button)
 	}
 	else if (shop_open == VENDOR_STASH)
 		localcmd(strcat("cmd qdc_store ", ftos(inv_ent[inv_hover]), "\n"));
+	else if (Forge_On())
+		Forge_Choose(inv_hover);
 	else if (shop_open)
 		localcmd(strcat("cmd qdc_sell ", ftos(inv_ent[inv_hover]), "\n"));
 	else
@@ -612,7 +635,9 @@ void Inv_Release()
 	if (!drag)
 	{
 		// A plain click
-		if (Is_Gem(inv_base[i]))
+		if (Forge_On())
+			Forge_Choose(i);
+		else if (Is_Gem(inv_base[i]))
 		{
 			inv_held = ent;
 			inv_heldbase = inv_base[i];
@@ -637,6 +662,7 @@ void Inv_Release()
 		else
 			localcmd(strcat("cmd qdc_store ", ftos(ent), "\n"));
 		return;
+	case DROP_FORGE: Forge_Choose(i); return;
 	case DROP_SELL: localcmd(strcat("cmd qdc_sell ", ftos(ent), "\n")); return;
 	}
 }

@@ -46,6 +46,8 @@ void Sheet_Send(entity p)
 			s = strcat(s, "*", Leg_Power(e.it_leg), "\n");
 		if (e.it_rune)
 			s = strcat(s, "*", Rune_Text(e.it_rune), "\n");
+		if (e.it_word)
+			s = strcat(s, "*", Word_Power(floor(e.it_word / 10)), "\n");
 		if (e.af_pow)
 			s = strcat(s, "*", Power_Text(e.af_pow, e.it_kind == SLOT_FOUND), "\n");
 	}

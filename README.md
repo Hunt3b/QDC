@@ -535,6 +535,19 @@ team goes on. The same goes for every cave mouth and every road off the edge of 
   | Blood | Life steal | Damage |
   | Iron | Damage | Attack speed |
 
+- **The rune forge** burns spare runes to better your gear. Every trader who can take runes out has one:
+  look for the line under the shelves. Put a thing on it, choose a kind of rune, and then change one of its bonuses,
+  give it one more (once for each thing), or raise its level to that of the best you own. The kind of rune
+  decides what comes of it: Fire gives fire bonuses, Blood life steal, and so on, and the forge says which.
+  A chipped rune counts 1, a plain one 2, a flawless one 4 and a perfect one 8, and you get change back.
+  Runes in your pack go first, then those in your chest in Hallowmere. Changing the same thing again costs
+  more each time, up to a limit. Legendaries and pieces of a set keep the bonuses they have, but can be raised and given one more.
+- **Runewords.** Certain runes, in a certain order, in a plain or blue thing with exactly as many
+  sockets, turn it into something with a name and a power of its own. There are twelve: eight for weapons and four for helmets
+  and armour. Torn pages tell you which. Bosses, big chests and strong monsters leave them, and
+  a page teaches everybody in the team. **Runewords**, at the top of your pack, lists what you
+  have read. Better runes make a stronger word. These runes never come out again.
+
 - **Belts** make room for more medkits, two to four of them, as well as their other bonuses.
 - Found weapons go in their own slot. Rockets feed the grenade and rocket
   launchers, nails feed the nailgun.
@@ -591,7 +604,7 @@ Beat the boss and the gate takes you back to the town, where the stalls are
 now open. Walk up to one to trade:
 
 - **Grim, the Smith**: weapons and armour, and he can cut another socket into the weapon you're holding.
-- **Ysolde, the Rune Trader**: runes, iron bands and relics. She can also take runes out of what you wear.
+- **Ysolde, the Rune Trader**: runes, iron bands and relics. She can also take runes out of what you wear, and she keeps a rune forge.
 - **Old Wen, the Alchemist**: medkits, ammunition, launchers with an element, and mystery parcels.
 
 Right click your own things to sell them while a shop is open. Then walk into the
@@ -723,7 +736,9 @@ spawn one of each monster, `impulse 121` to `impulse 132` named ones and `133` a
 strange attack, `impulse 171` to `220` put on each legendary, and `impulse 231` to `242`
 bring a rider on each kind of mount.
 `map qdc_woods`, `map qdc_marrow` and `map qdc_c1` to `qdc_c3` go straight to the new places, and with `sv_cheats 1`
-`cmd qdc_set 1` to `4` puts on a whole set.
+`cmd qdc_set 1` to `4` puts on a whole set. `cmd qdc_runes 2 3` gives three of each rune of the second quality,
+`cmd qdc_page 4` teaches the fourth runeword (`0` drops a page), and `cmd qdc_blank 4 2 3` gives something fit for the
+fourth runeword and its runes, of the second quality, with three of them set in it.
 
 ## Co-op
 

@@ -141,11 +141,16 @@ string Hero_Save(entity p)
 	float i;
 	for (i = 0; i < SKILLS; i++)
 		s = strcat(s, "|", ftos(p.sk[i]));
-	return strcat(s, "\n");
+	return strcat(s, "\n", p.qdc_words ? strcat("R|", ftos(p.qdc_words), "\n") : "");      // and the runewords they know
 }
 
 float Hero_Load(entity p, string s)
 {
+	if (substring(s, 0, 2) == "R|")
+	{
+		p.qdc_words = stof(substring(s, 2, -1));
+		return TRUE;
+	}
 	if (substring(s, 0, 2) != "S|")
 		return FALSE;
 	float n = tokenizebyseparator(s, "|");

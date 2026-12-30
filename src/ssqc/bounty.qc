@@ -28,6 +28,7 @@ float Bounty_Rune(float rank)   { return By(rank, 0.008, 0.018, 0.18, 0.6) * aut
 float Bounty_Medkit(float rank) { return By(rank, 0.012, 0.03, 0.4, 1); }
 float Bounty_Ammo(float rank)   { return By(rank, 0.014, 0.12, 0.5, 1); }
 float Bounty_Legend(float rank) { return By(rank, 0, 0.003, 0.006, 0.025); }
+float Bounty_Page(float rank)   { return By(rank, 0, 0.0004, 0.006, 0.05) * autocvar_qdc_loot; }
 float Bounty_Set(float rank)    { return By(rank, 0, 0, 0.006, 0.04); }
 
 // How often what a chest was going to hold is really in it. A good chest (a purple one)
@@ -55,6 +56,14 @@ float Bounty_Set(float rank)    { return By(rank, 0, 0, 0.006, 0.04); }
 #define LUCK_TRIES 12             // or it is the best of so many,
 #define LUCK_PURPLE 9             // the last of which are purple
 #define LUCK_POWER 1.04           // and forged as if the place were half a level further on
+
+// Of the lowest quality of rune, how many are left lying (Gem_Drop, items.qc)
+#define RUNE_CHIPPED 0.6
+
+// Pages with a runeword on them (forge.qc)
+#define BOSS_PAGE_FIRST 0.6
+#define BOSS_PAGE_AGAIN 0.3
+float Hoard_Page(float k) { return (k == 1) ? 0.05 : ((k == 2) ? 0.25 : 0); }      // (a boss has its own)
 
 #define GOLD_SHARE 0.5            // of what there was before round 39
 

@@ -75,6 +75,8 @@ void Hoard_Give()
 	n = (k == HOARD_CORNER) ? 1 : 2;
 	for (i = 0; i < n; i++)
 		Hoard_Lay(Gem_Random(0.15 + k * 0.15));
+	if (random() < Hoard_Page(k))
+		Word_Drop(self.origin + '0 -70 10');
 	if (random() < Hoard_Launcher(k))
 		Hoard_Lay(Gun_Find(RARITY_ACCURSED));
 	item_power = was;
