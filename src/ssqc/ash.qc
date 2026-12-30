@@ -177,6 +177,8 @@ void qdc_keepdoor()
 //   roars, and the small ones come
 //   goes up, and burns the floor in lanes; comes down where the ring is, and has
 //     to fold its wings: that is the time to hit it
+//   Against strong heroes (DR_Proud) it does more of all this, and sooner: breathes twice,
+//     bites twice, burns more lanes, and the floor goes out in a ring where it lands
 // ---------------------------------------------------------------------------
 #define DR_COME 0
 #define DR_WALK 1
@@ -195,6 +197,12 @@ void qdc_keepdoor()
 #define DR_IN 560            // on the ground it stays inside the ring of stumps
 #define DR_UP 250
 
+// How sure of itself it is: 0 for the first who climb up there, 1 for heroes of level 30 and more.
+// It leaves less time between one thing and the next, and has more to do in each.
+float DR_Proud() { return bound(0, (Threat() - 8) / 8, 1); }
+void DR_Hit(entity p, float dmg, float knock) { BW_Hit(p, dmg * (1 + 0.25 * DR_Proud()), knock); }
+
+.float dr_again;
 .float dr_lanes, dr_air, dr_called, dr_yaw;
 .vector dr_to;
 .entity dr_parts;
@@ -282,7 +290,7 @@ void DR_Around(float r, float side, float dmg, float knock, float jump)
 			continue;
 		if (jump && !(p.flags & FL_ONGROUND))
 			continue;
-		BW_Hit(p, dmg, knock);
+		DR_Hit(p, dmg, knock);
 	}
 }
 
@@ -293,7 +301,7 @@ void DR_Whelps(float want)
 	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
 		if (e != self && !e.hz_core && e.health > 0)
 			n++;
-	for (i = 0; i < want && n < 8; i++)
+	for (i = 0; i < want && n < 8 + 3 * DR_Proud(); i++)
 	{
 		float a = random() * 6.283;
 		vector o = self.bw_lair.origin + [cos(a) * 900, sin(a) * 900, 10];
@@ -314,7 +322,7 @@ void DR_Choose(vector to, float d)
 	float ahead = FlatDir(self.origin, to) * v_forward;
 	if (self.dr_air < time)
 	{
-		self.dr_air = time + 42 - ph * 5;
+		self.dr_air = time + 42 - ph * 5 - 8 * DR_Proud();
 		BW_Set(DR_RISE, 0);
 		return;
 	}
@@ -376,7 +384,7 @@ void DR_Home()
 void DR_Think()
 {
 	entity p, t = self.enemy;
-	float d, f, ph = BW_Phase(), i;
+	float d, f, ph = BW_Phase(), i, proud = DR_Proud();
 	vector c = self.bw_lair.origin, o, q;
 	self.nextthink = time + 0.1;
 	self.hitstop_until = 0;
@@ -470,11 +478,11 @@ void DR_Think()
 			BW_Set(DR_CALLED, 0);
 			return;
 		}
-		DR_Turn(t.origin, 5 + ph);
+		DR_Turn(t.origin, 5 + ph + proud * 2);
 		makevectors([0, self.angles_y, 0]);
 		q = v_forward;
 		if (d > 210)
-			DR_Step(q, 9 + ph * 2);
+			DR_Step(q, 9 + ph * 2 + proud * 3);
 		if (time > self.bw_next)
 			DR_Choose(t.origin, d);
 		return;
@@ -485,7 +493,9 @@ void DR_Think()
 			// Drawing breath. All of it goes one way after this
 			self.frame = 16 + min(4, floor(f / 2));
 			DR_Turn(t.origin, 7);
-			if (f == 2)
+			if (f == 1)
+				self.dr_again = (random() < proud * (ph - 1) * 0.45);
+			if (f == 2 || f == 6)
 				sound(self, CHAN_VOICE, "qdc/roarhurt.ogg", 0.7, 0.3);
 			makevectors([0, self.angles_y, 0]);
 			o = self.origin + v_forward * 190 + '0 0 50';
@@ -508,16 +518,23 @@ void DR_Think()
 		makevectors([0, self.angles_y + 40 * cos(i / 26 * M_PI) * self.dr_yaw, 0]);
 		o = self.origin + v_forward * 170 + '0 0 34';
 		q = v_forward * 640 - '0 0 24';
-		Puff(self, o, q + randomvec() * 40, 11, 6, 1.05, 0.75);
-		Puff(self, o, q * 0.86 + randomvec() * 60, 11, 6, 1.05, 0.6);
+		Puff(self, o, q + randomvec() * 40, 11 * (1 + 0.25 * proud), 6, 1.05, 0.75);
+		Puff(self, o, q * 0.86 + randomvec() * 60, 11 * (1 + 0.25 * proud), 6, 1.05, 0.6);
 		if (i % 3 == 0)
 		{
 			traceline(o, o + v_forward * (200 + random() * 330), MOVE_NOMONSTERS, self);
-			Patch_Leave(self, trace_endpos, 6, 0, 3 + ph);
+			Patch_Leave(self, trace_endpos, 6, 0, 3 + ph + proud * 2);
+		}
+		if (i >= 26 && self.dr_again)
+		{
+			// It has breath left, and brings its neck back the other way, after whoever ran round it
+			self.dr_again = FALSE;
+			self.m_f = 5;
+			return;
 		}
 		if (i >= 26)
 		{
-			self.bw_next = time + 1.5 - ph * 0.3;
+			self.bw_next = time + (1.5 - ph * 0.3) * (1 - 0.4 * proud);
 			BW_Set(DR_WALK, 0);
 		}
 		return;
@@ -537,11 +554,16 @@ void DR_Think()
 			sound(self, CHAN_WEAPON, "demon/dhit2.wav", 1, 0.3);
 			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 				if (p.health > 0 && FlatDist(p.origin, self.qdc_pos) < 112)
-					BW_Hit(p, 34, 300);
+					DR_Hit(p, 34, 300);
 		}
 		if (f >= 13)
 		{
-			self.bw_next = time + 0.8;
+			if (random() < proud * 0.6 && d < 330)
+			{
+				BW_Set(DR_BITE, 0);             // and again, at whoever is there now
+				return;
+			}
+			self.bw_next = time + 0.8 * (1 - 0.4 * proud);
 			BW_Set(DR_WALK, 0);
 		}
 		return;
@@ -594,7 +616,7 @@ void DR_Think()
 			Team_Shake(self.origin, 1600, 0.8);
 		}
 		if (f == 14)
-			DR_Whelps(2 + party_size);
+			DR_Whelps(2 + party_size + rint(proud * 2));
 		if (f >= 27)
 		{
 			self.bw_next = time + 0.6;
@@ -643,7 +665,7 @@ void DR_Think()
 		if (f >= 12)
 		{
 			self.frame = 56;
-			self.dr_lanes = 1 + ph;
+			self.dr_lanes = 1 + ph + rint(proud * 1.4);
 			DR_NextLane(t);
 			BW_Set(DR_LANE, 0);
 		}
@@ -695,11 +717,11 @@ void DR_Think()
 				{
 					p.puff_next = time + 0.6;
 					Hit_Elements(6, 0, 0, FALSE);
-					BW_Hit(p, 24, 120);
+					DR_Hit(p, 24, 120);
 					Hit_Clear();
 				}
 			particle(q - '0 0 10', '0 0 6', 234, 70);
-			Patch_Leave(self, q, 6, 0, 4 + ph);
+			Patch_Leave(self, q, 6, 0, 4 + ph + proud * 2);
 		}
 		if ((self.dr_to - self.origin) * self.bw_dir < 0 || f > 34)
 		{
@@ -750,6 +772,8 @@ void DR_Think()
 			particle(self.origin - '0 0 16', '0 0 6', 100, 255);
 			Team_Shake(self.origin, 1400, 1);
 			DR_Around(240, 0, 32, 520, FALSE);
+			if (proud > 0.3)
+				Stomp(self, self.origin, 18 + 8 * proud, 900, 1.2);      // the floor goes out in a ring: jump
 			BW_Set(DR_FOLD, 0);
 		}
 		return;
@@ -759,7 +783,7 @@ void DR_Think()
 		self.frame = (f < 8) ? 86 + (f & 3) : f % 8;
 		if (f == 2)
 			sound(self, CHAN_VOICE, "qdc/roarhurt.ogg", 0.7, 0.3);
-		if (f >= 34 - ph * 3)
+		if (f >= 34 - ph * 3 - proud * 5)
 		{
 			self.bw_next = time + 0.3;
 			BW_Set(DR_WALK, 0);
@@ -822,7 +846,7 @@ void DLair_Think()
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
 	e.health = DR_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
-	Boss_ReadyFor(e, 0.7);
+	Boss_ReadyFor(e, 0.85);
 	e.max_health = e.health;
 	if (self.health)
 		e.health = e.max_health * self.health;
@@ -832,7 +856,7 @@ void DLair_Think()
 	e.th_pain = DR_Pain;
 	e.th_die = DR_Die;
 	e.colormod = e.qdc_tint = '1 1 1';
-	e.dr_air = time + 34;
+	e.dr_air = time + 34 - 10 * DR_Proud();
 	e.bw_call = time + 26;
 	setorigin(e, self.origin + '300 1500 420');
 	DR_Part(e, 175, 46, 100);
