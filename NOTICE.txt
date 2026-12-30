@@ -13,6 +13,8 @@ the LibreQuake project. BSD licence. See maps/LICENSE-LibreQuake-textures.txt.
 
 Lettering: Barlow Semi Condensed, copyright 2017 The Barlow Project Authors.
 SIL Open Font License 1.1. See tools/fonts/OFL.txt.
+Lettering on the map of the country: IM Fell English, copyright 2010 Igino Marini.
+SIL Open Font License 1.1. See tools/fonts/OFL-IMFell.txt.
 
 src/shared/fteextensions.qc is a list of the engine's functions, written by the FTEQW
 engine itself.

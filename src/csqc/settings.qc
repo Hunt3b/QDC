@@ -387,7 +387,7 @@ void Set_Credits(vector o, float wide, float u)
 		case 0: t = "QDC"; s = "Code, art and music: MIT licence, copyright (c) 2026 QDC contributors."; break;
 		case 1: t = "Engine"; s = "FTEQW by the FTE team, GNU GPL version 2. The shader for moving lights is adapted from it, under the same licence."; break;
 		case 2: t = "Wall and floor textures"; s = "Based on LibreQuake, copyright (c) 2019-2023 contributors to the LibreQuake project. BSD licence."; break;
-		case 3: t = "Lettering"; s = "Barlow Semi Condensed, copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1."; break;
+		case 3: t = "Lettering"; s = "Barlow Semi Condensed, copyright 2017 The Barlow Project Authors. On the map of the country, IM Fell English, copyright 2010 Igino Marini. SIL Open Font License 1.1."; break;
 		case 4: t = "Voices"; s = "Made with the speech synthesiser Kokoro. They are nobody's real voice."; break;
 		case 5: t = "Quake"; s = "QDC is an unofficial fan mod. Quake is a trademark of id Software. QDC is not made, checked or supported by id Software, and contains none of its game files."; break;
 		}
@@ -400,7 +400,7 @@ void Set_Credits(vector o, float wide, float u)
 float key_hover;
 void Set_Keys(vector o, float wide, float u)
 {
-	float a, half = ceil((ACT_COUNT - 1) / 2), colw = wide / 2 - 5 * u, rh = 12.3 * u, k;
+	float a, half = ceil((ACT_COUNT - 1) / 2), colw = wide / 2 - 5 * u, rh = min(13.1, 197 / half) * u, k;
 	key_hover = 0;
 	for (a = 1; a < ACT_COUNT; a++)
 	{
@@ -408,7 +408,7 @@ void Set_Keys(vector o, float wide, float u)
 		Inv_Text(p + [0, 2.2 * u, 0], Act_Name(a), Text_Fit(Act_Name(a), 6.2 * u, colw - 81 * u), '0.9 0.83 0.7');
 		for (k = 0; k < 2; k++)
 		{
-			vector b = p + [colw - (k ? 38 : 78) * u, 0, 0], bs = [37 * u, 11.4 * u, 0];
+			vector b = p + [colw - (k ? 38 : 78) * u, 0, 0], bs = [37 * u, rh - 1.2 * u, 0];
 			float over = Inv_CursorIn(b, bs), id = a + k * 100, wait = (key_wait == id);
 			if (over)
 				key_hover = id;

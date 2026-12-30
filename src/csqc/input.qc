@@ -14,7 +14,9 @@
 //   Wheel                      look from closer or further off
 //   Space                      jump
 //   Alt                        show the names of everything lying about, while held
-//   Alt + wheel                more or less of the big map, while that is up
+//   Alt + wheel                more or less of the big map, while that is up. Out past its
+//                              end is the map of the whole country (worldmap.qc)
+//   J                          that one, from anywhere
 //   W A S D                    walk directly (optional; overrides clicking). The
 //                              left button then only attacks, toward the cursor,
 //                              and you keep walking while you do
@@ -87,7 +89,15 @@ float Input_MapZoom(float k, float act)
 	float in = (k == K_MWHEELUP || act == ACT_ZOOMIN);
 	if (!map_alt || !Map_BigShown() || !(in || k == K_MWHEELDOWN || act == ACT_ZOOMOUT))
 		return FALSE;
-	Map_BigZoom(in ? 1 / 1.12 : 1.12);
+	if (time < world_shut + 0.35 && time >= world_shut)
+		return TRUE;                // the rest of the turn that closed the other one
+	if (!in && autocvar_qdc_big_tiles >= BIG_FAR)
+		World_Beyond();
+	else
+	{
+		world_edge = 0;
+		Map_BigZoom(in ? 1 / 1.12 : 1.12);
+	}
 	names_off = TRUE;               // the names would cover it. They are back at the next press of Alt
 	zoom_saved = time + 1.5;
 	return TRUE;
@@ -118,7 +128,7 @@ float Input_Key(float k)
 		return TRUE;
 	if (Sheet_Key(k, act) || Talk_Key(k, act))
 		return TRUE;
-	if (Input_MapZoom(k, act))
+	if (World_Key(k, act, map_alt) || Input_MapZoom(k, act))
 		return TRUE;
 	if (k == K_ESCAPE && (set_open || inv_open || sk_open))
 	{
@@ -172,6 +182,9 @@ float Input_Key(float k)
 		if (!set_open)
 			Set_Save();
 		inv_open = sk_open = FALSE;
+		return TRUE;
+	case ACT_WORLD:
+		World_Open();
 		return TRUE;
 	case ACT_BIGMAP:
 		Map_Toggle();
@@ -244,7 +257,7 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			// Clicks on the inventory screen, class cards or loot labels come first.
 			if (key_wait && scanx != K_MOUSE1 && Set_Key(scanx))
 				return TRUE;
-			if (Leave_Click(b) || Set_Click(b))
+			if (Leave_Click(b) || World_Click() || Set_Click(b))
 				return TRUE;
 			if (Sheet_Click(b) || Sk_Click(b) || Talk_Click(b) || Body_Click(b) || Inv_Click(b) || Shop_Click(b))
 				return TRUE;
