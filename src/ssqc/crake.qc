@@ -52,6 +52,7 @@
 #define CRK_WAKE 8               // it is over
 #define CRK_DONE 9
 
+.float md_flash;
 .float md_rod;                     // when the rod on its head calls the next bolts
 .float md_stage, md_fed, md_said;
 .float crk_until, crk_coil, crk_safe, crk_line, crk_stop;
@@ -105,9 +106,6 @@ void Tower_Bolt(vector o, float big)
 void Bit_Think()
 {
 	self.nextthink = time + 0.1;
-	// It goes on for a while, and then it only twitches
-	if (time < self.attack_finished || sin(time * 1.3 + self.count * 2) > 0.8)
-		self.frame = (self.frame + 1) % 8;
 	if ((self.flags & FL_ONGROUND) && self.velocity != '0 0 0')
 	{
 		self.velocity = self.avelocity = '0 0 0';
@@ -131,7 +129,6 @@ void Bit_Throw(float n, vector o, vector way)
 	e.velocity = way + '0 0 260';
 	e.avelocity = [0, 240, 0];
 	e.angles_y = random() * 360;
-	e.attack_finished = time + 9;
 	e.think = Bit_Think;
 	e.nextthink = time + 0.1;
 	Blood_Kind(BLOOD_RED, o, '0 0 1', 120);
@@ -214,6 +211,9 @@ void Made_Part()
 	Made_Size(self);
 }
 
+// How far past the first heroes to come here they are: 0 to 1, as the dragon counts it
+float Made_Proud() { return bound(0, (Threat() - 7) / 8, 1); }
+
 float Made_Choose(float d)
 {
 	float r = random();
@@ -244,7 +244,7 @@ float Made_Choose(float d)
 		if (r < 0.28) return MST_PODS;
 		return (d < 110 && r < 0.6) ? MST_SLAM : MST_CHARGE;
 	}
-	return (self.count % 3 == 2) ? MST_BURST : MST_HOP;
+	return (self.count % 4 == 2) ? MST_BURST : MST_HOP;
 }
 
 // Where it thinks somebody will be. It needs its eyes for that
@@ -257,7 +257,7 @@ vector Made_Lead(entity t, float secs)
 void Made_Next(float rest)
 {
 	self.ag_loosed = 0;
-	self.bw_next = time + rest * ((time < self.md_fed) ? 0.5 : 1);
+	self.bw_next = time + rest * ((time < self.md_fed) ? 0.5 : 1) * (1 - 0.35 * Made_Proud());
 	Made_Set(MST_WALK);
 }
 
@@ -355,7 +355,7 @@ void Made_Home()
 		p.qdc_bossstat = 0;
 	boss = world;
 	self.takedamage = DAMAGE_NO;
-	self.health = min(self.health + self.max_health * 0.12, self.max_health * (1 - self.md_stage * 0.2) - 1);
+	self.health = min(self.health + self.max_health * 0.15, self.max_health * (1 - self.md_stage * 0.2) - 1);
 	self.enemy = self.goalentity = world;
 	self.velocity = '0 0 0';
 	setorigin(self, made_lair.origin + '0 -130 0');
@@ -365,10 +365,22 @@ void Made_Home()
 		crake.crk_until = 0;
 }
 
+// It lies there from the moment the level starts, before anybody has come in. What it takes to
+// kill is settled when it gets up, by who is on the roof then. What it has lost stays lost.
+void Made_Strength(entity e)
+{
+	float left = e.max_health ? e.health / e.max_health : 1;
+	e.health = MADE_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	Boss_Ready(e);
+	e.max_health = e.health;
+	e.health *= left;
+}
+
 void Made_Begin()
 {
 	entity p;
 	boss = self;
+	Made_Strength(self);
 	self.takedamage = DAMAGE_AIM;
 	self.clickable = TRUE;
 	self.solid = SOLID_SLIDEBOX;
@@ -393,6 +405,28 @@ void Made_Begin()
 	}
 }
 
+// There are no lives to lose up here, but whoever falls stays down for a while if there is
+// somebody left to fight on. When nobody is, it goes back to its table and mends (Made_Home)
+#define MADE_DOWN 9
+.float md_down;
+void Made_Fallen()
+{
+	entity p, up = Made_Target();
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		if (p.health > 0)
+			p.md_down = FALSE;
+		else if (!up || self.health <= 0)
+			p.respawn_time = min(p.respawn_time, time + 2.5);
+		else if (!p.md_down)
+		{
+			p.md_down = TRUE;
+			p.respawn_time = time + MADE_DOWN;
+			Team_Print(strcat(p.netname, " is down\n\nHold out until they are on their feet"));
+		}
+	}
+}
+
 void Made_Think()
 {
 	entity p, e, t = self.enemy;
@@ -401,6 +435,8 @@ void Made_Think()
 	self.nextthink = time + 0.1;
 	self.hitstop_until = 0;
 	Flash_Update(self);
+	if (self.bw_mode > MST_WAIT)
+		Made_Fallen();
 	self.m_f += 1;
 	f = self.m_f;
 
@@ -502,7 +538,7 @@ void Made_Think()
 	makevectors([0, self.angles_y, 0]);
 
 	// The heart. The ring of sparks on the floor is as far as it reaches
-	if (self.md_stage == 4 && self.bw_mode != MST_LOSE)
+	if (self.md_stage == 4 && self.bw_mode != MST_LOSE && self.bw_mode != MST_TIRED)       // (when it has to sit down, it is their turn)
 	{
 		for (i = 0; i < 3; i++)
 		{
@@ -520,13 +556,13 @@ void Made_Think()
 	}
 
 	// The rod on its head, once the lid is off: whatever else it does, the sky comes down
-	if (self.md_stage >= 2 && self.bw_mode != MST_LOSE && time > self.md_rod)
+	if (self.md_stage >= 2 && self.bw_mode != MST_LOSE && self.bw_mode != MST_TIRED && time > self.md_rod)
 	{
 		if (self.md_rod)
 			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 				if (p.health > 0)
-					Bolt_Later(self, p.origin + [p.velocity_x, p.velocity_y, 0] * 0.3 * (random() < 0.5), 19, 72, 1);
-		self.md_rod = time + ((self.md_stage == 4) ? 2.8 : 4.2) + random();
+					Bolt_Later(self, p.origin + [p.velocity_x, p.velocity_y, 0] * 0.3 * (random() < 0.5), 16, 72, 1);
+		self.md_rod = time + ((self.md_stage == 4) ? 3.6 : 4.4) - 0.9 * Made_Proud() + random();
 	}
 
 	// Another fifth of it gone: whatever it was doing, something has come off
@@ -869,6 +905,17 @@ void Made_Think()
 
 void Made_Pain(entity attacker, float damage)
 {
+	// It is always being hit by somebody. White from every blow, there would be nothing else to see
+	if (time < self.md_flash)
+	{
+		self.colormod = Fx_Tint(self);
+		self.flash_until = 0;
+	}
+	else
+	{
+		self.colormod = '1.7 1.6 1.5';
+		self.md_flash = time + 0.45;
+	}
 	if (time < self.pain_finished)
 		return;
 	self.pain_finished = time + 2.6;
@@ -884,8 +931,8 @@ float Piece_Near(vector at)
 	return FALSE;
 }
 
-// Its five parts, each where it fell. They are as good as what any boss leaves, and one is
-// all that a hero gets. When everybody has had theirs, the rest is no use to anybody
+// The four parts that were its own, round where it fell. They are as good as what any boss
+// leaves, and one is all that a hero gets. When everybody has had theirs, the rest is no use to anybody
 void Made_Pieces(vector o)
 {
 	float i, g = Part_Grade() + 2;
@@ -1384,9 +1431,7 @@ void CLair_Fill()
 	e.flags = FL_MONSTER;
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
-	e.health = MADE_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
-	Boss_Ready(e);
-	e.max_health = e.health;
+	Made_Strength(e);
 	e.m_heavybody = 0.001;
 	e.xp_base = 520;
 	e.th_pain = Made_Pain;

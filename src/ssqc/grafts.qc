@@ -62,7 +62,7 @@ void Graft_Stats(entity p, float bothhands)
 	if (Has_Part(p, PT_WINGS)) p.st_armor = p.st_armor * 0.75;
 	if (Has_Part(p, PT_LEGS)) p.st_move = p.st_move * 0.9;
 	if (Has_Part(p, PT_WIDOW)) p.st_swingtime = p.st_swingtime * 1.1;
-	if (Has_Part(p, PT_HANDS)) p.st_armor = p.st_armor * 0.8;
+	if (Has_Part(p, PT_HANDS)) p.st_armor = rint(p.st_armor * 0.8);
 	g = Has_Part(p, PT_SHELL);
 	if (g) p.st_armor += Part_Num(PT_SHELL, g);
 	if (time < p.beast_until)
@@ -511,6 +511,9 @@ void Storm_Loose(entity p)
 {
 	entity e, nx;
 	float dmg = p.st_dmg * Made_Has(p, PT_STORM) / 100, i;
+#ifdef TOWER_TEST
+	dprint(sprintf("GRAFT storm %g life %g\n", dmg, p.health));
+#endif
 	p.gr_charge = 0;
 	sound(p, CHAN_AUTO, "shambler/sboom.wav", 1, 0.6);
 	Skill_Ring(p.origin, STORM_REACH, 225, 34);
@@ -559,6 +562,9 @@ void Rod_Strike(entity p)
 		return;
 	if (Has_Part(p, PT_ROD) && random() < 1 / 6)
 		t = p;
+#ifdef TOWER_TEST
+	dprint(sprintf("GRAFT rod %g on %s, life %g\n", p.st_dmg * n / 100, t.netname, t.health));
+#endif
 	vector at = (t.absmin + t.absmax) * 0.5;
 	traceline(at, at + '0 0 420', MOVE_NOMONSTERS, t);
 	te_lightning2(t, trace_endpos, at - '0 0 10');
@@ -582,6 +588,9 @@ void Fist_Slam(entity p)
 {
 	entity e, nx;
 	float dmg = p.st_dmg * Made_Has(p, PT_FIST) / 100;
+#ifdef TOWER_TEST
+	dprint(sprintf("GRAFT fist %g, hands %g, stamina %g\n", dmg, Made_Has(p, PT_HANDS), p.stamina));
+#endif
 	if (Has_Part(p, PT_FIST))
 		p.stamina = max(0, p.stamina - p.stam_max * 0.25);
 	sound(p, CHAN_BODY, "shambler/smack.wav", 1, ATTN_NORM);
@@ -773,7 +782,7 @@ void Graft_Frame(entity p)
 		Inv_Changed(p);
 		sound(p, CHAN_VOICE, "player/pain3.wav", 0.7, ATTN_NORM);
 	}
-	if (level_num && time > p.gr_rod && Made_Has(p, PT_ROD))
+	if (place_num != PLACE_TOWN && time > p.gr_rod && Made_Has(p, PT_ROD))
 		Rod_Strike(p);
 	if (Made_Has(p, PT_STORM))
 		Storm_Charge(p);
@@ -783,7 +792,7 @@ void Graft_Frame(entity p)
 		return;
 
 	g = Has_Part(p, PT_GUN);
-	if (g && level_num && time > p.gr_next)
+	if (g && place_num != PLACE_TOWN && time > p.gr_next)
 	{
 		t = Leg_Nearest(p.origin + '0 0 12', 400);
 		p.gr_next = time + (t ? 1.5 : 0.3);
@@ -802,7 +811,7 @@ void Graft_Frame(entity p)
 	}
 
 	g = Has_Part(p, PT_LEGS);
-	if (g && level_num && time > p.gr_pod)
+	if (g && place_num != PLACE_TOWN && time > p.gr_pod)
 	{
 		t = Leg_Nearest(p.origin + '0 0 30', 520);
 		p.gr_pod = time + (t ? 4.5 : 0.4);

@@ -53,6 +53,7 @@ void Clock_Set(float h);      // clock.qc
 void Team_Print(string s);
 string Leg_Name(float l);
 void Tower_Skip(float n);       // tower.qc
+void Flesh_Weapon(entity p, float k, float grade, string whose);
 float Made_Bite(entity by);     // crake.qc
 float Set_Of(float l);        // sets.qc
 string Set_Piece(float l);
@@ -2495,6 +2496,13 @@ void SV_ParseClientCommand(string cmd)
 	{
 		// Testing: qdc_graft 4 2 wears part 4 at grade 2; qdc_graft 4 2 1 leaves it on the ground instead
 		vector gv = [stof(argv(1)), stof(argv(2)), stof(argv(3))];
+#ifdef TOWER_TEST
+		if (gv_z == 2)       // into the weapon
+		{
+			Flesh_Weapon(self, gv_x, gv_y, "Somebody");
+			return;
+		}
+#endif
 		if (gv_z)
 			Carcass_Make(self.origin + '70 30 0', gv_x, gv_y, "Somebody");
 		else

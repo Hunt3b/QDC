@@ -14,14 +14,15 @@ void Pilot_Ready(entity p, float lv)
 	entity it, old, old2;
 	float olp = item_power;
 	p.xp_level = lv;
+	Team_Level();
 	if (lv > 12)
 	{
 		// as the loot thread measures it: 200 pieces of what drops at that level
 		item_power = Threat_Loot(Threat_Level(lv) - 1.4);
-		for (i = 0; i < 200; i++)
+		for (i = 0; i < 450; i++)
 		{
 			r = random();
-			it = Item_Create(Item_RandomBase(), (r < 0.25) ? RARITY_ACCURSED : RARITY_ENCHANTED);
+			it = Item_Create(Item_RandomBase(), (r < 0.12) ? RARITY_LEGENDARY : ((r < 0.5) ? RARITY_ACCURSED : RARITY_ENCHANTED));
 			if (it.it_kind != SLOT_FOUND && it.it_kind != SLOT_GEM && Inv_Gain(p, it) > 0)
 			{
 				slot = Inv_SlotFor(p, it);
@@ -89,7 +90,7 @@ void Pilot_Ready(entity p, float lv)
 	Player_RecalcStats(p);
 	p.health = p.max_health;
 	p.qdc_potions = 5;
-	dprint(sprintf("PILOT ready %s: level %g, life %g, armour %g, damage a second %g, skills %g, threat %g\n", p.netname, p.xp_level, p.max_health, p.st_armor, Player_Dps(p), spent, Threat()));
+	dprint(sprintf("PILOT ready %s: class %g level %g, life %g, armour %g, damage a second %g, threat %g\n", p.netname, p.qdc_class, p.xp_level, p.max_health, p.st_armor, Player_Dps(p), Threat()));
 }
 
 void Pilot_Start(entity p, float on)
@@ -169,6 +170,12 @@ void Pilot_Frame(entity p)
 	if (p.origin_z > 850 && p.origin_x < 2000 && p.pl_leg < 5)
 		p.pl_leg = max(p.pl_leg, bound(0, floor((p.origin_z - 924 + 8) / 192), 4));
 	p.pl_fell = 0;
+	if (p.health < p.pl_was - p.max_health * 0.15)
+	{
+		entity bs;
+		for (bs = find(world, classname, "enemy"); bs && !bs.pace; bs = find(bs, classname, "enemy"));
+		dprint(sprintf("BLOW %g%% of %g mode %g stage %g\n", rint((p.pl_was - p.health) / p.max_health * 100), p.max_health, bs ? bs.bw_mode : -1, bs.md_stage));
+	}
 	if (p.health < p.pl_was)
 		p.pl_hurt += p.pl_was - p.health;
 	p.pl_was = p.health;

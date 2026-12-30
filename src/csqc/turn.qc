@@ -117,6 +117,9 @@ void Tower_Turn(float put)
 #define ROOF_SPEED 62            // degrees a second at the most
 float rf_on, rf_yaw, rf_speed, rf_going, rf_out;
 float ctrl_down;                 // input.qc
+#ifdef TOWER_TEST
+float rf_tell;
+#endif
 float Roof_On()
 {
 	vector d = player_org - TOWER_MID;
@@ -156,7 +159,7 @@ void Roof_Turn(float put)
 			rf_going = TRUE;
 		if (rf_going)
 			want = bound(-ROOF_SPEED, off * 1.5, ROOF_SPEED);
-		far = bound(0, (far - 260) / 320, 1);
+		far = bound(0, (far - 150) / 330, 1);
 	}
 	else
 		far = 0;
@@ -164,9 +167,16 @@ void Roof_Turn(float put)
 	rf_yaw = anglemod(rf_yaw + rf_speed * frametime);
 	rf_out += (far - rf_out) * min(1, frametime * 1.5);
 	cam_yaw = rf_yaw;
+#ifdef TOWER_TEST
+	if (time > rf_tell)
+	{
+		rf_tell = time + 2;
+		dprint(sprintf("ROOF at %v yaw %g off %g speed %g hp %g\n", d, rf_yaw, off, rf_speed, getstatf(STAT_QDC_BOSSHP)));
+	}
+#endif
 	// further off and flatter at the edge: the other side stays in the picture, and the storm
-	view_far = rf_out * 0.16;
-	view_pitch = rf_out * -6;
+	view_far = rf_out * 0.28;
+	view_pitch = rf_out * -9;
 }
 
 // Is this spot behind something that is on the screen, seen from there?
