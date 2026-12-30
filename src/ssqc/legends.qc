@@ -492,7 +492,7 @@ void Power_Heavy(entity p, float pw, vector dir);
 void Graft_Heavy(entity p, vector dir);
 void Leg_Heavy(entity p, vector dir)
 {
-	if (p.gr_pack)
+	if (p.gr_pack || p.st_madek)
 		Graft_Heavy(p, dir);
 	if (p.st_pow)
 		Power_Heavy(p, p.st_pow, dir);

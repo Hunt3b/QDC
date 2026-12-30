@@ -12,7 +12,7 @@ qdc_madehead   and the head, at the very end
 qdc_worktable  what it was made on, with the straps
 It is made of what heroes cut off named monsters and sew on (tools/make_grafts.py): a butcher's saw
 for a left forearm, a hunter's eyes in the lid of its head, a shambler's right forearm, a vore's
-legs on its back, and a furnace for a heart.
+legs on its back, and a furnace for a heart. Four parts are its own (qdc_g_fist, rod, storm, hands).
 Frames of the masterpiece: 0 stand, 8 walk, 16 both fists (or the stump of it), 24 pain (4), 28 fall (10),
 38 swing (8), 46 stamp (8), 54 lying (2, twitching), 56 getting up (10)
 """
@@ -231,7 +231,10 @@ def masterpiece(m, stage=0):
     borrow(m, "qdc_g_hunter", (2.6, 0, 58.9), (0, 0, 0), 3.0, "scalp")
     m.bone("vore", "chest", P(-8, 0, 47)); borrow(m, "qdc_g_legs", (-9.5, 0, 47), (0, 0, 0), 2.7, "vore")
     borrow(m, "qdc_g_furnace", (8.4, 0, 40.4), (0, -6, 0), 2.5, "chest")
+    # what is its own, and can only be had from it: under the lid, in its belly, and on its back
+    borrow(m, "qdc_g_storm", (8.2, 0, 32.6), (0, 4, 0), 2.2, "chest"); borrow(m, "qdc_g_hands", (-8.4, 0, 40), (0, 0, 0), 2.6, "chest")
     if stage >= 2:
+        borrow(m, "qdc_g_rod", (2, 0, 59.6), (0, 0, 0), 2.6, "brain")
         r = np.random.default_rng(4)
         ball(m, (2, 0, 63.4), (4.9, 4.9, 2.2), "brain", "bone", 6, 13, lumps=.05, seed=2)
         for y in (1, -1):

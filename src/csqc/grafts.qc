@@ -24,7 +24,7 @@ float My_Count()
 void Graft_Precache()
 {
 	float i;
-	for (i = 1; i <= PT_COUNT; i++)
+	for (i = 1; i <= PT_ALL; i++)
 	{
 		precache_model(Part_Model(i));
 		precache_pic(Gfx(strcat("part", ftos(i))));
@@ -121,6 +121,8 @@ void Graft_Hero(entity body, float pack, float bones, float sc, float a, float i
 		Part_Add(Part_Model(k), o + (f * 6 + u * 9) * sc, f, u, sc, a, FALSE);
 		if (k == PT_FURNACE)
 			dynamiclight_add(o + f * 14 * sc, 110 + 14 * sin(time * 11), '1.1 0.4 0.08');
+		if (k == PT_STORM)
+			dynamiclight_add(o + f * 14 * sc, 95 + ((random() < 0.12) ? 70 : 0), '0.35 0.6 1.2');
 	}
 	if ((k = Parts_Get(pack, PLACE_BACK)))
 		Part_Add(Part_Model(k), o + (u * 12 - f * 5) * sc, f, u, (k == PT_SHELL) ? sc * 0.8 : sc, a, FALSE);
