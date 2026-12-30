@@ -2,6 +2,11 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **The lift in the tower is a real fight now.** More of them come out of the doors, more again for every hero in the team, somebody leads each lot, and the next lot doesn't wait until you have finished the last.
+- **What waits on the roof hits harder** and rests less, and now and then it doesn't stop at one blow.
+
 **New in round 57:**
 
 - **This update is about 5 MB** from round 56. Everybody needs it before you play together.
