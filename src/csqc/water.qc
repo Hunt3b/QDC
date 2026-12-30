@@ -117,8 +117,21 @@ float Water_Near()
 	return FALSE;
 }
 
+// The moon, in the sky and in the water. qdc_moonway is the way to it. The camera looks north
+// and down, so this one puts it in the lake a little below the hero. "0 0 0" is Quake's own
+// sky, quick and with no moon (qdc/glsl/defaultsky.glsl); the Grike has a roof. How bright it is, 0 to 1, is qdc_moon.
+#define MOON_WAY '-0.10 0.50 0.86'
+void Moon_Way()
+{
+	registercvar("qdc_moon", "1");
+	registercvar("qdc_moonway", "0 0 0");
+	vector m = (mapname == "e1m1" || mapname == "qdc_grike") ? '0 0 0' : normalize(MOON_WAY);
+	cvar_set("qdc_moonway", sprintf("%.4f %.4f %.4f", m_x, m_y, m_z));
+}
+
 void Water_Init()
 {
+	Moon_Way();
 	registercvar("qdc_water", "2");
 	registercvar("qdc_watermode", "2");
 	for (float i = 0; i < RIPS; i++)
