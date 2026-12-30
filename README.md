@@ -22,6 +22,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **At the ropes in the Grike the camera comes round**, so that you swing across the screen and see where you will land. A key or button you are holding goes on the way it went. The same setting as above switches it off.
 - **Smaller, shorter messages.** What the game tells you along the bottom of the screen (a level gained, a boss waking, a door that wants a key) is about a quarter smaller and goes away about twice as fast, and so do the lines at the left. **Message size** and **Message time** in the settings (**O**, Text and bars) make them larger or smaller and longer or shorter, with one shown there to try it on. The shortest still leaves time to read a long one.
 - **The big map (M) shows more**: about half as much again from top to bottom. Hold **Alt** and turn the wheel while it is up to see still more, up to a whole country at once, or to come closer. The game remembers what you chose.
+- **You will know when a legendary falls.** A pillar of golden light shoots up out of the floor with a sound of its own, and a beam stays over the thing until somebody picks it up. Everybody in the game sees and hears it. It works for the ones out of chests too, which used to fall without a word.
 
 **New in round 52:**
 

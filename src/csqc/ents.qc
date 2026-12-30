@@ -36,6 +36,8 @@ float Map_Hidden(vector o);    // minimap.qc: inside a secret room nobody has op
 float Is_Gem(float b);
 void Flat_Ring(vector o, float r1, float r2, vector rgb, float a1, float a2);       // signs.qc
 void Flat_Beam(vector o, float wide, float high, vector rgb, float a);
+.float lg_fell;
+void Legend_Draw(entity e);     // legend.qc
 // Loot spins slowly and pops up out of the body when it first drops.
 float Loot_Predraw()
 {
@@ -53,6 +55,8 @@ float Loot_Predraw()
 		Flat_Ring(self.base_org + '0 0 2', 0, 17, '0.3 1 0.45', 0.05, 0.4 * glow);
 		Flat_Beam(self.base_org + '0 0 2', 22, 120, '0.35 1 0.5', 0.55 * glow);
 	}
+	if (self.it_rarity == 3)
+		Legend_Draw(self);
 	if (Weapon_Model(self.it_base) != "")
 	{
 		// These are built around the hand: turn them about their middle.
@@ -72,6 +76,8 @@ void Loot_Update(float isnew)
 	self.loot_kind = readbyte();
 	self.it_base = readbyte();
 	self.it_rarity = readbyte();
+	float fell = self.it_rarity & LOOT_FELL;
+	self.it_rarity -= fell;
 	self.worth = readbyte();
 	self.worth_pct = readbyte() - 128;
 	self.label = readstring();
@@ -79,6 +85,7 @@ void Loot_Update(float isnew)
 	if (isnew)
 	{
 		self.spawntime = time;
+		self.lg_fell = fell;
 		self.classname = "loot";
 		self.drawmask = MASK_QDC;
 		self.predraw = Loot_Predraw;
