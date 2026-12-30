@@ -211,7 +211,7 @@ string Leg_Power(float l)
 	case LP_QUIET: return "Whatever your lightning finds three times stands silent for a moment";
 	case LP_BITE: return "Every bolt in the same body goes in a tenth deeper than the last, up to twice as deep";
 	case LP_REFUND: return "A kill gives you a rocket back";
-	case LP_GHOST: return "Every fourth thing you kill gets up again as a ghost and goes for the next";
+	case LP_GHOST: return "Every second thing you kill gets up again as a ghost and fights for you for 20 seconds, up to three at once";
 	}
 	return "Fires three at once";
 }
@@ -408,24 +408,287 @@ float Leg_Patience(entity p, float since)
 	return (p.st_leg & LP_PATIENT) ? bound(1, 1 + (time - since) / 3, 3) : 1;
 }
 
-void Leg_Ghost(entity p, vector o)
+// What Follows: the dead get up again, on the side of whoever killed them. It is the
+// monster itself, see-through and cold blue, with a small mind of its own: it goes for
+// whatever is near its hero, and the living turn round and fight it.
+#define GHOST_KILLS 2          // every so many kills
+#define GHOST_MOST 3           // at once, for each hero
+#define GHOST_SECS 20
+#define GHOST_HEALTH 400       // some twenty-five blows: places don't make them any harder for it
+#define GHOST_FAR 460          // how far off it looks for somebody
+.float gh_until, gh_hit, gh_ranged, gh_stuck, gh_mult;
+.vector gh_was;
+.entity gh_ring;               // the light at its feet: this one is on your side
+
+// Nobody may be left looking at one that is gone.
+void Ghost_Leave()
 {
-	entity to = Leg_Nearest(o + '0 0 10', 480);
-	if (!to)
-		return;
-	entity m = Missile_Fire(p, o + '0 0 20', FlatDir(o, to.origin) * 300, "progs/qdc_shade.mdl", 10 + p.st_dmg * 1.6);
-	m.scale = 0.7;
-	m.alpha = 0.6;
-	m.effects = EF_FULLBRIGHT;
-	m.mi_home = 0.45;
-	m.count = 145;
-	m.enemy = to;
-	m.attack_finished = time + 3.5;
-	m.think = Missile_Home;
-	m.nextthink = time + 0.15;
-	sound(p, CHAN_AUTO, "wizard/wsight.wav", 0.5, ATTN_NORM);
+	entity e;
+	for (e = find(world, classname, "enemy"); e; e = find(e, classname, "enemy"))
+	{
+		if (e.enemy == self)
+			e.enemy = (self.owner.classname == "player" && self.owner.health > 0) ? self.owner : world;
+		if (e.goalentity == self)
+			e.goalentity = e.enemy;
+	}
+	for (e = find(world, classname, "missile"); e; e = find(e, classname, "missile"))
+		if (e.enemy == self)
+			e.enemy = self.owner;
+	if (self.gh_ring)
+		remove(self.gh_ring);
+	self.gh_ring = world;
+	particle(self.origin, '0 0 3', 44, 60);
+	sound(self, CHAN_VOICE, "wizard/wdeath.wav", 0.4, ATTN_NORM);
+	self.classname = "ghostgone";
+	self.takedamage = DAMAGE_NO;
+	self.think = SUB_Remove;
+	self.nextthink = time + 0.05;
+}
+void Ghost_Die(entity attacker, float overkill, float heavy) { Ghost_Leave(); }
+
+// Those close by have it to deal with now.
+void Ghost_Taunt(float r)
+{
+	entity e;
+	for (e = findradius(self.origin, r); e; e = e.chain)
+		if (e.classname == "enemy" && e.health > 0 && e != boss && !e.nemesis && e.enemy && e.enemy.classname == "player" && random() < 0.6)
+			e.enemy = e.goalentity = self;
 }
 
+void Ghost_Strike(entity e)
+{
+	entity p = self.owner;
+	float dmg = (8 + p.st_dmg * 0.55) * self.gh_mult;
+	vector d = FlatDir(self.origin, e.origin);
+	if (self.gh_ranged)
+	{
+		vector from = self.origin + '0 0 16';
+		entity m = Missile_Fire(p, from, normalize((e.absmin + e.absmax) * 0.5 - from) * 480, "progs/lavaball.mdl", dmg);
+		m.scale = 0.35;
+		m.colormod = '0.4 1 1.8';
+		m.effects = EF_FULLBRIGHT | EF_BLUE;
+		m.count = 44;
+		m.enemy = e;
+		m.mi_home = 0.35;
+		m.attack_finished = time + 2;
+		m.think = Missile_Home;
+		m.nextthink = time + 0.1;
+		sound(self, CHAN_WEAPON, "wizard/wattack.wav", 0.6, ATTN_NORM);
+		return;
+	}
+	sound(self, CHAN_WEAPON, "demon/dhit2.wav", 0.7, ATTN_NORM);
+	particle(e.origin + '0 0 10', d * 2, 44, 30);
+	rune_busy = TRUE;               // its blows, not the hero's: they set off nothing else
+	T_Damage(e, p, dmg, d, 0, 0, FALSE);
+	// and half as much for whoever else stands in the way of it
+	entity f, nx;
+	for (f = findradius(self.origin, 130); f; f = nx)
+	{
+		nx = f.chain;
+		if (f != e && f.classname == "enemy" && f.health > 0 && f.takedamage && FlatDir(self.origin, f.origin) * d > 0
+			&& FlatDist(self.origin, BoxNearest(f, self.origin)) - self.maxs_x < 60 && CanSee(self.origin + '0 0 12', f))
+			T_Damage(f, p, dmg * 0.5, d, 0, 0, FALSE);
+	}
+	rune_busy = FALSE;
+	Ghost_Taunt(150);
+}
+
+void Ghost_To(vector o)
+{
+	particle(self.origin, '0 0 2', 44, 40);
+	setorigin(self, o + '0 0 2');
+	self.velocity = '0 0 0';
+	particle(self.origin, '0 0 2', 44, 40);
+	self.gh_stuck = time;
+}
+
+void Ghost_Think()
+{
+	entity p = self.owner, e = self.enemy;
+	float d;
+	Flash_Update(self);
+	if (HitStop_Frozen())
+		return;
+	self.nextthink = time + 0.1;
+	if (p.classname != "player" || time > self.gh_until)
+	{
+		Ghost_Leave();
+		return;
+	}
+	self.alpha = 0.75 * bound(0.3, (self.gh_until - time) / 2, 1);
+	self.gh_ring.alpha = 0.7 * self.alpha;
+	setorigin(self.gh_ring, self.origin + [0, 0, self.mins_z + 3]);
+	if (random() < 0.5)
+		particle(self.origin + [crandom() * 14, crandom() * 14, crandom() * 20], '0 0 1', 44, 3);
+	self.m_f += 1;
+
+	if (self.m_state == MS_DOWN)
+	{
+		// Up again: it falls over backwards, in time as well
+		self.frame = self.fr_die + max(0, self.fn_die - 1 - self.m_f);
+		if (self.m_f >= self.fn_die)
+		{
+			self.m_state = MS_RUN;
+			self.m_f = 0;
+			self.takedamage = DAMAGE_AIM;
+			self.gh_stuck = time;
+			Ghost_Taunt(230);
+		}
+		return;
+	}
+	if (e && (e.classname != "enemy" || e.health <= 0 || !e.takedamage || vlen(e.origin - p.origin) > 800))
+		e = self.enemy = world;
+	if (self.m_state == MS_ATTACK)
+	{
+		self.frame = self.fr_att + self.m_f;
+		if (e)
+		{
+			self.ideal_yaw = vectoyaw(e.origin - self.origin);
+			changeyaw();
+			if (self.m_f == self.gh_hit)
+				Ghost_Strike(e);
+		}
+		if (self.m_f >= self.fn_att - 1)
+		{
+			self.m_state = MS_RUN;
+			self.m_f = 0;
+			self.gh_stuck = time;
+		}
+		return;
+	}
+	if (!e)
+	{
+		entity t = Leg_Nearest(self.origin + '0 0 10', GHOST_FAR);
+		if (!t)
+			t = Leg_Nearest(p.origin + '0 0 10', GHOST_FAR);
+		if (t)
+			e = self.enemy = t;
+	}
+	entity to = e ? e : p;
+	d = FlatDist(self.origin, BoxNearest(to, self.origin)) - self.maxs_x;
+	if (e && d < (self.gh_ranged ? 260 : 44) && fabs(e.origin_z - self.origin_z) < 100 && CanSee(self.origin + '0 0 12', e))
+	{
+		self.m_state = MS_ATTACK;
+		self.m_f = 0;
+		self.frame = self.fr_att;
+		return;
+	}
+	if (!e && d < 70)
+	{
+		self.frame = self.fr_stand + (self.m_f % self.fn_stand);
+		self.gh_stuck = time;
+		return;
+	}
+	self.frame = self.fr_run + (self.m_f % self.fn_run);
+	self.goalentity = to;
+	self.ideal_yaw = vectoyaw(to.origin - self.origin);
+	changeyaw();
+	movetogoal(bound(13, self.m_speed * 1.4, 20));
+	// Never lost, and never stuck behind something for long
+	if (FlatDist(self.origin, self.gh_was) > 24)
+	{
+		self.gh_was = self.origin;
+		self.gh_stuck = time;
+	}
+	if (time > self.gh_stuck + 1.5 || vlen(self.origin - p.origin) > 900)
+		Ghost_To(p.origin);
+}
+
+// Which frames it strikes with, as in Mon_TryAttack
+void Ghost_Attack(entity e, float ff, float n)
+{
+	e.fr_att = ff;
+	e.fn_att = n;
+	e.gh_hit = floor(n * 0.55);
+}
+
+void Leg_Ghost(entity p, entity v)
+{
+	entity e, old = world;
+	float n = 0, t = v.qdc_mon;
+	if (v == boss || !v.fn_run || !v.fn_die || p.health <= 0)
+		return;
+	for (e = find(world, classname, "ghost"); e; e = find(e, classname, "ghost"))
+		if (e.owner == p)
+		{
+			n++;
+			if (!old || e.gh_until < old.gh_until)
+				old = e;
+		}
+	if (n >= GHOST_MOST)
+	{
+		entity oself = self;
+		self = old;
+		Ghost_Leave();
+		self = oself;
+	}
+	e = spawn();
+	e.classname = "ghost";
+	e.owner = p;
+	e.netname = v.netname;
+	e.qdc_mon = t;
+	Mon_Setup(e, t);
+	e.m_heavybody = 0.1;             // it stands its ground
+	e.gh_ranged = !e.m_melee;
+	e.gh_mult = Mon_Big(t) ? 1.5 : 1;
+	if (t == MON_KNIGHT) Ghost_Attack(e, 42, 11);
+	else if (t == MON_DOG) Ghost_Attack(e, 0, 8);
+	else if (t == MON_OGRE) Ghost_Attack(e, 33, 14);
+	else if (t == MON_FIEND) Ghost_Attack(e, 54, 15);
+	else if (t == MON_SHAMBLER) Ghost_Attack(e, 35, 12);
+	else if (t == MON_HELLKNIGHT) Ghost_Attack(e, 112, 10);
+	else if (t == MON_ZOMBIE) Ghost_Attack(e, 52, 13);
+	else if (t == MON_GRUNT) Ghost_Attack(e, 81, 9);
+	else if (t == MON_ENFORCER) Ghost_Attack(e, 31, 10);
+	else if (t == MON_SCRAG) Ghost_Attack(e, 29, 13);
+	else if (t == MON_VORE) Ghost_Attack(e, 0, 11);
+	else if (t == MON_SPAWN) Ghost_Attack(e, 50, 6);
+	else Ghost_Attack(e, 16, 8);
+	setmodel(e, Mon_Model(t));
+	Mon_Size(e);
+	e.solid = SOLID_NOT;             // heroes, bolts and the living go right through it
+	e.movetype = MOVETYPE_STEP;
+	e.flags = FL_MONSTER | (v.flags & FL_FLY);
+	e.yaw_speed = 45;
+	e.angles_y = v.angles_y;
+	e.scale = bound(0.9, v.scale, 1.25);
+	e.health = e.max_health = GHOST_HEALTH;
+	e.th_die = Ghost_Die;
+	e.qdc_tint = '0.5 1.3 2.4';
+	e.colormod = e.qdc_tint;
+	e.alpha = 0.75;
+	e.drawflags = 6;
+	e.abslight = 1;                  // it shines a little by itself
+	e.effects = EF_NOSHADOW;
+	e.pvsflags = PVSF_IGNOREPVS;
+	entity g = spawn();
+	e.gh_ring = g;
+	setmodel(g, "progs/qdc_ring.mdl");
+	g.movetype = MOVETYPE_NOCLIP;
+	g.solid = SOLID_NOT;
+	g.colormod = '0.3 0.9 1.6';
+	g.effects = EF_FULLBRIGHT | EF_NOSHADOW;
+	g.scale = Mon_Big(t) ? 2.6 : 1.7;
+	g.alpha = 0.5;
+	setorigin(g, v.origin + '0 0 -21');
+	e.gh_until = time + GHOST_SECS;
+	e.gh_was = v.origin;
+	e.m_state = MS_DOWN;
+	e.frame = e.fr_die + e.fn_die - 1;
+	e.think = Ghost_Think;
+	e.nextthink = time + 0.35;       // the body falls first
+	// Whatever fell into a pit or a fire gets up beside its hero
+	vector o = v.origin;
+	traceline(o, o - '0 0 90', MOVE_NOMONSTERS, v);
+	float c = Contents_At(trace_endpos + '0 0 3');
+	if ((!(v.flags & FL_FLY) && trace_fraction == 1) || c == CONTENT_LAVA || c == CONTENT_SLIME)
+		o = p.origin;
+	setorigin(e, o + '0 0 1');
+	Skill_Ring(o, 90, 44, 16);
+	particle(o, '0 0 4', 44, 90);
+	sound(e, CHAN_VOICE, v.snd_sight, 1, ATTN_NORM);
+	sound(e, CHAN_AUTO, "wizard/wsight.wav", 0.8, ATTN_NORM);
+}
 
 // Something this player just hit or killed counts towards their powers.
 void Leg_Kill(entity p, entity victim)
@@ -455,10 +718,10 @@ void Leg_Kill(entity p, entity victim)
 	if (p.st_leg & LP_GHOST)
 	{
 		p.leg_ghosts += 1;
-		if (p.leg_ghosts >= 4)
+		if (p.leg_ghosts >= GHOST_KILLS)
 		{
 			p.leg_ghosts = 0;
-			Leg_Ghost(p, victim.origin);
+			Leg_Ghost(p, victim);
 		}
 	}
 	if (p.st_leg & LP_CORPSE)

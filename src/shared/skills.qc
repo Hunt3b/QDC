@@ -221,7 +221,7 @@ string Skill_Text(float c, float i)
 	case 35: return "+#% attack speed";
 	case 36: return "Slowed and frozen monsters take #% more damage from you.";
 	case 37: return "Blink leaves an image of you behind that explodes for #% damage.";
-	case 38: return "Storm Call lasts # seconds longer and drags monsters into it.";
+	case 38: return "Storm Call lasts # seconds longer and drags in monsters from far around it.";
 	case 40: return "Loose a wide fan of nine bolts for #% damage each.";
 	case 41: return "Roll towards the cursor. Nothing can touch you while you roll. Ready again in # seconds.";
 	case 42: return "Bolts rain where you point for 4 seconds, five times a second, for #% damage.";

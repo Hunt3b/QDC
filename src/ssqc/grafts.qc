@@ -717,10 +717,10 @@ void Graft_Heavy(entity p, vector dir)
 				for (i = 1; i < 9; i++)
 					particle(p.origin + to * (i / 9) + [crandom() * 5, crandom() * 5, 6], '0 0 0', 52, 3);
 				T_Damage(e, p, p.st_dmg * Part_Num(PT_TENTACLE, g) / 100, dir, 0, 0, FALSE);
-				if (e.health > 0 && e != boss && !e.m_heavybody && FlatDist(e.origin, p.origin) > 70)
+				if (e.health > 0 && e != boss && FlatDist(e.origin, p.origin) > 70)
 				{
 					e.flags = e.flags - (e.flags & FL_ONGROUND);
-					e.velocity = FlatDir(e.origin, p.origin) * min(420, FlatDist(e.origin, p.origin) * 2.4) + '0 0 130';
+					e.velocity = FlatDir(e.origin, p.origin) * min(420, FlatDist(e.origin, p.origin) * 2.4) * (e.m_heavybody ? 0.6 : 1) + '0 0 130';
 				}
 				caught++;
 			}

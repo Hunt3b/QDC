@@ -510,14 +510,7 @@ void Vortex_Think()
 		vector pull = FlatDir(e.origin, self.origin);
 		if (self.pw_side)
 		{
-			// Monsters are carried a step at a time.
-			if (fd > 34)
-			{
-				entity oself = self;
-				self = e;
-				walkmove(vectoyaw(pull), 15 * (e.m_heavybody ? max(0.3, e.m_heavybody) : 1));
-				self = oself;
-			}
+			Mon_Drag(e, self.origin, 26);
 		}
 		else if (fd > 20)
 			e.velocity = e.velocity * 0.8 + pull * VORTEX_PULL + [0, 0, e.velocity_z * 0.2];      // you can walk out of it, or run
@@ -927,7 +920,7 @@ void Power_Cast(entity by, float p, vector at, float dmg)
 		break;
 
 	case PW_VORTEX:
-		Power_Vortex(by, at, dmg * (mine ? 2.5 : 2.6), mine ? 1.2 : 1.9);
+		Power_Vortex(by, at, dmg * (mine ? 2.5 : 2.6), mine ? 1.5 : 1.9);
 		break;
 
 	case PW_MINES:
