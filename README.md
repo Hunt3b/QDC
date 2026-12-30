@@ -16,6 +16,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **Back to the main menu while you wait for the host.** Click it, or press **Escape**. The host sees at once that you have gone, and doesn't wait for you.
 - Your saves and quests are as they were: everybody and every door is where you left them.
 - **At the ropes in the Grike the camera comes round**, so that you swing across the screen and see where you will land. A key or button you are holding goes on the way it went. The same setting as above switches it off.
+- **Smaller, shorter messages.** What the game tells you along the bottom of the screen (a level gained, a boss waking, a door that wants a key) is about a quarter smaller and goes away about twice as fast, and so do the lines at the left. **Message size** and **Message time** in the settings (**O**, Text and bars) make them larger or smaller and longer or shorter, with one shown there to try it on. The shortest still leaves time to read a long one.
 
 **New in round 52:**
 
