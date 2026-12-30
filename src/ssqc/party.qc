@@ -49,28 +49,57 @@ void Party_Ready(entity e)
 // as much more as they are stronger: good gear still makes it shorter.
 var float autocvar_qdc_boss_time = 80;      // seconds of every hero's full damage, 0 = leave it
 #define BOSS_KEEP 0.75
-#define BOSS_TOGETHER 0.3     // more of it for each hero after the first: what they can do helps one another
+#define BOSS_TOGETHER 0.5     // more of it for each hero after the first: what they can do helps one another
 
 // War Cry, Dread, Blood Price, Shatter and the rest multiply each other, and a team that has
 // them all at once hits several times as hard as it looks. That is fine, and it is still worth
 // doing, but no stage of a boss should be over before it has begun. So blows count in full as
 // long as the whole of it would take qdc_boss_least seconds or more, with something saved up
 // for a good burst, and what goes past that counts for less. A hero alone hardly ever gets there.
-var float autocvar_qdc_boss_least = 110;     // 0 = no such thing
+var float autocvar_qdc_boss_least = 200;     // 0 = no such thing
+#define BOSS_ALONE 0.6        // of those seconds, for a hero with nobody to help
 #define BOSS_BURST 0.05       // of its health, saved up
-#define BOSS_PAST 0.15        // what the rest counts for
+#define BOSS_PAST 0.1         // what the rest counts for
 .float pace, pace_room, pace_time;
+
+// A long fight has to be one you can get through. Each time a boss has lost another quarter,
+// everybody gets some health back and finds a medkit at their feet, and the team has a life back, or two if it is a big one.
+.float pace_mark;            // quarters gone
+entity Loot_Spawn(float kind, vector org, float amount);
+void Team_Print(string s);
+void Hero_Heal(entity p, float n);
+void Boss_Wane(entity e, float left)
+{
+	entity p;
+	float gone = floor((1 - left / e.max_health) * 4);
+	if (gone <= e.pace_mark || left <= 0)
+		return;
+	e.pace_mark = gone;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+		if (p.qdc_class && p.health > 0)
+		{
+			Hero_Heal(p, p.max_health * 0.4);
+			Loot_Spawn(LOOT_POTION, p.origin + '0 30 8', 1);
+		}
+	gone = (Party_Extra() >= 2) ? 2 : 1;
+	team_lives += gone;
+	Team_Print((gone > 1) ? "It is weakening, and you take heart\n\nTwo more lives" : "It is weakening, and you take heart\n\nOne more life");
+	sound(e, CHAN_AUTO, "items/protect.wav", 1, ATTN_NONE);
+}
+
 float Boss_Pace(entity e, float damage)
 {
 	float room;
 	if (damage <= 0 || e.max_health <= 0)
 		return damage;
+	e.pace_mark = max(e.pace_mark, floor((1 - e.health / e.max_health) * 4));       // (some come back half beaten)
 	e.pace_room = min(BOSS_BURST, e.pace_room + (time - e.pace_time) / e.pace);
 	e.pace_time = time;
 	room = e.pace_room * e.max_health;
 	if (damage > room)
 		damage = room + (damage - room) * BOSS_PAST;
 	e.pace_room -= min(damage, room) / e.max_health;
+	Boss_Wane(e, e.health - damage);
 	return damage;
 }
 float Player_Dps(entity p);
@@ -87,7 +116,7 @@ void Boss_ReadyFor(entity e, float share)
 	want = want * autocvar_qdc_boss_time * (1 + Party_Extra() * BOSS_TOGETHER) * (e.hz_small ? 0.5 : 1) * share * autocvar_qdc_enemy_health;
 	if (want > e.health)
 		e.health += (want - e.health) * BOSS_KEEP;
-	e.pace = autocvar_qdc_boss_least * (e.hz_small ? 0.5 : 1);
+	e.pace = autocvar_qdc_boss_least * (e.hz_small ? 0.5 : 1) * (Party_Extra() ? 1 : BOSS_ALONE);
 	e.pace_room = BOSS_BURST;
 	e.pace_time = time;
 }

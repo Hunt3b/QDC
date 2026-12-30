@@ -192,11 +192,13 @@ void Visit_Think()
 			e.puff_next = time + 0.6;
 			Hit_Elements(6, 0, 0, FALSE);
 			if (e.classname == "player")
-				BW_Hit(e, 20, 120);
+				DR_Hit(e, 20 + 4 * DR_Proud(), 120);
 			else if (e.classname == "enemy" && !e.qu_tag)
 				T_Damage(e, self, e.max_health * 0.4, self.vs_dir, 60, 0, FALSE);
 			Hit_Clear();
 		}
+		if (DR_Proud() > 0.3 && self.m_f % 2)
+			Patch_Leave(self, q, 6, 0, 3 + 3 * DR_Proud());      // it burns for a while where it has been
 	}
 	if (self.m_f < 28)
 		return;
@@ -223,7 +225,7 @@ void Visit_Begin(entity p)
 	e.movetype = MOVETYPE_NOCLIP;
 	e.pvsflags = PVSF_IGNOREPVS;
 	setorigin(e, p.origin + [cos(a) * 1700, sin(a) * 1700, VISIT_UP + 160]);
-	e.vs_lanes = 3 + (party_size > 2);
+	e.vs_lanes = 3 + (party_size > 2) + rint(DR_Proud() * 2);
 	e.think = Visit_Think;
 	e.nextthink = time + 0.1;
 	call_what = e;
