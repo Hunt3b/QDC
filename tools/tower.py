@@ -205,7 +205,7 @@ class Tower:
                     self.box(i, u - 14, u + 14, -34, -6, T, head, PILLAR)
             if o.get("fire"):
                 self.box(i, mid - 14, mid + 14, -94, -66, T, T + 20, TRIM)
-                self.ent("qdc_checkpoint", i, mid, -80, T + 26)
+                self.ent("qdc_checkpoint", i, mid, -80, T + 26, height=300)        # (whoever only walks past has it too)
         self.box(i, a, R - DEEP, -DEEP, 0, low, top, WALL, top=FLOOR2)
         # a band of stone round it at the height of every ledge, and lit panes higher up
         if top - T > 460:
@@ -338,7 +338,7 @@ class Tower:
             self.ents.append(("light", (x, y, G + z), dict(light=round(l * 1.7), _color=c)))
         for k in range(4):
             self.ents.append(("info_player_start", (980 + k % 2 * 90, -860 + k // 2 * 80, G + 26), dict(angle=90)))
-        self.ents += [("qdc_way", (1024, -935, G + 26), dict(qdc_to=25, message="the Clints", height=30)), ("qdc_towerlift", (1024, 784, G + 26), {}), ("qdc_checkpoint", (1200, -540, G + 26), {})]
+        self.ents += [("qdc_way", (1024, -935, G + 26), dict(qdc_to=25, message="the Clints", height=46)), ("qdc_towerlift", (1024, 784, G + 26), {}), ("qdc_checkpoint", (1200, -540, G + 26), {})]
         for kind, x, y, w in ((ZOMBIE, 960, -560, 0), (ZOMBIE, 1090, -590, 0), (KNIGHT, 1020, -330, 0), (KNIGHT, 800, -160, 0), (KNIGHT, 1250, -160, 0), (OGRE, 1024, 120, 0), (MACER, 860, 400, 0), (KNIGHT, 1190, 400, 0),
                               (ENFORCER, 120, 60, 0), (ENFORCER, 400, 120, 0), (HUSK, 330, -200, 0), (HUSK, 160, -160, 0),
                               (ZOMBIE, 1705, -110, 0), (ZOMBIE, 1705, 70, 0), (ZOMBIE, 1880, 200, 0), (FIEND, 1840, -240, 0)):

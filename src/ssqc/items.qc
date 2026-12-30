@@ -1354,6 +1354,10 @@ void Inv_Send(entity p)
 
 void Graft_Hands(entity p);        // grafts.qc
 void Stash_Untold(entity p);       // stash.qc
+#ifdef TOWER_TEST
+void Pilot_Ready(entity p, float lv);
+void Pilot_Start(entity p, float on);
+#endif
 void Inv_Changed(entity p)
 {
 	Graft_Hands(p);
@@ -2435,6 +2439,16 @@ void SV_ParseClientCommand(string cmd)
 		return;
 	}
 #ifdef TOWER_TEST            // (only in a build made with -DTOWER_TEST: nobody who plays has these)
+	if (c == "qdc_ready" && cvar("sv_cheats"))
+	{
+		Pilot_Ready(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_pilot" && cvar("sv_cheats"))
+	{
+		Pilot_Start(self, stof(argv(1)));
+		return;
+	}
 	if (c == "qdc_bite" && cvar("sv_cheats") && Made_Bite(self))
 		return;           // (testing: a fifth of what the doctor made)
 	if (c == "qdc_storey" && cvar("sv_cheats") && place_num == PLACE_TOWER)

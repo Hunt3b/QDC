@@ -18,7 +18,7 @@
 // The doctor runs about the whole time and can't be hurt, only stunned for a while. Now and
 // then he makes for one of the coils to give it more of what woke it. Stop him.
 
-#define MADE_HEALTH 8600
+#define MADE_HEALTH 7600
 
 #define MST_LIE 1                 // on the table
 #define MST_WAIT 2                // up, and nobody here
@@ -593,7 +593,7 @@ void Made_Think()
 			Made_Roar(0.5);
 		}
 		if (f == 9)
-			Made_Quake(self.bw_dir, 32, 132, 0);
+			Made_Quake(self.bw_dir, 28, 132, 0);
 		if (f >= 15)
 			Made_Next(1);
 		return;
@@ -610,7 +610,7 @@ void Made_Think()
 			sound(self, CHAN_WEAPON, "shambler/smack.wav", 1, 0.4);
 			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 				if (p.health > 0 && FlatDist(p.origin, self.origin) < 200 && FlatDir(self.origin, p.origin) * v_forward > -0.2 && fabs(p.origin_z - self.origin_z) < 90)
-					BW_Hit(p, 27, 460);
+					BW_Hit(p, 23, 460);
 		}
 		if (f >= 13)
 			Made_Next(0.8);
@@ -623,7 +623,7 @@ void Made_Think()
 		if (f == 1)
 			Mark(MARK_WAVE, self.origin - '0 0 22', 90, 0.8);
 		if (f == 9 || (f == 16 && (fed || self.md_stage)))
-			Made_Quake(self.origin - '0 0 22', 24, 92, 560);
+			Made_Quake(self.origin - '0 0 22', 21, 92, 560);
 		if (f >= 20)
 			Made_Next(0.9);
 		return;
@@ -655,7 +655,7 @@ void Made_Think()
 			particle(o, '0 0 2', 225, 10);
 			if (f % 5 == 3)
 				sound(self, CHAN_WEAPON, "shambler/sboom.wav", 1, 0.4);
-			Beam_Hurt(low, o, 34, 13, RES_STORM);
+			Beam_Hurt(low, o, 34, 11, RES_STORM);
 			return;
 		}
 		Made_Next(1);
@@ -670,8 +670,8 @@ void Made_Think()
 			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 				if (p.health > 0)
 				{
-					Bolt_Later(self, Made_Lead(p, 0.45), 25, 74, 0.8);
-					Bolt_Later(self, p.origin + [crandom() * 200, crandom() * 200, 0], 25, 74, 0.95);
+					Bolt_Later(self, Made_Lead(p, 0.45), 21, 74, 0.8);
+					Bolt_Later(self, p.origin + [crandom() * 200, crandom() * 200, 0], 21, 74, 0.95);
 				}
 		if (f > 30)
 			Made_Next(1);
@@ -696,7 +696,7 @@ void Made_Think()
 		}
 		if (f == 9)
 		{
-			e = Power_Thing(self, self.origin + self.bw_dir * 40, 24 * Threat_Blow(Threat()), Saw_Think, 0.05);
+			e = Power_Thing(self, self.origin + self.bw_dir * 40, 21 * Threat_Blow(Threat()), Saw_Think, 0.05);
 			setmodel(e, "progs/qdc_sawdisc.mdl");
 			setorigin(e, self.origin + self.bw_dir * 40);
 			e.scale = 1.5;
@@ -765,7 +765,7 @@ void Made_Think()
 			if (p.health > 0 && time > p.bw_next && FlatDist(p.origin, self.origin) < 74 && fabs(p.origin_z - self.origin_z) < 80)
 			{
 				p.bw_next = time + 0.8;
-				BW_Hit(p, 32, 520);
+				BW_Hit(p, 28, 520);
 			}
 		if (f > 26)
 			Made_Next(0.8);
@@ -802,7 +802,7 @@ void Made_Think()
 		{
 			self.ag_loosed = 1;
 			self.velocity = '0 0 0';
-			Made_Quake(self.origin - '0 0 20', 28, 132, (f > 24) ? 420 : 0);
+			Made_Quake(self.origin - '0 0 20', 24, 132, (f > 24) ? 420 : 0);
 			self.frame = 52;
 		}
 		if (d == 11 && f > (fed ? 58 : 34))

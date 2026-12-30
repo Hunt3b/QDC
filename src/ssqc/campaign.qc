@@ -577,7 +577,7 @@ void qdc_exit()
 }
 
 // ---------------------------------------------------------------------------
-// Checkpoints: a dead brazier that lights when you reach it.
+// Checkpoints: a dead brazier that lights when you reach it. Key: height = how near
 // ---------------------------------------------------------------------------
 void Checkpoint_Think()
 {
@@ -587,7 +587,7 @@ void Checkpoint_Think()
 		particle(self.origin + [crandom() * 8, crandom() * 8, 24], '0 0 4', 234, 6);
 		return;
 	}
-	entity p = Player_Near(self.origin, 90);
+	entity p = Player_Near(self.origin, self.height ? self.height : 90);
 	if (!p || self.trap_state)
 		return;
 	self.trap_state = 1;

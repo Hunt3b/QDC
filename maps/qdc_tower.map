@@ -6191,7 +6191,7 @@
 "origin" "1024 -935 -934"
 "qdc_to" "25"
 "message" "the Clints"
-"height" "30"
+"height" "46"
 }
 {
 "classname" "qdc_towerlift"
@@ -6574,6 +6574,7 @@
 {
 "classname" "qdc_checkpoint"
 "origin" "400 1584 1406"
+"height" "300"
 }
 {
 "classname" "qdc_sconce"

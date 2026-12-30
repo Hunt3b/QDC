@@ -94,5 +94,6 @@
 	save.qc
 	title.qc
 	client.qc
+	pilot.qc
 	world.qc
 #endlist
