@@ -51,6 +51,7 @@ entity Set_Create(float l);
 
 void Team_Print(string s);
 string Leg_Name(float l);
+void Tower_Skip(float n);       // tower.qc
 float Made_Bite(entity by);     // crake.qc
 float Set_Of(float l);        // sets.qc
 string Set_Piece(float l);
@@ -2420,6 +2421,11 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_bite" && cvar("sv_cheats") && Made_Bite(self))
 		return;           // (testing: a fifth of what the doctor made)
+	if (c == "qdc_storey" && cvar("sv_cheats") && place_num == PLACE_TOWER)
+	{
+		Tower_Skip(stof(argv(1)));       // (testing: 1 the lift, 2 the climb, 3 the roof)
+		return;
+	}
 	if (c == "qdc_goto" && cvar("sv_cheats"))
 	{
 		// Testing: stand in front of the nth thing of a class, or with a model:

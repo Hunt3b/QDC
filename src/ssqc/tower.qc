@@ -552,6 +552,39 @@ void qdc_towerlift()
 	self.nextthink = time + 1.5;
 }
 
+// Testing: everybody goes to a part of it
+void Tower_Skip(float n)
+{
+	entity e, nx;
+	if (scene_since || boss)
+		return;
+	if (n == 1)
+	{
+		if (tower_lift.trap_state > LIFT_READY)
+			return;
+		for (e = find(world, classname, "enemy"); e; e = nx)
+		{
+			nx = find(e, classname, "enemy");
+			if (Area_At(e.origin) == TOWER_IN)
+				Tower_Kill(e);
+		}
+		for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+			if (e.health > 0 && e.qdc_class)
+				Tower_Put(e, tower_lift.origin + [crandom() * 120, crandom() * 100, 0]);
+		return;
+	}
+	tower_lift.trap_state = LIFT_OUT;
+	tower_lift.think = SUB_Null;
+	tower_lift.nextthink = 0;
+	lift_h = lift_v = lift_door = 0;
+	storm_want = 0.3;
+	Tower_Move("door", FALSE);
+	if (n == 3)
+		for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+			if (e.health > 0 && e.qdc_class)
+				Tower_Put(e, [300 + random() * 100, 250 + crandom() * 60, TOWER_TOP + 26]);
+}
+
 float tower_next;
 void Tower_Frame()
 {

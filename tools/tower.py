@@ -181,6 +181,7 @@ class Tower:
                 self.box(0, u, u + 14, 0, 10, Z0, Z0 + 170, PILLAR, to=self.detail)
             self.box(0, -650, -486, 0, 12, Z0 + 170, Z0 + 188, TRIM, to=self.detail)
             self.box(0, -632, -504, -DEEP, -DEEP + 8, Z0, Z0 + 170, "qdc_black", to=self.detail)
+            self.box(0, -632, -504, -40, -8, Z0, Z0 + 170, "clip")          # (nobody goes back in)
             self.lamp(0, -568, -60, Z0 + 130, 260, "1 0.8 0.5")
             a = -504
         for o in sorted(openings, key=lambda o: o["a"]):
