@@ -387,7 +387,7 @@ void Set_Credits(vector o, float wide, float u)
 		case 0: t = "QDC"; s = "Code, art and music: MIT licence, copyright (c) 2026 QDC contributors."; break;
 		case 1: t = "Engine"; s = "FTEQW by the FTE team, GNU GPL version 2. The shader for moving lights is adapted from it, under the same licence."; break;
 		case 2: t = "Wall and floor textures"; s = "Based on LibreQuake, copyright (c) 2019-2023 contributors to the LibreQuake project. BSD licence."; break;
-		case 3: t = "Lettering"; s = "Barlow Semi Condensed, copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1."; break;
+		case 3: t = "Lettering"; s = "Barlow Semi Condensed, copyright 2017 The Barlow Project Authors. On the map of the country, IM Fell English, copyright 2010 Igino Marini. SIL Open Font License 1.1."; break;
 		case 4: t = "Voices"; s = "Made with the speech synthesiser Kokoro. They are nobody's real voice."; break;
 		case 5: t = "Quake"; s = "QDC is an unofficial fan mod. Quake is a trademark of id Software. QDC is not made, checked or supported by id Software, and contains none of its game files."; break;
 		}

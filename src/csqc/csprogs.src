@@ -49,11 +49,14 @@
 	quests.qc
 	clock.qc
 	minimap.qc
+	worldmapdata.qc
+	worldmap.qc
 	ceiling.qc
 	glow.qc
 	air.qc
 	crake.qc
 	signs.qc
+	legend.qc
 	fire.qc
 	fog.qc
 	water.qc
