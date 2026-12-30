@@ -8,9 +8,9 @@
 #define AREA_SHADER 10           // boxes the shaders have room for
 
 float area_in[AREA_MAX];         // how far each area has come out of the dark
-#define TRIM_FIRST (AREA_SHADER * 2 + 1)
-#define TRIM_LAST (TRIM_FIRST + 24)
-string area_sent[50];            // what the shaders were last told (trim.qc uses the rest)
+#define TRIM_FIRST (AREA_SHADER + 5)      // (the areas, how far out of the dark, how many)
+#define TRIM_LAST (TRIM_FIRST + 30)
+string area_sent[60];            // what the shaders were last told (trim.qc uses the rest)
 void Trim_Update();              // trim.qc
 float Trim_Gone(vector p);
 float tr_ready;
@@ -24,16 +24,25 @@ void Storeys_Init()
 	cvar_set("qdc_areas", "0");
 	for (i = 0; i < AREA_SHADER; i++)
 	{
-		registercvar(sprintf("qdc_area_lo%d", i), "0 0 0");
-		registercvar(sprintf("qdc_area_hi%d", i), "0 0 0");
+		registercvar(sprintf("qdc_area%d", i), "0 0 0");
 	}
-	for (i = 0; i < 24; i++)
+	for (i = 0; i < 4; i++)
+		registercvar(sprintf("qdc_areain%d", i), "0 0 0");
+	for (i = 0; i < 30; i++)
 	{
 		registercvar(sprintf("qdc_trim%d", i), "0 0 0");
 	}
 	registercvar("qdc_trims", "0");
+	registercvar("qdc_area_wet", "0");
+	cvar_set("qdc_area_wet", "0");
 	cvar_set("qdc_trims", "0");
 	area_begun = tr_ready = 0;
+}
+
+float area_dim[12];
+float Box_Pack(float lo, float hi)
+{
+	return bound(0, floor(lo) + 1024, 4095) + bound(0, ceil(hi) + 1024, 4095) * 4096;
 }
 
 void Storeys_Send(float n, string name, string v)
@@ -62,7 +71,7 @@ void Storeys_Update()
 		return;
 	if (cam_first || !bits)
 	{
-		Storeys_Send(AREA_SHADER * 2, "qdc_areas", "0");
+		Storeys_Send(AREA_SHADER, "qdc_areas", "0");
 		Storeys_Send(TRIM_LAST, "qdc_trims", "0");
 		return;
 	}
@@ -78,11 +87,14 @@ void Storeys_Update()
 			if ((a == own) == pass || area_in[a] <= 0)
 				continue;
 			vector lo = area_lo[i], hi = area_hi[i];
-			Storeys_Send(n * 2, sprintf("qdc_area_lo%d", n), sprintf("%.3f %d %d", lo_x + 0.9 * area_in[a], lo_y, lo_z));
-			Storeys_Send(n * 2 + 1, sprintf("qdc_area_hi%d", n), sprintf("%d %d %d", hi_x, hi_y, hi_z));
+			// (both ends in one number: a shader can only look at 64 cvars)
+			Storeys_Send(n, sprintf("qdc_area%d", n), sprintf("%d %d %d", Box_Pack(lo_x, hi_x), Box_Pack(lo_y, hi_y), Box_Pack(lo_z, hi_z)));
+			area_dim[n] = area_in[a];
 			n++;
 		}
-	Storeys_Send(AREA_SHADER * 2, "qdc_areas", ftos(n));
+	for (i = 0; i < 4; i++)
+		Storeys_Send(AREA_SHADER + 1 + i, sprintf("qdc_areain%d", i), sprintf("%.2f %.2f %.2f", area_dim[i * 3], area_dim[i * 3 + 1], area_dim[i * 3 + 2]));
+	Storeys_Send(AREA_SHADER, "qdc_areas", ftos(n));
 	Trim_Update();
 }
 
