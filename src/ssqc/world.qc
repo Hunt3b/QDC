@@ -107,6 +107,11 @@ void worldspawn()
 	}
 	if (place_num == PLACE_MARROW)
 		Deeds_Set(deeds | DEED_MARROW);
+	// Who comes back to the burnt country finds the castle shut up again, and has to go in from
+	// below (Keep_Open in ash.qc). It stays open for those who come out of the cellars or the
+	// hall, or up out of a hole.
+	if (place_num == PLACE_ASH && came_from != PLACE_UNDER && came_from != PLACE_HALLS && came_from < DELVE_CAME)
+		Deeds_Set(deeds - (deeds & (DEED_UNDER | DEED_HALLS)));
 	team_lives = autocvar_qdc_lives + party_size - 1;
 	named_left = 1 + (random() < 0.5);
 	Nem_Level();

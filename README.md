@@ -6,6 +6,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 - **The lift in the tower is a real fight now.** More of them come out of the doors, more again for every hero in the team, somebody leads each lot, and the next lot doesn't wait until you have finished the last.
 - **What waits on the roof hits harder** and rests less, and now and then it doesn't stop at one blow.
+- **The dragon's castle shuts its doors behind you.** Each time you come back to the Scorched March, from another place, from the dragon or from a saved game, the great door is barred again: go in below, up through the cellars, and through the hall. Coming out of the cellars or the hall for a breath leaves it open.
 
 **New in round 57:**
 
