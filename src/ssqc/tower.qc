@@ -230,7 +230,7 @@ void Leap_Think()
 	self.nextthink = time + 0.25;
 	sound(self, CHAN_BODY, (self.lp_high > 200) ? "shambler/smack.wav" : "player/land2.wav", 1, 0.6);
 	particle(at - '0 0 20', '0 0 2', 10, 40);
-	if (self.qdc_elite)
+	if (self.qdc_elite && self.lp_high < 30)      // (the big one)
 	{
 		Team_Shake(at, 900, 0.6);
 		entity p;
@@ -309,25 +309,34 @@ float Wave_Ring(float w)
 	return RING_ALL;
 }
 
+float Made_Proud();              // crake.qc
 // Everybody in a wave. z: how high the doors are over the platform now
 void TLift_Wave(float w, float z)
 {
-	float i, n = 0, side, more = party_size - 1;
-	float m[14];
+	float i, n = 0, side, strong = Made_Proud(), more = floor((party_size - 1) * 2 + 3 * strong), k;
+	float m[24];
 	vector from, to;
-	for (i = 0; i < 14; i++)
+	for (i = 0; i < 24; i++)
 		m[i] = 0;
 	switch (w)
 	{
-	case 1: m[0] = MON_ZOMBIE; m[1] = MON_KNIGHT; m[2] = MON_KNIGHT; m[3] = MON_ZOMBIE; n = 4; break;
-	case 2: m[0] = MON_HUSK; m[1] = MON_HUSK; m[2] = MON_KNIGHT; m[3] = MON_ENFORCER; n = 4; break;
-	case 3: m[0] = MON_SCRAG; m[1] = MON_SCRAG; m[2] = MON_SCRAG; n = 3; break;
-	case 4: m[0] = MON_KNIGHT; m[1] = MON_FIEND; m[2] = MON_ZOMBIE; m[3] = MON_HUSK; m[4] = MON_KNIGHT; n = 5; break;
-	case 5: m[0] = MON_ZOMBIE; m[1] = MON_ZOMBIE; m[2] = MON_ENFORCER; m[3] = MON_ENFORCER; m[4] = MON_HUSK; n = 5; break;
-	case 6: m[0] = MON_OGRE; m[1] = MON_KNIGHT; m[2] = MON_KNIGHT; m[3] = MON_HUSK; m[4] = MON_HUSK; n = 5; break;
+	case 1: m[0] = MON_KNIGHT; m[1] = MON_KNIGHT; m[2] = MON_ZOMBIE; m[3] = MON_KNIGHT; m[4] = MON_HUSK; m[5] = MON_ZOMBIE; n = 6; break;
+	case 2: m[0] = MON_ENFORCER; m[1] = MON_HUSK; m[2] = MON_KNIGHT; m[3] = MON_ENFORCER; m[4] = MON_HUSK; m[5] = MON_KNIGHT; n = 6; break;
+	case 3: m[0] = MON_SCRAG; m[1] = MON_SCRAG; m[2] = MON_SCRAG; m[3] = MON_SCRAG; m[4] = MON_SCRAG; n = 5; break;
+	case 4: m[0] = MON_FIEND; m[1] = MON_KNIGHT; m[2] = MON_FIEND; m[3] = MON_HUSK; m[4] = MON_KNIGHT; m[5] = MON_ZOMBIE; m[6] = MON_HUSK; n = 7; break;
+	case 5: m[0] = MON_ENFORCER; m[1] = MON_ENFORCER; m[2] = MON_FIEND; m[3] = MON_ENFORCER; m[4] = MON_ZOMBIE; m[5] = MON_HUSK; m[6] = MON_ZOMBIE; n = 7; break;
+	case 6: m[0] = MON_OGRE; m[1] = MON_KNIGHT; m[2] = MON_KNIGHT; m[3] = MON_ENFORCER; m[4] = MON_HUSK; m[5] = MON_HUSK; n = 6; break;
 	}
-	for (i = 0; i < more && n < 13; i++)
-		m[n++] = (w == 3) ? MON_SCRAG : ((i & 1) ? MON_ZOMBIE : MON_KNIGHT);
+	if (party_size < 2)
+	{
+		n--;                         // (one fewer for a hero alone)
+		more = floor(2 * strong);
+	}
+	for (i = 0; i < more && n < 18; i++)
+	{
+		k = (i + w) % 4;
+		m[n++] = (w == 3) ? MON_SCRAG : ((k == 0) ? MON_ZOMBIE : ((k == 1) ? MON_KNIGHT : ((k == 2) ? MON_HUSK : ((w > 3) ? MON_FIEND : MON_ENFORCER))));
+	}
 	for (i = 0; i < n; i++)
 	{
 		side = (i & 1) ? 1 : -1;
@@ -341,9 +350,9 @@ void TLift_Wave(float w, float z)
 		if (w == 3)
 		{
 			// Up from below, all round the edge
-			from = [LIFT_X + side * 380, LIFT_Y - 200 + i * 90, -420];
-			to = [LIFT_X + side * 230, LIFT_Y - 120 + i * 60, 40];
-			Tower_Leap(m[i], from, to, i * 0.5, 1.3, 90, 0);
+			from = [LIFT_X + side * 380, LIFT_Y - 200 + (i % 5) * 90, -420 - floor(i / 5) * 60];
+			to = [LIFT_X + side * 230, LIFT_Y - 120 + (i % 5) * 60, 40 + floor(i / 5) * 40];
+			Tower_Leap(m[i], from, to, i * 0.35, 1.3, 90, 0);
 			continue;
 		}
 		if (Wave_Ring(w) == RING_SIDES || (Wave_Ring(w) == RING_ALL && i % 4 > 1))
@@ -356,7 +365,7 @@ void TLift_Wave(float w, float z)
 			from = [LIFT_X + side * 170 + crandom() * 20, 1034, z + 26];
 			to = [LIFT_X + side * (90 + random() * 130), LIFT_Y + 90 - random() * 130, 26];
 		}
-		Tower_Leap(m[i], from, to, 0.2 + floor(i / 2) * 0.75 + (i & 1) * 0.2, 0.62, 46, 0);
+		Tower_Leap(m[i], from, to, 0.2 + floor(i / 2) * 0.75 + (i & 1) * 0.2, 0.62, 46, !i && w > 1);       // the first of them leads the rest
 	}
 }
 
@@ -498,7 +507,7 @@ void TLift_Think()
 		if (lift_door || time < self.lf_until)
 			return;
 		n = Tower_Alive(TOWER_LIFT);
-		if (n > ((self.lf_wave >= LIFT_WAVES) ? 0 : 1))
+		if (n > ((self.lf_wave >= LIFT_WAVES) ? 0 : 2))      // the next lot doesn't wait for the last two
 			return;
 		self.lf_wave += 1;
 		self.lf_sent = FALSE;

@@ -166,9 +166,11 @@ void Made_Roar(float loud)
 }
 
 // Everybody round this spot who hasn't jumped
+#define MADE_HARDER 1.12
+void Made_Hit(entity p, float dmg, float knock) { BW_Hit(p, dmg * MADE_HARDER, knock); }
 void Made_Quake(vector o, float dmg, float r, float ring)
 {
-	HF_Slam(o, dmg, r);
+	HF_Slam(o, dmg * MADE_HARDER, r);
 	if (ring)
 		Bell_Ring(self, o + '0 0 4', dmg * 0.7, ring);
 }
@@ -257,7 +259,10 @@ vector Made_Lead(entity t, float secs)
 void Made_Next(float rest)
 {
 	self.ag_loosed = 0;
-	self.bw_next = time + rest * ((time < self.md_fed) ? 0.5 : 1) * (1 - 0.35 * Made_Proud());
+	self.bw_next = time + rest * ((time < self.md_fed) ? 0.5 : 0.85) * (1 - 0.4 * Made_Proud());
+	// Now and then it doesn't stop at one, and more often the less there is left of it
+	if (random() < 0.1 + 0.05 * self.md_stage + 0.1 * Made_Proud())
+		self.bw_next = time;
 	Made_Set(MST_WALK);
 }
 
@@ -622,7 +627,7 @@ void Made_Think()
 		if (floor(f * 0.8) % 4 == 0 && floor((f - 1) * 0.8) % 4 != 0)
 			sound(self, CHAN_BODY, "qdc/tread.ogg", 0.8, 0.5);
 		if (d > 70)
-			Made_Stride(t.origin, (7.5 + self.md_stage + fed * 5) * autocvar_qdc_enemy_speed);
+			Made_Stride(t.origin, (8.5 + self.md_stage + fed * 5) * autocvar_qdc_enemy_speed);
 		else
 			Mon_Face();
 		if (time > self.bw_next)
@@ -665,7 +670,7 @@ void Made_Think()
 			sound(self, CHAN_WEAPON, "shambler/smack.wav", 1, 0.4);
 			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 				if (p.health > 0 && FlatDist(p.origin, self.origin) < 200 && FlatDir(self.origin, p.origin) * v_forward > -0.2 && fabs(p.origin_z - self.origin_z) < 90)
-					BW_Hit(p, 23, 460);
+					Made_Hit(p, 23, 460);
 		}
 		if (f >= 13)
 			Made_Next(0.8);
@@ -796,7 +801,7 @@ void Made_Think()
 				if (p.health > 0 && FlatDist(p.origin, self.origin) < MADE_BURST && fabs(p.origin_z - self.origin_z) < 120)
 				{
 					hit_kind = RES_STORM;
-					BW_Hit(p, 33, 480);
+					Made_Hit(p, 33, 480);
 				}
 			Bell_Ring(self, self.origin - '0 0 18', 16, 620);
 		}
@@ -856,7 +861,7 @@ void Made_Think()
 			if (p.health > 0 && time > p.bw_next && FlatDist(p.origin, self.origin) < 74 && fabs(p.origin_z - self.origin_z) < 80)
 			{
 				p.bw_next = time + 0.8;
-				BW_Hit(p, 28, 520);
+				Made_Hit(p, 28, 520);
 			}
 		if (f > 26)
 			Made_Next(0.8);
