@@ -369,6 +369,7 @@ void Plan_Rooms()
 			if (is != sort || (is && (links & kit_mask[r]) != links))
 				continue;
 			float s = room_dealt[r] * 4 + Rnd() * 3;
+			if (kit_deep[r] && !room_dealt[r]) s -= 1.2;
 			// better no blind alleys
 			if (is == 1)
 				s += 3 * bitcount(kit_mask[r] - links);

@@ -1,7 +1,7 @@
 place|L|The Lychgate|hall cloister|ppP|flank:totem north:candles
 place|A|The Congregation|colonnade nave|pppppPP;uuuuuuuU*;ppppppP*|rows:kneeler flank:candles north:downcross
 place|Y|The Lady Chapel|altar cloister|yyyyyYY*;zzzzzzP*|north:altar sides:kneeler flank:candles
-place|P|The Nave, Flooded|flooded canal causeway|zzzzzzzZ*;cccccccC*;sssssYY|sides:statue flank:fungus north:downcross
+place|P|The Nave, Flooded|flooded canal causeway river|zzzzzzzZ*;cccccccC*;sssssYY|sides:statue flank:fungus north:downcross
 place|O|The Font|pool well islands|ccccccCC;ppppppP*;uuuuuuS*|mid:font sides:kneeler flank:totem
 place|H|The Refectory|cloister colonnade|ppppppP*;zzzzzzPP|rows:feast flank:candles north:cauldron
 place|B|The Bell Rope|well hall|uuuuuuU*;yyyyyPP|hang:hooks north:totem sides:fungus

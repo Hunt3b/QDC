@@ -937,14 +937,14 @@ class Piece(Level):
                     top = -34 if self.deep > 200 else -28
                     self.spout(a, b, c, top, 14)
                     self.sheet(a, b, c, -self.deep - 3, top - 2, 9)
-                    self.ents.append(("light", ((a + c) / 2, b - 70, -self.deep * .55), dict(light=t["hazard_light"] * 1.5, _color=t["hazard_color"])))
+                    self.ents.append(("light", ((a + c) / 2, b - 70, -self.deep * .55), dict(light=max(t["hazard_light"], 210) * 1.7, _color=t["hazard_color"])))
                     n += 1
                 x += max(run, 1)
         for y in range(self.h):
             for x in range(self.w):
                 if self.at(x, y) == HAZARD and (x + 2 * y) % 5 == 0:
                     px, py, _ = self.pos(x, y)
-                    self.ents.append(("light", (px, py, 50 - self.deep), dict(light=t["hazard_light"] * 1.4, _color=t["hazard_color"])))
+                    self.ents.append(("light", (px, py, 50 - self.deep), dict(light=max(t["hazard_light"], 190) * 1.5, _color=t["hazard_color"])))
 
     def spouts(self):
         """The flooded rooms fill from the two corners at the back: those walls are always there."""
