@@ -1,6 +1,6 @@
 // camera.qc
-// Fixed-angle overhead camera, like Diablo 2: it never rotates and stays
-// centred on your character.
+// Fixed-angle overhead camera, like Diablo 2: it stays centred on your character and
+// never rotates, but for Quake's own level, where it has four sides to look from (turn.qc).
 //
 // A wall between the camera and you opens round you: QDC's wall shader does it
 // (qdc/glsl/defaultwall.glsl). Floors, crates and monsters never fade. Quake
@@ -26,7 +26,10 @@ var float autocvar_qdc_fp = 0;            // 1 = first person
 var float autocvar_qdc_fp_fov = 95;
 var float autocvar_qdc_fp_sens = 1;       // how fast the mouse turns the view
 
+var float autocvar_qdc_cam_turn = 1;      // it turns by itself in Quake's own level
+
 vector cam_origin;
+var float cam_yaw = 90;      // which way is up on the screen: 90 = north
 float cam_focus_z;           // smoothed height the camera looks at
 vector player_org;         // feet-ish position of our player
 float cam_pull;              // 0 to 1: stepped back for a boss
@@ -36,6 +39,8 @@ float cam_floor;             // height of the floor the hero stands on
 float cut_sent;              // last settings given to the wall shader
 
 void Storeys_Init();             // storeys.qc
+void Turn_Init();                // turn.qc
+void Turn_Update();
 float Area_Hidden(vector p);
 void Camera_Init()
 {
@@ -49,6 +54,7 @@ void Camera_Init()
 	registercvar("qdc_seen_high", "0");
 	registercvar("qdc_cut_open", "0");
 	Storeys_Init();
+	Turn_Init();
 }
 float shake;               // current shake strength, 0..1, decays quickly
 float flash_alpha;         // full-screen hit flash
@@ -177,7 +183,8 @@ void Camera_Update(float w, float h)
 		return;
 	}
 
-	vector ang = [autocvar_qdc_cam_pitch, 90, 0];   // yaw 90: up on screen is north (+Y)
+	Turn_Update();
+	vector ang = [autocvar_qdc_cam_pitch, cam_yaw, 0];   // yaw 90: up on screen is north (+Y)
 	makevectors(ang);
 
 	// The camera follows height lazily, so a jump reads as the hero leaving
@@ -200,7 +207,7 @@ void Camera_Update(float w, float h)
 			cam_pull = pull;
 	}
 	float ease = cam_pull * cam_pull * (3 - 2 * cam_pull), dist = autocvar_qdc_cam_dist * (1 + 0.28 * ease);
-	vector focus = [player_org_x, player_org_y + 70 * ease, cam_focus_z + 16];
+	vector focus = [player_org_x, player_org_y, cam_focus_z + 16] + [v_forward_x, v_forward_y, 0] * (70 * ease / max(0.1, cos(autocvar_qdc_cam_pitch * M_PI / 180)));
 	cam_origin = focus - v_forward * dist;
 	if (shake && autocvar_qdc_shake)
 		cam_origin = cam_origin + (v_right * crandom() + v_up * crandom()) * shake * 7 * autocvar_qdc_shake;
@@ -236,7 +243,8 @@ vector Camera_ScreenToWorld(vector scr)
 	vector dir = normalize(unproject([scr_x, scr_y, 0.9]) - near);
 	// Start where the ray enters what is drawn: level with the hero, or just
 	// above the floor if it gets that low first.
-	float t = (player_org_y - 10 - cam_origin_y) / max(0.05, dir_y);
+	vector ahead = [cos(cam_yaw * M_PI / 180), sin(cam_yaw * M_PI / 180), 0];
+	float t = ((player_org - cam_origin) * ahead - 10) / max(0.05, dir * ahead);
 	if (dir_z < -0.05)
 		t = min(t, (cam_origin_z - cam_floor - 48) / -dir_z);
 	vector start = cam_origin + dir * t;

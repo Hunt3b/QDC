@@ -1,0 +1,204 @@
+// turn.qc
+// The four sides the camera can look from in Quake's own level (shared/areas.qc). When the
+// hero comes into an area the camera turns to the side from which the least of its floor is
+// behind something, and stays there until the next one. It doesn't turn in a fight, nor while
+// a mouse button is held: the pointer would slide over the floor. A key turns it by hand, and
+// then it stays so for that area. QDC's own maps were built to be seen from the south.
+#define TURN_TIME 0.9            // how long a turn takes
+#define TURN_CALM 2              // how long after the last blow
+#define TURN_SPOTS 160
+#define TURN_GAIN 0.05           // how much more has to be seen, for a turn to be worth it
+
+float Hunters_Near(float far);   // signs.qc
+float mouse1_down, mouse2_down;  // input.qc
+
+float tn_seen[AREA_MAX * 4];     // of each area, from each side: how much of the floor is in sight
+float tn_known[AREA_MAX];
+float tn_area, tn_since;         // where the hero is, and since when
+float tn_done;                   // the area it has turned for
+float tn_hand;                   // it was turned by hand
+float tn_from, tn_to, tn_at;     // the turn that is going on
+float tn_fight, tn_hp, tn_hits;
+float tn_keysx, tn_keysy, tn_keysyaw;
+vector tn_spot[TURN_SPOTS];
+
+void Turn_Init()
+{
+	float i;
+	cam_yaw = tn_from = tn_to = tn_keysyaw = 90;
+	tn_area = tn_done = -1;
+	tn_hand = tn_at = tn_fight = tn_since = 0;
+	for (i = 0; i < AREA_MAX; i++)
+		tn_known[i] = FALSE;
+}
+
+// Is this spot behind something of its own area, seen from there?
+float Turn_Covered(vector p, vector from, float area)
+{
+	vector dir = normalize(p - from);
+	float i;
+	for (i = 0; i < 12; i++)
+	{
+		traceline(from, p, MOVE_NOMONSTERS, world);
+		if (trace_fraction >= 1 || trace_allsolid)
+			return FALSE;
+		vector front = trace_endpos + trace_plane_normal * 2;
+		if (trace_plane_normal * dir < 0 && Area_At(front) == area && !Trim_Gone(trace_endpos))
+		{
+			float in = pointcontents(front);
+			if (in != CONTENT_SOLID && in != CONTENT_SKY)
+				return TRUE;
+		}
+		from = trace_endpos + dir * 3;
+		if ((p - from) * dir < 4)
+			return FALSE;
+	}
+	return FALSE;
+}
+
+// Look at an area from all four sides
+void Turn_Learn(float area)
+{
+	float b, n = 0, x, y, i, k, wide = 48;
+	tn_known[area] = TRUE;
+	// Places to stand in it
+	for (; wide < 400; wide *= 1.4)
+	{
+		n = 0;
+		for (b = 0; b < area_boxes && n < TURN_SPOTS; b++)
+		{
+			if (area_of[b] != area)
+				continue;
+			vector lo = area_lo[b], hi = area_hi[b];
+			for (x = lo_x + 20; x < hi_x && n < TURN_SPOTS; x += wide)
+				for (y = lo_y + 20; y < hi_y && n < TURN_SPOTS; y += wide)
+				{
+					vector o = [x, y, hi_z - 1];
+					for (i = 0; i < 80 && o_z > lo_z && n < TURN_SPOTS; i++)
+					{
+						if (pointcontents(o) != CONTENT_EMPTY)
+						{
+							o_z -= 16;
+							continue;
+						}
+						traceline(o, [x, y, lo_z], MOVE_NOMONSTERS, world);
+						if (trace_fraction >= 1)
+							break;
+						vector at = trace_endpos + '0 0 24';
+						if (trace_plane_normal_z > 0.7 && o_z - trace_endpos_z > 56 && pointcontents(trace_endpos + '0 0 2') == CONTENT_EMPTY)
+							tn_spot[n++] = at;
+						o_z = trace_endpos_z - 8;
+					}
+				}
+		}
+		if (n < TURN_SPOTS)
+			break;
+	}
+	float down = autocvar_qdc_cam_pitch * M_PI / 180;
+	for (k = 0; k < 4; k++)
+	{
+		float seen = 0;
+		vector back = [-cos(k * M_PI / 2) * cos(down), -sin(k * M_PI / 2) * cos(down), sin(down)] * 800;
+		for (i = 0; i < n; i++)
+			seen += !Turn_Covered(tn_spot[i], tn_spot[i] + back, area);
+		tn_seen[area * 4 + k] = n ? seen / n : 1;
+	}
+	dprint(sprintf("turn: area %g, %g spots, seen looking east %.2f north %.2f west %.2f south %.2f\n", area, n, tn_seen[area * 4], tn_seen[area * 4 + 1], tn_seen[area * 4 + 2], tn_seen[area * 4 + 3]));
+}
+
+// Which way to look there: as it is now, unless another side shows clearly more
+float Turn_Best(float area)
+{
+	float k, now = floor(anglemod(tn_to + 1) / 90), best = now;
+	if (!tn_known[area])
+		Turn_Learn(area);
+	// (from the south if there is nothing in it, for that is what everybody is used to)
+	if (tn_seen[area * 4 + 1] >= tn_seen[area * 4 + now])
+		best = 1;
+	for (k = 0; k < 4; k++)
+		if (tn_seen[area * 4 + k] > tn_seen[area * 4 + best] + ((best == now || best == 1) ? TURN_GAIN : 0))
+			best = k;
+	return best * 90;
+}
+
+void Turn_Go(float yaw)
+{
+	if (yaw == tn_to)
+		return;
+	tn_from = cam_yaw;
+	tn_to = yaw;
+	tn_at = time;
+	dprint(sprintf("turn: area %g, %g to %g, hero at %v\n", tn_area, tn_from, yaw, player_org));
+}
+
+void Turn_Key()
+{
+	if (!areas_n || cam_first)
+		return;
+	tn_hand = TRUE;
+	Turn_Go(anglemod(tn_to + 90));
+}
+
+// The way the keys go, on this screen. Keys that are held go on the same way while the camera
+// turns, or the hero would walk in a bend.
+vector Turn_Way(float ahead, float right)
+{
+	if (ahead != tn_keysx || right != tn_keysy)
+	{
+		tn_keysx = ahead;
+		tn_keysy = right;
+		tn_keysyaw = tn_to;
+	}
+	float a = tn_keysyaw * M_PI / 180;
+	return normalize([cos(a) * ahead + sin(a) * right, sin(a) * ahead - cos(a) * right, 0]);
+}
+
+void Turn_Update()
+{
+	if (!areas_n)
+	{
+		cam_yaw = 90;
+		return;
+	}
+	float hp = getstatf(STAT_HEALTH), hits = getstatf(STAT_QDC_HITCOUNT), a, k;
+	if (hp < tn_hp || hits != tn_hits || lock_ent || Hunters_Near(700))
+		tn_fight = time;
+	tn_hp = hp;
+	tn_hits = hits;
+	if (!tr_ready || player_org == '0 0 0')
+		return;
+
+	float put = (vlen(player_org - cam_was) > 200);           // they came, or were put somewhere else
+	a = Area_At(player_org + '0 0 22');
+	if (a != tn_area && a >= 0)
+	{
+		tn_area = a;
+		tn_since = time;
+		if (autocvar_qdc_cam_turn)
+			tn_hand = FALSE;
+	}
+	if (!tn_hand && tn_area >= 0)
+	{
+		if (!autocvar_qdc_cam_turn)
+			Turn_Go(90);
+		else if (tn_done != tn_area)
+		{
+			if (put || tn_done < 0)
+			{
+				Turn_Go(Turn_Best(tn_area));
+				tn_at = -10;
+				tn_done = tn_area;
+			}
+			else if (time > tn_since + 0.5 && time > tn_fight + TURN_CALM && !mouse1_down && !mouse2_down && hp > 0)
+			{
+				Turn_Go(Turn_Best(tn_area));
+				tn_done = tn_area;
+			}
+		}
+	}
+	else
+		tn_done = tn_area;
+	k = bound(0, (time - tn_at) / TURN_TIME, 1);
+	k = k * k * (3 - 2 * k);
+	cam_yaw = (k >= 1) ? tn_to : tn_from + (anglemod(tn_to - tn_from + 180) - 180) * k;
+}

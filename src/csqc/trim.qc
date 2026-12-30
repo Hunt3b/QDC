@@ -307,7 +307,7 @@ void Trim_Update()
 			vector a = tr_lo[i], b = tr_hi[i];
 			if (area_in[tr_area[i]] <= 0)
 				continue;
-			float near = (player_org_x > a_x - 450 && player_org_x < b_x + 450 && player_org_y > a_y - 350 && player_org_y < b_y + 500);
+			float near = (player_org_x > a_x - 500 && player_org_x < b_x + 500 && player_org_y > a_y - 500 && player_org_y < b_y + 500);
 			if (near == pass)
 				continue;
 			// (both ends in one number, for a shader can only look at 64 cvars)
