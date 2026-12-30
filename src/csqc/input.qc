@@ -197,6 +197,7 @@ float Input_Key(float k)
 }
 
 float Title_Key(float k, float c);      // title.qc
+float ti_ctrl;                          // Ctrl is down, on the title screen
 float Panel_Key(float k, float c);      // panel.qc
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
@@ -264,7 +265,12 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 			return TRUE;
 		}
 		return Input_Key(scanx);
+	case IE_FOCUS:
+		ti_ctrl = FALSE;            // it may be let go of in another window
+		return FALSE;
 	case IE_KEYUP:
+		if (scanx == K_LCTRL || scanx == K_RCTRL)
+			ti_ctrl = FALSE;
 		if (scanx == K_MOUSE1)
 		{
 			mouse1_down = press_open = fish_hold = FALSE;
@@ -457,9 +463,11 @@ void Input_Frame()
 		}
 	}
 
-	if (mouse1_down && !press_open && !lock_ent && !ctrl_down && !keys_fight)
+	float going = (mouse1_down && !press_open && !lock_ent && !ctrl_down && !keys_fight);
+	vector goal = Views_Hold(going, cursor_world);
+	if (going)
 	{
-		dest = cursor_world;
+		dest = goal;
 		has_dest = TRUE;
 	}
 

@@ -9,8 +9,14 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **The Weathering** has two gorges, a stone bridge, a rope bridge and four of logs.
 - **The Tithewood**: the drowned lake lies under a cliff, with water coming down on both sides of the chapel door, and there are footbridges over the beck.
 - **The Scorched March**: the moat is deep, and it isn't water.
-- **The camera swings round** where there is something to see, for each player on their own. The settings (**O**, View, "Camera moves by itself") switch it off.
+- **Somebody has moved in on the crag in the Clints.** There is a light at the top of it now, a sign beside the door, and a storm that never leaves. It is a long way up. Take a friend, and something sharp: what you can cut off up there, you can keep.
+- **The dungeons go down.** All fifteen have rooms round a chasm now, with bridges over it and something pouring down the walls, and flooded halls that fill from the back.
+- **If it glows or bubbles, it hurts.** Lava, slime, brine, blood and the rest of them bubble and have a bright line of light all along the bank, below ground and in the open. Water that is safe to stand in is calm, and you see the bottom. The maps go by it too: what hurts has the color of its glow, and safe water is blue. The two pools in some of the Cellarage's caves looked like brine and never were, so they are water now.
+- **The camera swings round** where there is something to see, and in the big rooms below ground it draws back and turns, for each player on their own. The settings (**O**, View, "Camera moves by itself") switch it off.
+- **Paste to join.** Copy the room name or address your friend sent, choose **Join a friend** and press **Ctrl+V** (or click **Paste**). You can copy the whole message: the game picks the address out of it. **Ctrl+C** copies what is in the box.
+- **Back to the main menu while you wait for the host.** Click it, or press **Escape**. The host sees at once that you have gone, and doesn't wait for you.
 - Your saves and quests are as they were: everybody and every door is where you left them.
+- **At the ropes in the Grike the camera comes round**, so that you swing across the screen and see where you will land. A key or button you are holding goes on the way it went. The same setting as above switches it off.
 
 **New in round 52:**
 
@@ -810,6 +816,8 @@ To rebuild after an edit:
 - Textures come from LibreQuake (BSD licence, see
   `maps\LICENSE-LibreQuake-textures.txt`). The repository contains no files from
   id Software's Quake data; the other monsters and all sounds come from your own copy.
+
+Liquids go by their names. What begins with `*lava` or `*slime` hurts, and gets its bubbles from `qdc/glsl/qdc_harm.glsl` (one block for each name in `qdc/scripts/qdc_water.shader`) and the light along its bank from `src/csqc/harm.qc`. Everything else is water, which is safe and must look it.
 
 ## Notes and known limits
 

@@ -51,6 +51,14 @@ void Title_Player()
 	self.velocity = '0 0 0';
 }
 
+// Somebody went back to their own title screen, or lost the connection: nobody waits for
+// them, and they are not one of the party when the host sets off.
+void Title_Gone()
+{
+	self.classname = "";
+	self.title_seen = 0;
+}
+
 // Everybody is told who is here, and not only on the way in
 void Title_Frame()
 {

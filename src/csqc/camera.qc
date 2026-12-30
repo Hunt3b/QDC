@@ -43,6 +43,7 @@ void Turn_Init();                // turn.qc
 void Turn_Update();
 float view_yaw, view_pitch, view_far;     // views.qc: what a place adds to the angle and the distance
 void Views_Update();
+void Views_Keys();
 float Area_Hidden(vector p);
 void Camera_Init()
 {

@@ -1,6 +1,6 @@
 place|L|The Drop|hall nooks|iiJ|sides:bones north:icebody hang:icicle
 place|H|The Hanging Room|gorge river hall|iiiiiJJ*;jjjjR;iiiiiiiR*|hang:icehung sides:hooks north:pile
-place|N|The Nest|arenapit pool perches|iiiiiiiiI*;iiiiiJJ;iiiiiiR|quad:nest north:nest sides:bones
+place|N|The Nest|arenapit pool perches river well|iiiiiiiiI*;iiiiiJJ;iiiiiiR|quad:nest north:nest sides:bones
 place|P|The Plaything Room|maze ziggurat nooks|qqqqqqQQ*;iiiiJJ;(QR)qqqq|sides:fallen north:servers mid:icebody quad:drums
 place|D|Den|nooks crypt cells|jjjJJ*;iiiiRJ;iiiiiiiJ|mid:nest sides:pile north:antlers
 place|S|The Shrine of Antlers|altar throne ziggurat|iiiiiRR*;jjjjJR;qqqqqQR|sides:antlers north:runestone ring:candles floor:sigil

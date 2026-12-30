@@ -105,7 +105,10 @@ void ClientConnect()
 void ClientDisconnect()
 {
 	if (place_num == PLACE_TITLE)
+	{
+		Title_Gone();
 		return;
+	}
 	// They have their hero as they were at the last save, and what is newer waits here.
 	Save_Write();
 	entity e;

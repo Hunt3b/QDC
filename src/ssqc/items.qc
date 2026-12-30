@@ -2239,6 +2239,8 @@ void SV_ParseClientCommand(string cmd)
 	{
 		if (c == "qdc_title")
 			Title_Go(self, argv(1));
+		else
+			clientcommand(self, cmd);     // "drop" is one: without it nobody hears that somebody left
 		return;
 	}
 	if (c == "qdc_use" || c == "qdc_drop")
@@ -2476,6 +2478,20 @@ void SV_ParseClientCommand(string cmd)
 					setorigin(self, [po_x, po_y, Grid_Height(Grid_AtPoint(po)) + 30]);
 				}
 			Goto_Plan();
+			return;
+		}
+		if (wanted == "room")
+		{
+			// or in the nth room made from a drawing in tools/rooms.py, so many units from its middle:
+			// qdc_goto room span 1 0 -100
+			float rc;
+			nth = max(1, stof(argv(3)));
+			for (rc = 0; rc < cw * ch; rc++)
+				if (cell_room[rc] >= 0 && kit_name[cell_room[rc]] == argv(2) && --nth == 0)
+				{
+					vector ro = [gd_ox + ((rc % cw) * CELL + 8) * QDC_TILE + stof(argv(4)), gd_oy + (floor(rc / cw) * CELL + 8) * QDC_TILE + stof(argv(5)), 0];
+					setorigin(self, [ro_x, ro_y, Grid_Height(Grid_AtPoint(ro)) + 30]);
+				}
 			return;
 		}
 		if (wanted == "at")

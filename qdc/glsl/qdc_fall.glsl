@@ -53,6 +53,26 @@ void main()
 	vec3 c = mix(vec3(0.10, 0.23, 0.26), vec3(0.74, 0.86, 0.90), clamp(white, 0.0, 1.0));
 	vec3 light = texture2D(s_lightmap, lm0).rgb * e_lmscale.rgb;
 	c *= clamp(light * 1.3 + 0.24, 0.0, 1.15);
+	// What hurts shines by itself (glsl/qdc_harm.glsl)
+#ifdef BLOOD
+	c = mix(vec3(0.20, 0.0, 0.005), vec3(1.0, 0.16, 0.09), clamp(white * 1.2, 0.0, 1.0));
+	thick = min(thick + 0.25, 0.98);
+#endif
+#ifdef SLIME
+	c = mix(vec3(0.03, 0.20, 0.05), vec3(0.62, 1.0, 0.30), clamp(white * 1.1, 0.0, 1.0));
+	thick = min(thick + 0.25, 0.98);
+#endif
+#ifdef BRINE
+	c = mix(vec3(0.34, 0.07, 0.10), vec3(1.0, 0.62, 0.60), clamp(white * 1.1, 0.0, 1.0));
+	thick = min(thick + 0.2, 0.98);
+#endif
+#ifdef MELT
+	c = mix(vec3(0.10, 0.09, 0.36), vec3(0.74, 0.76, 1.0), clamp(white * 1.1, 0.0, 1.0));
+	thick = min(thick + 0.2, 0.98);
+#endif
+#ifdef VOID
+	c = mix(vec3(0.05, 0.01, 0.12), vec3(0.72, 0.42, 1.0), clamp(white, 0.0, 1.0)) * 1.1;
+#endif
 #ifdef LAVA
 	// slower to look at than it is, bright in the threads and crusted over between them
 	float hot = smoothstep(0.30, 0.72, body) + land * 0.35 * boil + lip * 0.3;

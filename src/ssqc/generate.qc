@@ -369,6 +369,7 @@ void Plan_Rooms()
 			if (is != sort || (is && (links & kit_mask[r]) != links))
 				continue;
 			float s = room_dealt[r] * 4 + Rnd() * 3;
+			if (kit_deep[r] && !room_dealt[r]) s -= 1.2;
 			// better no blind alleys
 			if (is == 1)
 				s += 3 * bitcount(kit_mask[r] - links);
@@ -1447,6 +1448,8 @@ float Put_Lash(float c)
 {
 	float x, y, d, n = 0;
 	vector at = '0 0 0';
+	if (kit_deep[cell_room[c]])                // (it would have to be a long one)
+		return FALSE;
 	for (y = Cell_Y(c) * CELL + 1; y < Cell_Y(c) * CELL + 15; y++)
 	for (x = Cell_X(c) * CELL + 1; x < Cell_X(c) * CELL + 15; x++)
 	{

@@ -57,6 +57,7 @@
 	fire.qc
 	fog.qc
 	water.qc
+	harm.qc
 	trees.qc
 	settings.qc
 	lore.qc

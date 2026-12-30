@@ -130,6 +130,10 @@ def grike():
 
     m.rope(24, (a1 + b1) / 2)
     m.rope(24, a2 + 190); m.rope(24, b2 - 190)
+    # You swing across the screen, from left to right. The camera is round before you come to the
+    # edge, and stays so until you have your feet on the other side
+    m.view(12, 26.4, 36, 35.6, 5, 90, 6, .1, across=True)
+    m.view(12, 52.4, 36, 65.6, 5, 90, 6, .28, across=True)
     m.board(27.4, 26.2, "ROPE\nRun, jump, hold on. Let go when it's going your way.\nThat's the whole of the Rule, really.")
     m.board(27.4, 52.4, "TWO ROPES\nAs above.")
     for y in (26, 35, 52.6, 65):
