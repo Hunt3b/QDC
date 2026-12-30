@@ -111,6 +111,7 @@ void Title_Init()
 {
 	float i;
 	registercvar("qdc_why", "");
+	registercvar("qdc_paste", "");
 	Title_Why();
 	registercvar("qdc_ring0", "0 0 0");
 	registercvar("qdc_ring1", "0 0 0");
@@ -542,6 +543,8 @@ void Title_Scene(float w, float h)
 #define TM_KEEP 14
 #define TM_RENAME 15
 #define TM_NAMED 16
+#define TM_PASTE 17
+#define TM_LEAVE 18
 
 // ti_page (select.qc): the title is 0, the heroes 3. Hosting and joining go back to the heroes.
 float ti_pick, ti_over;         // the line the arrow keys are on, and the one under the pointer
@@ -614,6 +617,8 @@ string Title_Line(float k)
 	case TM_SETTINGS: return "Settings";
 	case TM_QUIT: return "Quit";
 	case TM_CONNECT: return "Join";
+	case TM_PASTE: return "Paste";
+	case TM_LEAVE: return "Back to the main menu";
 	}
 	return "Back";
 }
@@ -631,6 +636,7 @@ void Title_List()
 		return;
 	case PG_JOIN:
 		Title_Add(TM_CONNECT);
+		Title_Add(TM_PASTE);
 		break;
 	case PG_CREATE:
 		Title_Add(TM_CREATE);
@@ -732,12 +738,33 @@ float Title_Who(float right, float y, float u, float draw)
 	return high;
 }
 
+// The lines of the menu themselves, and which of them the pointer is on
+void Title_Lines(float right, float y, float sz, float row, float u)
+{
+	float i, a;
+	for (i = 0; i < ti_many; i++)
+	{
+		string s = Title_Line(ti_what[i]);
+		float wide = max(Text_Width(s, FALSE, [sz, sz, 0]), 60 * u);
+		if (Inv_CursorIn([right - wide - 8 * u, y - 2 * u, 0], [wide + 16 * u, row, 0]))
+		{
+			ti_over = i;
+			ti_pick = i;
+		}
+		a = (i == ti_pick);
+		Title_Right(right, y, s, sz, a ? '1 0.78 0.36' : '0.84 0.82 0.76', 1);
+		if (a)
+			drawfill([right + 5 * u, y + 1 * u, 0], [2 * u, 10 * u, 0], '1 0.5 0.16', 0.7 + 0.3 * sin(cltime * 4), 0);
+		y += row;
+	}
+}
+
 void Title_Menu(float w, float h, float u)
 {
 	if (!ti_looked)
 		Title_Look();
 	Title_List();
-	float sz = 9 * u, row = 14.5 * u, right = w - 22 * u, i, a;
+	float sz = 9 * u, row = 14.5 * u, right = w - 22 * u;
 	float top = h - 20 * u - ti_many * row, y = top;
 	ti_over = -1;
 	if (set_open)
@@ -746,9 +773,15 @@ void Title_Menu(float w, float h, float u)
 	{
 		if (ti_page == PG_TITLE && se_n)
 			ti_page = PG_HEROES;             // time to think again about whom to take
-		Title_Who(right, h - 40 * u, u, TRUE);
-		Title_Right(right, h - 30 * u, "Waiting for your host to begin", sz, '1 0.82 0.55', 0.7 + 0.3 * sin(cltime * 2));
+		// They may have had enough of it. No line is picked until the pointer is on it:
+		// somebody who presses Enter out of impatience means to begin, not to leave.
 		ti_many = 0;
+		Title_Add(TM_LEAVE);
+		ti_pick = -1;
+		y = h - 20 * u - row;
+		Title_Who(right, y - 28 * u, u, TRUE);
+		Title_Right(right, y - 18 * u, "Waiting for your host to begin", sz, '1 0.82 0.55', 0.7 + 0.3 * sin(cltime * 2));
+		Title_Lines(right, y, sz, row, u);
 		return;
 	}
 	// Who is here: while hosting, and also when somebody came in by address without that
@@ -771,7 +804,7 @@ void Title_Menu(float w, float h, float u)
 	}
 	if (ti_page == 2)
 	{
-		Title_Right(right, top - 45 * u, "Room name, or address", 6.6 * u, '0.8 0.78 0.7', 1);
+		Title_Right(right, top - 45 * u, "Room name, or address (Ctrl+V to paste)", 6.6 * u, '0.8 0.78 0.7', 1);
 		vector bp = [right - 128 * u, top - 34 * u, 0], bs = [128 * u, 18 * u, 0];
 		drawfill(bp - [u, u, 0], bs + [2 * u, 2 * u, 0], '0.55 0.33 0.16', 0.9, 0);
 		drawfill(bp, bs, '0.03 0.03 0.04', 0.95, 0);
@@ -783,21 +816,7 @@ void Title_Menu(float w, float h, float u)
 	{
 		Title_Right(right, top - 11 * u, ti_saved, 6.2 * u, '0.75 0.76 0.74', 1);
 	}
-	for (i = 0; i < ti_many; i++)
-	{
-		string s = Title_Line(ti_what[i]);
-		float wide = Text_Width(s, FALSE, [sz, sz, 0]);
-		if (Inv_CursorIn([right - max(wide, 60 * u) - 8 * u, y - 2 * u, 0], [max(wide, 60 * u) + 16 * u, row, 0]))
-		{
-			ti_over = i;
-			ti_pick = i;
-		}
-		a = (i == ti_pick);
-		Title_Right(right, y, s, sz, a ? '1 0.78 0.36' : '0.84 0.82 0.76', 1);
-		if (a)
-			drawfill([right + 5 * u, y + 1 * u, 0], [2 * u, 10 * u, 0], '1 0.5 0.16', 0.7 + 0.3 * sin(cltime * 4), 0);
-		y += row;
-	}
+	Title_Lines(right, y, sz, row, u);
 	if (ti_why && !ti_gone)
 	{
 		float wy = top - over - ((ti_page == 2) ? 82 : ((ti_page == 1) ? 66 : 32)) * u, ws = Text_Fit(ti_why2, 6.6 * u, w - 40 * u);
@@ -897,6 +916,13 @@ void Title_Do(float k)
 			ti_typed = strzone(strcat("qdc", ti_typed));
 		localcmd(strcat("connect ", (strstrofs(ti_typed, ".", 0) < 0 && strstrofs(ti_typed, ":", 0) < 0 && substring(ti_typed, 0, 1) != "/") ? "/" : "", ti_typed, "\n"));
 		return;
+	case TM_PASTE:
+		ti_said = "Nothing to paste. Copy the room name or address first.";     // till it comes
+		localcmd("menu_cmd qdc_paste\n");
+		return;
+	case TM_LEAVE:
+		localcmd("menu_cmd qdc_leave\n");          // the host is told by the engine
+		return;
 	case TM_SETTINGS:
 		set_open = TRUE;
 		return;
@@ -909,6 +935,15 @@ void Title_Do(float k)
 		ti_pick = 0;
 		ti_page = (ti_page == PG_HEROES) ? PG_TITLE : PG_HEROES;
 	}
+}
+
+float Title_Digit(string s)
+{
+	float i;
+	for (i = 0; i < strlen(s); i++)
+		if (str2chr(s, i) >= '0' && str2chr(s, i) <= '9')
+			return TRUE;
+	return FALSE;
 }
 
 void Title_Type(string s)
@@ -925,9 +960,49 @@ void Title_Type(string s)
 	ti_typed = strzone(t);
 }
 
+// What was on the clipboard (from src/menu, which has made spaces of everything odd). People
+// copy whole messages, so look for the word in it that is an address, or else a room name.
+// It takes the place of what was there: that is mostly the one that didn't work.
+void Title_Pasted()
+{
+	string s = cvar_string("qdc_paste"), was = ti_typed, t, best = "";
+	float i, n, good, most = 0;
+	cvar_set("qdc_paste", "");
+	if (ti_page != PG_JOIN)
+		return;
+	n = tokenizebyseparator(s, " ");
+	for (i = 0; i < n; i++)
+	{
+		ti_typed = "";
+		Title_Type(argv(i));
+		t = ti_typed;
+		while (t != "" && strstrofs(".:-_", substring(t, -1, 1), 0) >= 0)
+			t = substring(t, 0, strlen(t) - 1);
+		if (t == "")
+			continue;
+		if (Title_Digit(t))
+			good = (substring(t, 0, 3) == "qdc") ? 5 : ((strstrofs(t, ".", 0) >= 0) ? 4 : ((strstrofs(t, ":", 0) >= 0) ? 3 : 2));
+		else
+			good = (strstrofs(t, ".", 0) >= 0) ? 3 : 1;
+		if (good > most)
+		{
+			most = good;
+			best = t;
+		}
+	}
+	ti_typed = (best == "") ? was : strzone(best);
+	if (best != "")
+	{
+		ti_said = __NULL__;
+		ti_pick = 0;                    // Enter joins
+	}
+}
+
 // Keys and clicks. (Moving the pointer is as everywhere: input.qc.)
 float Title_Key(float k, float c)
 {
+	if (k == K_LCTRL || k == K_RCTRL)
+		ti_ctrl = TRUE;
 	if (set_open)
 	{
 		if (k == K_MOUSE1 || k == K_MOUSE2)
@@ -955,7 +1030,11 @@ float Title_Key(float k, float c)
 		return TRUE;
 	}
 	if (player_localnum > 0)
+	{
+		if (k == K_ESCAPE)
+			Title_Do(TM_LEAVE);
 		return Sel_Key(k, c) || k == K_ESCAPE;
+	}
 	if (k == K_ESCAPE)
 	{
 		if (ti_page)
@@ -976,8 +1055,22 @@ float Title_Key(float k, float c)
 	}
 	if (Sel_Key(k, c))
 		return TRUE;
+	if (ti_ctrl && (k == 'c' || k == 'x') && (ti_page == PG_JOIN || ti_page == PG_HOST))
+	{
+		string s = (ti_page == PG_HOST) ? ti_room : ti_typed;
+		if (s != "")
+			clipboard_set(0, s);
+		if (k == 'x' && ti_page == PG_JOIN)
+			ti_typed = "";
+		return TRUE;
+	}
 	if (ti_page == 2)
 	{
+		if ((ti_ctrl && k == 'v') || k == K_INS)
+		{
+			Title_Do(TM_PASTE);
+			return TRUE;
+		}
 		if (k == K_BACKSPACE)
 			ti_typed = strzone(substring(ti_typed, 0, max(0, strlen(ti_typed) - 1)));
 		else if (c >= 32 && c < 127)

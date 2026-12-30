@@ -10,6 +10,8 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **The Tithewood**: the drowned lake lies under a cliff, with water coming down on both sides of the chapel door, and there are footbridges over the beck.
 - **The Scorched March**: the moat is deep, and it isn't water.
 - **The camera swings round** where there is something to see, for each player on their own. The settings (**O**, View, "Camera moves by itself") switch it off.
+- **Paste to join.** Copy the room name or address your friend sent, choose **Join a friend** and press **Ctrl+V** (or click **Paste**). You can copy the whole message: the game picks the address out of it. **Ctrl+C** copies what is in the box.
+- **Back to the main menu while you wait for the host.** Click it, or press **Escape**. The host sees at once that you have gone, and doesn't wait for you.
 - Your saves and quests are as they were: everybody and every door is where you left them.
 
 **New in round 52:**

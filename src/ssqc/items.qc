@@ -2233,6 +2233,8 @@ void SV_ParseClientCommand(string cmd)
 	{
 		if (c == "qdc_title")
 			Title_Go(self, argv(1));
+		else
+			clientcommand(self, cmd);     // "drop" is one: without it nobody hears that somebody left
 		return;
 	}
 	if (c == "qdc_use" || c == "qdc_drop")

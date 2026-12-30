@@ -5,6 +5,7 @@
 // come up instead. This takes everybody back to the title screen, which says why
 // (Title_Why there reads the cvar qdc_why).
 
+#define IE_PASTE 8                // (the engine has it; its list for us leaves it out)
 #define JOIN_LONGEST 25          // seconds to go on calling somebody who doesn't answer
 
 #define ME_SAVE "cmd qdc_savenow\nwait\nwait\nwait\nwait\n"
@@ -19,6 +20,8 @@ float me_open;                   // the menu on Escape
 float me_pick;
 vector me_mouse;
 float me_down;
+string me_paste;                 // what the clipboard has given us so far
+float me_pasted;                 // when the last of it came
 
 enum { ME_BACK, ME_SETTINGS, ME_TITLE, ME_QUIT, ME_COUNT };
 
@@ -47,9 +50,45 @@ void Me_Open(float on)
 	setmousetarget(on ? 2 : 1);
 }
 
+// The title screen (csqc/title.qc) can't look at the clipboard or tell us from its side that
+// leaving is what somebody wanted, so it asks here: menu_cmd qdc_paste, menu_cmd qdc_leave.
+#define PASTE_LONGEST 400
+
+void GameCommand(string cmd)
+{
+	tokenize(cmd);
+	if (argv(0) == "qdc_leave" && !isserver())
+	{
+		me_left = time;
+		me_whom = "";
+		localcmd("disconnect\n");
+	}
+	// Only for our own title screen: on somebody else's computer it could be their code asking
+	else if (argv(0) == "qdc_paste" && isserver() && cvar("qdc_attitle"))
+	{
+		me_paste = "";
+		clipboard_get(0);
+	}
+}
+
+// It comes one letter at a time, and nothing says which is the last. So it is passed on
+// in the next picture that brings no more of them.
+void Me_Paste(float c)
+{
+	if (strlen(me_paste) < PASTE_LONGEST)
+		me_paste = strzone(strcat(me_paste, (c > 32 && c < 127) ? chr2str(c) : " "));
+	me_pasted = time;
+}
+
 // Once a frame, whatever is on the screen
 void Me_Watch()
 {
+	if (me_paste != "" && time > me_pasted)
+	{
+		cvar_set("qdc_paste", me_paste);
+		me_paste = "";
+		localcmd("qdc_pasted\n");
+	}
 	string s = serverkey("constate");
 	if (s == "active")
 	{
@@ -187,6 +226,11 @@ void m_draw(vector size, vector pixels)
 
 float Menu_InputEvent(float evtype, float scanx, float chary, float devid)
 {
+	if (evtype == IE_PASTE)
+	{
+		Me_Paste(chary);
+		return TRUE;
+	}
 	if (!me_open || evtype != IE_KEYDOWN)
 		return FALSE;
 	switch (scanx)
