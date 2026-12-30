@@ -41,7 +41,7 @@ string Set_Name(float i)
 	case 19: return "Shadows";
 	case 20: return "Relief in stone";
 	case 34: return "Water";
-	case 35: return "Turns by itself in Quake's level";
+	case 35: return "Camera moves by itself";
 	case 21: return "Glow";
 	case 22: return "Dust and embers";
 	case 23: return "Fog";

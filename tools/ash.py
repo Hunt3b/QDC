@@ -18,7 +18,7 @@ WOODS, ASH, UNDER, HALLS, ROOST = 8, 17, 18, 19, 20
 MACER, BULWARK, CENSER, WYRMLING, HUSK = 30, 31, 32, 33, 13
 REEVE, SHEPHERD, PRIEST, SMITH, SQUIRE = 17, 18, 19, 20, 21       # src/ssqc/ash.qc
 
-MARCH = dict(MOOR,
+MARCH = dict(MOOR, hazard="*lava_coal",
     floor="ash_floor", floor2="ash_road", metal="ash_road", side="rim_rock", wall="ash_floor", wall2="rim_rock", trim="rim_rock", pillar="rim_rock", cracked="rim_rock",
     ambient=150, ambient_color="0.85 0.68 0.6", raised="ash_floor", minlight=24, patch=0.3, wall_mix=0.4,
     bank=(48, 60, 74, 54, 86, 66), bank_top="ash_floor",
@@ -83,6 +83,16 @@ class March(High):
         self.cut_disc("q", x, y, k, .6, (FLOOR, ALT, "x", "f", "g", "y"))
         self.light_at(x, y, 26, 170, "1 0.42 0.12", 1)
         self.ent("qdc_smoke", x, y, 6)
+
+
+def moated():
+    """The March, with a ditch round its castle that goes a good deal further down than a ditch (tools/clints.py)."""
+    from clints import Gorge
+
+    class Moated(March, Gorge):
+        SWAP = {**March.SWAP, "clt_rock": "rim_rock", "clt_turf": "ash_floor"}
+        FALLS = "lava_fall", "*lava_coal"
+    return Moated
 
 
 def castle(m, x, y):
@@ -156,7 +166,7 @@ def castle(m, x, y):
 
 def ash():
     from wider import carve, furnish, more
-    m = March("qdc_ash", ASH, "The Scorched March", 100 + more("qdc_ash"), 132, MARCH, 87)
+    m = moated()("qdc_ash", ASH, "The Scorched March", 100 + more("qdc_ash"), 132, MARCH, 87)
     m.corner = lambda i, j: m.pos(i - .5, j - .5)[:2]
     r, D, W = m.rng, m.detail, m.world
 
@@ -241,7 +251,24 @@ def ash():
     m.scenery("impaled", 47, 86.4, 1, 280, 12); m.scenery("impaled", 53.4, 86.4, 1, 255, 12)
     for x in range(23, 78):                                                       # the moat, and what they poured in it
         for y in range(89, 93):
-            m.g[y][x] = HAZARD if False else (WATER if x not in range(47, 54) else "k")
+            m.g[y][x] = HAZARD if x not in range(47, 54) else "n"
+    m.falls = []
+    m.gorges.append(([88] * m.w, [93] * m.w))
+    a, b, _ = m.pos(46.5, 88.5)                                                    # what carries you over: oak, on two legs of stone
+    W.append(box(a, b - 20, -10, a + 7 * TILE, b + 4 * TILE + 20, -3, "vil_beam"))
+    for i in range(18):
+        D.append(box(a + r.uniform(-5, 4), b - 12 + i * 15.6, -3, a + 7 * TILE + r.uniform(-4, 5), b + 2 + i * 15.6, r.choice((0, 0, 0, 1)), "mar_plank", scale=.5, ofs=(r.randrange(64), r.randrange(64))))
+    for q in (90, 90 + 4 * TILE - 40 - 50):
+        W.append(box(a + 40, b + q - 30, m.BASE, a + 7 * TILE - 40, b + q, -10, "kep_wall2"))
+        D.append(box(a + 24, b + q - 38, -40, a + 7 * TILE - 24, b + q + 8, -10, "kep_trim"))
+    m.rails(a + 2, a + 7 * TILE - 2, b, b + 4 * TILE)
+    for x, wide in ((31, 1.6), (40, 2.4), (60, 2.4), (69, 1.6)):                      # and what they pour in it, still
+        px, py, _ = m.pos(x, 92.5)
+        k = wide * TILE / 2
+        D += [box(px - k - 14, py - 26, -8, px + k + 14, py + 46, 10, "kep_trim"), box(px - k, py + 6, 10, px + k, py + 46, 34, "kep_wall2"), box(px - k + 6, py + 2, 12, px + k - 6, py + 8, 30, "qdc_grate", scale=.5)]
+        m.falls.append((x, 93, None, (round(px - k), round(py - 32), m.LIQUID - 3, round(px + k), round(py - 24), -7)))
+    m.shine("1 0.45 0.14", 520, 5)
+    m.view(48, 87, 52, 93, 6, 0, 15, .2)                                            # the castle, as it wants to be seen
     kx, ky = castle(m, 50, 95)
     for s in (-1, 1):                                                              # the bridge has chains on it
         px, py, _ = m.pos(50 + s * 3.6, 88.4)
@@ -303,6 +330,7 @@ def ash():
     furnish(m)
     m.lurkers(18, ((WYRMLING, 3, 1),), ((HUSK, 4, 1),), ((MACER, 3, 1),), ((HUSK, 3, 1), (WYRMLING, 2, 1)))
     m.tors()
+    m.ledges()
     m.banks("ash_floor")
     m.thicket()
     m.finish()

@@ -41,12 +41,15 @@ float cut_sent;              // last settings given to the wall shader
 void Storeys_Init();             // storeys.qc
 void Turn_Init();                // turn.qc
 void Turn_Update();
+float view_yaw, view_pitch, view_far;     // views.qc: what a place adds to the angle and the distance
+void Views_Update();
 float Area_Hidden(vector p);
 void Camera_Init()
 {
 	// The wall shader reads these. They have to exist before the first map loads.
 	registercvar("qdc_cut_ahead", "514");
 	registercvar("qdc_cut_drop", "653");
+	registercvar("qdc_cut_turn", "1 0 0.84");
 	registercvar("qdc_seen_old", "0 0 0");
 	registercvar("qdc_seen_new", "0 0 0");
 	registercvar("qdc_seen_fade", "0");
@@ -184,7 +187,8 @@ void Camera_Update(float w, float h)
 	}
 
 	Turn_Update();
-	vector ang = [autocvar_qdc_cam_pitch, cam_yaw, 0];   // yaw 90: up on screen is north (+Y)
+	float pitch = bound(24, autocvar_qdc_cam_pitch + view_pitch, 89);
+	vector ang = [pitch, cam_yaw, 0];   // yaw 90: up on screen is north (+Y)
 	makevectors(ang);
 
 	// The camera follows height lazily, so a jump reads as the hero leaving
@@ -206,8 +210,8 @@ void Camera_Update(float w, float h)
 		if (fabs(cam_pull - pull) < 0.01)
 			cam_pull = pull;
 	}
-	float ease = cam_pull * cam_pull * (3 - 2 * cam_pull), dist = autocvar_qdc_cam_dist * (1 + 0.28 * ease);
-	vector focus = [player_org_x, player_org_y, cam_focus_z + 16] + [v_forward_x, v_forward_y, 0] * (70 * ease / max(0.1, cos(autocvar_qdc_cam_pitch * M_PI / 180)));
+	float ease = cam_pull * cam_pull * (3 - 2 * cam_pull), dist = autocvar_qdc_cam_dist * (1 + 0.28 * ease) * (1 + view_far);
+	vector focus = [player_org_x, player_org_y, cam_focus_z + 16] + [v_forward_x, v_forward_y, 0] * (70 * ease / max(0.1, cos(pitch * M_PI / 180)));
 	cam_origin = focus - v_forward * dist;
 	if (shake && autocvar_qdc_shake)
 		cam_origin = cam_origin + (v_right * crandom() + v_up * crandom()) * shake * 7 * autocvar_qdc_shake;
@@ -217,7 +221,7 @@ void Camera_Update(float w, float h)
 	Camera_Lens(autocvar_qdc_cam_fov);
 	setproperty(VF_MINDIST, 100);
 	cam_floor = cam_focus_z - 40;
-	float sp = sin(autocvar_qdc_cam_pitch * M_PI / 180), cp = cos(autocvar_qdc_cam_pitch * M_PI / 180);
+	float sp = sin(pitch * M_PI / 180), cp = cos(pitch * M_PI / 180);
 	Camera_SendCut(dist * cp - 70 * ease, dist * sp + 40);
 	setproperty(VF_DRAWCROSSHAIR, FALSE);
 	setproperty(VF_DRAWENGINESBAR, FALSE);

@@ -19,7 +19,7 @@ HALLOWMERE, BARROW, CHAPEL, PITS, WOODS, MARROWBY = 0, 5, 6, 7, 8, 9
 
 WOOD = dict(
     floor="wod_floor", floor2="wod_floor2", metal="wod_mud", side="wod_bank", wall="wod_bank", wall2="wod_rock", trim="wod_rock", pillar="wod_rock", door="vil_door", cracked="wod_rock",
-    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*water_qdc", water="*vil_marsh", torch_color="1 0.6 0.25", torch=300, dress=False, sky="skyqdc", ceil=560,
+    crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*water_qdc", water="*vil_marsh", torch_color="1 0.6 0.25", torch=300, dress=False, sky="skyqdc", ceil=800, rail=600,
     ambient=130, ambient_color="0.5 0.72 0.75", light_step=9, raised="vil_block", minlight=12, patch=0.36, ground=True, wall_mix=0.34,
     grown=True, bank=(60, 64, 70, 66, 74), bank_top="wod_floor",
     tiles={**GROUND, "y": "wod_mud", "x": "wod_ash", "k": "mar_plank", "g": "vil_grass"},
@@ -289,9 +289,49 @@ class Wood(Town):
             self.use(x + i, y - 2, 1, 3)
 
 
+def hollow():
+    """The wood, with high ground at the head of the mere, and water coming off it (tools/clints.py)."""
+    import qmap
+    from clints import Gorge
+
+    class Hollow(Gorge):
+        BASE, PIT, LIQUID = qmap.BASE, qmap.PIT, qmap.LIQUID
+        thicket, boulder = Wood.thicket, Wood.boulder
+        STEPS, SWAP = (), {}
+
+        def footbridge(self, x, y, wide=2):
+            """Over the beck, for whoever minds wet feet: from bank to bank, along the column x."""
+            y1 = y
+            while self.at(x, y1) != WATER:
+                y1 += 1
+            y2 = y1
+            while any(self.at(x + i, y2) == WATER for i in range(wide)):
+                y2 += 1
+            while any(self.at(x + i, y1 - 1) == WATER for i in range(wide)):
+                y1 -= 1
+            r, D = self.rng, self.detail
+            a, b, _ = self.pos(x - .5, y1 - .5)
+            c, d = a + wide * TILE, self.pos(0, y2 - .5)[1]
+            for q in (a + 10, c - 22):
+                D.append(box(q, b - 14, -14, q + 12, d + 14, 2, "vil_beam", scale=.5))
+            D.append(box(a + 6, b - 16, -2, c - 6, d + 16, 2, "vil_beam", scale=.5))      # (or the gaps would stop what hunts you)
+            t = b - 18
+            while t < d + 8:
+                D.append(box(a + r.uniform(-5, 3), t, 2, c + r.uniform(-3, 5), t + 12, 5 + r.choice((0, 0, 1)), "mar_plank", scale=.5, ofs=(r.randrange(64), r.randrange(64))))
+                t += 13.6
+            self.world.append(box(a, b - 18, -16, c, d + 18, 5, "clip"))
+            for q in (a - 3, c + 3):
+                for t in (b - 12, (b + d) / 2, d + 12):
+                    D.append(box(q - 4, t - 4, -16, q + 4, t + 4, 38, "vil_beam", scale=.5))
+                D.append(box(q - 2, b - 12, 30, q + 2, d + 12, 35, "vil_beam", scale=.5))
+            self.use(x - 1, y1 - 2, wide + 2, y2 - y1 + 4)
+            return x + wide / 2 - .5, (y1 + y2 - 1) / 2
+    return Hollow
+
+
 def tithewood():
     from wider import carve, furnish, more
-    m = Wood("qdc_woods", WOODS, "The Tithewood", 100 + more("qdc_woods"), 140, WOOD, 19)
+    m = hollow()("qdc_woods", WOODS, "The Tithewood", 100 + more("qdc_woods"), 140, WOOD, 19)
     r, D, W = m.rng, m.detail, m.world
 
     # --- where you can walk --------------------------------------------------------
@@ -366,6 +406,18 @@ def tithewood():
     m.cut_disc(WATER, 84, 88, 6.4, .5, (FLOOR, ALT, WATER))
     m.runs("*water_run_w", 0, 60, 77, 90)                    # the beck comes out of it, and goes off west
     m.cut_disc(ALT, 84, 88, 8.6, .4, (FLOOR,))
+    m.trail((46, 82), (42, 80), (37, 79), r=.75, ch=WATER, sway=.3, rough=.2, only=(FLOOR, ALT, "y"))      # under the road, too
+    for x, y in ((41, 76), (62, 80), (27, 66)):
+        x, y = m.footbridge(x, y)
+        m.view(x - 1, y - 3, x + 1, y + 3, 4, 26 if x < 50 else -26, 12, 0)      # up the water, or down it
+    m.falls = []
+    m.rect(SOLID, 77, 95, 4, 8); m.rect(SOLID, 88, 95, 9, 8); m.rect(SOLID, 77, 100, 20, 4)       # the head of the mere: rock, on three sides of the door
+    m.tall_at += [(77, 95, 4, 9, 236), (88, 95, 5, 9, 290), (93, 95, 4, 9, 200), (81, 100, 7, 4, 250)]
+    for x, k in ((79, 1), (90, 1)):
+        for y in range(90, 95):
+            for i in range(x - k, x + k + 1):
+                if m.at(i, y) in (FLOOR, ALT, "y"):
+                    m.g[y][i] = WATER
     m.mouth(84, 95, CHAPEL, "the Drowned Chapel", "gro_wall", "vil_castle", "0.4 0.95 0.85")
     for y in range(83, 96):                              # planks, most of them still there
         if m.at(84, y) == WATER and y % 5 != 2:
@@ -379,8 +431,13 @@ def tithewood():
     m.scenery("statue", 77.4, 89.6, 1.7, 0, 22)
     m.scenery("statue", 91, 89.6, 1.7, 180, 22)
     m.light_at(84, 87, 70, 360, "0.35 0.9 0.8")
+    for x, wide, top in ((78.4, 1.4, 214), (79.6, 1.3, 206), (89.4, 1.5, 268), (90.7, 1.5, 258)):
+        m.fall(x, 95, wide, -10, top)
+    m.light_at(79, 93, 110, 330, "0.5 0.95 0.9"); m.light_at(90, 93, 130, 370, "0.5 0.95 0.9")
+    m.view(78, 84, 91, 94, 6, 0, 16, .25)                 # all of it at once
+    m.view(48, 20, 48, 33, 8, 0, 8, .15)                  # the Fold: you see it before it sees you
     m.light_at(79, 84, 60, 240, "0.35 0.9 0.8", 1)
-    m.lantern(77.6, 94.4, 240)
+    m.lantern(74.6, 91.4, 240)
 
     # --- a camp: three marines got this far ---------------------------------------------------------
     m.tent(75, 71.4)
@@ -521,6 +578,7 @@ def tithewood():
     m.trunks()
     m.banks()
     m.thicket()
+    m.finish()                                            # the falls
     return m
 
 

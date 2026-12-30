@@ -1,0 +1,83 @@
+// views.qc
+// Places in the open country where the camera does something: it comes round as you cross a
+// bridge, so that you look along the gorge to the falls, or it sinks and steps back in front
+// of something tall. The map says where (view() in tools/qmap.py writes
+// qdc/data/maps/<map>_views.txt).
+//
+// It goes by where the hero is and not by the clock. Half way on to the bridge it is half way
+// round, and whoever turns back takes it back with them. So it never moves under a hero who
+// stands still, in a fight or out of one. The keys go on meaning north, south, east and west:
+// it never turns so far that this looks wrong. Everybody has their own camera.
+//
+// The walls have to know (qdc_cut_turn): the window that opens in front of a hidden hero
+// lies between them and the camera, wherever that is.
+#define VIEWS 24
+vector vw_lo[VIEWS], vw_hi[VIEWS];   // where, and in lo_z how far outside it begins
+vector vw_look[VIEWS];               // degrees round (+ = to the left), degrees flatter, how much further off
+float vw_n;
+string vw_map;
+vector vw_now;
+string vw_sent;
+
+void Views_Load()
+{
+	string s;
+	vw_map = strzone(mapname);
+	vw_n = 0;
+	vw_now = '0 0 0';
+	float f = fopen(strcat("maps/", mapname, "_views.txt"), FILE_READ);
+	if (f < 0)
+		return;
+	while ((s = fgets(f)) && vw_n < VIEWS)
+		if (tokenize(s) == 8)
+		{
+			vw_lo[vw_n] = [stof(argv(0)), stof(argv(1)), max(1, stof(argv(4)))];
+			vw_hi[vw_n] = [stof(argv(2)), stof(argv(3)), 0];
+			vw_look[vw_n] = [stof(argv(5)), stof(argv(6)), stof(argv(7))];
+			vw_n++;
+		}
+	fclose(f);
+}
+
+void Views_Update()
+{
+	float i, k, all = 0;
+	vector want = '0 0 0', p = player_org;
+	if (mapname != vw_map)
+		Views_Load();
+	if (autocvar_qdc_cam_turn)
+		for (i = 0; i < vw_n; i++)
+		{
+			vector a = vw_lo[i], b = vw_hi[i];
+			vector out = [max(a_x - p_x, p_x - b_x, 0), max(a_y - p_y, p_y - b_y, 0), 0];
+			k = 1 - vlen(out) / a_z;
+			if (k <= 0)
+				continue;
+			k = k * k * (3 - 2 * k);
+			all += k;
+			want += vw_look[i] * k;
+		}
+	want = want * ((1 - cam_pull) / max(1, all));      // (a boss gets the usual view)
+	if (vlen(p - cam_was) > 200)
+		vw_now = want;
+	else
+		vw_now += (want - vw_now) * min(1, frametime * 3.2);
+	if (vlen(want - vw_now) < 0.002)
+		vw_now = want;
+	view_yaw = vw_now_x;
+	view_pitch = vw_now_y;
+	view_far = vw_now_z;
+
+	// 0.84: what the walls have always gone by, for a camera that looks down at 50 degrees
+	float t = view_yaw * M_PI / 180, flat = bound(24, autocvar_qdc_cam_pitch + view_pitch, 89) * M_PI / 180;
+	string s = "1 0 0.84";
+	if (vw_now != '0 0 0')
+		s = sprintf("%.4f %.4f %.4f", cos(t), sin(t), 0.84 * (cos(flat) / sin(flat)) / (cos(autocvar_qdc_cam_pitch * M_PI / 180) / sin(autocvar_qdc_cam_pitch * M_PI / 180)));
+	if (s != vw_sent)
+	{
+		if (vw_sent)
+			strunzone(vw_sent);
+		vw_sent = strzone(s);
+		cvar_set("qdc_cut_turn", s);
+	}
+}

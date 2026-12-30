@@ -102,6 +102,7 @@ class Level:
         self.no_torch = set()
         self.used_tiles = set()
         self.currents = {}
+        self.views = []
         self.ceil = theme.get("ceil", 192)
         # Keep the level centred on the map origin.
         self.ox, self.oy = -w * TILE // 2, -h * TILE // 2
@@ -142,6 +143,15 @@ class Level:
     def runs(self, tex, x1, y1, x2, y2):
         """The water in these tiles is another sort: a stream, say, *water_run_w."""
         self.currents.update({(x, y): tex for y in range(y1, y2 + 1) for x in range(x1, x2 + 1)})
+
+    def view(self, x1, y1, x2, y2, soft, round_=0, flatter=0, further=0.0):
+        """In these tiles the camera comes round to the left by so many degrees, looks so much flatter, and stands
+        off so much further. It begins soft tiles outside them (src/csqc/views.qc). Mind what is between
+        it and the hero from there; not more than 45 degrees, or the keys go the wrong way."""
+        assert abs(round_) <= 45, "too far round"
+        a, b, _ = self.pos(x1 - .5, y1 - .5)
+        c, d, _ = self.pos(x2 + .5, y2 + .5)
+        self.views.append(f"{a:g} {b:g} {c:g} {d:g} {soft * TILE:g} {round_:g} {-flatter:g} {further:g}")
 
     def mark(self, letter, x, y):
         self.marks.append(f"{letter} {x + 0.5:g} {y + 0.5:g}")
@@ -711,6 +721,9 @@ class Level:
             out += [f'"{k}" "{v}"' for k, v in keys.items() if v not in (None, "")]
             out.append("}")
         open(path, "w").write("\n".join(out) + "\n")
+
+        if self.views:
+            open(tiles_path.replace(".txt", "_views.txt"), "w").write("\n".join(self.views) + "\n")
 
         # Minimap grid, south row first. S = secret, D = door, X = cracked wall.
         rows = []

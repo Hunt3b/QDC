@@ -8,6 +8,11 @@
 #include "sys/defs.h"
 #include "sys/fog.h"
 
+#ifdef LAVA
+#define FALL_SPEED 90.0
+#else
+#define FALL_SPEED 260.0
+#endif
 varying vec3 at;
 varying vec2 tc, lm0;
 
@@ -35,7 +40,7 @@ void main()
 	float down = clamp(tc.y, 0.0, 1.0), t = e_time;
 	// along the sheet, whichever way it faces, and down it: faster and faster
 	float x = at.x + at.y + 6.0 * sin(at.z * 0.012);
-	float y = at.z + t * 260.0;
+	float y = at.z + t * FALL_SPEED;
 	float broad = noise(vec2(x * 0.035, y * 0.0045));
 	float strand = noise(vec2(x * 0.17, y * 0.011 + 5.0));
 	float fine = noise(vec2(x * 0.46, y * 0.028 + 11.0));
@@ -48,6 +53,13 @@ void main()
 	vec3 c = mix(vec3(0.10, 0.23, 0.26), vec3(0.74, 0.86, 0.90), clamp(white, 0.0, 1.0));
 	vec3 light = texture2D(s_lightmap, lm0).rgb * e_lmscale.rgb;
 	c *= clamp(light * 1.3 + 0.24, 0.0, 1.15);
+#ifdef LAVA
+	// slower to look at than it is, bright in the threads and crusted over between them
+	float hot = smoothstep(0.30, 0.72, body) + land * 0.35 * boil + lip * 0.3;
+	c = mix(vec3(0.16, 0.02, 0.0), vec3(1.0, 0.30, 0.04), smoothstep(0.0, 0.6, hot));
+	c = mix(c, vec3(1.0, 0.82, 0.34), smoothstep(0.6, 1.25, hot));
+	thick = 1.0;
+#endif
 	gl_FragColor = vec4(max(fog3(c * thick) - (1.0 - thick) * fog3(vec3(0.0)), 0.0), thick);
 }
 #endif
