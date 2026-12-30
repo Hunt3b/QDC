@@ -94,7 +94,12 @@ float Delve_Onward()
 // ---------------------------------------------------------------------------
 // The holes
 // ---------------------------------------------------------------------------
-#define MOUTH_WAIT 13
+void Mouth_Go()
+{
+	Team_Print(strcat("Down into ", self.message));
+	sound(leave_by, CHAN_AUTO, "doors/stndr1.wav", 0.8, ATTN_NONE);
+	Delve_Go(self.qdc_to, strcat(sprintf("%g|1|%g|", place_num, self.dl_floors), sprintf("%g|%g|", self.dl_mouth, self.dl_mod), self.message));
+}
 
 void Mouth_Think()
 {
@@ -106,7 +111,6 @@ void Mouth_Think()
 		particle(self.origin + [crandom() * 26, crandom() * 26, -10], '0 0 1.5', self.trap_state == 2 ? 6 : 145, 2);
 	if (!p)
 	{
-		self.count = 0;
 		self.trap_state = max(1, self.trap_state);
 		return;
 	}
@@ -124,17 +128,8 @@ void Mouth_Think()
 		centerprint(p, boss ? "It will not let you go" : "Choose a class first:\nclick one of the cards, or press 1 to 4");
 		return;
 	}
-	self.count += 1;
-	if (self.count == 1)
-	{
-		string odd = Delve_Oddly(self.dl_mod);
-		centerprint(p, strcat(self.message, "\n", (self.dl_floors > 1) ? strcat(ftos(self.dl_floors), " floors down") : "It doesn't go far", (odd == "") ? "" : strcat("\n", odd), "\n\nstay here to go down"));
-	}
-	if (self.count < MOUTH_WAIT + 5)
-		return;
-	Team_Print(strcat("Down into ", self.message));
-	sound(p, CHAN_AUTO, "doors/stndr1.wav", 0.8, ATTN_NONE);
-	Delve_Go(self.qdc_to, strcat(sprintf("%g|1|%g|", place_num, self.dl_floors), sprintf("%g|%g|", self.dl_mouth, self.dl_mod), self.message));
+	string odd = Delve_Oddly(self.dl_mod);
+	Leave_At(58, self.message, strcat((self.dl_floors > 1) ? strcat(ftos(self.dl_floors), " floors down") : "It doesn't go far", (odd == "") ? "" : strcat(".  ", odd)), Mouth_Go);
 }
 
 string Delve_Name(float kit)

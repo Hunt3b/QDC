@@ -2314,6 +2314,8 @@ void Goto_Plan()
 }
 
 void Title_Go(entity p, string what);     // title.qc
+void Leave_Command(entity p, float yes);  // leave.qc
+void Leave_Forget(entity p);
 void SV_ParseClientCommand(string cmd)
 {
 	float n = tokenize(cmd);
@@ -2324,6 +2326,11 @@ void SV_ParseClientCommand(string cmd)
 			Title_Go(self, argv(1));
 		else
 			clientcommand(self, cmd);     // "drop" is one: without it nobody hears that somebody left
+		return;
+	}
+	if (c == "qdc_leave")
+	{
+		Leave_Command(self, stof(argv(1)));
 		return;
 	}
 	if (c == "qdc_use" || c == "qdc_drop")
@@ -2445,6 +2452,7 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_hello")
 	{
+		Leave_Forget(self);
 		Inv_Unsent(self);            // their screen has only just begun
 		Inv_Send(self);
 		return;

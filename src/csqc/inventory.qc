@@ -94,6 +94,7 @@ void Hero_Asked();
 void Stash_Remove(float ent);
 float stash_count;
 
+void Leave_Read();           // leave.qc
 // Server -> client messages
 void CSQC_Parse_Event()
 {
@@ -148,6 +149,8 @@ void CSQC_Parse_Event()
 		Down_Read();
 	else if (type == EVT_PANEL)
 		Panel_Read();
+	else if (type == EVT_LEAVE)
+		Leave_Read();
 	else if (type == EVT_NOTE)
 		Note_Read();
 	else if (type == EVT_HUNTERS)

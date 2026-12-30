@@ -2,7 +2,7 @@
 // Getting about above ground: roads that lead off the edge of the map, cave
 // mouths, the places you come in by, and what is written on the signposts.
 // The team travels together, like through a portal, but nobody is taken by
-// surprise: somebody has to stand there a moment.
+// surprise: whoever stands there is asked, and then the others are (leave.qc).
 
 float Fell_Open();           // fell.qc
 float Vendor_Send(entity to, float sendflags);     // vendor.qc
@@ -25,7 +25,13 @@ entity Way_Start()
 	return world;
 }
 
-#define WAY_WAIT 11          // tenths of a second
+.void() way_go;              // what happens once everybody is ready (leave.qc)
+void Way_Go()
+{
+	Team_Print(strcat("To ", self.message));
+	sound(leave_by, CHAN_AUTO, Place_Hole(self.qdc_to) ? "doors/stndr1.wav" : "misc/r_tele1.wav", 0.7, ATTN_NONE);
+	Level_Goto(self.qdc_to, FALSE, 1.2);
+}
 
 void Way_Think()
 {
@@ -59,7 +65,6 @@ void Way_Think()
 		}
 	if (!p)
 	{
-		self.count = 0;
 		self.trap_state = TRUE;      // nobody leaves by the way they came without stepping away from it
 		return;
 	}
@@ -71,14 +76,7 @@ void Way_Think()
 		centerprint(p, boss ? "It will not let you go" : "Choose a class first:\nclick one of the cards, or press 1 to 4");
 		return;
 	}
-	self.count += 1;
-	if (self.count == 1)
-		centerprint(p, strcat("To ", self.message, "\n\nstay here to go on"));
-	if (self.count < WAY_WAIT + 4)
-		return;
-	Team_Print(strcat("To ", self.message));
-	sound(p, CHAN_AUTO, Place_Hole(self.qdc_to) ? "doors/stndr1.wav" : "misc/r_tele1.wav", 0.7, ATTN_NONE);
-	Level_Goto(self.qdc_to, FALSE, 1.2);
+	Leave_At(self.height, self.message, "", self.way_go);
 }
 
 // Map entity. Keys: qdc_to (where), message (its name), height (how near).
@@ -86,6 +84,7 @@ void qdc_way()
 {
 	self.classname = "way";
 	self.solid = SOLID_NOT;
+	self.way_go = Way_Go;
 	self.pain_finished = time + 4;       // you've only just come out of it
 	self.think = Way_Think;
 	self.nextthink = time + 1;
@@ -94,16 +93,18 @@ void qdc_way()
 // ---------------------------------------------------------------------------
 // The way home: in every town but Hallowmere there is a portal back to its square.
 // ---------------------------------------------------------------------------
+void Home_Go()
+{
+	by_portal = TRUE;
+	Way_Go();
+}
+
 void Home_Think()
 {
 	float i, a;
 	Way_Think();
 	if (level_ending)
-	{
-		if (next_level == PLACE_TOWN && self.count > WAY_WAIT)
-			by_portal = TRUE;
 		return;
-	}
 	if (!Mon_AudienceAt(self.origin, 1000))
 		return;
 	for (i = 0; i < 2; i++)
@@ -158,6 +159,7 @@ void Home_Portal(vector near)
 			e.message = "Hallowmere";
 			e.height = 58;                // (all of what turns there)
 			e.pain_finished = time + 3;
+			e.way_go = Home_Go;
 			e.think = Home_Think;
 			e.nextthink = time + 0.5;
 			// Its name, and its mark on the map
