@@ -2203,7 +2203,8 @@ void Player_SetClass(entity p, float c)
 void Shop_Buy(entity p, float n);
 void Shop_Sell(entity p, float n);
 void Stash_Put(entity p, entity it, float gx, float gy);     // stash.qc
-void Stash_Take(entity p, entity it);
+void Stash_Take(entity p, entity it, float gx, float gy);
+void Stash_Move(entity p, entity it, float gx, float gy);
 void Skill_Cast(entity p, float n);
 void Hero_Handover(entity host, float n, string whom);     // heroes.qc
 void Save_Write();
@@ -2309,7 +2310,13 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_fetch")
 	{
-		Stash_Take(self, edict_num(stof(argv(1))));
+		Stash_Take(self, edict_num(stof(argv(1))), (argv(2) != "") ? floor(stof(argv(2))) : -1, floor(stof(argv(3))));
+		return;
+	}
+	if (c == "qdc_restow")
+	{
+		if (argv(3) != "")
+			Stash_Move(self, edict_num(stof(argv(1))), stof(argv(2)), stof(argv(3)));
 		return;
 	}
 	if (c == "qdc_socket")
