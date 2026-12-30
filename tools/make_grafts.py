@@ -471,6 +471,116 @@ def qdc_g_shell(m):
 
 
 # ---------------------------------------------------------------------------
+# The Masterpiece's own (from 17 on): nobody else has them
+# ---------------------------------------------------------------------------
+@model
+def qdc_g_fist(m):
+    """A dead man's fist, twice too big, with an iron knuckle and a coil wound round the wrist."""
+    stuff(m, "raw", "gore", "iron", "steel")
+    m.mat("skin", "flesh", ["#12180f", "#35432c", "#5d6f49", "#8ca070"], 281)
+    m.mat("coil", "metal", ["#2a1408", "#6a3818", "#a8643a", "#dc9c68"], 282)
+    m.mat("arc", "plain", ["#58b0ff", "#d8f0ff"], 283, glow=("#c8ecff", 9))
+    m.tube([(-1, 0, 0, 3.4), (3, 0, 0, 4.6), (8, 0, 0, 5.0), (13, 0, 0, 4.6)], "root", "skin", 11)
+    m.ball((19, 0, 0), (6.6, 7.4, 6.4), "root", "skin", 8, 12, lumps=.05, seed=2)
+    for i in range(4):                                      # knuckles, each in its ring
+        y = (i - 1.5) * 3.5
+        m.tube([(22, y, 3.6, 2.0), (26.2, y, 1.6, 2.1), (26.0, y, -2.6, 1.9), (21.5, y, -4.4, 1.7)], "root", "skin", 8)
+        m.ball((26.4, y, 1.8), (2.3, 1.9, 2.3), "root", "steel", 5, 8)
+        m.tube([(27.8, y, 2.2, 1.1), (30.6, y, 2.8, .1)], "root", "steel", 6)
+    m.tube([(17, 6.4, 1, 2.2), (22, 7.6, -1.6, 2.1), (25.4, 4.4, -4.6, 1.8)], "root", "skin", 8)
+    for k in range(5):
+        x = 4.2 + k * 2.1
+        m.tube([(x, math.cos(a) * 5.6, math.sin(a) * 5.6, .85) for a in np.linspace(0, TAU, 15)], "root", "coil", 6)
+    b = m.bone("s", "root", (9, 0, 5))
+    for s in (1, -1):
+        m.tube([(5, s * 4.4, 4, .9), (6, s * 6.4, 8, .8)], "root", "iron", 6)
+        m.ball((6, s * 6.6, 9), 1.5, b, "arc", 5, 8)
+    m.tube([(6, -6.6, 9, .5), (7.4, -2.4, 12, .4), (5, 1.6, 10.6, .4), (6, 6.6, 9, .5)], b, "arc", 4)
+    seam(m, .5, 4.2)
+    m.anim("spark", 8, lambda t: dict(s=(16 * W(t, 3), 0, 9 * W(t, 2), 0, 0, .7 * abs(W(t, 3)))))
+    m.loop = .06
+
+
+@model
+def qdc_g_rod(m):
+    """A crown of copper with the rod still in it. It hums before the weather does."""
+    eyes(m, ["#184a80", "#a0e0ff"], "#80d0ff")
+    stuff(m, "iron", "gore")
+    m.mat("coil", "metal", ["#2a1408", "#6a3818", "#a8643a", "#dc9c68"], 282)
+    m.mat("arc", "plain", ["#58b0ff", "#d8f0ff"], 283, glow=("#c8ecff", 9))
+    for z, r in ((3.6, 5.9), (5.4, 5.6)):
+        m.tube([(math.cos(a) * r + .2, math.sin(a) * r * .92, z, .75) for a in np.linspace(0, TAU, 17)], "root", "iron", 6)
+    for i in range(6):
+        a = i * TAU / 6 + .3
+        m.tube([(math.cos(a) * 5.7, math.sin(a) * 5.2, 5, .7), (math.cos(a) * 4.0, math.sin(a) * 3.8, 8.6, .6), (0, 0, 10, .6)], "root", "iron", 5)
+    m.tube([(0, 0, 9, 1.3), (0, 0, 17, .9), (0, 0, 25, .35)], "root", "coil", 8)
+    for k in range(4):
+        m.tube([(math.cos(a) * (2.7 - k * .4), math.sin(a) * (2.7 - k * .4), 11 + k * 2.1, .6) for a in np.linspace(0, TAU, 11)], "root", "coil", 5)
+    b = m.bone("s", "root", (0, 0, 20))
+    m.ball((0, 0, 25.4), 1.7, b, "arc", 6, 9)
+    for a in (0, 2.1, 4.2):
+        c, s = math.cos(a), math.sin(a)
+        m.tube([(0, 0, 25, .5), (c * 3.4, s * 3.4, 22, .4), (c * 2, s * 2, 18.6, .3), (c * 4, s * 4, 15, .1)], b, "arc", 4)
+    for s in (1, -1):                                       # and what it sees by
+        eyeball(m, (5.0, s * 2.1, .7), 1.6, (1, s * .1, 0), lid="iron")
+    m.anim("spark", 9, lambda t: dict(s=(0, 0, 120 * t + 40 * W(t, 2))))
+    m.loop = .07
+
+
+@model
+def qdc_g_storm(m):
+    """A heart in a glass bell. It is always raining in there."""
+    stuff(m, "raw", "gore", "iron", "bone")
+    m.mat("coil", "metal", ["#2a1408", "#6a3818", "#a8643a", "#dc9c68"], 282)
+    m.mat("meat", "muscle", ["#120a1c", "#34204c", "#604080", "#9a78b8"], 284)
+    m.mat("arc", "plain", ["#58b0ff", "#d8f0ff"], 283, glow=("#c8ecff", 9))
+    m.ball((-.8, 0, 0), (1.6, 7.2, 7.6), "root", "gore", 5, 12, lumps=.12)
+    hole(m, 6.6)
+    h = m.bone("h", "root", (1, 0, 0))
+    m.ball((2.6, 0, -.4), (4.2, 4.4, 5.4), h, "meat", 8, 12, lumps=.10, seed=5)
+    for y, z in ((1.8, 4.6), (-1.6, 5.0), (.4, 5.4)):
+        m.tube([(2, y, z - 1, 1.3), (1.6, y * 1.8, z + 2.4, 1.0), (-.5, y * 2.6, z + 4, .9)], h, "coil", 6)
+    b = m.bone("s", "root", (3, 0, 0))
+    rng = np.random.default_rng(12)
+    for i in range(6):                                      # it creeps about over it
+        a = i * TAU / 6
+        p, q = [], a
+        for k in range(5):
+            q += rng.uniform(-.5, .7)
+            r = 5.6 - k * 1.0
+            p.append((3.4 + k * .95, math.cos(q) * r, math.sin(q) * r * 1.12, .5 - k * .07))
+        m.tube(p, b, "arc", 4)
+    m.anim("beat", 10, lambda t: dict(h=(0, 0, 0, [0, 1, .3, .7, .1, 0, 0, 0, 0, 0][int(t * 10 + .5) % 10], 0, 0), s=(50 * W(t, 2), 0, 0)))
+    m.loop = .08
+
+
+@model
+def qdc_g_hands(m):
+    """Two arms, from two people, neither of whom was asked. They fidget."""
+    stuff(m, "raw", "gore", "iron", "bone")
+    m.mat("skina", "flesh", ["#1a120d", "#4c3a2c", "#7c6450", "#b89c82"], 285)
+    m.mat("skinb", "flesh", ["#12131a", "#34384a", "#5a6076", "#9096ac"], 286)
+    m.box((-3.4, -5, -4), (-.4, 5, 6), "root", "iron", taper=.9)
+    m.ball((-.6, 0, 0), (2.2, 6.4, 6.6), "root", "raw", 6, 10, lumps=.13, seed=6)
+    for s, skin in ((1, "skina"), (-1, "skinb")):
+        u = m.bone(f"u{s}", "root", (-2, s * 4, 4)); f = m.bone(f"f{s}", u, (-6, s * 17, 13)); h = m.bone(f"h{s}", f, (7, s * 21, 21))
+        m.ball((-2, s * 4.6, 4), 3.2, u, skin, 6, 9)
+        m.tube([(-2, s * 4, 4, 2.9), (-5, s * 11, 9, 2.9), (-6, s * 17, 13, 2.3)], u, skin, 9)
+        m.ball((-6, s * 17, 13), 2.4, f, skin, 6, 8)
+        m.tube([(-6, s * 17, 13, 2.2), (0, s * 19.4, 17.4, 2.5), (7, s * 21, 21, 1.7)], f, skin, 9)
+        m.tube([(-4.6 + math.cos(a) * .4, s * 8.4 + math.cos(a) * 3.0 * -.5 * s, 7.2 + math.sin(a) * 3.4, .4) for a in np.linspace(0, TAU, 11)], u, "gore", 4)
+        m.ball((9.4, s * 21.4, 22), (3.0, 2.4, 1.6), h, skin, 6, 9)
+        for k in range(4):
+            y = s * 21.4 + (k - 1.5) * 1.35
+            m.tube([(11.4, y, 22.4, .75), (14.6, y + (k - 1.5) * .5, 22.4 - .3 * k, .65), (16.6, y + (k - 1.5) * .6, 20.2 - .3 * k, .4)], h, skin, 5)
+        m.tube([(9, s * 19.4, 21.6, .85), (11.8, s * 17.4, 20.6, .7), (13.8, s * 17.2, 19.2, .4)], h, skin, 5)
+    m.anim("fidget", 16, lambda t: {**{f"u{s}": (s * 6 * W(t, 1, .2 * s), 6 * W(t, 1, .3), 5 * W(t)) for s in (1, -1)},
+                                    **{f"f{s}": (0, 9 * W(t, 1, .4 * s), s * 7 * W(t, 2, .1)) for s in (1, -1)},
+                                    **{f"h{s}": (20 * W(t, 2, .25 * s), 24 * W(t, 2, .5 * s), 0) for s in (1, -1)}})
+    m.loop = .07
+
+
+# ---------------------------------------------------------------------------
 # What is left of whoever it was, opened up and waiting
 # ---------------------------------------------------------------------------
 @model
@@ -503,9 +613,12 @@ def qdc_carcass(m):
 def icons():
     """The pictures of the parts: qdc/gfx/qdc/part1.tga and so on."""
     from PIL import Image
-    names = "shambler saw gun stitched hunter cluster heart furnace hound wings legs spines tentacle widow cell shell".split()
-    view = {"stitched": (12, 62), "hunter": (12, 62), "cluster": (12, 62), "heart": (12, 62), "furnace": (12, 62), "hound": (12, 62), "wings": (14, 150), "legs": (14, 140), "spines": (14, 130), "widow": (12, 62), "cell": (12, 62), "shell": (14, 130)}
+    names = "shambler saw gun stitched hunter cluster heart furnace hound wings legs spines tentacle widow cell shell fist rod storm hands".split()
+    view = {"stitched": (12, 62), "hunter": (12, 62), "cluster": (12, 62), "heart": (12, 62), "furnace": (12, 62), "hound": (12, 62), "wings": (14, 150), "legs": (14, 140), "spines": (14, 130), "widow": (12, 62), "cell": (12, 62), "shell": (14, 130), "rod": (12, 62), "storm": (12, 62), "hands": (14, 140)}
+    only = sys.argv[2:]                                     # (icons fist rod: just those)
     for i, n in enumerate(names):
+        if only and n not in only:
+            continue
         m = Model("qdc_g_" + n)
         m.res, m.fine = 128, 1.5
         MODELS["qdc_g_" + n](m)
@@ -521,7 +634,7 @@ def icons():
 if __name__ == "__main__":
     props.MODELS = MODELS
     props.FINE = {}
-    if sys.argv[1:] == ["icons"]:
+    if sys.argv[1:2] == ["icons"]:
         icons()
     else:
         props.main()

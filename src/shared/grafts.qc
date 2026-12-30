@@ -5,7 +5,8 @@
 //
 // A body has four places for one: arm, eyes, heart, back. Four kinds fit each,
 // and the number of a part also says where it goes: 1 to 3 the arm, 4 to 6 the
-// eyes and so on, and then a fourth of each from 13 on.
+// eyes and so on, then a fourth of each from 13 on, and from 17 on the four that only the
+// Masterpiece has (ssqc/crake.qc). Nothing else ever wears or drops those.
 //
 // A part can go into the weapon in your hand instead. What it does there is
 // something else (Flesh_Text below).
@@ -26,7 +27,12 @@
 #define PT_WIDOW    14
 #define PT_CELL     15
 #define PT_SHELL    16
-#define PT_COUNT    16
+#define PT_COUNT    16        // the ones that can turn up on anybody
+#define PT_FIST     17
+#define PT_ROD      18
+#define PT_STORM    19
+#define PT_HANDS    20
+#define PT_ALL      20
 
 #define PLACE_ARM   0
 #define PLACE_EYES  1
@@ -42,7 +48,7 @@
 #define CORRUPT_PRICE 3        // with this many, vendors charge more
 #define CORRUPT_BEAST 4        // with this many the wards burn you, and the beast is yours
 
-float Part_Place(float k) { return (k > 12) ? k - 13 : floor((k - 1) / 3); }
+float Part_Place(float k) { return (k > 16) ? k - 17 : (k > 12) ? k - 13 : floor((k - 1) / 3); }
 
 string Place_Name(float s)
 {
@@ -72,6 +78,10 @@ string Part_Name(float k)
 	case PT_WIDOW: return "Widow's Eyes";
 	case PT_CELL: return "Enforcer's Cell";
 	case PT_SHELL: return "Carapace";
+	case PT_FIST: return "Thunder Fist";
+	case PT_ROD: return "Lightning Rod";
+	case PT_STORM: return "Storm Heart";
+	case PT_HANDS: return "Spare Hands";
 	}
 	return "Nothing";
 }
@@ -95,6 +105,10 @@ string Part_Model(float k)
 	case PT_WIDOW: return "progs/qdc_g_widow.mdl";
 	case PT_CELL: return "progs/qdc_g_cell.mdl";
 	case PT_SHELL: return "progs/qdc_g_shell.mdl";
+	case PT_FIST: return "progs/qdc_g_fist.mdl";
+	case PT_ROD: return "progs/qdc_g_rod.mdl";
+	case PT_STORM: return "progs/qdc_g_storm.mdl";
+	case PT_HANDS: return "progs/qdc_g_hands.mdl";
 	}
 	return "progs/qdc_g_spines.mdl";
 }
@@ -120,6 +134,10 @@ float Part_Num(float k, float g)
 	case PT_WIDOW: return 18 + 7 * g;
 	case PT_CELL: return max(5, 17 - 1.5 * g);
 	case PT_SHELL: return 4 + 3 * g;
+	case PT_FIST: return 80 + 25 * g;
+	case PT_ROD: return 60 + 30 * g;
+	case PT_STORM: return 150 + 60 * g;
+	case PT_HANDS: return 8 + 3 * g;
 	}
 	return 0;
 }
@@ -145,6 +163,10 @@ string Part_Gift(float k)
 	case PT_WIDOW: return "Whatever is burning, poisoned or frozen takes #% more damage from you";
 	case PT_CELL: return "A field swallows one blow whole, every # seconds";
 	case PT_SHELL: return "+# armour, and nothing pushes you about";
+	case PT_FIST: return "Heavy attacks break the floor: everything round you takes #% of your damage and is thrown back";
+	case PT_ROD: return "In a fight, lightning strikes your enemy every 4 seconds for #% of your damage";
+	case PT_STORM: return "What hurts you charges it. Full, it goes off round you for #% of your damage, and heals you";
+	case PT_HANDS: return "They hit whatever you hit: every blow lands a second time, for #% of it";
 	}
 	return "";
 }
@@ -169,6 +191,10 @@ string Part_Price(float k)
 	case PT_WIDOW: return "You see everything eight times over: attacks are 10% slower";
 	case PT_CELL: return "Every blow it swallows takes your breath with it";
 	case PT_SHELL: return "Half the stamina";
+	case PT_FIST: return "That hand can't hold a weapon, and every heavy attack takes a quarter of your breath";
+	case PT_ROD: return "One bolt in six picks you instead";
+	case PT_STORM: return "Everything hurts you 15% more";
+	case PT_HANDS: return "They won't leave the straps alone: a fifth less armour";
 	}
 	return "";
 }
@@ -190,13 +216,14 @@ string Grade_Name(float g)
 float Parts_Get(float packed, float s)
 {
 	float i = floor(packed / pow(8, s)) % 8;
-	return i ? ((i > 3) ? 13 + s : s * 3 + i) : 0;
+	return i ? ((i > 4) ? 17 + s : (i > 3) ? 13 + s : s * 3 + i) : 0;
 }
-float Parts_Bits(float k) { return k ? ((k > 12) ? 4 : 1 + (k - 1) % 3) * pow(8, Part_Place(k)) : 0; }
+float Parts_Bits(float k) { return k ? ((k > 16) ? 5 : (k > 12) ? 4 : 1 + (k - 1) % 3) * pow(8, Part_Place(k)) : 0; }
 
 // ---------------------------------------------------------------------------
 // The same parts, sewn into a weapon
 // ---------------------------------------------------------------------------
+#define MADE_FLESH 0.6         // the Masterpiece's do the same in a weapon, for this much
 float Flesh_Num(float k, float g)
 {
 	switch (k)
@@ -211,6 +238,7 @@ float Flesh_Num(float k, float g)
 	case PT_WIDOW: return 5 + 3 * g;
 	case PT_CELL: return 18 + 14 * g;
 	case PT_SHELL: return 3 + 2 * g;
+	case PT_FIST: case PT_ROD: case PT_STORM: case PT_HANDS: return rint(Part_Num(k, g) * MADE_FLESH);
 	}
 	return 3 + 3 * g;        // the ones with a terrible heavy attack add a little damage
 }
@@ -234,6 +262,10 @@ string Flesh_Text(float k, float g)
 	case PT_WINGS: return strcat("+", n, "% move speed");
 	case PT_TENTACLE: return strcat("Every kill gives you ", n, " health");
 	case PT_WIDOW: return strcat("+", n, " poison damage, weakens");
+	case PT_FIST: return strcat("Heavy attacks break the floor round you, ", n, "% damage");
+	case PT_ROD: return strcat("Lightning strikes your enemy every 4 seconds, ", n, "% damage");
+	case PT_STORM: return strcat("What hurts you charges it, and then it goes off, ", n, "% damage");
+	case PT_HANDS: return strcat("Every blow lands a second time, for ", n, "% of it");
 	case PT_CELL: return strcat("Every 3rd attack explodes for ", n);
 	}
 	return strcat("+", n, " armour while you hold it");

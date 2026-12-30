@@ -13,7 +13,10 @@
 //   3  no arms    no lightning either. It runs people down, and throws pods
 //   4  no legs    of the vore's, and one of its own. The Furnace Heart has nothing left to hide
 //                 behind: it hops, and what is near it burns
-// When it is dead every hero may cut one of the five out of it.
+// Four parts of it were nobody else's: the Thunder Fist, the Lightning Rod (once the lid is off
+// it calls bolts down on everybody, whatever else is going on), the Storm Heart (it goes off, far
+// round, from the first loss on) and the Spare Hands. When it is dead every hero may cut one of
+// these out of it, and they are found nowhere else.
 //
 // The doctor runs about the whole time and can't be hurt, only stunned for a while. Now and
 // then he makes for one of the coils to give it more of what woke it. Stop him.
@@ -36,6 +39,8 @@
 #define MST_ROAR 14
 #define MST_SAW 15
 #define MST_PODS 16
+#define MST_BURST 17              // the storm heart goes off
+#define MADE_BURST 255            // how far
 
 #define CRK_IDLE 1               // before the fight
 #define CRK_SCENE 2
@@ -47,6 +52,8 @@
 #define CRK_WAKE 8               // it is over
 #define CRK_DONE 9
 
+.float md_flash;
+.float md_rod;                     // when the rod on its head calls the next bolts
 .float md_stage, md_fed, md_said;
 .float crk_until, crk_coil, crk_safe, crk_line, crk_stop;
 .vector crk_to;
@@ -99,9 +106,6 @@ void Tower_Bolt(vector o, float big)
 void Bit_Think()
 {
 	self.nextthink = time + 0.1;
-	// It goes on for a while, and then it only twitches
-	if (time < self.attack_finished || sin(time * 1.3 + self.count * 2) > 0.8)
-		self.frame = (self.frame + 1) % 8;
 	if ((self.flags & FL_ONGROUND) && self.velocity != '0 0 0')
 	{
 		self.velocity = self.avelocity = '0 0 0';
@@ -125,7 +129,6 @@ void Bit_Throw(float n, vector o, vector way)
 	e.velocity = way + '0 0 260';
 	e.avelocity = [0, 240, 0];
 	e.angles_y = random() * 360;
-	e.attack_finished = time + 9;
 	e.think = Bit_Think;
 	e.nextthink = time + 0.1;
 	Blood_Kind(BLOOD_RED, o, '0 0 1', 120);
@@ -208,6 +211,9 @@ void Made_Part()
 	Made_Size(self);
 }
 
+// How far past the first heroes to come here they are: 0 to 1, as the dragon counts it
+float Made_Proud() { return bound(0, (Threat() - 7) / 8, 1); }
+
 float Made_Choose(float d)
 {
 	float r = random();
@@ -227,15 +233,18 @@ float Made_Choose(float d)
 		return MST_PODS;
 	case 1:
 		if (d < 190 && r < 0.65) return MST_SWING;
+		if (self.count % 5 == 2) return MST_BURST;
 		return (r < 0.25) ? MST_STAMP : ((r < 0.5) ? MST_SLAM : ((r < 0.75) ? MST_BOLTS : MST_PODS));
 	case 2:
+		if (self.count % 5 == 2) return MST_BURST;
 		if (d < 150 && r < 0.35) return MST_SWING;
 		return (self.count & 1) ? MST_BEAM : ((r < 0.65) ? MST_BOLTS : MST_PODS);
 	case 3:
+		if (self.count % 4 == 2) return MST_BURST;
 		if (r < 0.28) return MST_PODS;
 		return (d < 110 && r < 0.6) ? MST_SLAM : MST_CHARGE;
 	}
-	return MST_HOP;
+	return (self.count % 4 == 2) ? MST_BURST : MST_HOP;
 }
 
 // Where it thinks somebody will be. It needs its eyes for that
@@ -248,7 +257,7 @@ vector Made_Lead(entity t, float secs)
 void Made_Next(float rest)
 {
 	self.ag_loosed = 0;
-	self.bw_next = time + rest * ((time < self.md_fed) ? 0.5 : 1);
+	self.bw_next = time + rest * ((time < self.md_fed) ? 0.5 : 1) * (1 - 0.35 * Made_Proud());
 	Made_Set(MST_WALK);
 }
 
@@ -346,7 +355,7 @@ void Made_Home()
 		p.qdc_bossstat = 0;
 	boss = world;
 	self.takedamage = DAMAGE_NO;
-	self.health = min(self.health + self.max_health * 0.12, self.max_health * (1 - self.md_stage * 0.2) - 1);
+	self.health = min(self.health + self.max_health * 0.15, self.max_health * (1 - self.md_stage * 0.2) - 1);
 	self.enemy = self.goalentity = world;
 	self.velocity = '0 0 0';
 	setorigin(self, made_lair.origin + '0 -130 0');
@@ -356,10 +365,22 @@ void Made_Home()
 		crake.crk_until = 0;
 }
 
+// It lies there from the moment the level starts, before anybody has come in. What it takes to
+// kill is settled when it gets up, by who is on the roof then. What it has lost stays lost.
+void Made_Strength(entity e)
+{
+	float left = e.max_health ? e.health / e.max_health : 1;
+	e.health = MADE_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
+	Boss_Ready(e);
+	e.max_health = e.health;
+	e.health *= left;
+}
+
 void Made_Begin()
 {
 	entity p;
 	boss = self;
+	Made_Strength(self);
 	self.takedamage = DAMAGE_AIM;
 	self.clickable = TRUE;
 	self.solid = SOLID_SLIDEBOX;
@@ -384,6 +405,28 @@ void Made_Begin()
 	}
 }
 
+// There are no lives to lose up here, but whoever falls stays down for a while if there is
+// somebody left to fight on. When nobody is, it goes back to its table and mends (Made_Home)
+#define MADE_DOWN 9
+.float md_down;
+void Made_Fallen()
+{
+	entity p, up = Made_Target();
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		if (p.health > 0)
+			p.md_down = FALSE;
+		else if (!up || self.health <= 0)
+			p.respawn_time = min(p.respawn_time, time + 2.5);
+		else if (!p.md_down)
+		{
+			p.md_down = TRUE;
+			p.respawn_time = time + MADE_DOWN;
+			Team_Print(strcat(p.netname, " is down\n\nHold out until they are on their feet"));
+		}
+	}
+}
+
 void Made_Think()
 {
 	entity p, e, t = self.enemy;
@@ -392,6 +435,8 @@ void Made_Think()
 	self.nextthink = time + 0.1;
 	self.hitstop_until = 0;
 	Flash_Update(self);
+	if (self.bw_mode > MST_WAIT)
+		Made_Fallen();
 	self.m_f += 1;
 	f = self.m_f;
 
@@ -493,7 +538,7 @@ void Made_Think()
 	makevectors([0, self.angles_y, 0]);
 
 	// The heart. The ring of sparks on the floor is as far as it reaches
-	if (self.md_stage == 4 && self.bw_mode != MST_LOSE)
+	if (self.md_stage == 4 && self.bw_mode != MST_LOSE && self.bw_mode != MST_TIRED)       // (when it has to sit down, it is their turn)
 	{
 		for (i = 0; i < 3; i++)
 		{
@@ -508,6 +553,16 @@ void Made_Think()
 				if (p.health > 0 && FlatDist(p.origin, self.origin) < 105 && fabs(p.origin_z - self.origin_z) < 90)
 					Fx_Apply(p, self, 5 * Threat_Blow(Threat()), 0, 0, FALSE);
 		}
+	}
+
+	// The rod on its head, once the lid is off: whatever else it does, the sky comes down
+	if (self.md_stage >= 2 && self.bw_mode != MST_LOSE && self.bw_mode != MST_TIRED && time > self.md_rod)
+	{
+		if (self.md_rod)
+			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+				if (p.health > 0)
+					Bolt_Later(self, p.origin + [p.velocity_x, p.velocity_y, 0] * 0.3 * (random() < 0.5), 16, 72, 1);
+		self.md_rod = time + ((self.md_stage == 4) ? 3.6 : 4.4) - 0.9 * Made_Proud() + random();
 	}
 
 	// Another fifth of it gone: whatever it was doing, something has come off
@@ -713,6 +768,42 @@ void Made_Think()
 			Made_Next(0.9);
 		return;
 
+	case MST_BURST:
+		// Everything it was given, out through its belly. Get away from it, and then jump
+		self.velocity = [0, 0, self.velocity_z];
+		self.frame = (f < 15) ? 24 + (f & 1) : 16 + min(7, floor((f - 14) * 0.8));
+		if (f == 1)
+		{
+			Mark(MARK_STORM, self.origin - '0 0 22', MADE_BURST, 1.5);
+			sound(self, CHAN_VOICE, "shambler/sattck1.wav", 1, 0.3);
+			Made_Roar(0.3);
+		}
+		if (f < 15)
+		{
+			o = randomvec();
+			o_z = 0;
+			o = self.origin + normalize(o) * MADE_BURST;
+			te_lightning1(self, o - '0 0 16', self.origin + '0 0 60');
+			return;
+		}
+		if (f == 15)
+		{
+			sound(self, CHAN_WEAPON, "shambler/sboom.wav", 1, 0.2);
+			Team_Shake(self.origin, 1200, 0.7);
+			for (i = 0; i < 6; i++)
+				te_lightning2(self, self.origin + '0 0 40', self.origin + [cos(i * 1.047) * MADE_BURST, sin(i * 1.047) * MADE_BURST, -16]);
+			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+				if (p.health > 0 && FlatDist(p.origin, self.origin) < MADE_BURST && fabs(p.origin_z - self.origin_z) < 120)
+				{
+					hit_kind = RES_STORM;
+					BW_Hit(p, 33, 480);
+				}
+			Bell_Ring(self, self.origin - '0 0 18', 16, 620);
+		}
+		if (f >= 21)
+			Made_Next(0.8);
+		return;
+
 	case MST_PODS:
 		// From the legs on its back. They can be shot, or led into a wall
 		self.velocity = [0, 0, self.velocity_z];
@@ -814,6 +905,17 @@ void Made_Think()
 
 void Made_Pain(entity attacker, float damage)
 {
+	// It is always being hit by somebody. White from every blow, there would be nothing else to see
+	if (time < self.md_flash)
+	{
+		self.colormod = Fx_Tint(self);
+		self.flash_until = 0;
+	}
+	else
+	{
+		self.colormod = '1.7 1.6 1.5';
+		self.md_flash = time + 0.45;
+	}
 	if (time < self.pain_finished)
 		return;
 	self.pain_finished = time + 2.6;
@@ -829,27 +931,17 @@ float Piece_Near(vector at)
 	return FALSE;
 }
 
-// Its five parts, each where it fell. They are as good as what any boss leaves, and one is
-// all that a hero gets. When everybody has had theirs, the rest is no use to anybody
+// The four parts that were its own, round where it fell. They are as good as what any boss
+// leaves, and one is all that a hero gets. When everybody has had theirs, the rest is no use to anybody
 void Made_Pieces(vector o)
 {
-	float i, k, n, g = Part_Grade() + 2;
-	entity e, b;
-	for (i = 0; i < 5; i++)
+	float i, g = Part_Grade() + 2;
+	entity e;
+	vector at, c = made_lair.origin;
+	// What was borrowed is spoilt. These four are its own, and nothing else has them
+	for (i = 0; i < 4; i++)
 	{
-		tokenize("0 1 2 4 6");
-		n = stof(argv(i));
-		k = (i == 0) ? PT_FURNACE : ((i == 1) ? PT_SAW : ((i == 2) ? PT_HUNTER : ((i == 3) ? PT_SHAMBLER : PT_LEGS)));
-		vector at = o + [cos(i * 1.2566) * 90, sin(i * 1.2566) * 90, 0], c = made_lair.origin;
-		if (!i)
-			at = o;
-		for (b = find(world, classname, "gib"); b; b = find(b, classname, "gib"))
-			if (n && b.count == n && b.model == strcat("progs/qdc_bit", ftos(n), ".mdl"))
-			{
-				at = b.origin;
-				b.think = SUB_Remove;           // (the opened body lies there now)
-				b.nextthink = time + 0.05;
-			}
+		at = o + [cos(i * 1.5708 + 0.785) * 95, sin(i * 1.5708 + 0.785) * 95, 0];
 		// Not over the edge, and not on the table
 		at = [bound(c_x - 520, at_x, c_x + 520), bound(c_y - 560, at_y, c_y + 440), c_z];
 		if (at_x > c_x - 276 && at_x < c_x + 168 && fabs(at_y - c_y) < 94)
@@ -861,7 +953,7 @@ void Made_Pieces(vector o)
 			at_x += way;
 			tries++;
 		}
-		e = Carcass_Make(at, k, g, "The Masterpiece");
+		e = Carcass_Make(at, PT_FIST + i, g, "The Masterpiece");
 		e.md_piece = TRUE;
 	}
 }
@@ -912,7 +1004,7 @@ void Made_Die(entity attacker, float overkill, float heavy)
 	for (i = 0; i < 4; i++)
 		Loot_EnemyDrop(o + [crandom() * 90, crandom() * 90, 10], 1, 0);
 	Made_Pieces(o);
-	Team_Print("THE MASTERPIECE IS DEAD\n\nCut something off it: hold $carve$. One piece each");
+	Team_Print("THE MASTERPIECE IS DEAD\n\nFour parts of it were its own. Hold $carve$: one each");
 	if (crake)
 	{
 		crake.crk_mode = CRK_WAKE;
@@ -1339,9 +1431,7 @@ void CLair_Fill()
 	e.flags = FL_MONSTER;
 	e.pvsflags = PVSF_IGNOREPVS;
 	e.takedamage = DAMAGE_NO;
-	e.health = MADE_HEALTH * BOSS_TOUGH * autocvar_qdc_enemy_health * Threat_Health(Threat()) / Threat_Health(1);
-	Boss_Ready(e);
-	e.max_health = e.health;
+	Made_Strength(e);
 	e.m_heavybody = 0.001;
 	e.xp_base = 520;
 	e.th_pain = Made_Pain;

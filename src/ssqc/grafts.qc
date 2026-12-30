@@ -62,6 +62,7 @@ void Graft_Stats(entity p, float bothhands)
 	if (Has_Part(p, PT_WINGS)) p.st_armor = p.st_armor * 0.75;
 	if (Has_Part(p, PT_LEGS)) p.st_move = p.st_move * 0.9;
 	if (Has_Part(p, PT_WIDOW)) p.st_swingtime = p.st_swingtime * 1.1;
+	if (Has_Part(p, PT_HANDS)) p.st_armor = rint(p.st_armor * 0.8);
 	g = Has_Part(p, PT_SHELL);
 	if (g) p.st_armor += Part_Num(PT_SHELL, g);
 	if (time < p.beast_until)
@@ -487,6 +488,123 @@ void Carve_Frame(entity p)
 // Blows given and taken (from T_Damage)
 // ---------------------------------------------------------------------------
 
+// The four that only the Masterpiece has. On a body or in the weapon: how much of it, in
+// percent of this hero's damage
+float Made_Has(entity p, float k)
+{
+	float n = 0, g = Has_Part(p, k);
+	if (g)
+		n = Part_Num(k, g);
+	if (p.st_madek == k)
+		n += Flesh_Num(k, p.st_madeg);
+	return n;
+}
+
+#define STORM_FULL 0.35       // of their health: what it takes to fill it
+#define STORM_REACH 230
+#define STORM_HEAL 0.15
+#define ROD_EVERY 4
+.float gr_charge, gr_rod, gr_life, gr_most;
+
+// (from Graft_Frame, and not from inside the blow that filled it)
+void Storm_Loose(entity p)
+{
+	entity e, nx;
+	float dmg = p.st_dmg * Made_Has(p, PT_STORM) / 100, i;
+#ifdef TOWER_TEST
+	dprint(sprintf("GRAFT storm %g life %g\n", dmg, p.health));
+#endif
+	p.gr_charge = 0;
+	sound(p, CHAN_AUTO, "shambler/sboom.wav", 1, 0.6);
+	Skill_Ring(p.origin, STORM_REACH, 225, 34);
+	Team_Shake(p.origin, 500, 0.35);
+	Hero_Heal(p, p.max_health * STORM_HEAL);
+	for (i = 0; i < 5; i++)
+		te_lightning1(p, p.origin + '0 0 8', p.origin + [cos(i * 1.2566) * 150, sin(i * 1.2566) * 150, 4]);
+	for (e = findradius(p.origin, STORM_REACH + 40); e; e = nx)
+	{
+		nx = e.chain;
+		if (e.classname != "enemy" || e.health <= 0 || !e.takedamage || FlatDist(BoxNearest(e, p.origin), p.origin) > STORM_REACH)
+			continue;
+		hit_kind = RES_STORM;
+		T_Damage(e, p, dmg, FlatDir(p.origin, e.origin), 220, 0.2, FALSE);
+	}
+}
+
+// Whatever a hero loses goes into the storm heart
+void Storm_Charge(entity p)
+{
+	if (p.health < p.gr_life && p.max_health == p.gr_most && p.health > 0)
+		p.gr_charge += (p.gr_life - p.health) / p.max_health;
+	p.gr_life = p.health;
+	p.gr_most = p.max_health;
+	if (p.gr_charge >= STORM_FULL)
+		Storm_Loose(p);
+}
+
+// The rod: the sky picks somebody. Mostly it is who the hero is fighting
+void Rod_Strike(entity p)
+{
+	entity t = p.cursor_trace_ent, e;
+	float n = Made_Has(p, PT_ROD), d = 520;
+	if (!t || t.classname != "enemy" || t.health <= 0 || !t.takedamage || vlen(t.origin - p.origin) > d)
+	{
+		t = world;
+		for (e = findradius(p.origin, d); e; e = e.chain)
+			if (e.classname == "enemy" && e.health > 0 && e.takedamage && e.enemy && vlen(e.origin - p.origin) < d && CanSee(p.origin + '0 0 20', e))
+			{
+				t = e;
+				d = vlen(e.origin - p.origin);
+			}
+	}
+	p.gr_rod = time + (t ? ROD_EVERY : 0.4);
+	if (!t)
+		return;
+	if (Has_Part(p, PT_ROD) && random() < 1 / 6)
+		t = p;
+#ifdef TOWER_TEST
+	dprint(sprintf("GRAFT rod %g on %s, life %g\n", p.st_dmg * n / 100, t.netname, t.health));
+#endif
+	vector at = (t.absmin + t.absmax) * 0.5;
+	traceline(at, at + '0 0 420', MOVE_NOMONSTERS, t);
+	te_lightning2(t, trace_endpos, at - '0 0 10');
+	particle(at, '0 0 2', 225, 40);
+	sound(t, CHAN_AUTO, "shambler/sboom.wav", 0.8, ATTN_NORM);
+	hit_kind = RES_STORM;
+	if (t == p)
+	{
+		// (it never kills anybody)
+		p.health = max(1, p.health - p.max_health * 0.07);
+		p.qdc_hitcount += 1;
+		p.qdc_hitpow = 0.5;
+		hit_kind = 0;
+	}
+	else
+		T_Damage(t, p, p.st_dmg * n / 100, '0 0 1', 0, 0.15, FALSE);
+}
+
+// The fist, with every heavy attack
+void Fist_Slam(entity p)
+{
+	entity e, nx;
+	float dmg = p.st_dmg * Made_Has(p, PT_FIST) / 100;
+#ifdef TOWER_TEST
+	dprint(sprintf("GRAFT fist %g, hands %g, stamina %g\n", dmg, Made_Has(p, PT_HANDS), p.stamina));
+#endif
+	if (Has_Part(p, PT_FIST))
+		p.stamina = max(0, p.stamina - p.stam_max * 0.25);
+	sound(p, CHAN_BODY, "shambler/smack.wav", 1, ATTN_NORM);
+	Skill_Ring(p.origin, 170, 100, 24);
+	particle(p.origin - '0 0 20', '0 0 5', 100, 60);
+	Team_Shake(p.origin, 350, 0.25);
+	for (e = findradius(p.origin, 210); e; e = nx)
+	{
+		nx = e.chain;
+		if (e.classname == "enemy" && e.health > 0 && e.takedamage && FlatDist(BoxNearest(e, p.origin), p.origin) < 170 && fabs(e.origin_z - p.origin_z) < 100)
+			T_Damage(e, p, dmg, FlatDir(p.origin, e.origin), 420, 0.4, FALSE);
+	}
+}
+
 // The damage after what either side wears. Below 0: it missed.
 float Graft_Damage(entity targ, entity attacker, float damage)
 {
@@ -517,6 +635,7 @@ float Graft_Damage(entity targ, entity attacker, float damage)
 			if (g && attacker != targ) damage = damage * (1 - Part_Num(PT_WINGS, g) / 100);
 		}
 		if (Has_Part(targ, PT_HOUND)) damage = damage * 1.12;
+		if (Has_Part(targ, PT_STORM)) damage = damage * 1.15;
 		if (time < targ.beast_until) damage = damage * 0.7;
 	}
 	else if (attacker.classname == "player" && targ.classname == "enemy")
@@ -524,6 +643,12 @@ float Graft_Damage(entity targ, entity attacker, float damage)
 		g = Has_Part(attacker, PT_WIDOW);
 		if (g && time < max(targ.fx_burn_until, targ.fx_pois_until, targ.fx_cold_until, targ.fx_frozen_until))
 			damage = damage * (1 + Part_Num(PT_WIDOW, g) / 100);
+		g = Made_Has(attacker, PT_HANDS);
+		if (g && damage > 1)
+		{
+			damage = damage * (1 + g / 100);
+			Blood_Kind(targ.blood, (targ.absmin + targ.absmax) * 0.5, randomvec(), 5);
+		}
 		if (targ.enemy || targ == boss)
 			return damage;
 		g = Has_Part(attacker, PT_STITCHED);
@@ -573,6 +698,8 @@ void Graft_Heavy(entity p, vector dir)
 		Storm_Cast(p, dir, p.st_dmg * Part_Num(PT_SHAMBLER, g) / 100, 1 + floor(g / 2), FALSE);
 		p.qdc_range = left;
 	}
+	if (Made_Has(p, PT_FIST))
+		Fist_Slam(p);
 	g = Has_Part(p, PT_SAW);
 	if (g)
 		Power_Saw(p, dir, p.st_dmg * Part_Num(PT_SAW, g) / 100, 460, 380);
@@ -655,11 +782,17 @@ void Graft_Frame(entity p)
 		Inv_Changed(p);
 		sound(p, CHAN_VOICE, "player/pain3.wav", 0.7, ATTN_NORM);
 	}
+	if (place_num != PLACE_TOWN && time > p.gr_rod && Made_Has(p, PT_ROD))
+		Rod_Strike(p);
+	if (Made_Has(p, PT_STORM))
+		Storm_Charge(p);
+	else
+		p.gr_charge = 0;
 	if (!p.gr_pack)
 		return;
 
 	g = Has_Part(p, PT_GUN);
-	if (g && level_num && time > p.gr_next)
+	if (g && place_num != PLACE_TOWN && time > p.gr_next)
 	{
 		t = Leg_Nearest(p.origin + '0 0 12', 400);
 		p.gr_next = time + (t ? 1.5 : 0.3);
@@ -678,7 +811,7 @@ void Graft_Frame(entity p)
 	}
 
 	g = Has_Part(p, PT_LEGS);
-	if (g && level_num && time > p.gr_pod)
+	if (g && place_num != PLACE_TOWN && time > p.gr_pod)
 	{
 		t = Leg_Nearest(p.origin + '0 0 30', 520);
 		p.gr_pod = time + (t ? 4.5 : 0.4);
@@ -745,7 +878,7 @@ float Graft_Load(entity p, string s)
 		return FALSE;
 	tokenizebyseparator(s, "|");
 	float k = stof(argv(1)), at = Part_Place(k);
-	if (k < 1 || k > PT_COUNT)
+	if (k < 1 || k > PT_ALL)
 		return TRUE;
 	p.gr_k[at] = k;
 	p.gr_g[at] = stof(argv(2));

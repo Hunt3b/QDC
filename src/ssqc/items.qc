@@ -53,6 +53,7 @@ void Clock_Set(float h);      // clock.qc
 void Team_Print(string s);
 string Leg_Name(float l);
 void Tower_Skip(float n);       // tower.qc
+void Flesh_Weapon(entity p, float k, float grade, string whose);
 float Made_Bite(entity by);     // crake.qc
 float Set_Of(float l);        // sets.qc
 string Set_Piece(float l);
@@ -944,6 +945,7 @@ void Gem_Add(float code, float weapon)
 }
 
 // What a part sewn into this weapon adds.
+.float st_madek, st_madeg;       // one of the Masterpiece's
 void Flesh_Add(entity p, entity w)
 {
 	float k = w.it_flesh, n = Flesh_Num(k, w.it_fgrade);
@@ -960,6 +962,10 @@ void Flesh_Add(entity p, entity w)
 	case PT_WIDOW: spois += n; return;
 	case PT_CELL: sexp += n; return;
 	case PT_SHELL: sarm += n; return;
+	case PT_FIST: case PT_ROD: case PT_STORM: case PT_HANDS:
+		p.st_madek = k;              // (it does what it does on a body: Made_Has in grafts.qc)
+		p.st_madeg = w.it_fgrade;
+		return;
 	case PT_SHAMBLER: p.st_fleshpow = PW_THUNDER; break;
 	case PT_SAW: p.st_fleshpow = PW_SAW; break;
 	case PT_GUN: p.st_fleshpow = PW_SPIRAL; break;
@@ -992,7 +998,7 @@ void Player_RecalcStats(entity p)
 	sstam = sthorn = sfeast = sgraft = 0;
 	srfire = srcold = srpois = srstorm = 0;
 	p.st_leg = p.st_rune = 0;
-	p.st_pow = p.st_pow2 = p.st_flesh = p.st_fleshpow = 0;
+	p.st_pow = p.st_pow2 = p.st_flesh = p.st_fleshpow = p.st_madek = p.st_madeg = 0;
 	entity e;
 	for (e = find(world, classname, "invitem"); e; e = find(e, classname, "invitem"))
 	{
@@ -2490,6 +2496,13 @@ void SV_ParseClientCommand(string cmd)
 	{
 		// Testing: qdc_graft 4 2 wears part 4 at grade 2; qdc_graft 4 2 1 leaves it on the ground instead
 		vector gv = [stof(argv(1)), stof(argv(2)), stof(argv(3))];
+#ifdef TOWER_TEST
+		if (gv_z == 2)       // into the weapon
+		{
+			Flesh_Weapon(self, gv_x, gv_y, "Somebody");
+			return;
+		}
+#endif
 		if (gv_z)
 			Carcass_Make(self.origin + '70 30 0', gv_x, gv_y, "Somebody");
 		else

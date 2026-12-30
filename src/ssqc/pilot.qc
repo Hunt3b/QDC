@@ -4,23 +4,49 @@
 //   qdc_ready 9        level 9, with what a hero has found by then
 //   qdc_pilot 1        off he goes. He sees a blow coming 0.35 seconds late, and misses one in six
 #ifdef TOWER_TEST
-.float pl_on, pl_leg, pl_mode, pl_seen, pl_blind, pl_side, pl_say, pl_hurt, pl_was, pl_fell, pl_stuck, pl_kits, pl_turn;
+.float pl_cast, pl_on, pl_leg, pl_mode, pl_seen, pl_blind, pl_side, pl_say, pl_hurt, pl_was, pl_fell, pl_stuck, pl_kits, pl_turn;
 .entity pl_foe;
 .vector pl_go, pl_last;
 
 void Pilot_Ready(entity p, float lv)
 {
-	float i, k, t, slot, best, forc, spent = 0;
+	float i, k, t, slot, best, forc, spent = 0, r;
 	entity it, old, old2;
 	float olp = item_power;
 	p.xp_level = lv;
+	Team_Level();
+	if (lv > 12)
+	{
+		// as the loot thread measures it: 200 pieces of what drops at that level
+		item_power = Threat_Loot(Threat_Level(lv) - 1.4);
+		for (i = 0; i < 450; i++)
+		{
+			r = random();
+			it = Item_Create(Item_RandomBase(), (r < 0.12) ? RARITY_LEGENDARY : ((r < 0.5) ? RARITY_ACCURSED : RARITY_ENCHANTED));
+			if (it.it_kind != SLOT_FOUND && it.it_kind != SLOT_GEM && Inv_Gain(p, it) > 0)
+			{
+				slot = Inv_SlotFor(p, it);
+				old = Inv_Equipped(p, slot);
+				if (old) remove(old);
+				old2 = (slot == SLOT_WEAPON && !Item_OneHanded(it.it_base)) ? Inv_Equipped(p, SLOT_OFF) : world;
+				if (old2) remove(old2);
+				it.classname = "invitem";
+				it.owner = p;
+				it.it_equip = slot;
+				Player_RecalcStats(p);
+			}
+			else
+				remove(it);
+		}
+	}
+	else
 	for (i = 0; i < 7; i++)
 	{
 		t = stof(substring("0011223", i, 1));
 		item_power = Threat_Loot(t);
 		for (k = 0; k < REPORT_FINDS; k++)
 		{
-			float r = random();
+			r = random();
 			it = Item_Create(Item_RandomBase(), (r < 0.03 + t * 0.012) ? RARITY_ACCURSED : ((r < 0.5) ? RARITY_ENCHANTED : RARITY_COMMON));
 			forc = Item_ForClass(it.it_base);
 			if (it.it_kind == SLOT_FOUND || it.it_kind == SLOT_GEM || (forc && forc != p.qdc_class))
@@ -50,9 +76,9 @@ void Pilot_Ready(entity p, float lv)
 			}
 		}
 	}
-	for (i = 0; i < 200 && Skill_Points(p) >= 1; i++)
+	for (i = 0; i < 900 && Skill_Points(p) >= 1; i++)
 	{
-		k = floor(random() * 8.99);
+		k = floor(random() * SKILLS);
 		if (p.sk[k] < SKILL_MAX && p.xp_level >= Skill_Level(k))
 		{
 			p.sk[k] += 1;
@@ -64,7 +90,7 @@ void Pilot_Ready(entity p, float lv)
 	Player_RecalcStats(p);
 	p.health = p.max_health;
 	p.qdc_potions = 5;
-	dprint(sprintf("PILOT ready %s: level %g, life %g, armour %g, damage a second %g, skills %g, threat %g\n", p.netname, p.xp_level, p.max_health, p.st_armor, Player_Dps(p), spent, Threat()));
+	dprint(sprintf("PILOT ready %s: class %g level %g, life %g, armour %g, damage a second %g, threat %g\n", p.netname, p.qdc_class, p.xp_level, p.max_health, p.st_armor, Player_Dps(p), Threat()));
 }
 
 void Pilot_Start(entity p, float on)
@@ -144,6 +170,12 @@ void Pilot_Frame(entity p)
 	if (p.origin_z > 850 && p.origin_x < 2000 && p.pl_leg < 5)
 		p.pl_leg = max(p.pl_leg, bound(0, floor((p.origin_z - 924 + 8) / 192), 4));
 	p.pl_fell = 0;
+	if (p.health < p.pl_was - p.max_health * 0.15)
+	{
+		entity bs;
+		for (bs = find(world, classname, "enemy"); bs && !bs.pace; bs = find(bs, classname, "enemy"));
+		dprint(sprintf("BLOW %g%% of %g mode %g stage %g\n", rint((p.pl_was - p.health) / p.max_health * 100), p.max_health, bs ? bs.bw_mode : -1, bs.md_stage));
+	}
 	if (p.health < p.pl_was)
 		p.pl_hurt += p.pl_was - p.health;
 	p.pl_was = p.health;
@@ -238,12 +270,25 @@ void Pilot_Frame(entity p)
 				go = FlatDir(p.origin, to);
 		}
 	}
-	if (danger == MST_SLAM || danger == MST_SWING || danger == MST_HOP)
+	if (danger == MST_BURST || danger == MST_SLAM || danger == MST_SWING || danger == MST_HOP)
 		go = FlatDir(made.origin, p.origin);
 	else if (danger == MST_BOLTS || danger == MST_BEAM || danger == MST_CHARGE || danger == MST_SAW)
 	{
 		to = FlatDir(made.origin, p.origin);
 		go = [to_y, -to_x, 0] * p.pl_side;
+	}
+	// a bolt is coming down here: out of it, if he has seen it
+	entity bo;
+	for (bo = findradius(p.origin, 80); bo; bo = bo.chain)
+		if (bo.think == Bolt_Land && bo.nextthink < time + 0.65 && !p.pl_blind)
+			go = (FlatDist(p.origin, bo.origin) > 6) ? FlatDir(bo.origin, p.origin) : [p.pl_side, 0, 0];
+	// and what he has learned, whenever it is ready
+	if (t && time > p.pl_cast)
+	{
+		p.pl_cast = time + 0.8;
+		d = floor(random() * 4);
+		if (Skill_Exists(p.qdc_class, Skill_OnKey(d)) && p.sk[Skill_OnKey(d)])
+			Skill_Cast(p, d);
 	}
 	// stuck on something: round it
 	if (go != '0 0 0' && time > p.pl_stuck)
