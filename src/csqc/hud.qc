@@ -537,6 +537,7 @@ void Hud_Draw(float w, float h)
 
 	// Minimap, then the level's name and what's left beneath the top edge
 	Map_Update();
+	World_Note();
 	if (!I_Wear(PT_HUNTER))         // Hunter's Eyes can't make sense of it
 		Map_Draw(w, h, u);
 	float lv = getstatf(STAT_QDC_LEVEL);
@@ -578,7 +579,7 @@ void Hud_Draw(float w, float h)
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
 		string help = cam_first ? "$up$ $left$ $down$ $right$: move    Mouse: look|Left click: attack / pick up|" : "Left click: move / attack / pick up|$stand$ + click: attack in place|";
-		help = strcat(help, "$fire$: fire your gun    Wheel: zoom|$sprint$: sprint    $jump$: jump|$carve$ (hold): cut a part off a named body|$names$: show item names    $ask$: talk|", (getstatf(STAT_QDC_CLASS) == 3) ? "$ability1$ $ability2$ $ability3$ $ability4$" : "$ability1$ $ability2$ $ability3$", ": abilities    $skills$: skills|$inventory$: inventory    $character$: character|$medkit$: medkit    $bigmap$: big map (Alt + wheel: zoom)|$settings$: settings and keys    $help$: hide this");
+		help = strcat(help, "$fire$: fire your gun    Wheel: zoom|$sprint$: sprint    $jump$: jump|$carve$ (hold): cut a part off a named body|$names$: show item names    $ask$: talk|", (getstatf(STAT_QDC_CLASS) == 3) ? "$ability1$ $ability2$ $ability3$ $ability4$" : "$ability1$ $ability2$ $ability3$", ": abilities    $skills$: skills|$inventory$: inventory    $character$: character|$medkit$: medkit    $bigmap$: big map (Alt + wheel: zoom)    $world$: the country|$settings$: settings and keys    $help$: hide this");
 		if (areas_n && !cam_first)
 			help = strcat(help, "|$turn$: turn the camera");
 		help = Key_Words(help);
@@ -603,6 +604,7 @@ void Hud_Draw(float w, float h)
 	Body_Tip(w, h, u);
 	Set_Draw(w, h, u);
 	Sheet_Draw(w, h, u);
+	World_Draw(w, h, u);
 
 	if (health > 0 && getstatf(STAT_QDC_CLASS) && !getstatf(STAT_QDC_MOVESPEED))
 		Text_Title([w / 2 - Title_Width("STUNNED", 13 * u) / 2, h / 2 - 74 * u, 0], "STUNNED", 13 * u, '1 0.85 0.3', 0.75 + 0.25 * sin(time * 14));

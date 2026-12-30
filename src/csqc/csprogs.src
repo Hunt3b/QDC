@@ -49,6 +49,8 @@
 	quests.qc
 	clock.qc
 	minimap.qc
+	worldmapdata.qc
+	worldmap.qc
 	ceiling.qc
 	glow.qc
 	air.qc
