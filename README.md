@@ -2,6 +2,10 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **The camera no longer swings round on the roof of the tower.** The fight up there has the usual view from above, and it draws back instead: the nearer you are to the edge, the more of the roof you see.
+
 **New in round 54:**
 
 - **This update is about 5 MB** from round 53. Everybody needs it before you play together.
@@ -23,7 +27,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **The Tithewood**: the drowned lake lies under a cliff, with water coming down on both sides of the chapel door, and there are footbridges over the beck.
 - **The Scorched March**: the moat is deep, and it isn't water.
 - **Somebody has moved in on the crag in the Clints.** There is a light at the top of it now, a sign beside the door, and a storm that never leaves. It is a long way up. Take a friend, and something sharp: what you can cut off up there, you can keep. Nobody else in the country has parts like those, and he won't be easy to part from them.
-- **The camera follows you round the roof up there**, each of you on your own, so that whatever is after you stays in front of you. The same setting switches it off.
+- **The camera followed you round the roof up there.** (It doesn't any more: see above.)
 - **Two grafts, the gun on the back and the one that throws pods, work out of doors.** Until now they only did in the random levels.
 - **The dungeons go down.** All fifteen have rooms round a chasm now, with bridges over it and something pouring down the walls, and flooded halls that fill from the back.
 - **If it glows or bubbles, it hurts.** Lava, slime, brine, blood and the rest of them bubble and have a bright line of light all along the bank, below ground and in the open. Water that is safe to stand in is calm, and you see the bottom. The maps go by it too: what hurts has the color of its glow, and safe water is blue. The two pools in some of the Cellarage's caves looked like brine and never were, so they are water now.

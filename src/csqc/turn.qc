@@ -104,18 +104,18 @@ void Tower_Turn(float put)
 }
 
 // ---------------------------------------------------------------------------
-// The roof, while they fight up there. The camera comes round behind the hero, so that the
-// whole roof, and what is on it, lies in front of them whichever side they run to. Everybody
-// has their own. It lets them go a good way round before it follows, and then it follows
-// slowly; near the middle, and while somebody aims at a spot with the button or the key held,
-// it stays as it is. A key that is held goes on the way it went (Turn_Way).
+// The roof, while they fight up there. The view stays the usual one, from above and from the
+// south, whichever side they run to: it leans a little toward the middle, slowly, and that is
+// all the turning there is. What it does do is draw back, further the nearer they are to the
+// edge, so that the whole fight is in the picture. Everybody has their own.
 // ---------------------------------------------------------------------------
 #define ROOF_AT '380 1084 0'     // the table, near enough
-#define ROOF_NEAR 210            // so close to it nothing turns
-#define ROOF_SLACK 32            // degrees they may go round before it follows
-#define ROOF_CLOSE 5             // and how near behind them it stops
-#define ROOF_SPEED 62            // degrees a second at the most
-float rf_on, rf_yaw, rf_speed, rf_going, rf_out;
+#define ROOF_WIDE 480            // so far from it, it has gone as far as it goes
+#define ROOF_LEAN 8              // degrees to either side
+#define ROOF_SPEED 5             // degrees a second at the most
+#define ROOF_OUT 0.2             // how much further off, as soon as it is up
+#define ROOF_OUTER 0.3           // and how much more at the edge
+float rf_on, rf_yaw, rf_out, rf_tilt;
 float ctrl_down;                 // input.qc
 #ifdef TOWER_TEST
 float rf_tell;
@@ -128,8 +128,8 @@ float Roof_On()
 
 void Roof_Turn(float put)
 {
-	float off, want = 0, far;
-	vector d = ROOF_AT - player_org;
+	float want = 90, out = 0, tilt = 0;
+	vector d = (player_org - ROOF_AT) * (1 / ROOF_WIDE);
 	d_z = 0;
 	if (!Roof_On() || !autocvar_qdc_cam_turn)
 	{
@@ -142,41 +142,30 @@ void Roof_Turn(float put)
 	{
 		rf_on = TRUE;
 		rf_yaw = cam_yaw;
-		rf_speed = rf_going = rf_out = 0;
+		rf_out = rf_tilt = 0;
 	}
-	if (getstatf(STAT_QDC_BOSSHP) > 0 && getstatf(STAT_HEALTH) > 0)
+	if (getstatf(STAT_QDC_BOSSHP) > 0)
 	{
-		far = vlen(d);
-		off = anglemod(vectoyaw(d) - rf_yaw + 180) - 180;
-		if (put && far > ROOF_NEAR)
-		{
-			rf_yaw += off;
-			off = rf_speed = rf_going = 0;
-		}
-		if (far < ROOF_NEAR || ctrl_down || mouse2_down || fabs(off) < ROOF_CLOSE)
-			rf_going = FALSE;
-		else if (fabs(off) > ROOF_SLACK)
-			rf_going = TRUE;
-		if (rf_going)
-			want = bound(-ROOF_SPEED, off * 1.5, ROOF_SPEED);
-		far = bound(0, (far - 150) / 330, 1);
+		want = 90 + ROOF_LEAN * bound(-1, d_x, 1);
+		out = ROOF_OUT + ROOF_OUTER * min(1, vlen(d));
+		tilt = 5 * bound(-1, d_y, 1);       // on the far side it looks down more: the fight is below them on the screen
 	}
-	else
-		far = 0;
-	rf_speed += (want - rf_speed) * min(1, frametime * 3.5);
-	rf_yaw = anglemod(rf_yaw + rf_speed * frametime);
-	rf_out += (far - rf_out) * min(1, frametime * 1.5);
+	if (put)
+		rf_yaw = want;
+	want = (anglemod(want - rf_yaw + 180) - 180) * min(1, frametime * 0.8);
+	rf_yaw = anglemod(rf_yaw + bound(-ROOF_SPEED * frametime, want, ROOF_SPEED * frametime));
+	rf_out += (out - rf_out) * min(1, frametime * 0.8);
+	rf_tilt += (tilt - rf_tilt) * min(1, frametime * 0.8);
 	cam_yaw = rf_yaw;
 #ifdef TOWER_TEST
-	if (time > rf_tell)
+	if (time > rf_tell && getstatf(STAT_QDC_BOSSHP) > 0)
 	{
-		rf_tell = time + 2;
-		dprint(sprintf("ROOF at %v yaw %g off %g speed %g hp %g\n", d, rf_yaw, off, rf_speed, getstatf(STAT_QDC_BOSSHP)));
+		rf_tell = time + 0.1;
+		print(sprintf("ROOF %g %g %g %g %g %g\n", time, -d_x * ROOF_WIDE, -d_y * ROOF_WIDE, rf_yaw, 0, getstatf(STAT_HEALTH)));
 	}
 #endif
-	// further off and flatter at the edge: the other side stays in the picture, and the storm
-	view_far = rf_out * 0.28;
-	view_pitch = rf_out * -9;
+	view_far = rf_out;
+	view_pitch = rf_tilt;
 }
 
 // Is this spot behind something that is on the screen, seen from there?
@@ -299,7 +288,7 @@ void Turn_Key()
 // turns, or the hero would walk in a bend.
 vector Turn_Way(float ahead, float right)
 {
-	if (Tower_On() && !Roof_On())
+	if (Tower_On() || Roof_On())
 	{
 		// Along with the camera, there: "right" is on up the tower all the way round
 		tn_keysyaw = cam_yaw;
@@ -308,7 +297,7 @@ vector Turn_Way(float ahead, float right)
 	{
 		tn_keysx = ahead;
 		tn_keysy = right;
-		tn_keysyaw = Roof_On() ? cam_yaw : tn_to;
+		tn_keysyaw = tn_to;
 	}
 	float a = tn_keysyaw * M_PI / 180;
 	return normalize([cos(a) * ahead + sin(a) * right, sin(a) * ahead - cos(a) * right, 0]);
