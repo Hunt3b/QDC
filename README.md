@@ -7,6 +7,9 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **The camera no longer swings round on the roof of the tower.** The fight up there has the usual view from above, and it draws back instead: the nearer you are to the edge, the more of the roof you see.
 - **Eye of the Storm pulls now** (Voidcaller, under Storm Call). It was broken, and moved nothing that stood on the ground. The storm drags in everything from well outside it, elites and big ones too, with a blue ring that closes and lightning on whatever it holds. Bosses stay where they are.
 - **Everything else that opens a vortex pulls harder**, and the Drowned Arm drags big monsters too.
+- **Spare runes have a use.** Traders who take runes out now keep a rune forge: burn runes to change a bonus, add one more, or raise a thing's level. The kind of rune decides what you get.
+- **Twelve runewords.** The right runes in the right order turn a plain or blue thing into something special. Torn pages teach them to the whole team, and the runes stay in for good.
+- **Fewer chipped runes drop.**
 - **What Follows** (the legendary helm): every second kill gets up again, not every fourth, as a blue ghost of what it was. It fights for you for 20 seconds, and each hero can have three at once. Monsters turn on them.
 
 **New in round 54:**

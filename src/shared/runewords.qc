@@ -111,7 +111,7 @@ string Word_Power(float n)
 	case 5: return "Whatever you kill explodes";
 	case 6: return "One attack in four strikes twice";
 	case 7: return "Whatever you leave with less than a sixth of its health dies. Bosses don't";
-	case 8: return "Every fourth thing you kill gets up again as a ghost and goes for the next";
+	case 8: return "Every second thing you kill gets up again as a ghost and fights for you, up to three at once";
 	case 9: return "Once every 10 seconds a blow does nothing to you";
 	case 10: return "Anything that hits you burns";
 	case 11: return "Cheat death once every two minutes";
