@@ -4,6 +4,10 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
 **Next:**
 
+- **Drops that make you stronger come more often**, with as many things on the ground as before. Each hero has a turn of their own now, and whoever has waited longest is next, so nobody in a team goes a whole evening without. In a team of four it is about two or three times as often as it was.
+- **Nailguns can be found.** So can the other guns: monsters never dropped any of them, and now about one piece in sixteen is a gun, more often a kind nobody in the team has. A gun you find has something in it to fire.
+- **Guns are compared by what they do in a second.** A nailgun used to look like a very bad grenade launcher.
+- **Bosses last longer again**, most of all against a team whose abilities build on each other. They have more life for each hero after the first, and however hard you hit them all at once, no part of the fight is over before it has begun. A hero alone will hardly notice. `qdc_boss_least` (below) turns it up or down.
 - **Tidy your chest.** Drag things to where you want them in the chest in Hallowmere, or straight between it and a place in your pack. Drop one thing on another and they change places. A click still takes it out.
 - **The Hoarfell** has two ravines across it now, five ways over them, and a waterfall that has never frozen.
 - **The Weathering** has two gorges, a stone bridge, a rope bridge and four of logs.
@@ -647,6 +651,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_text` | 1 | Size of the letters, 0.85 to 1.2 (settings screen) |
 | `qdc_boss_health` | 11000 | The least health the last boss has, on the first run |
 | `qdc_boss_time` | 80 | How long bosses hold out against a strong team, in seconds of everybody's full damage. In a real fight it is a good deal longer. 0 = the same health for every team |
+| `qdc_boss_least` | 110 | Roughly how many seconds a boss holds out against even the strongest team. Blows count for less when they would finish it sooner. 0 = off |
 | `qdc_boss` | 0 | 0 = a random boss. 1 to 8 always gives the same kind (8 is the Furnace God) |
 | `qdc_movespeed` | 115 | Your walking speed before class and items |
 | `qdc_swing_time` / `qdc_heavy_time` | 0.55 / 0.8 | Seconds per normal / heavy attack |
@@ -669,7 +674,7 @@ for example `set qdc_enemy_damage 0.7`.
 | `qdc_team` | 1 | 0 = no health bars for the other heroes |
 | `qdc_loot` | 1 | How much gear and how many runes there are to find (3 = about what it was before round 39) |
 | `qdc_rare` | 1 | How often legendaries and pieces of sets turn up |
-| `qdc_luck` | 1 | How much the loot leans toward things better than yours (0 = plain chance) |
+| `qdc_luck` | 1 | How often a drop is picked to be better than what one of you is wearing (0 = plain chance) |
 | `qdc_save` | 1 | 0 = never save the game (set by whoever hosts) |
 | `qdc_insane` | 1 | 0 = no visions on level 4 (also on the settings screen) |
 | `qdc_mouselock` | 1 | 0 = the mouse can leave the window (also on the settings screen) |

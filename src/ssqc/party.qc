@@ -49,6 +49,30 @@ void Party_Ready(entity e)
 // as much more as they are stronger: good gear still makes it shorter.
 var float autocvar_qdc_boss_time = 80;      // seconds of every hero's full damage, 0 = leave it
 #define BOSS_KEEP 0.75
+#define BOSS_TOGETHER 0.3     // more of it for each hero after the first: what they can do helps one another
+
+// War Cry, Dread, Blood Price, Shatter and the rest multiply each other, and a team that has
+// them all at once hits several times as hard as it looks. That is fine, and it is still worth
+// doing, but no stage of a boss should be over before it has begun. So blows count in full as
+// long as the whole of it would take qdc_boss_least seconds or more, with something saved up
+// for a good burst, and what goes past that counts for less. A hero alone hardly ever gets there.
+var float autocvar_qdc_boss_least = 110;     // 0 = no such thing
+#define BOSS_BURST 0.05       // of its health, saved up
+#define BOSS_PAST 0.15        // what the rest counts for
+.float pace, pace_room, pace_time;
+float Boss_Pace(entity e, float damage)
+{
+	float room;
+	if (damage <= 0 || e.max_health <= 0)
+		return damage;
+	e.pace_room = min(BOSS_BURST, e.pace_room + (time - e.pace_time) / e.pace);
+	e.pace_time = time;
+	room = e.pace_room * e.max_health;
+	if (damage > room)
+		damage = room + (damage - room) * BOSS_PAST;
+	e.pace_room -= min(damage, room) / e.max_health;
+	return damage;
+}
 float Player_Dps(entity p);
 .float hz_small;
 // share: less of it for one that spends the fight out of reach.
@@ -60,9 +84,12 @@ void Boss_ReadyFor(entity e, float share)
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		if (p.qdc_class)
 			want += Player_Dps(p);
-	want = want * autocvar_qdc_boss_time * (e.hz_small ? 0.5 : 1) * share * autocvar_qdc_enemy_health;
+	want = want * autocvar_qdc_boss_time * (1 + Party_Extra() * BOSS_TOGETHER) * (e.hz_small ? 0.5 : 1) * share * autocvar_qdc_enemy_health;
 	if (want > e.health)
 		e.health += (want - e.health) * BOSS_KEEP;
+	e.pace = autocvar_qdc_boss_least * (e.hz_small ? 0.5 : 1);
+	e.pace_room = BOSS_BURST;
+	e.pace_time = time;
 }
 void Boss_Ready(entity e) { Boss_ReadyFor(e, 1); }
 
