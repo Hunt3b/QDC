@@ -319,6 +319,8 @@ float dmg_explosive;
 .float safe_time;
 .float protect_until;        // players: can't be hurt before this (just respawned)
 
+.float walk_at;       // when this hero last walked on their own feet
+.float slip_panel;           // not a chest at all: what turns the slipgate on (classic.qc)
 .float qdc_solidprop;        // a thing, not a creature: no blood or knockback
 .float m_heavybody;          // knockback multiplier for big monsters (0 = normal)
 .float count;
@@ -326,6 +328,8 @@ float dmg_explosive;
 .string hero_name;
 .float qdc_drinkstat, qdc_drunkstat, qdc_tavernstat;
 void Slip_Said(entity p, float n);           // classic.qc
+void Slip_Word(entity p, string s);
+void Slip_Test(entity p, float n);
 float Tavern_In(vector o);                   // tavern.qc
 float Tavern_Kind(float k);
 #define FOLK_HOME 60           // and up: those who live in the houses (homes.qc)

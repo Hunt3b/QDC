@@ -7,7 +7,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 - **A large chest at the end of every dungeon.** There is one by the way out, or where the boss at the bottom has died. It holds a piece of gear for every hero in the team, picked for them and stronger than what else drops there, with runes, gold and a real chance of something rarer. The best corners of the country have a smaller share of the same.
 - **Every boss leaves one too**, on top of what it dropped before.
 - **Bosses last longer.** How much health they have now also goes by how hard your team hits, so strong heroes no longer end a fight in seconds. Good gear still makes it shorter. They hit a tenth harder as well. `qdc_boss_time` (below) turns it up or down.
-- **The slipgate in the fields outside Hallowmere has started to hum.** Nobody there built it. Bring your own copy of Quake.
+- **The slipgate in the fields outside Hallowmere is cold.** But somebody left one light on beside it. Bring your own copy of Quake.
 - **Somebody has been singing in the open country.** You hear him before you see him. He would like it known that he is very brave.
 - **The drove road north doesn't go straight to the snow any more.** There is grass first, and there are stones, and some of it isn't there at all, so mind the edges.
 - The brothers take in guests. They don't say much. Ask them why.

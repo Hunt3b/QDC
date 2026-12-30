@@ -2261,6 +2261,17 @@ void SV_ParseClientCommand(string cmd)
 		Slip_Said(self, stof(argv(1)));
 		return;
 	}
+	if (c == "qdc_word")
+	{
+		Slip_Word(self, argv(1));
+		return;
+	}
+	if (c == "qdc_sliptest" && cvar("sv_cheats"))
+	{
+		// Testing: 1 turns the slipgate on, 0 off, 2 says its word
+		Slip_Test(self, stof(argv(1)));
+		return;
+	}
 	if (c == "qdc_rule")
 	{
 		Rule_Set(self, argv(1), stof(argv(2)));

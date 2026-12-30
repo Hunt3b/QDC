@@ -193,6 +193,7 @@ float Input_Key(float k)
 }
 
 float Title_Key(float k, float c);      // title.qc
+float Panel_Key(float k, float c);      // panel.qc
 float Input_Event(float evtype, float scanx, float chary, float devid)
 {
 	switch (evtype)
@@ -210,6 +211,8 @@ float Input_Event(float evtype, float scanx, float chary, float devid)
 	case IE_KEYDOWN:
 		if (title_on)
 			return Title_Key(scanx, chary);
+		if (Panel_Key(scanx, chary))
+			return TRUE;
 		if (scanx == K_MOUSE1 || scanx == K_MOUSE2)
 		{
 			float b = (scanx == K_MOUSE1) ? 1 : 2;

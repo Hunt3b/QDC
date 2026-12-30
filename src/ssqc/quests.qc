@@ -32,6 +32,8 @@
 
 #define MARKS_CREEL_S 1024    // the Priory's baskets go as far as the south end,
 #define MARKS_OFFICE 2048     // the cairns have been seen to once,
+#define MARKS_SLIP 8192       // the slipgate outside Hallowmere is on (classic.qc), and 16384 to 65536 are
+                              // which word turns it on, 1 to 7 (0: nobody has been near it yet)
 #define MARKS_CREEL_N 4096    // and as far as the north (clints.qc)
 
 #define TAG_TARGET 100        // .qu_tag: 1 and up a guard of that job, and 100 more the one with the name

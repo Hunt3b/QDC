@@ -749,6 +749,8 @@ void PlayerPostThink()
 void Player_Stamina(float dt)
 {
 	float want = vlen([input_movevalues_x, input_movevalues_y, 0]), walk = max(1, self.qdc_movespeed);
+	if (want > 0)
+		self.walk_at = time;
 	float running = (want > walk * 1.25);
 	if (!autocvar_qdc_stamina || self.stam_max <= 0)
 	{

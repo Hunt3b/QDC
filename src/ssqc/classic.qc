@@ -58,12 +58,194 @@ string Slip_Shut()
 
 void Slip_Said(entity p, float n) { p.slip_has = (n > 0) ? n : -1; }
 
+// ---------------------------------------------------------------------------
+// It is switched off. The panel beside it turns it on, for whoever knows the word, and the
+// marines wrote that down in their ship, further out to the south-east. Which word it is
+// is decided once for a campaign. Once it is on it stays on, for everybody (qdc_marks).
+// ---------------------------------------------------------------------------
+#define SLIP_PANEL '2184 -1968 0'
+#define SLIP_PAGE '3336 -3744 1'
+#define SLIP_STYLE 40            // the light that comes out of it (tools/town.py)
+float slip_try;
+float cl_walkers;
+.float slip_calm;
+
+float Slip_On() { return Marks_Have(MARKS_SLIP); }
+
+string Slip_TheWord()
+{
+	float k = floor(cvar("qdc_marks") / 16384) & 7;
+	if (!k)
+	{
+		k = 1 + floor(random() * 6.99);
+		Marks_Set(k * 16384);
+	}
+	switch (k)
+	{
+	case 1: return "ANTHRACITE";
+	case 2: return "NIGHTJAR";
+	case 3: return "THRESHOLD";
+	case 4: return "SEXTANT";
+	case 5: return "TALLOW";
+	case 6: return "LONGSHORE";
+	}
+	return "PALISADE";
+}
+
+// The film in the gate and its light, as they should be now
+.string slip_model;
+void Slip_Look()
+{
+	entity e;
+	for (e = find(world, classname, "slipfilm"); e; e = find(e, classname, "slipfilm"))
+	{
+		setmodel(e, Slip_On() ? e.slip_model : "");
+		setorigin(e, e.origin);
+	}
+	lightstyle(SLIP_STYLE, Slip_On() ? "m" : "a");
+}
+
+// Map entity (brushes): what is to be seen between the stones
+void qdc_slipfilm()
+{
+	self.classname = "slipfilm";
+	self.solid = SOLID_NOT;
+	self.movetype = MOVETYPE_NONE;
+	self.pvsflags = PVSF_IGNOREPVS;
+	self.slip_model = self.model;
+	Slip_Look();
+}
+
+// What the panel says to somebody. said "" = they have only just walked up to it
+void Slip_Tell(entity p, string said)
+{
+	Evt_Begin(EVT_PANEL);
+	WriteString(MSG_MULTICAST, said);
+	Evt_End(p);
+}
+void Slip_Panel(entity p, string said)
+{
+	if (Slip_On())
+	{
+		centerprint(p, "GATE 1: OPEN\n\nIt has nothing else to say");
+		return;
+	}
+	sound(p, CHAN_ITEM, "buttons/switch21.wav", 0.8, ATTN_NORM);
+	if (time > p.slip_calm)
+	{
+		// Nobody can type and fight
+		p.slip_calm = time + 60;
+		p.protect_until = max(p.protect_until, time + 12);
+	}
+	Slip_Tell(p, "GATE 1: STANDBY");
+}
+
+void Slip_Wake()
+{
+	entity e;
+	Marks_Set(MARKS_SLIP);
+	Slip_Look();
+	e = find(world, classname, "slipgate");
+	if (e)
+	{
+		sound(e, CHAN_AUTO, "misc/r_tele1.wav", 1, ATTN_NONE);
+		te_teleport(e.origin + '0 0 40');
+		particle(e.origin + '0 -10 50', '0 -3 1', 145, 200);
+		e.pain_finished = time + 1.5;
+	}
+	Save_Soon();
+}
+
+// Somebody typed something at it
+void Slip_Word(entity p, string s)
+{
+	entity e;
+	for (e = find(world, classname, "chest"); e && !e.slip_panel; e = find(e, classname, "chest"))
+		;
+	if (!e || p.health <= 0 || !p.qdc_class || FlatDist(p.origin, e.origin) > 170 || Slip_On() || time < slip_try)
+		return;
+	slip_try = time + 0.4;
+	if (strtoupper(s) != Slip_TheWord())
+	{
+		sound(e, CHAN_ITEM, "buttons/switch04.wav", 1, ATTN_NORM);
+		Slip_Tell(p, "NOT TODAY'S WORD");
+		return;
+	}
+	for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+		if (clienttype(e) == CLIENTTYPE_REAL)
+			Slip_Tell(e, "");
+	Team_Print("Something wakes up between the stones");
+	Slip_Wake();
+}
+
+void Slip_Test(entity p, float n)
+{
+	if (place_num != PLACE_TOWN)
+		return;
+	if (n == 1)
+		Slip_Wake();
+	else if (n == 2)
+		sprint(p, strcat(Slip_TheWord(), "\n"));
+	else
+	{
+		cvar_set("qdc_marks", ftos(cvar("qdc_marks") - Marks_Have(MARKS_SLIP)));
+		Slip_Look();
+	}
+}
+
+void Slip_Furnish()
+{
+	precache_model("progs/qdc_console.mdl");
+	precache_model("progs/qdc_page.mdl");
+	precache_sound("buttons/switch21.wav");
+	precache_sound("buttons/switch04.wav");
+	entity e = spawn(), oself = self;
+	if (came_from == PLACE_SLIP)
+		Marks_Set(MARKS_SLIP);          // they can't have come out of one that is off
+	e.classname = "chest";                  // (it is clicked on and walked up to like one)
+	e.slip_panel = TRUE;
+	e.netname = "Control Panel";
+	e.nm_title = "Click to use it";
+	e.solid = SOLID_BBOX;
+	e.movetype = MOVETYPE_NONE;
+	setmodel(e, "progs/qdc_console.mdl");
+	setsize(e, '-22 -16 0', '22 16 46');
+	setorigin(e, SLIP_PANEL);
+	e.angles = '0 270 0';
+	e.qdc_solidprop = TRUE;
+	e.takedamage = DAMAGE_NO;
+	e.clickable = TRUE;
+	e.health = e.max_health = 1;
+	e.abslight = 0.5;
+
+	e = spawn();
+	setorigin(e, SLIP_PAGE);
+	e.angles = '0 20 0';
+	e.message = strcat("Watch orders, on the back of a ration card\nCaptain has the gate shut down between watches. Nobody opens it on their own, nobody opens it for anybody who calls from the other side, whoever it sounds like.\nToday's word for the panel is ", Slip_TheWord(), ". Learn it and burn this.");
+	self = e;
+	qdc_note();
+	self = oself;
+	Slip_Look();
+}
+
 void Slip_GateThink()
 {
 	string s;
 	if (level_ending)
 		return;
+	cl_walkers = TRUE;                   // nobody goes because the crowd pushed them in
 	entity p = Cl_Inside(self.origin - '56 8 24', self.origin + '56 8 60');       // the shimmer between the stones
+	cl_walkers = FALSE;
+	if (!Slip_On())
+	{
+		self.nextthink = time + 0.1;
+		if (p && time > self.pain_finished)
+		{
+			self.pain_finished = time + 5;
+			centerprint(p, "Nothing happens\n\nThere is a panel beside it, with one light on");
+		}
+		return;
+	}
 	if (p && time > self.pain_finished && (s = Slip_Shut()) != "")
 	{
 		self.nextthink = time + 0.1;
@@ -94,6 +276,7 @@ void Slip_Gate()
 	entity e;
 	vector o = SLIP_GATE;
 	slip_size = Slip_File();
+	Slip_Furnish();
 	e = spawn();
 	e.classname = "slipgate";
 	setorigin(e, o);
@@ -157,7 +340,7 @@ entity Cl_Inside(vector lo, vector hi)
 {
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
-		if (p.health > 0 && !p.deadflag
+		if (p.health > 0 && !p.deadflag && (!cl_walkers || time < p.walk_at + 0.3)
 			&& p.absmax_x > lo_x && p.absmin_x < hi_x && p.absmax_y > lo_y && p.absmin_y < hi_y && p.absmax_z > lo_z && p.absmin_z < hi_z)
 			return p;
 	return world;
