@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""The song of the Brave Prince of Mirkwood, sung by himself: qdc/sound/qdc/prince.ogg
+"""The songs of the Brave Prince of Mirkwood, sung by himself: qdc/sound/qdc/prince*.ogg
 
-Only needed to change the song: the finished one is in qdc/sound/qdc.
+Only needed to change a song: the finished ones are in qdc/sound/qdc.
 
 The words are QDC's own. The singer and his lute are ACE-Step 1.5's (an open source music
-model by ACE Studio and StepFun, MIT licence), and he is nobody's real voice.
+model by ACE Studio and StepFun, MIT licence), and he is nobody's real voice. <song> is one
+of the names in SONGS.
 1. The words and the style go in, and a take comes out. We used the C++ port, with the models
    from huggingface.co/Serveurperso/ACE-Step-1.5-GGUF (github.com/ServeurpersoCom/acestep.cpp):
-       python3 tools/make_prince.py --request > him.json
+       python3 tools/make_prince.py <song> --request > him.json
        ace-lm    --models <folder> --request him.json       (writes him0.json)
        ace-synth --models <folder> --request him0.json      (writes the take)
    Every seed is another performance. Some skip a line, so listen to all of it.
@@ -15,9 +16,15 @@ model by ACE Studio and StepFun, MIT licence), and he is nobody's real voice.
    ONNX from huggingface.co/StemSplitio/htdemucs-ft-vocals-onnx), the singers who join him in
    the choruses are sent home (UVR's MDX-Net "KARA 2", UVR_MDXNET_KARA_2.onnx), and he is evened
    out and put in front.
-       python3 tools/make_prince.py <take> <htdemucs_ft_vocals.onnx> <UVR_MDXNET_KARA_2.onnx> [an .mp3 to listen to]
-   It prints the length, which goes into BARD_SONG (src/shared/qdc_shared.qh).
-FROM and TO are where the take we used begins and ends: another one needs its own.
+       python3 tools/make_prince.py <song> <htdemucs_ft_vocals.onnx> <UVR_MDXNET_KARA_2.onnx> <take> [<second take>]
+   It prints the length, which goes into src/shared/songs.qc.
+"use" is the part of the take that we keep, and "sings" is where he first opens his mouth, in
+seconds: another take needs its own.
+
+The first song has two takes. We kept the first one's lute, from "use" on, and he sang two new
+verses over it: SECOND, a "cover" of the finished first take, which keeps to its time exactly
+(ace-synth --src-audio <the first> --ref-audio <24 s of it>). OUTRO is what the lute plays when
+he is done, all of it cut from the same take.
 
 Needs: pip install onnxruntime numpy scipy, and ffmpeg.
 """
@@ -26,12 +33,16 @@ import os
 import subprocess
 import sys
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "sound", "qdc", "prince.ogg")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qdc", "sound", "qdc")
 SR = 44100
 
-STYLE = """Solo wandering minstrel, one man singing alone and accompanying himself on a single plucked lute. Intimate unaccompanied-style medieval troubadour jig in 6/8, bouncy, playful and catchy. Single charismatic theatrical male tenor voice, loud, close, dry and upfront, crisp diction, cheeky boastful storytelling. Sparse fingerpicked lute only, minimal acoustic duo of voice and lute, raw live recording outdoors, monophonic vocal line"""
-
-WORDS = """[Intro - solo lute]
+COMMON = dict(vocal_language="en", inference_steps=8, shift=3.0, use_cot_caption=False, output_format="wav16")
+SONGS = {
+    "prince": dict(        # The Brave Prince of Mirkwood
+        use=(0, 111.2), sings=6.6, start=16.49,
+        request=dict(duration=140, bpm=116, keyscale="D major", timesignature="6", seed=101, lm_seed=101,
+                     caption="""Solo wandering minstrel, one man singing alone and accompanying himself on a single plucked lute. Intimate unaccompanied-style medieval troubadour jig in 6/8, bouncy, playful and catchy. Single charismatic theatrical male tenor voice, loud, close, dry and upfront, crisp diction, cheeky boastful storytelling. Sparse fingerpicked lute only, minimal acoustic duo of voice and lute, raw live recording outdoors, monophonic vocal line""",
+                     lyrics="""[Intro - solo lute]
 
 [Verse 1]
 A dragon came roaring to Mirkwood one night,
@@ -46,16 +57,16 @@ The trolls run away and the milkmaids all sigh
 When the brave Prince of Mirkwood goes by!
 
 [Verse 2]
-A giant came stomping, as tall as a tower,
-To grind all our bones into bread.
-I showed him my profile for nearly an hour,
-And he married a windmill instead!
+The baker's fair daughter was feeding me pie
+When her father came home with the bread.
+I kissed her, I bowed, and I wished him goodbye,
+With the pie balanced safe on my head!
 
 [Verse 3]
-Then ninety-nine spiders, each big as a cow,
-Had me hung by my heels from a tree.
-I winked at the biggest, I gave her a bow,
-And she knitted these stockings for me!
+Then a lady in velvet poured barrels of wine,
+And she swore that her husband had died.
+He came up the stairs at a quarter to nine,
+And I sat in the soup pot to hide!
 
 [Chorus]
 Oh, the brave Prince of Mirkwood, the brave Prince of Mirkwood,
@@ -81,22 +92,107 @@ The brave Prince of Mirkwood am I!
 The trolls run away and the milkmaids all sigh
 When the brave Prince of Mirkwood goes by!
 
-[Outro - solo lute]"""
+[Outro - solo lute]""")),
+    "prince2": dict(        # Make Way
+        use=(0, 106.5), sings=1.7, start=0,
+        request=dict(duration=110, bpm=120, keyscale="D minor", timesignature="6", seed=701, lm_seed=701,
+                     caption="""Solo wandering minstrel, one man singing alone and accompanying himself on a single plucked lute. Intimate unaccompanied-style medieval troubadour folk stomp, driving minor-key tavern tune with a huge simple chorus hook, bouncy, playful and catchy. Single charismatic theatrical male tenor voice, loud, close, dry and upfront, crisp diction, cheeky boastful storytelling. Sparse fingerpicked lute only, minimal acoustic duo of voice and lute, raw live recording outdoors, monophonic vocal line. Natural warm wooden gut-string lute, simple plain chords, strummed rhythm""",
+                     lyrics="""[Intro - short solo lute]
 
-REQUEST = dict(caption=STYLE, lyrics=WORDS, duration=140, bpm=116, vocal_language="en", keyscale="D major", timesignature="6",
-               seed=101, lm_seed=101, inference_steps=8, shift=3.0, use_cot_caption=False, output_format="wav16")
+[Verse 1]
+In Hallowmere town there's no statue of me,
+And I'll never forgive them for that.
+So I stand on the spot where my statue should be,
+With a pigeon asleep on my hat!
 
-FROM, TO = 16.49, 132.8 # the part of the take we use, in seconds: he first opens his mouth at SINGS
-SINGS = 23.3
+[Chorus]
+Make way, make way for the Prince of Mirkwood!
+Throw flowers, but mind the hair!
+Make way, make way for the Prince of Mirkwood!
+He's coming! He's practically there!
+
+[Verse 2]
+In Marrowby village I wrestled a pike
+For the whole of a long afternoon.
+It's true it was cooked. You can laugh if you like,
+But it came at me off of the spoon!
+
+[Chorus]
+Make way, make way for the Prince of Mirkwood!
+Throw flowers, but mind the hair!
+Make way, make way for the Prince of Mirkwood!
+He's coming! He's practically there!
+
+[Verse 3]
+They say that poor Emberley burned in a night,
+And I'd like it made perfectly plain:
+I sang them a ballad, I asked for a light,
+And I won't be invited again!
+
+[Verse 4]
+In Skarhold they told me that nothing would rhyme
+With the name of their town, and they're right.
+They asked me to leave, and I left, at the time,
+Through a window, at speed, in the night!
+
+[Chorus]
+Make way, make way for the Prince of Mirkwood!
+Throw flowers, but mind the hair!
+Make way, make way for the Prince of Mirkwood!
+He's coming! He's practically there!
+
+[End]""")),
+}
+SECOND = dict(task_type="cover", duration=106.8, inference_steps=16, cover_noise_strength=.3, audio_cover_strength=1.0, seed=111)
+FIRST_VERSES = """A giant came stomping, as tall as a tower,
+To grind all our bones into bread.
+I showed him my profile for nearly an hour,
+And he married a windmill instead!
+
+Then ninety-nine spiders, each big as a cow,
+Had me hung by my heels from a tree.
+I winked at the biggest, I gave her a bow,
+And she knitted these stockings for me!"""    # (what the first take sang for verses 2 and 3)
+# In seconds of the first take: he is done at AT; the opening's second half; a low chord; the last ringing one
+OUTRO = dict(AT=121.655, TUNE=(18.232, 22.6), LOW=(120.915, 121.58), RING=(131.625, 133.3))
 LEAD = 6.               # how far he stands in front of the lute, in dB
+
+
+def read(path):
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-ar", str(SR), "-ac", "2", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2).T
+
+
+def outro(him, lute, start):
+    """The first take's lute from start on, and his voice from the second, which begins there."""
+    import numpy as np
+    cut = lambda a, b: lute[:, int(a * SR):int(b * SR)].copy()
+    rms = lambda x: np.sqrt((x ** 2).mean())
+    low, ring = cut(*OUTRO["LOW"]), cut(*OUTRO["RING"]) * 10 ** (8 / 20)
+    t = np.arange(low.shape[1]) / SR
+    low *= .8 * np.exp(-2.2 * t) * np.clip((.665 - t) / .25, 0, 1)
+    w = int(.004 * SR)
+    for x in (low, ring):
+        x[:, :w] *= np.linspace(0, 1, w)
+    ring[:, :low.shape[1]] += low
+
+    def join(p, q):
+        n = int(.012 * SR); k = np.linspace(0, np.pi / 2, n)
+        return np.concatenate([p[:, :-n], p[:, -n:] * np.cos(k) + q[:, :n] * np.sin(k), q[:, n:]], 1)
+    tune = cut(OUTRO["TUNE"][0], OUTRO["TUNE"][1] + .012)
+    tune *= min(rms(cut(110, 121)) / rms(tune), 1.3)
+    out = join(join(cut(start, OUTRO["AT"] + .012), tune), ring)
+    n = min(int((OUTRO["AT"] - start) * SR), him.shape[1]); w = int(.05 * SR)
+    voice = np.zeros_like(out); voice[:, :n] = him[:, :n]; voice[:, n - w:n] *= np.linspace(1, 0, w)
+    return voice, out
 
 
 def split(take, model):
     """The voices and the lute, each (2, samples)."""
     import numpy as np
     import onnxruntime
-    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", take, "-ar", str(SR), "-ac", "2", "-f", "f32le", "-"], capture_output=True, check=True).stdout
-    mix = np.frombuffer(raw, np.float32).reshape(-1, 2).T
+    mix = read(take)
     net = onnxruntime.InferenceSession(model, providers=["CPUExecutionProvider"])
     n = int(7.8 * SR); lap = n // 4                    # the length the network was made for
     fade = np.ones(n, np.float32); fade[:lap] = np.linspace(.001, 1, lap); fade[-lap:] = fade[:lap][::-1]
@@ -157,25 +253,27 @@ def balance(him, band):
 
 
 def main():
-    if sys.argv[1:] == ["--request"]:
-        print(json.dumps(REQUEST, indent=1))
-        return
+    song = SONGS[sys.argv[1]]
+    if sys.argv[2] == "--request":
+        return print(json.dumps(dict(COMMON, **song["request"]), indent=1))
     import numpy as np
-    voices, lute = split(sys.argv[1], sys.argv[2])
-    him = alone(voices, sys.argv[3])
-    him[:, :int(SINGS * SR)] = 0
-    out = balance(*(x[:, int(FROM * SR):int(TO * SR)] for x in (him, lute)))
+    _, _, model, choir, take, *second = sys.argv
+    voices, lute = split(take, model)
+    if second:
+        voices, _ = split(second[0], model)
+    him = alone(voices, choir)
+    him[:, :int(song["sings"] * SR)] = 0
+    if second:
+        him, lute = outro(him, lute, song["start"])
+    a, b = (int(t * SR) for t in song["use"])
+    out = balance(him[:, a:b], lute[:, a:b])
     n = int(.008 * SR); out[:, :n] *= np.linspace(0, 1, n)
-    n = int(.8 * SR); out[:, -n:] *= np.linspace(1, 0, n) ** 2
-
-    def write(path, *how):
-        how = ["-af", f"loudnorm=I=-15:TP=-1.2:LRA=9,aresample={SR}" + (",aresample=32000,volume=-3dB" if path.endswith("ogg") else ""), *how]
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", *how, path], input=out.T.tobytes(), check=True)
-        secs = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True).stdout
-        print(f"{path}: {float(secs):.2f} s, {os.path.getsize(path) // 1024} KB")
-    write(os.environ.get("PRINCE_OUT", OUT), "-ac", "1", "-c:a", "libvorbis", "-q:a", "3")
-    if len(sys.argv) > 4:
-        write(sys.argv[4], "-b:a", "192k")
+    n = int((.25 if second else .4) * SR); out[:, -n:] *= np.linspace(1, 0, n) ** 2
+    path = os.path.join(OUT, sys.argv[1] + ".ogg")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", f"loudnorm=I=-16:TP=-1.2:LRA=9,aresample={SR},aresample=32000,volume=-2dB",
+                    "-ac", "1", "-c:a", "libvorbis", "-q:a", "3", path], input=out.T.tobytes(), check=True)
+    secs = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True).stdout
+    print(f"{path}: {float(secs):.2f} s, {os.path.getsize(path) // 1024} KB")
 
 
 if __name__ == "__main__":
