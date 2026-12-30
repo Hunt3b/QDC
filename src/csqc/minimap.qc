@@ -7,7 +7,8 @@
 // Move, resize and fade it on the settings screen (O), or hide it with N.
 //
 // M lays the same map over the whole screen, thin enough to fight through:
-// the walls are drawn as lines and the floors hardly at all.
+// the walls are drawn as lines and the floors hardly at all. Alt and the wheel show
+// more or less of it.
 
 var float autocvar_qdc_map = 1;           // show it at all
 var float autocvar_qdc_map_x = 1;         // position: 0 = left edge, 1 = right edge
@@ -16,8 +17,12 @@ var float autocvar_qdc_map_size = 0.36;   // part of the screen's height
 var float autocvar_qdc_map_alpha = 0.6;   // 1 = solid, 0.1 = barely there
 var float autocvar_qdc_map_zoom = 30;     // how many tiles across
 var float autocvar_qdc_big_alpha = 0.45;  // the big map: 1 = solid lines, 0.1 = barely there
-var float autocvar_qdc_big_zoom = 56;     // how many tiles from top to bottom
+#define BIG_NEAR 24
+#define BIG_FAR 216                       // (the tallest country is 178)
+#define BIG_TILES 88
+var float autocvar_qdc_big_tiles = BIG_TILES;    // how many tiles from top to bottom
 float big_open;                           // it is up
+float big_now;                            // the tiles it shows this moment, on the way to that
 
 #define MM_WALL 0
 #define MM_FLOOR 1
@@ -533,10 +538,11 @@ void Map_Lock(float x, float y, vector col, float sz, float alpha)
 	Map_Fill(x - 0.14 * sz, y - 0.3 * sz, 0.28 * sz, 0.6 * sz, '0 0 0', alpha);
 }
 
-// The things worth marking. grow: how much larger than on the corner map
-void Map_Symbols(float u, float a, float grow)
+// The things worth marking. How much larger than on the corner map: grow in tiles, and
+// pics for the pictures, which don't go by the tiles
+void Map_Symbols(float u, float a, float grow, float pics)
 {
-	float i, isz = max(12, 9 * u) * grow, keys = getstatf(STAT_QDC_KEYS), x, y, bright = min(1, a * 1.4);
+	float i, isz = max(12, 9 * u) * pics, chest = 0.35 * max(1, grow * 0.8), keys = getstatf(STAT_QDC_KEYS), x, y, bright = min(1, a * 1.4);
 	for (i = 0; i < mm_marks; i++)
 	{
 		x = mm_markx[i];
@@ -548,7 +554,7 @@ void Map_Symbols(float u, float a, float grow)
 		{
 		case 'E': Map_Fill(x - 0.8 * grow, y - 0.8 * grow, 1.6 * grow, 1.6 * grow, '0.7 0.4 1' * (0.8 + 0.2 * sin(time * 5)), bright); break;
 		case 'W': Map_Fill(x - 0.45 * grow, y - 0.45 * grow, 0.9 * grow, 0.9 * grow, '1 0.55 0.2', bright); break;
-		case 'C': Map_Fill(x - 0.35, y - 0.35, 0.7, 0.7, '1 0.9 0.4', bright); break;
+		case 'C': Map_Fill(x - chest, y - chest, 2 * chest, 2 * chest, '1 0.9 0.4', bright); break;
 		case 'R': Map_Fill(x - 0.6 * grow, y - 0.6 * grow, 1.2 * grow, 1.2 * grow, '0.3 0.9 1' * (0.7 + 0.3 * sin(time * 4)), bright); break;
 		case 'S': if (!(keys & 1)) Map_Icon(x, y, "key_s", isz * 1.3, min(1, a * 1.6)); break;
 		case 'G': if (!(keys & 2)) Map_Icon(x, y, "key_g", isz * 1.3, min(1, a * 1.6)); break;
@@ -570,7 +576,7 @@ void Map_Symbols(float u, float a, float grow)
 
 void Quest_Marks_Map(float px, float py, float a, float grow);      // below
 // Friends, in the colour of their class, then us. One who is off the edge
-// is shown on it, so you know which way to go.
+// is shown on it, so you know which way to go. px, py: the middle of the map
 void Map_Heroes(float px, float py, float a, float grow)
 {
 	entity e;
@@ -580,7 +586,7 @@ void Map_Heroes(float px, float py, float a, float grow)
 		if (e.hv_ent == player_localentnum)
 			continue;
 		vector o = Hero_Where(e);
-		float halfx = mm_size_x * 0.5 / mm_cell - 1.6, halfy = mm_size_y * 0.5 / mm_cell - 1.6;
+		float halfx = mm_size_x * 0.5 / mm_cell - 1.6 * max(1, grow * 0.8), halfy = mm_size_y * 0.5 / mm_cell - 1.6 * max(1, grow * 0.8);
 		float fx = (o_x - mm_ox) / QDC_TILE, fy = (o_y - mm_oy) / QDC_TILE;
 		float far = max(fabs(fx - px) / halfx, fabs(fy - py) / halfy), out = (far > 1);
 		if (out)
@@ -593,6 +599,8 @@ void Map_Heroes(float px, float py, float a, float grow)
 		Map_Fill(fx - 0.5 * grow, fy - 0.5 * grow, grow, grow, e.hv_class ? Class_Color(e.hv_class) * 1.25 : '0.4 1 0.4', min(1, a * 1.8) * (out ? 0.6 + 0.3 * sin(time * 5) : 1));
 	}
 	Quest_Marks_Map(px, py, a, grow);
+	px = (player_org_x - mm_ox) / QDC_TILE;
+	py = (player_org_y - mm_oy) / QDC_TILE;
 	if (cam_first)
 	{
 		// The map doesn't turn with you, so show which way you look.
@@ -608,7 +616,7 @@ void Map_Heroes(float px, float py, float a, float grow)
 // is shown on it, like a friend.
 void Quest_Marks_Map(float px, float py, float a, float grow)
 {
-	float i, halfx = mm_size_x * 0.5 / mm_cell - 1.4, halfy = mm_size_y * 0.5 / mm_cell - 1.4;
+	float i, halfx = mm_size_x * 0.5 / mm_cell - 1.4 * max(1, grow * 0.8), halfy = mm_size_y * 0.5 / mm_cell - 1.4 * max(1, grow * 0.8);
 	for (i = 0; i < qm_n; i++)
 	{
 		vector o = Quest_MarkOrg(i), col = Quest_MarkColor(qm_t[i]);
@@ -632,15 +640,29 @@ void Quest_Marks_Map(float px, float py, float a, float grow)
 	}
 }
 
+// Where to look at a map this long so that none of the view is wasted beyond its ends
+float Map_Middle(float at, float long, float view)
+{
+	return (view >= long) ? long * 0.5 : bound(view * 0.5, at, long - view * 0.5);
+}
+
 // The big one, over everything
 void Map_Big(float w, float h, float u)
 {
 	float i, a = bound(0.1, autocvar_qdc_big_alpha, 1);
 	mm_pos = '0 0 0';
 	mm_size = [w, h, 0];
-	mm_cell = h / bound(30, autocvar_qdc_big_zoom, 120);
+	float want = bound(BIG_NEAR, autocvar_qdc_big_tiles, BIG_FAR);
+	big_now = big_now ? big_now + (want - big_now) * min(1, frametime * 14) : want;
+	mm_cell = h / big_now;
+	float grow = 8 * u / mm_cell;        // the marks stay as large as they are, however many tiles there are
 	mm_camx = (player_org_x - mm_ox) / QDC_TILE;
 	mm_camy = (player_org_y - mm_oy) / QDC_TILE;
+	// You are in the middle, but from far off that would waste half the screen near an edge:
+	// there it moves over, until the whole place is in view.
+	float over = bound(0, (big_now - BIG_TILES) / 72, 1);
+	mm_camx += (Map_Middle(mm_camx, mm_w, w / mm_cell) - mm_camx) * over;
+	mm_camy += (Map_Middle(mm_camy, mm_h, big_now) - mm_camy) * over;
 	vector haz = Map_Hazard();
 	for (i = 0; i < mm_runs; i++)
 	{
@@ -669,13 +691,26 @@ void Map_Big(float w, float h, float u)
 		else if (x > -t && x < w && y > 0 && y + n < h)
 			drawfill([x, y + n, 0], [t, ceil(-n), 0], line, a, 0);
 	}
-	Map_Symbols(u, min(1, a * 1.6), 1.25);
-	Map_Heroes(mm_camx, mm_camy, min(1, a * 1.6), 1.25);
+	Map_Symbols(u, min(1, a * 1.6), grow, 1.25);
+	Map_Heroes(mm_camx, mm_camy, min(1, a * 1.6), grow);
+}
+
+// Is it on the screen now?
+float Map_BigShown()
+{
+	return big_open && mm_loaded == 1 && !set_open && !inv_open && !sk_open && !shop_open;
+}
+
+// Show more or fewer tiles (Alt and the wheel, input.qc)
+void Map_BigZoom(float k)
+{
+	cvar_set("qdc_big_tiles", ftos(rint(bound(BIG_NEAR, autocvar_qdc_big_tiles * k, BIG_FAR))));
 }
 
 void Map_Toggle()
 {
 	big_open = !big_open;
+	big_now = 0;
 	if (big_open)
 		Map_Lines();
 }
@@ -721,7 +756,7 @@ void Map_Draw(float w, float h, float u)
 		if (mm_rt[i] == MM_SECRET) col = '0.55 0.35 0.75';
 		Map_Fill(mm_rx[i], mm_ry[i], mm_rn[i], 1, col, ta);
 	}
-	Map_Symbols(u, a, 1);
+	Map_Symbols(u, a, 1, 1);
 	Map_Heroes(px, py, a, 1);
 
 	drawpic(mm_pos - [3 * u, 3 * u, 0], Gfx("mapframe"), mm_size + [6 * u, 6 * u, 0], '1 1 1', min(1, a * 1.3), 0);
