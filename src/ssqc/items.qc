@@ -46,6 +46,7 @@ entity Set_Create(float l);
 #define AFX_RFIRE 18       // these five: anything you wear, never a weapon
 #define AFX_RCOLD 19
 #define AFX_RPOIS 20
+void Clock_Set(float h);      // clock.qc
 #define AFX_RSTORM 21
 #define AFX_RALL  22       // relics and rings only
 
@@ -2270,6 +2271,13 @@ void SV_ParseClientCommand(string cmd)
 	{
 		// Testing: 1 turns the slipgate on, 0 off, 2 says its word
 		Slip_Test(self, stof(argv(1)));
+		return;
+	}
+	if (c == "qdc_time")
+	{
+		// The host may turn the clock: qdc_time 22
+		if (self == edict_num(1) && argv(1) != "")
+			Clock_Set(stof(argv(1)));
 		return;
 	}
 	if (c == "qdc_rule")

@@ -8,7 +8,7 @@ var float autocvar_qdc_fog = 1;           // 0 = none; anything between thins it
 #define FOG_UNIT 0.08
 #define FOG_BIAS 640
 
-float fog_was;
+float fog_was, fog_hour;
 float fog_dread;
 
 vector fog_col, mist_col;
@@ -122,13 +122,21 @@ void Fog_Draw()
 		return;
 	fog_dread += (getstatf(STAT_QDC_DREAD) - fog_dread) * min(1, frametime * 2);
 	Fog_Place(lv);
+	if (Place_Sky(lv))                     // the haze is lit like all the rest
+	{
+		vector cl = clock_light;
+		fog_col = [fog_col_x * cl_x, fog_col_y * cl_y, fog_col_z * cl_z];
+		mist_col = [mist_col_x * cl_x, mist_col_y * cl_y, mist_col_z * cl_z];
+	}
 	fog_dense *= autocvar_qdc_fog;
 	mist_dense *= autocvar_qdc_fog;
 	// From above the hero is a long way off, and should still be clear.
 	float bias = cam_first ? 0 : FOG_BIAS;
 	float key = rint(fog_dense * 50) + lv * 1000 + cam_first * 50000;
-	if (key != fog_was)
+	float hour = Place_Sky(lv) ? floor(Clock_Hour(getstatf(STAT_QDC_CLOCK)) * 40) + 2000 * floor(clock_taken * 100) : 0;
+	if (key != fog_was || hour != fog_hour)
 	{
+		fog_hour = hour;
 		fog_was = key;
 		if (fog_dense <= 0)
 			localcmd("fog 0\n");

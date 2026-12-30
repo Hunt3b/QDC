@@ -722,4 +722,5 @@ void Map_Draw(float w, float h, float u)
 	Map_Heroes(px, py, a, 1);
 
 	drawpic(mm_pos - [3 * u, 3 * u, 0], Gfx("mapframe"), mm_size + [6 * u, 6 * u, 0], '1 1 1', min(1, a * 1.3), 0);
+	Clock_Draw(mm_pos + [2 * u, mm_size_y, 0], u, min(1, a * 1.8));
 }
