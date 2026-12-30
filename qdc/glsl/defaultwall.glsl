@@ -14,6 +14,31 @@
 !!cvarf qdc_seen_wide
 !!cvarf qdc_seen_high
 !!cvarf qdc_cut_open
+!!cvarf qdc_trims
+!!cvarv qdc_trim0
+!!cvarv qdc_trim1
+!!cvarv qdc_trim2
+!!cvarv qdc_trim3
+!!cvarv qdc_trim4
+!!cvarv qdc_trim5
+!!cvarv qdc_trim6
+!!cvarv qdc_trim7
+!!cvarv qdc_trim8
+!!cvarv qdc_trim9
+!!cvarv qdc_trim10
+!!cvarv qdc_trim11
+!!cvarv qdc_trim12
+!!cvarv qdc_trim13
+!!cvarv qdc_trim14
+!!cvarv qdc_trim15
+!!cvarv qdc_trim16
+!!cvarv qdc_trim17
+!!cvarv qdc_trim18
+!!cvarv qdc_trim19
+!!cvarv qdc_trim20
+!!cvarv qdc_trim21
+!!cvarv qdc_trim22
+!!cvarv qdc_trim23
 !!cvarf qdc_areas
 !!cvarv qdc_area_lo0
 !!cvarv qdc_area_hi0
@@ -98,11 +123,13 @@ varying vec3 where;                  // the wall or floor itself, and 1 for part
 varying vec2 cut_eye;        // where the camera is
 
 varying vec3 area_at;        // just in front of this surface
+varying vec4 trim_at;        // the surface itself, and whether it is a floor
 
 #ifdef VERTEX_SHADER
 void main()
 {
 	area_at = (m_model * vec4(v_position.xyz + v_normal * 2.0, 1.0)).xyz;
+	trim_at = vec4((m_model * vec4(v_position.xyz, 1.0)).xyz, step(0.5, v_normal.z));
 	tc = v_texcoord;
 	lm0 = v_lmcoord;
 	#ifdef LIGHTSTYLED
@@ -137,6 +164,72 @@ void main()
 #endif
 
 #ifdef FRAGMENT_SHADER
+// What hangs from ceilings that aren't seen is left out (src/csqc/trim.qc)
+uniform float cvar_qdc_trims;
+uniform vec3 cvar_qdc_trim0;
+uniform vec3 cvar_qdc_trim1;
+uniform vec3 cvar_qdc_trim2;
+uniform vec3 cvar_qdc_trim3;
+uniform vec3 cvar_qdc_trim4;
+uniform vec3 cvar_qdc_trim5;
+uniform vec3 cvar_qdc_trim6;
+uniform vec3 cvar_qdc_trim7;
+uniform vec3 cvar_qdc_trim8;
+uniform vec3 cvar_qdc_trim9;
+uniform vec3 cvar_qdc_trim10;
+uniform vec3 cvar_qdc_trim11;
+uniform vec3 cvar_qdc_trim12;
+uniform vec3 cvar_qdc_trim13;
+uniform vec3 cvar_qdc_trim14;
+uniform vec3 cvar_qdc_trim15;
+uniform vec3 cvar_qdc_trim16;
+uniform vec3 cvar_qdc_trim17;
+uniform vec3 cvar_qdc_trim18;
+uniform vec3 cvar_qdc_trim19;
+uniform vec3 cvar_qdc_trim20;
+uniform vec3 cvar_qdc_trim21;
+uniform vec3 cvar_qdc_trim22;
+uniform vec3 cvar_qdc_trim23;
+// Each number holds both ends of the box, and x is below nothing when the tops of things go
+// too, not only their sides
+bool in_trim(vec4 p, vec3 box)
+{
+	if (p.w > 0.5 && box.x > 0.0)
+		return false;
+	vec3 hi = floor(abs(box) / 4096.0), lo = abs(box) - hi * 4096.0;
+	return all(greaterThanEqual(p.xyz, lo - vec3(1024.0, 1024.0, 1023.9))) && all(lessThanEqual(p.xyz, hi - vec3(1024.0, 1024.0, 1023.0)));
+}
+bool trimmed(vec4 p)
+{
+	float n = cvar_qdc_trims;
+	if (n < 0.5)
+		return false;
+	if (n > 0.5 && in_trim(p, cvar_qdc_trim0)) return true;
+	if (n > 1.5 && in_trim(p, cvar_qdc_trim1)) return true;
+	if (n > 2.5 && in_trim(p, cvar_qdc_trim2)) return true;
+	if (n > 3.5 && in_trim(p, cvar_qdc_trim3)) return true;
+	if (n > 4.5 && in_trim(p, cvar_qdc_trim4)) return true;
+	if (n > 5.5 && in_trim(p, cvar_qdc_trim5)) return true;
+	if (n > 6.5 && in_trim(p, cvar_qdc_trim6)) return true;
+	if (n > 7.5 && in_trim(p, cvar_qdc_trim7)) return true;
+	if (n > 8.5 && in_trim(p, cvar_qdc_trim8)) return true;
+	if (n > 9.5 && in_trim(p, cvar_qdc_trim9)) return true;
+	if (n > 10.5 && in_trim(p, cvar_qdc_trim10)) return true;
+	if (n > 11.5 && in_trim(p, cvar_qdc_trim11)) return true;
+	if (n > 12.5 && in_trim(p, cvar_qdc_trim12)) return true;
+	if (n > 13.5 && in_trim(p, cvar_qdc_trim13)) return true;
+	if (n > 14.5 && in_trim(p, cvar_qdc_trim14)) return true;
+	if (n > 15.5 && in_trim(p, cvar_qdc_trim15)) return true;
+	if (n > 16.5 && in_trim(p, cvar_qdc_trim16)) return true;
+	if (n > 17.5 && in_trim(p, cvar_qdc_trim17)) return true;
+	if (n > 18.5 && in_trim(p, cvar_qdc_trim18)) return true;
+	if (n > 19.5 && in_trim(p, cvar_qdc_trim19)) return true;
+	if (n > 20.5 && in_trim(p, cvar_qdc_trim20)) return true;
+	if (n > 21.5 && in_trim(p, cvar_qdc_trim21)) return true;
+	if (n > 22.5 && in_trim(p, cvar_qdc_trim22)) return true;
+	if (n > 23.5 && in_trim(p, cvar_qdc_trim23)) return true;
+	return false;
+}
 // Levels with rooms above rooms (shared/areas.qc): only what is in one of these boxes is there.
 // How far each has come out of the dark is the fraction in its first number (csqc/storeys.qc).
 uniform float cvar_qdc_areas;         // how many boxes, 0 = another sort of level
@@ -290,7 +383,7 @@ vec3 lean(vec4 n) { vec2 a = n.xy * 2.0 - 1.0; return normalize(vec3(a, sqrt(max
 void main()
 {
 	float shade = 1.0, room = seen_room() * area(area_at);
-	if (room <= 0.0)
+	if (room <= 0.0 || trimmed(trim_at))
 		discard;
 	if (cut_height > cut_limit && cvar_qdc_areas < 0.5)
 	{

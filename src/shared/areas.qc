@@ -17,6 +17,17 @@ float area_of[AREA_BOXES];
 vector way_lo[AREA_WAYS], way_hi[AREA_WAYS];
 float way_a[AREA_WAYS], way_b[AREA_WAYS];
 
+// Frames that hang high under a hole in the ceiling, where nobody can get (src/csqc/trim.qc)
+float area_wells;
+vector well_lo[4], well_hi[4];
+float well_of[4];
+void Area_Well(float n, vector lo, vector hi)
+{
+	well_of[area_wells] = n;
+	well_lo[area_wells] = lo;
+	well_hi[area_wells++] = hi;
+}
+
 void Area_Box(float n, vector lo, vector hi)
 {
 	area_of[area_boxes] = n;
@@ -60,7 +71,7 @@ float Area_Touch(vector lo, vector hi, float bits)
 
 void Areas_Init()
 {
-	areas_n = area_boxes = area_ways = 0;
+	areas_n = area_boxes = area_ways = area_wells = 0;
 	if (mapname != "e1m1")
 		return;
 	// Quake's own first level (src/ssqc/classic.qc)
@@ -91,6 +102,7 @@ void Areas_Init()
 	Area_Box(10, '1200 1168 -608', '1440 1650 304');
 	Area_Box(11, '1104 776 -608', '1540 1168 304');           // the eight-sided room
 	Area_Box(12, '1104 370 -608', '1540 776 304');           // the slipgate
+	Area_Well(5, '-1 2671 120', '321 2977 258');
 	Area_Way(0, 1, '232 513 1', '232 639 127');
 	Area_Way(0, 2, '744 481 81', '744 543 191');
 	Area_Way(0, 13, '657 56 49', '719 56 111');

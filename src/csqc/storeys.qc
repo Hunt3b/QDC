@@ -2,12 +2,18 @@
 // Levels with rooms above rooms, as the client sees them (shared/areas.qc says what an area
 // is, and src/ssqc/sight.qc who sees into which). The areas come out of the dark and go back
 // into it here, and the shaders are told which boxes there are (glsl/defaultwall.glsl).
-// Nothing is cut open in these levels, so a hero can be under a catwalk or behind a wall:
+// Floors and walls aren't cut open in these levels (only what hangs from a ceiling is left out:
+// trim.qc), so a hero can be under a catwalk or behind a wall:
 // they get a green outline then (Hunters_View in signs.qc).
 #define AREA_SHADER 10           // boxes the shaders have room for
 
 float area_in[AREA_MAX];         // how far each area has come out of the dark
-string area_sent[AREA_SHADER * 2 + 1];
+#define TRIM_FIRST (AREA_SHADER * 2 + 1)
+#define TRIM_LAST (TRIM_FIRST + 24)
+string area_sent[50];            // what the shaders were last told (trim.qc uses the rest)
+void Trim_Update();              // trim.qc
+float Trim_Gone(vector p);
+float tr_ready;
 float area_begun;
 
 void Storeys_Init()
@@ -21,7 +27,13 @@ void Storeys_Init()
 		registercvar(sprintf("qdc_area_lo%d", i), "0 0 0");
 		registercvar(sprintf("qdc_area_hi%d", i), "0 0 0");
 	}
-	area_begun = 0;
+	for (i = 0; i < 24; i++)
+	{
+		registercvar(sprintf("qdc_trim%d", i), "0 0 0");
+	}
+	registercvar("qdc_trims", "0");
+	cvar_set("qdc_trims", "0");
+	area_begun = tr_ready = 0;
 }
 
 void Storeys_Send(float n, string name, string v)
@@ -51,6 +63,7 @@ void Storeys_Update()
 	if (cam_first || !bits)
 	{
 		Storeys_Send(AREA_SHADER * 2, "qdc_areas", "0");
+		Storeys_Send(TRIM_LAST, "qdc_trims", "0");
 		return;
 	}
 	for (i = 0; i < areas_n; i++)
@@ -70,6 +83,7 @@ void Storeys_Update()
 			n++;
 		}
 	Storeys_Send(AREA_SHADER * 2, "qdc_areas", ftos(n));
+	Trim_Update();
 }
 
 // Does something that is drawn stand between the camera and this spot? A look that starts in
@@ -88,7 +102,7 @@ float Storeys_Covered(vector p)
 		// piece of sky isn't drawn either)
 		vector front = trace_endpos + trace_plane_normal * 2;
 		float in = pointcontents(front);
-		if (trace_plane_normal * dir < 0 && in != CONTENT_SOLID && in != CONTENT_SKY && !Area_Hidden(front))
+		if (trace_plane_normal * dir < 0 && in != CONTENT_SOLID && in != CONTENT_SKY && !Area_Hidden(front) && !Trim_Gone(trace_endpos))
 			return TRUE;
 		from = trace_endpos + dir * 3;
 		if ((p - from) * dir < 4)
