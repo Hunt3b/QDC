@@ -5,6 +5,7 @@
 //   qdc_pilot 1        off he goes. He sees a blow coming 0.35 seconds late, and misses one in six
 #ifdef TOWER_TEST
 .float pl_on, pl_leg, pl_mode, pl_seen, pl_blind, pl_side, pl_say, pl_hurt, pl_was, pl_fell, pl_stuck, pl_kits, pl_turn;
+.entity pl_foe;
 .vector pl_go, pl_last;
 
 void Pilot_Ready(entity p, float lv)
@@ -149,7 +150,7 @@ void Pilot_Frame(entity p)
 	if (time > p.pl_say)
 	{
 		p.pl_say = time + 10;
-		Pilot_Say(p, (made && made.bw_mode > MST_WAIT) ? sprintf("boss %g%%, stage %g, lost %g so far", 100 * made.health / made.max_health, made.md_stage, p.pl_hurt) : sprintf("leg %g, lost %g so far", p.pl_leg, p.pl_hurt));
+		Pilot_Say(p, (made && made.bw_mode > MST_WAIT) ? sprintf("boss %g%%, stage %g, lost %g so far", 100 * made.health / made.max_health, made.md_stage, p.pl_hurt) : sprintf("leg %g, lost %g so far, after %s %g at %v", p.pl_leg, p.pl_hurt, p.pl_foe.netname, p.pl_foe.health, p.pl_foe.origin));
 	}
 	if (p.health < p.max_health * 0.4 && p.qdc_potions > 0)
 		Player_DrinkPotion(p);
@@ -175,6 +176,7 @@ void Pilot_Frame(entity p)
 			danger = mode;
 	}
 	p.button0 = p.fire2 = 0;
+	p.pl_foe = t;
 	if (t)
 	{
 		p.cursor_trace_ent = t;

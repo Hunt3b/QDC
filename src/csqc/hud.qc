@@ -579,7 +579,7 @@ void Hud_Draw(float w, float h)
 		if (!lv)
 			Inv_Text(hp - [0, 2 * u, 0], "QUAKE DUNGEON CRAWLER", 9 * u, '0.85 0.68 0.46');
 		string help = cam_first ? "$up$ $left$ $down$ $right$: move    Mouse: look|Left click: attack / pick up|" : "Left click: move / attack / pick up|$stand$ + click: attack in place|";
-		help = strcat(help, "$fire$: fire your gun    Wheel: zoom|$sprint$: sprint    $jump$: jump|$carve$ (hold): cut a part off a named body|$names$: show item names    $ask$: talk|", (getstatf(STAT_QDC_CLASS) == 3) ? "$ability1$ $ability2$ $ability3$ $ability4$" : "$ability1$ $ability2$ $ability3$", ": abilities    $skills$: skills|$inventory$: inventory    $character$: character|$medkit$: medkit    $bigmap$: big map|$settings$: settings and keys    $help$: hide this");
+		help = strcat(help, "$fire$: fire your gun    Wheel: zoom|$sprint$: sprint    $jump$: jump|$carve$ (hold): cut a part off a named body|$names$: show item names    $ask$: talk|", (getstatf(STAT_QDC_CLASS) == 3) ? "$ability1$ $ability2$ $ability3$ $ability4$" : "$ability1$ $ability2$ $ability3$", ": abilities    $skills$: skills|$inventory$: inventory    $character$: character|$medkit$: medkit    $bigmap$: big map (Alt + wheel: zoom)|$settings$: settings and keys    $help$: hide this");
 		if (areas_n && !cam_first)
 			help = strcat(help, "|$turn$: turn the camera");
 		help = Key_Words(help);
