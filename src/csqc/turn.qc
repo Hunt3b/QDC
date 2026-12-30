@@ -1,19 +1,19 @@
 // turn.qc
 // The four sides the camera can look from in Quake's own level (shared/areas.qc). When the
 // hero comes into an area the camera turns to the side from which the least of its floor is
-// behind something, and stays there until the next one. It doesn't turn in a fight, nor while
+// behind something, the floor round the hero before all, and stays there until the next one. It doesn't turn in a fight, nor while
 // a mouse button is held: the pointer would slide over the floor. A key turns it by hand, and
 // then it stays so for that area. QDC's own maps were built to be seen from the south.
 #define TURN_TIME 0.9            // how long a turn takes
 #define TURN_CALM 2              // how long after the last blow
 #define TURN_SPOTS 160
+#define TURN_NEAR 200            // what is this far off counts half
 #define TURN_GAIN 0.05           // how much more has to be seen, for a turn to be worth it
 
 float Hunters_Near(float far);   // signs.qc
 float mouse1_down, mouse2_down;  // input.qc
 
-float tn_seen[AREA_MAX * 4];     // of each area, from each side: how much of the floor is in sight
-float tn_known[AREA_MAX];
+float tn_seen[4];                // from each side: how much of the floor is in sight
 float tn_area, tn_since;         // where the hero is, and since when
 float tn_done;                   // the area it has turned for
 float tn_hand;                   // it was turned by hand
@@ -24,15 +24,12 @@ vector tn_spot[TURN_SPOTS];
 
 void Turn_Init()
 {
-	float i;
 	cam_yaw = tn_from = tn_to = tn_keysyaw = 90;
 	tn_area = tn_done = -1;
 	tn_hand = tn_at = tn_fight = tn_since = 0;
-	for (i = 0; i < AREA_MAX; i++)
-		tn_known[i] = FALSE;
 }
 
-// Is this spot behind something of its own area, seen from there?
+// Is this spot behind something that is on the screen, seen from there?
 float Turn_Covered(vector p, vector from, float area)
 {
 	vector dir = normalize(p - from);
@@ -43,7 +40,8 @@ float Turn_Covered(vector p, vector from, float area)
 		if (trace_fraction >= 1 || trace_allsolid)
 			return FALSE;
 		vector front = trace_endpos + trace_plane_normal * 2;
-		if (trace_plane_normal * dir < 0 && Area_At(front) == area && !Trim_Gone(trace_endpos))
+		float in_a = Area_At(front);
+		if (trace_plane_normal * dir < 0 && (in_a == area || (in_a >= 0 && area_in[in_a] > 0)) && !Trim_Gone(trace_endpos))
 		{
 			float in = pointcontents(front);
 			if (in != CONTENT_SOLID && in != CONTENT_SKY)
@@ -60,7 +58,6 @@ float Turn_Covered(vector p, vector from, float area)
 void Turn_Learn(float area)
 {
 	float b, n = 0, x, y, i, k, wide = 48;
-	tn_known[area] = TRUE;
 	// Places to stand in it
 	for (; wide < 400; wide *= 1.4)
 	{
@@ -94,29 +91,38 @@ void Turn_Learn(float area)
 		if (n < TURN_SPOTS)
 			break;
 	}
+	if (n < TURN_SPOTS)
+		tn_spot[n++] = player_org;
 	float down = autocvar_qdc_cam_pitch * M_PI / 180;
 	for (k = 0; k < 4; k++)
 	{
-		float seen = 0;
+		float seen = 0, all = 0;
 		vector back = [-cos(k * M_PI / 2) * cos(down), -sin(k * M_PI / 2) * cos(down), sin(down)] * 800;
 		for (i = 0; i < n; i++)
-			seen += !Turn_Covered(tn_spot[i], tn_spot[i] + back, area);
-		tn_seen[area * 4 + k] = n ? seen / n : 1;
+		{
+			float w = vlen(tn_spot[i] - player_org) / TURN_NEAR;
+			w = 1 / (1 + w * w);
+			all += w;
+			if (!Turn_Covered(tn_spot[i], tn_spot[i] + back, area))
+				seen += w;
+		}
+		tn_seen[k] = all ? seen / all : 1;
+		if (Turn_Covered(player_org, player_org + back, area))
+			tn_seen[k] -= 0.1;       // (the hero is what matters most)
 	}
-	dprint(sprintf("turn: area %g, %g spots, seen looking east %.2f north %.2f west %.2f south %.2f\n", area, n, tn_seen[area * 4], tn_seen[area * 4 + 1], tn_seen[area * 4 + 2], tn_seen[area * 4 + 3]));
+	dprint(sprintf("turn: area %g, %g spots, seen looking east %.2f north %.2f west %.2f south %.2f\n", area, n, tn_seen[0], tn_seen[1], tn_seen[2], tn_seen[3]));
 }
 
 // Which way to look there: as it is now, unless another side shows clearly more
 float Turn_Best(float area)
 {
 	float k, now = floor(anglemod(tn_to + 1) / 90), best = now;
-	if (!tn_known[area])
-		Turn_Learn(area);
+	Turn_Learn(area);
 	// (from the south if there is nothing in it, for that is what everybody is used to)
-	if (tn_seen[area * 4 + 1] >= tn_seen[area * 4 + now])
+	if (tn_seen[1] >= tn_seen[now])
 		best = 1;
 	for (k = 0; k < 4; k++)
-		if (tn_seen[area * 4 + k] > tn_seen[area * 4 + best] + ((best == now || best == 1) ? TURN_GAIN : 0))
+		if (tn_seen[k] > tn_seen[best] + ((best == now || best == 1) ? TURN_GAIN : 0))
 			best = k;
 	return best * 90;
 }
