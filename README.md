@@ -1,15 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 53)
+# QDC: Quake Dungeon Crawler (prototype, round 54)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:**
+**New in round 54:**
 
+- **This update is about 5 MB** from round 53. Everybody needs it before you play together.
 - **Smaller updates.** The source code no longer comes with the game: it is on [GitHub](https://github.com/Hunt3b/QDC), on the main page. The update clears the folders `src` and `maps`, most of `tools`, and `Build code.bat` out of your game folder. Files you have edited there are kept, and so are your heroes and saves.
 - **The camera is much calmer in the dungeons.** Over the deep places it comes round a quarter as far as it did, always the same way, once as you walk in, and then it keeps still. In the other big rooms and in a boss's hall it only steps back. The keys go the way you see again.
 
-**New in round 53:**
+**From round 53:**
 
-- **This update is about 207 MB** from round 52. Everybody needs it before you play together.
+- That update was about 207 MB from round 52.
 - **Drops that make you stronger come more often**, with as many things on the ground as before. Each hero has a turn of their own now, and whoever has waited longest is next, so nobody in a team goes a whole evening without. In a team of four it is about two or three times as often as it was.
 - **Nailguns can be found.** So can the other guns: monsters never dropped any of them, and now about one piece in sixteen is a gun, more often a kind nobody in the team has. A gun you find has something in it to fire.
 - **Guns are compared by what they do in a second.** A nailgun used to look like a very bad grenade launcher.
