@@ -10,9 +10,10 @@
 #define TOWER_DROP 420           // further than this below where they stood: over the edge
 
 // Fallen off, though the bottom is still a long way down. (campaign.qc puts them back)
+// Only while they are dropping fast: somebody who was taken to a lower lap has not fallen.
 float Tower_Fell(entity p)
 {
-	return place_num == PLACE_TOWER && p.safe_org != '0 0 0' && p.origin_z < p.safe_org_z - TOWER_DROP;
+	return place_num == PLACE_TOWER && p.safe_org != '0 0 0' && p.velocity_z < -500 && p.origin_z < p.safe_org_z - TOWER_DROP;
 }
 
 // Map entity: a torch on the wall. Its light is in the map
