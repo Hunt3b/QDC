@@ -97,6 +97,7 @@ void Xp_Give(entity p, float n)
 
 // Everyone alive learns from every kill, wherever they are.
 void Quest_Kill(entity m);       // quests.qc
+float Night_More(entity e);      // clock.qc
 void Xp_Kill(entity m)
 {
 	if (m.xp_done)
@@ -105,7 +106,7 @@ void Xp_Kill(entity m)
 	Quest_Kill(m);
 	float v = m.xp_base * (m.qdc_lesser ? 0.45 : 1) * ((m.qdc_elite >= 2) ? 6 : (m.qdc_elite ? 2.5 : 1));
 	if (m.qdc_mutant) v = v * 1.3;
-	v = v * Threat_Xp(Threat(), tier_num);
+	v = v * Threat_Xp(Threat(), tier_num) * Night_More(m);
 	entity p;
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 		Xp_Give(p, v);

@@ -170,6 +170,7 @@ float delve_hall;            // the level a random dungeon ends on (src/ssqc/del
 #define Place_North(n) ((n) >= PLACE_RIME && (n) <= PLACE_LARDER)
 #define Place_Burnt(n) ((n) >= PLACE_ASH && (n) <= PLACE_ROOST)
 #define Place_Wild(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR || (n) == PLACE_FELL || (n) == PLACE_RIME || (n) == PLACE_ASH || (n) == PLACE_ROOST || (n) == PLACE_ASK || (n) == PLACE_PANS || (n) == PLACE_CLINTS)
+#define Place_Sky(n) ((n) == PLACE_TOWN || (n) == PLACE_MARROW || (Place_Wild(n) && (n) != PLACE_ASK))        // where the time of day shows (shared/clock.qc)
 #define Place_Kept(n) ((n) == PLACE_WOODS || (n) == PLACE_FAR || (n) == PLACE_FELL || (n) == PLACE_RIME || (n) == PLACE_ASH || (n) == PLACE_PANS || (n) == PLACE_CLINTS)      // stays as you left it while you are down a hole in it
 
 // Round 22: what is helping a hero just now. Each is the time it ends.
@@ -196,6 +197,7 @@ float delve_hall;            // the level a random dungeon ends on (src/ssqc/del
 #define STAT_QDC_TAVERN     99  // 1 = in there, 2 = and there is a fight on
 #define STAT_QDC_BARD      100  // the Prince of Mirkwood, while he sings: which entity he is, + 65536 x the song (shared/songs.qc), and
 #define STAT_QDC_AREAS     102  // which areas of a level like Quake's own the hero sees into, a bit each (shared/areas.qc)
+#define STAT_QDC_CLOCK     103  // the time of day, in hours (shared/clock.qc)
 #define STAT_QDC_BARDSINCE 101  // when he began the song
 #define TIER_MAX 100
 #define SIGN_HEAL 1

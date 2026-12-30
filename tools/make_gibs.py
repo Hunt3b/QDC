@@ -362,6 +362,24 @@ def horror(m):
 
 
 @kind
+def stone(m):
+    """A Grey Wether. There is no meat in it: it was a rock, and then it is several."""
+    from make_clints import rock, wether_mats
+    wether_mats(m)
+    p = m.piece()                                    # a slab, split off
+    rock(m, (0, 0, 0), (7.4, 4.6, 2.6), p, "rock", 31, rows=6, cols=9)
+    m.ball((-.6, .4, 2.0), (3.6, 2.8, .7), p, "moss", 4, 7)
+    rock(m, (0, 0, 0), (4.8, 4.2, 3.8), m.piece(), "rock", 35, rows=6, cols=9)
+    p = m.piece()                                    # some that hung together
+    rock(m, (-2.2, 0, 0), (4, 3.6, 3), p, "rock", 38, rows=5, cols=8); rock(m, (3, 1.6, -.6), (3, 2.8, 2.2), p, "rock", 41, rows=5, cols=8)
+    p = m.piece()                                    # and what it had for a head
+    rock(m, (0, 0, 0), (5.4, 5.8, 5), p, "rock", 7, rows=7, cols=10)
+    for y in (2.2, -2.2):
+        m.ball((4.3, y, .9), (1.4, 1.6, 1.2), p, "dark", 4, 7); m.ball((5.2, y, .9), .8, p, "eye", 4, 6)
+    m.ball((.6, 0, 4.4), (3.4, 3.4, .9), p, "moss", 4, 7)
+
+
+@kind
 def splat(m):
     """What is left on the floor: one for each colour of blood, in the order of
     the BLOOD_ numbers in gore.qc."""

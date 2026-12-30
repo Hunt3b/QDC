@@ -1147,6 +1147,7 @@ void Title_Logo(float w, float h, float u)
 }
 
 float ti_began, ti_sent;
+float ti_here;                // the server knows that we have arrived
 void Title_View(float w, float h)
 {
 	if (!ti_began)
@@ -1178,4 +1179,12 @@ void Title_View(float w, float h)
 	}
 	if (dark > 0)
 		drawfill('0 0 0', [w, h, 0], '0 0 0', dark, 0);
+	// The map waits for whoever is still on their way in (ssqc/title.qc)
+	if (ti_sent && cltime > ti_gone + 1.4)
+		Title_Right(w - 22 * u, h - 24 * u, "Waiting for a friend to finish loading", 7.6 * u, '0.9 0.8 0.62', 1);
+	if (!ti_here && player_localentnum)
+	{
+		ti_here = TRUE;
+		localcmd("cmd qdc_title here\n");
+	}
 }

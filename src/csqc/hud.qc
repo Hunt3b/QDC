@@ -152,6 +152,8 @@ void Hud_Darkness(float w, float h)
 		s *= 0.66;              // all those eyes, and none of them see far
 		d = max(d * 1.12, 0.9);
 	}
+	// By night there is less light to miss when somebody takes it: it closes in as well
+	s *= 1 - 0.45 * clock_taken * (1 - Clock_Sun(Clock_Hour(getstatf(STAT_QDC_CLOCK))));
 	vector p = [c_x - s / 2, c_y - s / 2, 0];
 	float a = bound(0, d * (lv ? 0.8 : 0.6), 1);
 	drawpic(p, Gfx("dark"), [s, s, 0], '0 0 0', a, 0);

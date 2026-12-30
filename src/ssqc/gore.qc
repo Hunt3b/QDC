@@ -14,10 +14,11 @@ float Mon_Big(float t);
 .float blood;
 .string gib_model;       // what it comes apart into (tools/make_gibs.py); every frame is another piece
 .float gib_pieces;
+.float gib_stony;        // it was a big rock: big pieces, and no wet noise
 
 void Gore_Precache()
 {
-	float i, n = tokenize("knight hellknight soldier enforcer dog zombie ogre scrag fiend spawn vore shambler husk crab treant floater marine horror splat");
+	float i, n = tokenize("knight hellknight soldier enforcer dog zombie ogre scrag fiend spawn vore shambler husk crab treant floater marine horror stone splat");
 	for (i = 0; i < n; i++)
 		precache_model(strcat("progs/qdc_gib_", argv(i), ".mdl"));
 }
@@ -134,6 +135,8 @@ void Gib_Piece(entity victim, float n, vector org, vector dir, float force)
 		g.scale = g.scale * 1.25;
 	if (victim.qdc_lesser)
 		g.scale = g.scale * 0.85;
+	if (victim.gib_stony)
+		g.scale = g.scale * 1.7;            // there was a great deal of it
 }
 
 // And what it leaves on the floor, in its own colour. These stay longer than the
@@ -172,7 +175,7 @@ void GibExplode(entity victim, string headmodel, vector dir, float force)
 	float i, first = floor(random() * 4);
 	float count = victim.qdc_lesser ? autocvar_qdc_gib_count * 0.5 : autocvar_qdc_gib_count;
 
-	sound(victim, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
+	sound(victim, CHAN_VOICE, (victim.gib_stony) ? "qdc/rubble.ogg" : "player/udeath.wav", 1, ATTN_NORM);
 	Blood_Kind(victim.blood, org, dir, 34);
 	Blood_Kind(victim.blood, org + '0 0 12', '0 0 0', 16);
 	Splat(org, victim.blood, victim.qdc_lesser ? 0.8 : ((Mon_Big(victim.qdc_mon) || victim.qdc_elite) ? 1.8 : 1.15));
@@ -184,6 +187,8 @@ void GibExplode(entity victim, string headmodel, vector dir, float force)
 	setsize(victim, '-4 -4 -2', '4 4 6');
 	victim.frame = (headmodel == "" && victim.gib_pieces) ? victim.gib_pieces - 1 : 0;
 	victim.scale = autocvar_qdc_gib_scale * ((headmodel == "") ? 1.2 : 0.75);
+	if (victim.gib_stony)
+		victim.scale = victim.scale * 1.6;
 	victim.classname = "gib";
 	victim.takedamage = DAMAGE_NO;
 	victim.solid = SOLID_TRIGGER;

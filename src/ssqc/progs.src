@@ -14,6 +14,7 @@
 	../shared/grafts.qc
 	../shared/threat.qc
 ../shared/songs.qc
+	../shared/clock.qc
 	defs.qc
 	util.qc
 	growth.qc
@@ -80,6 +81,7 @@
 	stash.qc
 	quests.qc
 	clints.qc
+	clock.qc
 	calls.qc
 	tavern.qc
 	homes.qc
