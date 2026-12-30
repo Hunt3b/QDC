@@ -87,6 +87,7 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 	Shadow_Init();
 	Effects_Init();
 	Water_Init();
+	Clock_Init();
 	Faces_Load();
 	Sheet_Init();
 	precache_model("progs/lavaball.mdl");
@@ -138,6 +139,11 @@ float CSQC_ConsoleCommand(string cmd)
 	if (argv(0) == "qdc_adopt")
 	{
 		Hero_Choose(argv(1));
+		return TRUE;
+	}
+	if (argv(0) == "qdc_time")             // the host turns the clock
+	{
+		localcmd(strcat("cmd qdc_time ", argv(1), "\n"));
 		return TRUE;
 	}
 	if (argv(0) == "qdc_opensettings")
@@ -217,6 +223,7 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	Signs_Draw();
 	Shadow_Done();
 	Trees_Draw();
+	Clock_Update();
 	Fog_Draw();
 	Air_Draw();
 	Mad_Update();

@@ -17,6 +17,7 @@
 	../shared/grafts.qc
 	../shared/threat.qc
 ../shared/songs.qc
+	../shared/clock.qc
 	fontdata.qc
 	text.qc
 	../shared/herofile.qc
@@ -46,6 +47,7 @@
 	grafts.qc
 	bard.qc	music.qc
 	quests.qc
+	clock.qc
 	minimap.qc
 	ceiling.qc
 	glow.qc

@@ -333,7 +333,9 @@ def main():
     n = int(.008 * SR); out[:, :n] *= np.linspace(0, 1, n)
     n = int((.25 if song["start"] else .4) * SR); out[:, -n:] *= np.linspace(1, 0, n) ** 2
     path = os.path.join(OUT, sys.argv[1] + ".ogg")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", f"loudnorm=I=-16:TP=-1.2:LRA=9,aresample={SR},aresample=32000,volume=-2dB",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", f"loudnorm=I=-16:TP=-1.2:LRA=9,aresample={SR},aresample=32000,volume=-2dB,"
+                    # and closer to the listener than a record would have him: he is out of doors, and so is the wind
+                    "acompressor=threshold=-20dB:ratio=2.5:attack=8:release=160:knee=6,volume=11dB,alimiter=limit=0.89:attack=3:release=60:level=0",
                     "-ac", "1", "-c:a", "libvorbis", "-q:a", "3", path], input=out.T.tobytes(), check=True)
     secs = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True).stdout
     print(f"{path}: {float(secs):.2f} s, {os.path.getsize(path) // 1024} KB")

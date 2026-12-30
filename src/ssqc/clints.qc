@@ -268,8 +268,8 @@ void Clints_Frame()
 // ---------------------------------------------------------------------------
 void Wether_Setup(entity e)
 {
-	Gore_Set(e, "ironclad", BLOOD_AMBER);
-	e.gib_model = "progs/g_rock.mdl";
+	Gore_Set(e, "stone", BLOOD_AMBER);
+	e.gib_stony = TRUE;
 	e.health = 340;
 	e.m_speed = 6;
 	e.m_melee = 62;

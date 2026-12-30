@@ -170,7 +170,7 @@
 	surfaceparm nolightmap
 	sort blend
 	{
-		program qdc_water
+		program qdc_water#BELOW
 		map $whiteimage
 		blendfunc gl_one gl_one_minus_src_alpha
 	}

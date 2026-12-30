@@ -4,7 +4,7 @@
 // into it here, and the shaders are told which boxes there are (glsl/defaultwall.glsl).
 // Floors and walls aren't cut open in these levels (only what hangs from a ceiling is left out:
 // trim.qc), so a hero can be under a catwalk or behind a wall:
-// they get a green outline then (Hunters_View in signs.qc).
+// they get a green outline then, as everywhere (Cover_Hides in signs.qc).
 #define AREA_SHADER 10           // boxes the shaders have room for
 
 float area_in[AREA_MAX];         // how far each area has come out of the dark
