@@ -23,7 +23,8 @@ seconds: another take needs its own.
 
 The first song has two takes. We kept the first one's lute, from "use" on, and he sang two new
 verses over it: SECOND, a "cover" of the finished first take, which keeps to its time exactly
-(ace-synth --src-audio <the first> --ref-audio <24 s of it>). OUTRO is what the lute plays when
+(ace-synth --src-audio <the first> --ref-audio <24 s of it>). The third song has two as well: in
+the second he sings alone what a whole choir had helped him with. OUTRO is what the lute plays when
 he is done, all of it cut from the same take.
 
 Needs: pip install onnxruntime numpy scipy, and ffmpeg.
@@ -140,6 +141,67 @@ Make way, make way for the Prince of Mirkwood!
 Throw flowers, but mind the hair!
 Make way, make way for the Prince of Mirkwood!
 He's coming! He's practically there!
+
+[End]""")),
+    "prince3": dict(        # Not the Prince of Mirkwood
+        use=(0, 108.9), sings=4.6, start=0,
+        request=dict(duration=135, bpm=120, keyscale="G major", timesignature="6", seed=801, lm_seed=801,
+                     caption="""Solo wandering minstrel, one man singing alone and accompanying himself on a single plucked lute. Intimate unaccompanied-style medieval troubadour jig in 6/8, bouncy, playful and catchy. Single charismatic theatrical male tenor voice, loud, close, dry and upfront, crisp diction, cheeky boastful storytelling. Sparse fingerpicked lute only, minimal acoustic duo of voice and lute, raw live recording outdoors, monophonic vocal line. Question and answer refrain, a simple shouted hook. Natural warm wooden gut-string lute, simple plain chords""",
+                     lyrics="""[Intro - short solo lute]
+
+[Verse 1]
+A goblin had stolen the Marrowby cheese,
+And the village was deep in despair.
+I followed the crumbs on my hands and my knees
+To a cave, and the cave had a bear!
+
+[Chorus]
+Who's that on the hill with the wind in his hair?
+The Prince of Mirkwood!
+Who's bold as a lion and twice as fair?
+The Prince of Mirkwood!
+Who never was beaten by goblin or bear?
+The Prince of Mirkwood!
+And who ran away with his bottom all bare?
+Not the Prince of Mirkwood!
+
+[Verse 2]
+I said to the bear, do you know who I am?
+And the bear gave a terrible roar.
+I offered him slices of Hallowmere ham,
+And he looked at my leg, and said more!
+
+[Verse 3]
+I ran through the Tithewood and over the hill,
+With the bear and the cheese close behind.
+They say I was screaming. They're saying it still.
+It was more of a war cry, refined!
+
+[Chorus]
+Who's that on the hill with the wind in his hair?
+The Prince of Mirkwood!
+Who's bold as a lion and twice as fair?
+The Prince of Mirkwood!
+Who never was beaten by goblin or bear?
+The Prince of Mirkwood!
+And who ran away with his bottom all bare?
+Not the Prince of Mirkwood!
+
+[Verse 4]
+They gave me a feast, and I gave them a song,
+And I gave it with all of my might.
+It's only eleven and three quarter hours long,
+And the cheese stayed to listen all night!
+
+[Chorus]
+Who's that on the hill with the wind in his hair?
+The Prince of Mirkwood!
+Who's bold as a lion and twice as fair?
+The Prince of Mirkwood!
+Who never was beaten by goblin or bear?
+The Prince of Mirkwood!
+And who ran away with his bottom all bare?
+Not the Prince of Mirkwood!
 
 [End]""")),
 }
@@ -263,12 +325,13 @@ def main():
         voices, _ = split(second[0], model)
     him = alone(voices, choir)
     him[:, :int(song["sings"] * SR)] = 0
-    if second:
+    if song["start"]:
         him, lute = outro(him, lute, song["start"])
+    n = min(him.shape[1], lute.shape[1]); him, lute = him[:, :n], lute[:, :n]
     a, b = (int(t * SR) for t in song["use"])
     out = balance(him[:, a:b], lute[:, a:b])
     n = int(.008 * SR); out[:, :n] *= np.linspace(0, 1, n)
-    n = int((.25 if second else .4) * SR); out[:, -n:] *= np.linspace(1, 0, n) ** 2
+    n = int((.25 if song["start"] else .4) * SR); out[:, -n:] *= np.linspace(1, 0, n) ** 2
     path = os.path.join(OUT, sys.argv[1] + ".ogg")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", f"loudnorm=I=-16:TP=-1.2:LRA=9,aresample={SR},aresample=32000,volume=-2dB",
                     "-ac", "1", "-c:a", "libvorbis", "-q:a", "3", path], input=out.T.tobytes(), check=True)
