@@ -6,6 +6,7 @@
 !!cvarf qdc_cut_drop
 !!cvarf qdc_cut_open
 !!cvarf qdc_seen_wide
+!!cvarf qdc_cut_storeys
 !!samps diffuse
 !!samps =FULLBRIGHT fullbright
 
@@ -49,6 +50,7 @@ void main()
 // dots, and that shimmers with every step.
 uniform float cvar_qdc_cut_open;
 uniform float cvar_qdc_seen_wide;
+uniform float cvar_qdc_cut_storeys;   // as in defaultwall.glsl
 float chip(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float broken(vec2 p)
 {
@@ -63,13 +65,15 @@ float window(float east, float north, float high)
 	// a cliff to one side hides nobody, and has nothing in it)
 	vec2 off = vec2(east * (cvar_qdc_seen_wide > 0.0 ? 0.55 : 1.05), north + high * 0.84 - 24.0);
 	off.y *= (off.y < 0.0) ? 1.9 : 1.0;
-	float d = length(off) - 112.0 * cvar_qdc_cut_open;
+	float d = length(off) - (112.0 + ((cvar_qdc_cut_storeys > 0.0) ? 138.0 * smoothstep(80.0, 120.0, high) : 0.0)) * cvar_qdc_cut_open;
 	if (d < 20.0)
 	{
 		// Broken stone, not a circle. The breaks belong to the place, so they stay put.
 		vec2 at = vec2(east, north + high * 0.84 + cvar_qdc_cut_ahead) + cut_eye;
 		d += (broken(at / 26.0) - 0.5) * 30.0 + (broken(at / 9.0 + 5.7) - 0.5) * 10.0;
 	}
+	if (cvar_qdc_cut_storeys > 0.0 && high > 80.0)
+		return d;
 	// (and rocks beside the hero stay whole out there: only what is south of them is in the way)
 	return max(d, (north - (cvar_qdc_seen_wide > 0.0 ? 8.0 : -12.0)) * 3.0);
 }
@@ -84,6 +88,8 @@ void main()
 	float shade = 1.0;
 	if (cvar_qdc_cut_ahead > 0.0 && cut_at.z > 12.0)
 	{
+		if (cvar_qdc_cut_storeys > 0.0 && cut_at.z > cvar_qdc_cut_storeys)
+			discard;
 		// it is cut with the wall behind it
 		float in_wall = window(cut_at.x, cut_at.y, cut_at.z);
 		if (in_wall < 0.0)

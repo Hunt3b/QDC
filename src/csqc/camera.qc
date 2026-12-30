@@ -35,6 +35,9 @@ vector cam_was;              // where the hero was a frame ago
 float cam_floor;             // height of the floor the hero stands on
 float cut_sent;              // last settings given to the wall shader
 
+void Storeys_Init();             // storeys.qc
+float storeys, st_cut;
+float Storeys_High(vector p);
 void Camera_Init()
 {
 	// The wall shader reads these. They have to exist before the first map loads.
@@ -47,7 +50,7 @@ void Camera_Init()
 	registercvar("qdc_seen_high", "0");
 	registercvar("qdc_cut_open", "0");
 	registercvar("qdc_cut_storeys", "0");
-	cvar_set("qdc_cut_storeys", (mapname == "e1m1") ? "1" : "0");
+	Storeys_Init();
 }
 float shake;               // current shake strength, 0..1, decays quickly
 float flash_alpha;         // full-screen hit flash
@@ -215,20 +218,22 @@ void Camera_Update(float w, float h)
 	setproperty(VF_DRAWENGINESBAR, FALSE);
 }
 
-// Is this spot in the hole that the wall shader makes in the storeys above the hero?
-// (window() in glsl/defaultwall.glsl, for a Quake level: src/ssqc/classic.qc)
+// Is this spot in what the wall shader takes away from the storeys above the hero?
+// (glsl/defaultwall.glsl, and storeys.qc)
 float cut_open;
 float Camera_Storey(vector p)
 {
-	float high = p_z - cam_floor - 24;
-	return cut_open > 0.5 && high > 130 && mapname == "e1m1"
-		&& vlen([(p_x - player_org_x) * 1.05, p_y - player_org_y + high * 0.84 - 24, 0]) < 235;
+	if (!storeys || cam_first)
+		return FALSE;
+	float high = Storeys_High(p);
+	return high > st_cut || (cut_open > 0.5 && high > 115
+		&& vlen([(p_x - player_org_x) * 1.05, p_y - player_org_y + high * 0.84 - 24, 0]) < 235);
 }
 
 // Nothing there but the dark outside a Quake level: then it's the spot level with the hero
 vector Camera_Nothing(vector near, vector dir, vector end)
 {
-	if (mapname != "e1m1" || dir_z > -0.1)
+	if (!storeys || dir_z > -0.1)
 		return end;
 	return near + dir * ((player_org_z - 24 - near_z) / dir_z);
 }

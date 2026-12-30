@@ -363,6 +363,8 @@ void Hunters_Read()
 // that is something south of it.
 float Hunter_Covered(vector o)
 {
+	if (storeys && !cam_first)
+		return Storeys_Hidden(o, FALSE);
 	traceline(o, cam_origin, MOVE_NOMONSTERS, world);
 	// In the open the camera hangs above the sky, and in a cave above the roof. Neither is
 	// drawn from up there, so what is hit from below hides nothing.
