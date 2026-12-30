@@ -2,6 +2,10 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **Smaller updates.** The source code no longer comes with the game: it is on [GitHub](https://github.com/Hunt3b/QDC), on the main page. The update clears the folders `src` and `maps`, most of `tools`, and `Build code.bat` out of your game folder. Files you have edited there are kept, and so are your heroes and saves.
+
 **New in round 53:**
 
 - **This update is about 207 MB** from round 52. Everybody needs it before you play together.
@@ -311,9 +315,8 @@ C:\QDC\
     Play QDC.bat
     Host co-op.bat
     Join co-op.bat
-    Build code.bat
     default.fmf
-    src\  tools\  maps\
+    tools\               <- what the .bat files above start with
 ```
 
 ## Controls
@@ -750,6 +753,9 @@ in the middle of a level. The size of the packs and the lives are settled when a
 
 ## Changing the code
 
+The source code is on the main page of [GitHub](https://github.com/Hunt3b/QDC), not in the game folder.
+There, choose **Code**, then **Download ZIP**, unpack it, and put your `fteqw64.exe` and `id1` into that folder to play what you build.
+
 The game is written in QuakeC, Quake's own scripting language.
 
 - `src\ssqc\` runs on the host:
@@ -788,10 +794,10 @@ The game is written in QuakeC, Quake's own scripting language.
   skill trees and their numbers.
 - `qdc\glsl\defaultwall.glsl` draws the walls and slices away what would hide you. `qdc\glsl\qdc_scene.glsl` goes over the finished picture.
 
-To rebuild after an edit:
+To rebuild after an edit, in a folder that has the source code:
 
 1. Download the Windows 64-bit FTEQCC zip from <https://www.fteqcc.org> and put
-   `fteqcc64.exe` from it into `C:\QDC`.
+   `fteqcc64.exe` from it into that folder.
 2. Double-click `Build code.bat`. It prints `Build OK` or the file and line of the error.
 3. Start the game again.
 
