@@ -12,6 +12,9 @@
 //   *water_run_n    a clear stream that runs north (_e, _s, _w the other ways), *marsh_run_n a
 //                   dark one. Water that moves shows no more than the sky, so these cost little
 //   *water_qdc      shallow water below ground, and in the well: never a mirror
+//   *lava_x, *slime_x  what hurts: it glows and it bubbles (glsl/qdc_harm.glsl). All of them do,
+//                   and no water does, so that nobody has to guess. A new one goes in the list
+//                   at the end, and in src/csqc/harm.qc for the light along its edge
 //   water_fall      a waterfall: an upright sheet, not a volume. The texture's height is the
 //                   height of the fall
 
@@ -198,5 +201,180 @@ lava_fall
 		program qdc_fall#LAVA
 		map $diffuse
 		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
+
+// what comes down the walls of the Flesh Temple, and of the Hollow Star
+blood_fall
+{
+	cull disable
+	surfaceparm nodlight
+	surfaceparm nomarks
+	{
+		program qdc_fall#BLOOD
+		map $diffuse
+		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
+
+void_fall
+{
+	cull disable
+	surfaceparm nodlight
+	surfaceparm nomarks
+	{
+		program qdc_fall#VOID
+		map $diffuse
+		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
+
+slime_fall
+{
+	cull disable
+	surfaceparm nodlight
+	surfaceparm nomarks
+	{
+		program qdc_fall#SLIME
+		map $diffuse
+		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
+
+brine_fall
+{
+	cull disable
+	surfaceparm nodlight
+	surfaceparm nomarks
+	{
+		program qdc_fall#BRINE
+		map $diffuse
+		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
+
+melt_fall
+{
+	cull disable
+	surfaceparm nodlight
+	surfaceparm nomarks
+	{
+		program qdc_fall#MELT
+		map $diffuse
+		blendfunc gl_one gl_one_minus_src_alpha
+	}
+}
+
+// What hurts. If it glows or bubbles, stay out of it.
+
+*lava_qdc
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=1
+		map $diffuse
+	}
+}
+
+*lava_coal
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=1
+		map $diffuse
+	}
+}
+
+*lava_oil
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=5
+		map $diffuse
+	}
+}
+
+*lava_void
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=6
+		map $diffuse
+	}
+}
+
+*slime_qdc
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=2
+		map $diffuse
+	}
+}
+
+*slime_deep
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=2
+		map $diffuse
+	}
+}
+
+*slime_blood
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=3
+		map $diffuse
+	}
+}
+
+*slime_brine
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=4
+		map $diffuse
+	}
+}
+
+*slime_melt
+{
+	surfaceparm nodlight
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		program qdc_harm#KIND=7
+		map $diffuse
+	}
+}
+
+// the light along the edge of it
+qdc_harmedge
+{
+	cull disable
+	{
+		program qdc_harm#EDGE
+		map $whiteimage
+		blendfunc add
+		rgbgen vertex
+		alphagen vertex
 	}
 }

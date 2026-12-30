@@ -1,7 +1,7 @@
 place|L|The Drift|hall barricades|ppP|stack:crate north:totem
-place|F|The Clamps|quarry gantry trenches|uuuuuuuU*;ddddppO;uuuuuuW|sides:charred quad:deadfall north:roast
+place|F|The Clamps|quarry gantry trenches span river|uuuuuuuU*;ddddppO;uuuuuuW|sides:charred quad:deadfall north:roast
 place|K|The Kitchens|barricades blocks|ppppppP*;(WK)uuuu;aaaaappP*|north:cauldron sides:block flank:roast hang:hooks
-place|C|The Chimney|arenapit gorge ziggurat|llllL*;ddddddOO;uuuuuuW*|sides:charred flank:totem north:impaled
+place|C|The Chimney|arenapit gorge ziggurat catwalk|llllL*;ddddddOO;uuuuuuW*|sides:charred flank:totem north:impaled
 place|M|The Smoulder|arenapit terrace split|llllL*;uuuuuuWW;ppppppW*|quad:roast north:pile sides:deadfall
 place|R|Nine Pairs of Boots|terrace blocks|uuuuuuUU*;pppppPW|north:hooks sides:block ring:bones
 place|Q|The Long Supper|split terrace|uuuuppPPU;aaaaaaWW|rows:feast flank:totem north:cauldron

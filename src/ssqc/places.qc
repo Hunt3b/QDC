@@ -216,6 +216,7 @@ float Place_Room(float c, float links)
 		if (kit_mask[r] && (links & kit_mask[r]) != links)
 			continue;
 		float s = room_dealt[r] * 2 + Rnd() * 3;
+		if (kit_deep[r] && !room_dealt[r]) s -= 1.2;       // (everybody should come across a chasm)
 		if (kit_mask[r]) s += 1.5 * bitcount(kit_mask[r] - links);
 		if ((role == ROLE_START || role == ROLE_EXIT || role == ROLE_SECRET) && kit_tall[r]) s += 20;
 		// Rooms that run together are the same room

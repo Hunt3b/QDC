@@ -1,6 +1,6 @@
 place|L|Out of the Wind|hall commons|iiJ|flank:beacon stack:crate north:icespire
-place|B|The Breathing Room|islands gorge pool|iiiiiiI*;iiiJJ;qqqqqJ|sides:icespire hang:icicle mid:icebody
-place|A|Accommodation Block A|blocks commons quarry|qqqqqqQ*;iiiiiQQ;(QJ)iiii|rows:bunk north:fallen flank:worklamp stack:crate
+place|B|The Breathing Room|islands gorge pool river|iiiiiiI*;iiiJJ;qqqqqJ|sides:icespire hang:icicle mid:icebody
+place|A|Accommodation Block A|blocks commons quarry span|qqqqqqQ*;iiiiiQQ;(QJ)iiii|rows:bunk north:fallen flank:worklamp stack:crate
 place|C|Camp Three|commons hall blocks|qqqqqQQ;qqqqqqqQ*;iiiiiiJ|mid:campfire quad:worklamp sides:fallen north:console stack:crate
 place|M|The Mess Tent|commons hall|iiiiiiiI*;qqqqQQ;iiiiJJ|rows:mess north:drums flank:worklamp hang:icicle
 place|F|Where the Floor Went|causeway span gorge|iiiiJJ*;qqqqqQJ;iiiiiiiR|sides:icespire north:icebody hang:icicle flank:beacon

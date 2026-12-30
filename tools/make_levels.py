@@ -68,7 +68,7 @@ BARROW = dict(
     trim="vil_block", pillar="vil_block", door="dun_door", door_x="dun_doorx", cracked="bar_crack", raised="vil_slab",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_deep", hazard_light=110, hazard_color="0.35 0.8 0.75",
     torch_color="1 0.66 0.32", torch=290, ambient=300, ambient_color="0.62 0.72 0.8", minlight=22,
-    hall=True, rooms=("crypt", "cells", "hall", "nooks", "altar", "throne", "keep", "maze", "towers", "span", "nave", "arena"))
+    hall=True, rooms=("crypt", "cells", "hall", "nooks", "altar", "throne", "keep", "maze", "towers", "span", "nave", "arena", "well", "river"))
 CHAPEL = dict(
     deck=("vil_beam", "vil_beam"), caves=0.65, wall_mix=0.3,
     floor="gro_floor", floor2="gro_floor", metal="vil_slab", side="gro_wall", wall="gro_wall", wall2="gro_wall2",
@@ -82,7 +82,7 @@ PITS = dict(
     trim="vil_beam", pillar="vil_beam", door="dun_door", door_x="dun_doorx", cracked="pit_crack", raised="mar_plank",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_coal", hazard_light=260, hazard_color="1 0.45 0.15",
     torch_color="1 0.5 0.2", torch=300, ambient=290, ambient_color="0.85 0.62 0.55", minlight=22,
-    hall=True, rooms=("hall", "trenches", "arenapit", "quarry", "gorge", "barricades", "blocks", "split", "terrace", "gantry", "catwalk", "ziggurat"))
+    hall=True, rooms=("hall", "trenches", "arenapit", "quarry", "gorge", "barricades", "blocks", "split", "terrace", "gantry", "catwalk", "ziggurat", "span", "river"))
 
 # North of the graves (see fell.py)
 POST = dict(
@@ -92,7 +92,7 @@ POST = dict(
     crate=[("tec_crate", "tec_cratet"), ("tec_crate2", "tec_cratet2")], hazard="*slime_qdc", hazard_light=150, hazard_color="0.4 1 0.3",
     torch_color="0.85 1 0.8", torch=280, ambient=310, ambient_color="0.7 0.95 0.8", minlight=22, patch=0.24,
     decor=dict(tex="tec_comp", w=60, d=26, h=64),
-    rooms=("hall", "gantry", "catwalk", "blocks", "barricades", "cells", "split", "terrace", "trenches", "maze", "towers", "colonnade"))
+    rooms=("hall", "gantry", "catwalk", "blocks", "barricades", "cells", "split", "terrace", "trenches", "maze", "towers", "colonnade", "span"))
 MEWS = dict(
     deck=("vil_beam", "vil_beam"), caves=0.1, wall_mix=0.3,
     floor="mew_floor", floor2="mew_floor2", metal="mar_plank", side="mew_wall", wall="mew_wall", wall2="mew_wall2",
@@ -100,7 +100,7 @@ MEWS = dict(
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_deep", hazard_light=110, hazard_color="0.7 0.7 0.45",
     torch_color="1 0.7 0.36", torch=300, ambient=290, ambient_color="0.85 0.74 0.6", minlight=22, patch=0.4,
     decor=dict(tex="dun_books", w=112, d=22, h=112, at=(4.5, 7, 9, 11.5)),
-    rooms=("nave", "hall", "cells", "colonnade", "cloister", "altar", "throne", "nooks", "maze", "crypt", "keep", "arena"))
+    rooms=("nave", "hall", "cells", "colonnade", "cloister", "altar", "throne", "nooks", "maze", "crypt", "keep", "arena", "well", "span"))
 
 # In the Hoarfell (see rime.py): ice first, and stone further down
 COLD = dict(
@@ -109,14 +109,14 @@ COLD = dict(
     trim="ice_wall2", pillar="ice_wall2", door="dun_door", door_x="dun_doorx", cracked="ice_crack", raised="ice_floor2",
     crate=[("tec_crate", "tec_cratet"), ("crate_a", "crate_c")], hazard="*slime_melt", hazard_light=170, hazard_color="0.4 0.7 1",
     torch_color="1 0.6 0.28", torch=300, ambient=300, ambient_color="0.55 0.74 1", minlight=20, patch=0.34,
-    hall=True, rooms=("hall", "islands", "causeway", "gorge", "quarry", "terrace", "span", "pool", "cloister", "blocks", "split", "arenapit", "commons"))
+    hall=True, rooms=("hall", "islands", "causeway", "gorge", "quarry", "terrace", "span", "pool", "cloister", "blocks", "split", "arenapit", "commons", "river"))
 LARDER = dict(
     deck=("vil_beam", "vil_beam"), caves=0.85, wall_mix=0.42, rough="ice_wall2", hall=True, shapes=17,
     floor="ice_floor2", floor2="ice_red", metal="rim_rock", side="ice_wall2", wall="ice_wall2", wall2="ice_wall",
     trim="rim_rock", pillar="rim_rock", door="dun_door", door_x="dun_doorx", cracked="ice_crack", raised="rim_rock",
     crate=[("tec_crate", "tec_cratet"), ("crate_a", "crate_c")], hazard="*slime_blood", hazard_light=190, hazard_color="1 0.16 0.12",
     torch_color="1 0.5 0.28", torch=290, ambient=250, ambient_color="0.78 0.62 0.74", minlight=16, patch=0.46,
-    rooms=("hall", "nooks", "crypt", "pool", "river", "arenapit", "gorge", "altar", "cells", "ziggurat", "perches", "throne", "maze"))
+    rooms=("hall", "nooks", "crypt", "pool", "river", "arenapit", "gorge", "altar", "cells", "ziggurat", "perches", "throne", "maze", "well"))
 # Castle Vambrace, from underneath and from inside (see ash.py)
 UNDER = dict(
     deck=("vil_beam", "vil_beam"), caves=0.2, wall_mix=0.32,
@@ -132,7 +132,7 @@ HALLS = dict(
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*lava_oil", hazard_light=250, hazard_color="1 0.6 0.2",
     torch_color="1 0.62 0.26", torch=460, ambient=400, ambient_color="0.72 0.68 0.8", minlight=26, patch=0.26,
     decor=dict(tex="dun_books", w=112, d=22, h=112, at=(4.5, 7, 9, 11.5)),
-    rooms=("hall", "commons", "nave", "throne", "colonnade", "cloister", "towers", "keep", "altar", "gantry", "perches", "arena", "wards", "terrace"))
+    rooms=("hall", "commons", "nave", "throne", "colonnade", "cloister", "towers", "keep", "altar", "gantry", "perches", "arena", "wards", "terrace", "highway", "catwalk", "span", "well"))
 
 # Under the Hoarfell, and what the holes in the Pans lead to
 MINE = dict(
@@ -145,10 +145,10 @@ MINE = dict(
 SALT = dict(
     deck=("vil_beam", "vil_beam"), caves=0.6, wall_mix=0.4, hall=True, shapes=15, rough="sal_wall2",
     floor="sal_path", floor2="sal_wet", metal="mar_plank", side="sal_wall", wall="sal_wall", wall2="sal_wall2",
-    trim="vil_beam", pillar="sal_wall2", door="dun_door", door_x="dun_doorx", cracked="sal_crack", raised="mar_plank", water="*slime_brine",
+    trim="vil_beam", pillar="sal_wall2", door="dun_door", door_x="dun_doorx", cracked="sal_crack", raised="mar_plank",
     crate=[("crate_a", "crate_c"), ("crate_b", "crate_c")], hazard="*slime_brine", hazard_light=190, hazard_color="1 0.35 0.35",
     torch_color="1 0.74 0.46", torch=280, ambient=250, ambient_color="0.86 0.74 0.78", minlight=18, patch=0.4,
-    rooms=("cells", "crypt", "pool", "canal", "islands", "causeway", "nave", "nooks", "river", "well", "hall", "maze", "colonnade"))
+    rooms=("cells", "crypt", "pool", "canal", "islands", "causeway", "nave", "nooks", "river", "well", "hall", "maze", "colonnade", "span"))
 
 
 # ---------------------------------------------------------------------------
