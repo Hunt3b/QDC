@@ -2,6 +2,10 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **Move the big map aside.** With the big map (**M**) up, the **left** and **right arrow** keys put it at that side of the screen, clear of your hero, or back in the middle. The game remembers it, and it is in the settings too (**O**, Map).
+
 **New in round 55:**
 
 - **This update is about 10 MB** from round 54. Everybody needs it before you play together.
@@ -360,6 +364,7 @@ These are the keys to begin with. Change any of them in the settings (**O**, Key
 | 1 or Q | Use a medkit |
 | M | Show or hide the big map, over everything |
 | Alt + mouse wheel | Show more or less of the big map, while it is up |
+| Left and right arrow | Move the big map to that side of the screen, or back to the middle, while it is up |
 | J | The map of the whole country. **Alt** and the wheel go from the big map to it and back |
 | Y | Leave the map, at a way out. Or: ready, when a friend asks |
 | U | Not yet. Or: call it off |

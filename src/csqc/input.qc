@@ -16,6 +16,7 @@
 //   Alt                        show the names of everything lying about, while held
 //   Alt + wheel                more or less of the big map, while that is up. Out past its
 //                              end is the map of the whole country (worldmap.qc)
+//   Left and right arrow       put the big map at that side of the screen, or in the middle
 //   J                          that one, from anywhere
 //   W A S D                    walk directly (optional; overrides clicking). The
 //                              left button then only attacks, toward the cursor,
@@ -103,6 +104,17 @@ float Input_MapZoom(float k, float act)
 	return TRUE;
 }
 
+// The arrows, with the big map up: which side of the screen it is at. Not if you have
+// given them something else to do.
+float Input_MapSide(float k, float act)
+{
+	if (act != ACT_NONE || !Map_BigShown() || (k != K_LEFTARROW && k != K_RIGHTARROW))
+		return FALSE;
+	Map_BigSide((k == K_LEFTARROW) ? -1 : 1);
+	zoom_saved = time + 1.5;
+	return TRUE;
+}
+
 void Input_KeyUp(float act)
 {
 	switch (act)
@@ -128,7 +140,7 @@ float Input_Key(float k)
 		return TRUE;
 	if (Sheet_Key(k, act) || Talk_Key(k, act))
 		return TRUE;
-	if (World_Key(k, act, map_alt) || Input_MapZoom(k, act))
+	if (World_Key(k, act, map_alt) || Input_MapZoom(k, act) || Input_MapSide(k, act))
 		return TRUE;
 	if (k == K_ESCAPE && (set_open || inv_open || sk_open))
 	{

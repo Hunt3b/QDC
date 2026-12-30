@@ -8,7 +8,8 @@
 //
 // M lays the same map over the whole screen, thin enough to fight through:
 // the walls are drawn as lines and the floors hardly at all. Alt and the wheel show
-// more or less of it.
+// more or less of it. The left and right arrows put it at that side of the screen, clear
+// of the hero in the middle.
 
 var float autocvar_qdc_map = 1;           // show it at all
 var float autocvar_qdc_map_x = 1;         // position: 0 = left edge, 1 = right edge
@@ -21,8 +22,11 @@ var float autocvar_qdc_big_alpha = 0.45;  // the big map: 1 = solid lines, 0.1 =
 #define BIG_FAR 216                       // (the tallest country is 178)
 #define BIG_TILES 88
 var float autocvar_qdc_big_tiles = BIG_TILES;    // how many tiles from top to bottom
+var float autocvar_qdc_big_side = 1;      // where: 0 = left, 1 = over everything, 2 = right
+#define BIG_WIDE 0.42                     // how much of the screen's width it takes at a side
 float big_open;                           // it is up
 float big_now;                            // the tiles it shows this moment, on the way to that
+float big_at;                             // and the same for the side it is at
 
 #define MM_WALL 0
 #define MM_FLOOR 1
@@ -652,8 +656,13 @@ float Map_Middle(float at, float long, float view)
 void Map_Big(float w, float h, float u)
 {
 	float i, a = bound(0.1, autocvar_qdc_big_alpha, 1);
-	mm_pos = '0 0 0';
-	mm_size = [w, h, 0];
+	float side = bound(0, autocvar_qdc_big_side, 2);
+	big_at = big_now ? big_at + (side - big_at) * min(1, frametime * 14) : side;
+	if (fabs(big_at - side) < 0.004)
+		big_at = side;
+	float wide = floor(w * (1 - (1 - BIG_WIDE) * fabs(big_at - 1)));
+	mm_pos = [(big_at > 1) ? w - wide : 0, 0, 0];
+	mm_size = [wide, h, 0];
 	float want = bound(BIG_NEAR, autocvar_qdc_big_tiles, BIG_FAR);
 	big_now = big_now ? big_now + (want - big_now) * min(1, frametime * 14) : want;
 	mm_cell = h / big_now;
@@ -663,7 +672,7 @@ void Map_Big(float w, float h, float u)
 	// You are in the middle, but from far off that would waste half the screen near an edge:
 	// there it moves over, until the whole place is in view.
 	float over = bound(0, (big_now - BIG_TILES) / 72, 1);
-	mm_camx += (Map_Middle(mm_camx, mm_w, w / mm_cell) - mm_camx) * over;
+	mm_camx += (Map_Middle(mm_camx, mm_w, wide / mm_cell) - mm_camx) * over;
 	mm_camy += (Map_Middle(mm_camy, mm_h, big_now) - mm_camy) * over;
 	vector haz = Map_Hazard();
 	for (i = 0; i < mm_runs; i++)
@@ -680,17 +689,20 @@ void Map_Big(float w, float h, float u)
 	}
 	float t = max(2, floor(1.1 * u)), x, y, n;
 	vector line = '0.92 0.8 0.6';
+	float x0 = mm_pos_x, x1 = mm_pos_x + wide, to;
 	for (i = 0; i < mm_edges; i++)
 	{
-		x = floor(w * 0.5 + (mm_ex[i] - mm_camx) * mm_cell);
+		x = floor(x0 + wide * 0.5 + (mm_ex[i] - mm_camx) * mm_cell);
 		y = floor(h * 0.5 - (mm_ey[i] - mm_camy) * mm_cell);
 		n = mm_en[i] * mm_cell;
 		if (n > 0)
 		{
-			if (y > -t && y < h && x < w && x + n > 0)
-				drawfill([x, y, 0], [ceil(n), t, 0], line, a, 0);
+			to = min(x + ceil(n), x1);
+			x = max(x, x0);
+			if (y > -t && y < h && x < to)
+				drawfill([x, y, 0], [to - x, t, 0], line, a, 0);
 		}
-		else if (x > -t && x < w && y > 0 && y + n < h)
+		else if (x >= x0 && x < x1 && y > 0 && y + n < h)
 			drawfill([x, y + n, 0], [t, ceil(-n), 0], line, a, 0);
 	}
 	Map_Symbols(u, min(1, a * 1.6), grow, 1.25);
@@ -707,6 +719,12 @@ float Map_BigShown()
 void Map_BigZoom(float k)
 {
 	cvar_set("qdc_big_tiles", ftos(rint(bound(BIG_NEAR, autocvar_qdc_big_tiles * k, BIG_FAR))));
+}
+
+// One place to the left (-1) or to the right (1): the arrows, input.qc
+void Map_BigSide(float d)
+{
+	cvar_set("qdc_big_side", ftos(bound(0, rint(autocvar_qdc_big_side) + d, 2)));
 }
 
 void Map_Toggle()

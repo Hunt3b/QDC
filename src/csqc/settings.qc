@@ -4,7 +4,7 @@
 // the host can change, and the keys (keys.qc). While it's open you can also drag the
 // minimap anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 37
+#define SET_COUNT 38
 #define SET_FILE "qdc_settings.txt"
 
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);   // hud.qc
@@ -48,6 +48,7 @@ string Set_Name(float i)
 	case 23: return "Fog";
 	case 24: return "Big map opacity";
 	case 25: return "Big map area";
+	case 38: return "Big map place";
 	case 26: return "Extra effects";
 	case 27: return "Smooth edges";
 	case 28: return "Sharper textures";
@@ -90,6 +91,7 @@ string Set_Cvar(float i)
 	case 23: return "qdc_fog";
 	case 24: return "qdc_big_alpha";
 	case 25: return "qdc_big_tiles";
+	case 38: return "qdc_big_side";
 	case 26: return "qdc_fx";
 	case 27: return "qdc_edges";
 	case 28: return "qdc_sharp";
@@ -128,6 +130,7 @@ vector Set_Range(float i)
 	case 21: case 23: return '0 1 0';
 	case 24: return '0.1 1 0';
 	case 25: return [BIG_NEAR, BIG_FAR, 0];
+	case 38: return '0 2 4';
 	case 29: return '0.85 1.3 0';
 	case 36: return '0.7 1.6 0';
 	case 37: return '0.5 2.5 0';
@@ -138,6 +141,7 @@ vector Set_Range(float i)
 string Set_Value(float i, float v)
 {
 	vector r = Set_Range(i);
+	if (r_z == 4) return (v > 1) ? "Right" : (v ? "Middle" : "Left");
 	if (r_z == 3) return (v == 2) ? "Borderless" : (v ? "Fullscreen" : "Window");
 	if (r_z == 2) return (v > 1) ? "Full" : (v ? "Simple" : "Off");
 	if (r_z) return v ? "On" : "Off";
@@ -238,6 +242,7 @@ void Set_Reset()
 	cvar_set("qdc_fog", "1");
 	cvar_set("qdc_big_alpha", "0.45");
 	cvar_set("qdc_big_tiles", ftos(BIG_TILES));
+	cvar_set("qdc_big_side", "1");
 	cvar_set("qdc_fx", "2");
 	cvar_set("qdc_water", "2");
 	cvar_set("qdc_edges", "0");
@@ -280,7 +285,7 @@ string Tab_Rows(float t)
 	switch (t)
 	{
 	case TAB_VIEW: return "6 5 35 7 12 13";
-	case TAB_MAP: return "1 2 3 4 24 25";
+	case TAB_MAP: return "1 2 3 4 24 25 38";
 	case TAB_SCREEN: return "29 36 37 15 16 17 8 11";
 	case TAB_GRAPHICS: return "33 10 28 19 20 34 21 22 23 26 27";
 	case TAB_PLAY: return "14 32 30 31 18 9";
@@ -293,7 +298,7 @@ string Tab_Hint(float t)
 	{
 	case TAB_VIEW: return "The mouse wheel changes the distance as well";
 	case TAB_SCREEN: return "Messages tell you what happens. The shortest still leave time to read them";
-	case TAB_MAP: return "Drag the small map to move it. Alt and the wheel zoom the big one";
+	case TAB_MAP: return "Drag the small map to move it. On the big one, Alt and the wheel zoom, and the arrow keys move it";
 	case TAB_GRAPHICS: return "If it runs slowly: extra effects, shadows, water and relief cost the most";
 	case TAB_PLAY: return "Red shapes are monsters after you, behind something that hides them";
 	case TAB_TEAM: return "These count for everybody, and only the host can change them";
@@ -531,7 +536,7 @@ void Set_Draw(float w, float h, float u)
 			drawfill(p, s, '0.05 0.04 0.04', 1, 0);
 			float fr = (rg_z == 3) ? ((v == 2) ? 0.5 : v) : (rg_z == 1) ? (v ? 1 : 0) : bound(0, (v - rg_x) / (rg_y - rg_x), 1);
 			drawfill(p, [s_x * fr, s_y, 0], over ? '0.8 0.45 0.18' : '0.58 0.32 0.14', 1, 0);
-			if (!rg_z)
+			if (!rg_z || rg_z == 4)
 				drawfill(p + [s_x * fr - 1.5 * u, -2 * u, 0], [3 * u, s_y + 4 * u, 0], '0.95 0.84 0.62', 1, 0);
 			Inv_Text([p_x + s_x + 8 * u, p_y, 0], Set_Value(i, v), 7.2 * u, '1 0.92 0.75');
 		}
@@ -587,7 +592,7 @@ float Set_Click(float button)
 			vector r = Set_Range(i);
 			if (r_z == 3)
 				Set_Screen((cvar("vid_fullscreen") == 2) ? 1 : (cvar("vid_fullscreen") ? 0 : 2));
-			else if (r_z == 2)
+			else if (r_z == 2 || r_z == 4)
 			{
 				cvar_set(Set_Cvar(i), ftos((cvar(Set_Cvar(i)) >= 2) ? r_x : cvar(Set_Cvar(i)) + 1));
 				if (i == 34 && cvar("qdc_water") > 1 && !water_ready)
