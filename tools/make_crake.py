@@ -7,9 +7,12 @@
 qdc_crake      the doctor. 0 standing, 8 running, 16 raving, 24 stunned, 32 cowering
 qdc_made0-4    his masterpiece, with less and less of it left:
                whole, no left arm (it uses that as a club), no scalp or jaw, no arms, one leg
-qdc_bit1-5     what came off, twitching: the arm, the scalp, the jaw, the other arm, the leg
+qdc_bit1-6     what came off, twitching: the arm, the scalp, the jaw, the other arm, the leg, the vore's legs
 qdc_madehead   and the head, at the very end
 qdc_worktable  what it was made on, with the straps
+It is made of what heroes cut off named monsters and sew on (tools/make_grafts.py): a butcher's saw
+for a left forearm, a hunter's eyes in the lid of its head, a shambler's right forearm, a vore's
+legs on its back, and a furnace for a heart.
 Frames of the masterpiece: 0 stand, 8 walk, 16 both fists (or the stump of it), 24 pain (4), 28 fall (10),
 38 swing (8), 46 stamp (8), 54 lying (2, twitching), 56 getting up (10)
 """
@@ -17,12 +20,13 @@ import math
 
 import numpy as np
 
+import make_grafts
 import make_models as mm
 from bodies import BONE, OLD_BONE, RAW, cloth, hand
 from make_folk import head, locks, person
 from make_horrors import RUST, S, filth
 from make_models import W, model, person_anims
-from mdl import hexc
+from mdl import Model, hexc, rot
 
 mm.MODELS.clear()
 SCALE = 3.3
@@ -106,6 +110,20 @@ def stump(m, at, r, bone, way, seed):
             ball(m, e, .5, bone, "arc", 4, 5)
 
 
+def borrow(m, name, at, turn, size, bone):
+    """One of the parts that heroes wear, sewn on here. at: where its origin goes, unscaled."""
+    g = Model(name)
+    g.res, g.fine = m.res, 1
+    make_grafts.MODELS[name](g)
+    R = rot(*turn)
+    for k in g.order:
+        if name + k not in m.mats:
+            m.mats[name + k] = g.mats[k]
+            m.order.append(name + k)
+    for bones, verts, tris, uv, mat in g.parts:
+        m.parts.append(([bone] * len(verts), verts @ R.T * size + P(*at), tris, uv, name + mat))
+
+
 ARM = {"l": ("arml", "forel", "handl"), "r": ("armr", "forer", "handr")}
 LEG = {"l": ("legl", "shinl"), "r": ("legr", "shinr")}
 
@@ -116,22 +134,15 @@ def arm(m, sd, y, big, a, b):
     up, fo, ha = ARM[sd]
     ball(m, sh, (5.2 * big, 5.0 * big, 5.0 * big), up, a, lumps=.03, seed=5)
     tube(m, [(*sh, 4.4 * big), (.8, y * 16.6, 40.6, 4.5 * big), (*el, 3.1 * big)], up, a, 11)
-    tube(m, [(*el, 3.2 * big), (1.8, y * 19, 29, 3.9 * big), (*wr, 2.5 * big)], fo, b, 11)
+    if sd == "l":
+        borrow(m, "qdc_g_saw", el, (0, 80, 0), 2.1, fo)
+    else:
+        borrow(m, "qdc_g_shambler", el, (0, 78, 0), 2.6, fo)
     ring(m, (.6, y * 17.7, 36.6), 3.75 * big, up, "scar", .34)
     for k in range(9):
         t = k * math.tau / 9
         c = np.array((.6 + 3.9 * big * math.cos(t), y * 17.7 + 3.9 * big * math.sin(t), 36.6))
         tube(m, [(*(c + (0, 0, 1.3)), .26), (*(c * (1, 1, 1) + (.25 * math.cos(t), .25 * math.sin(t), 0)), .3), (*(c - (0, 0, 1.3)), .26)], up, "thread", 4, smooth=False)
-    ring(m, (3.0, y * 19, 23.6), 3.1 * big, fo, "iron", .8, tall=.2); ring(m, (3.0, y * 19, 25.2), 3.2 * big, fo, "iron", .8, tall=.2)
-    for k in range(4):                                     # what is left of a chain
-        ring(m, (5.6 + k * .5, y * 19.4, 21.4 - k * 2.3), 1.0, fo, "iron", .32, (1, .3 if k % 2 else 1), .8)
-    x, yy, z = wr
-    ball(m, (x + .6, yy, z - 2.6), (2.6 * big, 3.0 * big, 3.2 * big), ha, b)
-    for k in range(4):
-        q = yy + (k - 1.5) * 1.55 * big
-        tube(m, [(x + 1.4, q, z - 4.6, 1.0 * big), (x + 3.0, q, z - 7.0, 1.05 * big), (x + 2.6, q, z - 9.2, .9 * big), (x + 1.2, q, z - 10.2, .5 * big)], ha, a if k == 1 else b, 7)
-        ball(m, (x + 3.0, q, z - 7.0), 1.15 * big, ha, b, 5, 7)
-    tube(m, [(x + .6, yy - y * 2.6 * big, z - 2, 1.2 * big), (x + 2.6, yy - y * 4.0 * big, z - 4.4, 1.15 * big), (x + 3.4, yy - y * 3.2 * big, z - 6.6, .6 * big)], ha, b, 7)
     return sh, el, wr
 
 
@@ -194,7 +205,6 @@ def masterpiece(m, stage=0):
     tube(m, [(6.6, 4.6, 61.2, 1.1), (7.8, 1.8, 61.0, 1.5), (7.8, -1.8, 61.0, 1.5), (6.6, -4.6, 61.2, 1.1)], "head", "face", 7)     # one heavy brow
     for y in (1, -1):
         ball(m, (6.5, y * 2.3, 59.3), (1.2, 1.5, 1.1), "head", "black", 5, 8)
-        ball(m, (7.1, y * 2.3, 59.3), .62 if y > 0 else .85, "head", "eye", 5, 7)
         ball(m, (5.6, y * 3.9, 57.4), (1.9, 1.5, 1.5), "head", "face", 6, 8)
         ball(m, (1.8, y * 5.3, 59.2), (1.4, .8, 1.9), "head", "skin2" if y > 0 else "skin", 5, 7)
     tube(m, [(7.0, 0, 60.6, .8), (8.4, 0, 58.4, 1.1), (8.0, 0, 57.4, 1.0)], "head", "face", 7)
@@ -218,6 +228,9 @@ def masterpiece(m, stage=0):
         t = k * math.tau / 7 + .45
         c, s = math.cos(t), math.sin(t)
         tube(m, [(2.2 + 5.5 * c, 5.7 * s, 64.4, .5), (2.2 + 6.1 * c, 6.3 * s, 62.6, .5), (2.2 + 5.5 * c, 5.7 * s, 61, .5)], "scalp", "iron", 5, smooth=False)
+    borrow(m, "qdc_g_hunter", (2.6, 0, 58.9), (0, 0, 0), 3.0, "scalp")
+    m.bone("vore", "chest", P(-8, 0, 47)); borrow(m, "qdc_g_legs", (-9.5, 0, 47), (0, 0, 0), 2.7, "vore")
+    borrow(m, "qdc_g_furnace", (8.4, 0, 40.4), (0, -6, 0), 2.5, "chest")
     if stage >= 2:
         r = np.random.default_rng(4)
         ball(m, (2, 0, 63.4), (4.9, 4.9, 2.2), "brain", "bone", 6, 13, lumps=.05, seed=2)
@@ -239,14 +252,12 @@ def masterpiece(m, stage=0):
         m.bone("club", "handr", P(5, -19, 13))
         x, y, z = 5, -19, 13
         tube(m, [(x - 5, y, z, 2.7), (x + 6, y, z + .6, 4.4), (x + 14, y, z, 3.7)], "club", "skin2", 11)
-        tube(m, [(x + 13.4, y, z, 3.8), (x + 20, y, z + .8, 5.4), (x + 27, y, z + .6, 5.8)], "club", "skin3", 11)
-        ball(m, (x + 28.4, y, z + .6), (5.4, 6.0, 6.0), "club", "raw", 7, 11, lumps=.12, seed=9)
-        tube(m, [(x + 28, y, z + .6, 2.2), (x + 36, y, z + 1.2, 1.9)], "club", "bone", 8); ball(m, (x + 36.4, y, z + 1.2), 2.9, "club", "bone", 6, 9)
+        borrow(m, "qdc_g_saw", (x + 13, y, z), (0, 0, 0), 2.1, "club")
+        ball(m, (x - 6, y, z), (4.4, 5.0, 5.0), "club", "raw", 7, 11, lumps=.12, seed=9)
+        tube(m, [(x - 7, y, z, 2.0), (x - 13, y, z - .6, 1.8)], "club", "bone", 8); ball(m, (x - 13.4, y, z - .6), 2.7, "club", "bone", 6, 9)
         ring(m, (x + 14, y, z), 4.0, "club", "scar", .4, (0, 1), 4.0)
-        for k in range(5):
-            tube(m, [(x - 5, y + (k - 2) * 1.5, z, 1.3), (x - 9, y + (k - 2) * 2.2, z + .6, 1.2), (x - 12.5, y + (k - 2) * 2.5, z - 1, .7)], "club", "skin2", 6)
     gone = [(), ("arml", "forel", "handl"), ("arml", "forel", "handl", "jaw", "scalp"), ("arml", "forel", "handl", "jaw", "scalp", "armr", "forer", "handr", "club"),
-            ("arml", "forel", "handl", "jaw", "scalp", "armr", "forer", "handr", "club", "legl", "shinl")][stage]
+            ("arml", "forel", "handl", "jaw", "scalp", "armr", "forer", "handr", "club", "legl", "shinl", "vore")][stage]
     drop(m, lambda b: b not in gone)
     if stage >= 1:
         stump(m, (0, 13.0, 47), 4.6, "chest", (0, 1, .1), 21)
@@ -383,6 +394,7 @@ bit("qdc_bit1", ARM["l"], (1, 17, 34), (0, 84, 0), lambda t: dict(forel=(0, -26 
 bit("qdc_bit2", ("scalp",), (2, 0, 64), (150, 0, 0), lambda t: dict(), 3)
 bit("qdc_bit3", ("jaw",), (4, 0, 54), (0, 0, 0), lambda t: dict(jaw=(0, 16 * abs(W(t, 2)), 0)), 2)
 bit("qdc_bit4", ARM["r"], (1, -17, 34), (0, 84, 30), lambda t: dict(forer=(0, -30 - 16 * abs(W(t, 2)), 0), handr=(0, 26 * W(t), 0)), 4)
+bit("qdc_bit6", ("vore",), (-8, 0, 50), (0, 60, 0), lambda t: dict(vore=(9 * W(t), 6 * W(t, 2), 0)), 5)
 bit("qdc_bit5", LEG["l"], (0, 6.6, 13), (0, 86, 0), lambda t: dict(shinl=(0, 26 + 22 * W(t), 0)), 5)
 
 
@@ -423,6 +435,19 @@ def qdc_worktable(m):
             m.tube([(-hx + 6, y * 30, top + 8 + k * 9, 6.4 - k * .6), (-hx + 6, y * 30, top + 12 + k * 9, 6.4 - k * .6)], "root", "copper", 9)
     m.anim("held", 1, lambda t: {})
     m.anim("burst", 1, lambda t: {**{f"s{i}": (-150, 0, 14 * i - 20) for i in range(4)}, **{f"q{i}": (150, 0, 20 - 12 * i) for i in range(4)}})
+
+
+@model
+def qdc_sawdisc(m):
+    """What the butcher's saw throws, on edge along x."""
+    m.mat("steel", "metal", ["#1c2026", "#59616c", "#9aa4b0", "#e0e8f0"], 461); m.mat("gore", "flesh", ["#1a0504", "#5a1410", "#8c2a22"], 462)
+    n = 18
+    pts = []
+    for i in range(n):
+        a = i * math.tau / n
+        pts += [(18 * math.cos(a), 18 * math.sin(a)), (25 * math.cos(a + .06), 25 * math.sin(a + .06))]
+    m.blade(pts, 2.4, "root", "steel", axis=1)
+    m.ball((0, 0, 0), (7, 2.4, 7), "root", "gore", 5, 12, lumps=.15)
 
 
 # ---------------------------------------------------------------------------

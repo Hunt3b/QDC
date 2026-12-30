@@ -3,13 +3,17 @@
 // tools/make_crake.py; the scene at the start, the rain and the lightning far off are
 // drawn by csqc/crake.qc, by the clock (SCENE_* in shared/qdc_shared.qh).
 //
-// The masterpiece loses a part of itself with every fifth of its health, and fights with
-// what it has left:
-//   0  whole      both fists on the floor, a stamp to jump over
-//   1  one arm    it has picked up the other one, and hits with that: far round, and far out
-//   2  no scalp   what was under it is live: a beam that hunts, and bolts
-//   3  no arms    it runs people down
-//   4  one leg    it hops, and the roof hops with it
+// It is sewn together from the same parts that heroes cut off named monsters (shared/grafts.qc),
+// and each does for it what it does for them, until it is torn off. One goes with every fifth
+// of its health:
+//   0  whole      Butcher's Saw: a blade that flies out and comes back. Hunter's Eyes: it sees
+//                 where you are going, and aims there. Shambler Arm: lightning. Vore Legs: pods
+//   1  no saw     it has picked that arm up, and hits with it: far round, and far out
+//   2  no eyes    it aims at where you are. What was under them is live: a beam that hunts
+//   3  no arms    no lightning either. It runs people down, and throws pods
+//   4  no legs    of the vore's, and one of its own. The Furnace Heart has nothing left to hide
+//                 behind: it hops, and what is near it burns
+// When it is dead every hero may cut one of the five out of it.
 //
 // The doctor runs about the whole time and can't be hurt, only stunned for a while. Now and
 // then he makes for one of the coils to give it more of what woke it. Stop him.
@@ -30,6 +34,8 @@
 #define MST_TIRED 12
 #define MST_DIE 13
 #define MST_ROAR 14
+#define MST_SAW 15
+#define MST_PODS 16
 
 #define CRK_IDLE 1               // before the fight
 #define CRK_SCENE 2
@@ -44,6 +50,8 @@
 .float md_stage, md_fed, md_said;
 .float crk_until, crk_coil, crk_safe, crk_line, crk_stop;
 .vector crk_to;
+.float bs_burn;
+.float md_took;                    // a hero who has had a piece of it
 entity crake, made, made_lair, made_table;
 float scene_bolted, scene_up, scene_done;
 
@@ -174,24 +182,25 @@ void Made_Part()
 	case 1:
 		// The left one. It doesn't stay on the floor long
 		Blood_Kind(BLOOD_RED, at - right * 44, '0 0 1', 160);
-		Bit_Throw(3, at + v_forward * 20, v_forward * 160);
-		Team_Print("Its arm comes off\n\nIt picks it up. It seems pleased with it");
+		Team_Print("The Butcher's Saw comes off\n\nIt picks it up by the other end");
 		Crake_Say("l1", "The arm! That was the GOOD arm!", 3);
 		break;
 	case 2:
 		Bit_Throw(2, at + '0 0 70', v_forward * -120 + right * 100);
-		Team_Print("The top of its head comes off\n\nWhat is under it is live");
+		Bit_Throw(3, at + '0 0 50' + v_forward * 30, v_forward * 130);
+		Team_Print("The Hunter's Eyes come off, and the lid of its head\n\nIt can't see where you are going now. What was under them is live");
 		Crake_Say("l2", "Mind the brain! I only had the one!", 3);
 		break;
 	case 3:
 		Bit_Throw(4, at + right * 44, right * 220);
 		Bit_Throw(1, at + right * 60 - '0 0 40', right * 200 + v_forward * 160);
-		Team_Print("The other arm\n\nIt puts its head down");
+		Team_Print("The Shambler Arm comes off, and the lightning with it\n\nIt puts its head down");
 		Crake_Say("l3", "It doesn't need arms! Arms are a fashion!", 3);
 		break;
 	case 4:
 		Bit_Throw(5, self.origin + '0 0 30' - right * 24, right * -240);
-		Team_Print("A leg\n\nWhere it lands, don't be standing");
+		Bit_Throw(6, at + '0 0 10' - v_forward * 30, v_forward * -200 + right * 60);
+		Team_Print("The Vore Legs come off, and one of its own\n\nIts Furnace Heart is all it has. Keep away from it");
 		Crake_Say("l4", "Hop, my darling! HOP!", 3);
 		break;
 	}
@@ -206,19 +215,34 @@ float Made_Choose(float d)
 	switch (self.md_stage)
 	{
 	case 0:
-		if (d < 130 && r < 0.6) return MST_SLAM;
-		return (self.count & 1) ? MST_STAMP : MST_SLAM;
+		// Something from each part in turn, so that everybody has seen what they are about to lose
+		if (d < 130 && r < 0.5) return MST_SLAM;
+		switch (self.count % 5)
+		{
+		case 0: return MST_STAMP;
+		case 1: return MST_SAW;
+		case 2: return MST_SLAM;
+		case 3: return MST_BOLTS;
+		}
+		return MST_PODS;
 	case 1:
 		if (d < 190 && r < 0.65) return MST_SWING;
-		return (r < 0.5) ? MST_SLAM : MST_STAMP;
+		return (r < 0.25) ? MST_STAMP : ((r < 0.5) ? MST_SLAM : ((r < 0.75) ? MST_BOLTS : MST_PODS));
 	case 2:
 		if (d < 150 && r < 0.35) return MST_SWING;
-		return (self.count & 1) ? MST_BEAM : MST_BOLTS;
+		return (self.count & 1) ? MST_BEAM : ((r < 0.65) ? MST_BOLTS : MST_PODS);
 	case 3:
-		if (r < 0.25) return MST_BOLTS;
+		if (r < 0.28) return MST_PODS;
 		return (d < 110 && r < 0.6) ? MST_SLAM : MST_CHARGE;
 	}
-	return (r < 0.22) ? MST_BOLTS : MST_HOP;
+	return MST_HOP;
+}
+
+// Where it thinks somebody will be. It needs its eyes for that
+vector Made_Lead(entity t, float secs)
+{
+	vector v = [t.velocity_x, t.velocity_y, 0];
+	return t.origin + ((self.md_stage < 2) ? v * secs : '0 0 0');
 }
 
 void Made_Next(float rest)
@@ -362,7 +386,7 @@ void Made_Begin()
 
 void Made_Think()
 {
-	entity p, t = self.enemy;
+	entity p, e, t = self.enemy;
 	float f, d, i, fed = (time < self.md_fed);
 	vector o;
 	self.nextthink = time + 0.1;
@@ -468,6 +492,24 @@ void Made_Think()
 	d = FlatDist(self.origin, t.origin) - 32;
 	makevectors([0, self.angles_y, 0]);
 
+	// The heart. The ring of sparks on the floor is as far as it reaches
+	if (self.md_stage == 4 && self.bw_mode != MST_LOSE)
+	{
+		for (i = 0; i < 3; i++)
+		{
+			o = randomvec();
+			o_z = 0;
+			particle(self.origin + normalize(o) * 105 - '0 0 20', '0 0 1.2', 234, 5);
+		}
+		if (time > self.bs_burn)
+		{
+			self.bs_burn = time + 0.5;
+			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+				if (p.health > 0 && FlatDist(p.origin, self.origin) < 105 && fabs(p.origin_z - self.origin_z) < 90)
+					Fx_Apply(p, self, 5 * Threat_Blow(Threat()), 0, 0, FALSE);
+		}
+	}
+
 	// Another fifth of it gone: whatever it was doing, something has come off
 	if (self.bw_mode != MST_LOSE && self.bw_mode != MST_HOP && Made_Stage(self) > self.md_stage)
 	{
@@ -545,7 +587,7 @@ void Made_Think()
 		if (f == 1)
 		{
 			d = (self.md_stage == 1) ? 150 : 96;
-			self.bw_dir = self.origin + FlatDir(self.origin, t.origin) * min(d, FlatDist(self.origin, t.origin)) - '0 0 22';
+			self.bw_dir = self.origin + FlatDir(self.origin, Made_Lead(t, 0.45)) * min(d, FlatDist(self.origin, Made_Lead(t, 0.45))) - '0 0 22';
 			self.angles_y = vectoyaw(self.bw_dir - self.origin);
 			Mark(MARK_FIRE, self.bw_dir, 130, 0.8);
 			Made_Roar(0.5);
@@ -628,10 +670,72 @@ void Made_Think()
 			for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 				if (p.health > 0)
 				{
-					Bolt_Later(self, p.origin + p.velocity * 0.3, 25, 74, 0.8);
+					Bolt_Later(self, Made_Lead(p, 0.45), 25, 74, 0.8);
 					Bolt_Later(self, p.origin + [crandom() * 200, crandom() * 200, 0], 25, 74, 0.95);
 				}
 		if (f > 30)
+			Made_Next(1);
+		return;
+
+	case MST_SAW:
+		// The line says where, and it comes back the same way
+		self.velocity = [0, 0, self.velocity_z];
+		self.frame = 16 + min(7, floor(f * 0.62));
+		if (f < 9)
+		{
+			if (f < 7)
+			{
+				self.bw_dir = FlatDir(self.origin, Made_Lead(t, 0.4));
+				self.angles_y = vectoyaw(self.bw_dir);
+			}
+			for (i = 1; i < 14; i++)
+				particle(self.origin + self.bw_dir * i * 42 - '0 0 18', '0 0 0.6', 251, 3);
+			if (f == 1)
+				sound(self, CHAN_WEAPON, "ogre/ogdrag.wav", 1, 0.4);
+			return;
+		}
+		if (f == 9)
+		{
+			e = Power_Thing(self, self.origin + self.bw_dir * 40, 24 * Threat_Blow(Threat()), Saw_Think, 0.05);
+			setmodel(e, "progs/qdc_sawdisc.mdl");
+			setorigin(e, self.origin + self.bw_dir * 40);
+			e.scale = 1.5;
+			e.movetype = MOVETYPE_NOCLIP;
+			e.effects = EF_DIMLIGHT;
+			e.angles = [0, self.angles_y, 0];
+			e.avelocity = '900 0 0';
+			e.pw_b = 460;
+			e.velocity = self.bw_dir * 460;
+			e.pw_until = time + 1.15;
+			sound(self, CHAN_WEAPON, "ogre/ogsawatk1.wav", 1, 0.4);
+		}
+		if (f >= 16)
+			Made_Next(0.9);
+		return;
+
+	case MST_PODS:
+		// From the legs on its back. They can be shot, or led into a wall
+		self.velocity = [0, 0, self.velocity_z];
+		self.frame = 46 + min(3, floor(f / 3));
+		Mon_Face();
+		if (f == 1)
+			sound(self, CHAN_VOICE, "shalrath/attack.wav", 1, 0.4);
+		if (f == 9 || f == 13)
+		{
+			sound(self, CHAN_WEAPON, "shalrath/attack2.wav", 1, 0.4);
+			e = Mon_Shoot([0, (f == 9) ? 46 : -46, 30], t.origin, 210, "progs/v_spike.mdl", 18, (f == 9) ? -30 : 30);
+			e.mi_splash = 24;
+			e.mi_radius = 80;
+			e.mi_home = 0.26;
+			Shot_Make(e, "Spiked pod");
+			e.enemy = t;
+			e.attack_finished = time + 4.5;
+			e.think = Missile_Home;
+			e.nextthink = time + 0.3;
+			e.avelocity = '300 300 300';
+			e.effects = EF_DIMLIGHT | EF_RED;
+		}
+		if (f >= 18)
 			Made_Next(1);
 		return;
 
@@ -716,6 +820,76 @@ void Made_Pain(entity attacker, float damage)
 	sound(self, CHAN_BODY, "qdc/roarhurt.ogg", 0.7, 0.6);
 }
 
+float Piece_Near(vector at)
+{
+	entity e;
+	for (e = find(world, classname, "carcass"); e; e = find(e, classname, "carcass"))
+		if (FlatDist(e.origin, at) < 80)
+			return TRUE;
+	return FALSE;
+}
+
+// Its five parts, each where it fell. They are as good as what any boss leaves, and one is
+// all that a hero gets. When everybody has had theirs, the rest is no use to anybody
+void Made_Pieces(vector o)
+{
+	float i, k, n, g = Part_Grade() + 2;
+	entity e, b;
+	for (i = 0; i < 5; i++)
+	{
+		tokenize("0 1 2 4 6");
+		n = stof(argv(i));
+		k = (i == 0) ? PT_FURNACE : ((i == 1) ? PT_SAW : ((i == 2) ? PT_HUNTER : ((i == 3) ? PT_SHAMBLER : PT_LEGS)));
+		vector at = o + [cos(i * 1.2566) * 90, sin(i * 1.2566) * 90, 0], c = made_lair.origin;
+		if (!i)
+			at = o;
+		for (b = find(world, classname, "gib"); b; b = find(b, classname, "gib"))
+			if (n && b.count == n && b.model == strcat("progs/qdc_bit", ftos(n), ".mdl"))
+			{
+				at = b.origin;
+				b.think = SUB_Remove;           // (the opened body lies there now)
+				b.nextthink = time + 0.05;
+			}
+		// Not over the edge, and not on the table
+		at = [bound(c_x - 520, at_x, c_x + 520), bound(c_y - 560, at_y, c_y + 440), c_z];
+		if (at_x > c_x - 276 && at_x < c_x + 168 && fabs(at_y - c_y) < 94)
+			at_y = c_y + ((at_y > c_y) ? 100 : -100);
+		// Nor on top of another: which one is meant would be anybody's guess
+		float tries = 0, way = (at_x > c_x) ? -90 : 90;
+		while (tries < 6 && Piece_Near(at))
+		{
+			at_x += way;
+			tries++;
+		}
+		e = Carcass_Make(at, k, g, "The Masterpiece");
+		e.md_piece = TRUE;
+	}
+}
+
+float Piece_Refused(entity p, entity c)
+{
+	if (!c.md_piece || !p.md_took)
+		return FALSE;
+	centerprint(p, "One piece of it is enough\n\nLeave the rest for the others");
+	return TRUE;
+}
+
+void Piece_Taken(entity p)
+{
+	entity e;
+	p.md_took = TRUE;
+	for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+		if (e.qdc_class && !e.md_took)
+			return;
+	for (e = find(world, classname, "carcass"); e; e = find(e, classname, "carcass"))
+		if (e.md_piece)
+		{
+			Blood_Kind(BLOOD_RED, e.origin + '0 0 10', '0 0 1', 40);
+			e.think = SUB_Remove;
+			e.nextthink = time + 0.1;
+		}
+}
+
 void Made_Die(entity attacker, float overkill, float heavy)
 {
 	float i;
@@ -737,8 +911,8 @@ void Made_Die(entity attacker, float overkill, float heavy)
 	Xp_Kill(self);
 	for (i = 0; i < 4; i++)
 		Loot_EnemyDrop(o + [crandom() * 90, crandom() * 90, 10], 1, 0);
-	Graft_Boss(o + '-60 -40 16', "The Masterpiece");
-	Team_Print("THE MASTERPIECE IS DEAD\n\nAgain, if you count each piece");
+	Made_Pieces(o);
+	Team_Print("THE MASTERPIECE IS DEAD\n\nCut something off it: hold $carve$. One piece each");
 	if (crake)
 	{
 		crake.crk_mode = CRK_WAKE;
@@ -1210,11 +1384,18 @@ void qdc_crakelair()
 	{
 		precache_model(Made_Model(i));
 		precache_model(strcat("progs/qdc_bit", ftos(i + 1), ".mdl"));
+		precache_model("progs/qdc_bit6.mdl");
+		precache_model("progs/qdc_sawdisc.mdl");
+		precache_model("progs/v_spike.mdl");
 	}
 	precache_model("progs/qdc_madehead.mdl");
 	precache_model("progs/qdc_worktable.mdl");
 	precache_model("progs/qdc_crake.mdl");
 	precache_sound("plats/plat1.wav");
+	precache_sound("shalrath/attack.wav");
+	precache_sound("shalrath/attack2.wav");
+	precache_sound("ogre/ogdrag.wav");
+	precache_sound("ogre/ogsawatk1.wav");
 	precache_sound("plats/plat2.wav");
 	precache_sound("doors/runetry.wav");
 	precache_sound("doors/drclos4.wav");

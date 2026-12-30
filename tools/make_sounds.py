@@ -462,6 +462,34 @@ def mine():
     save("king3", room(rng, x * shape(len(x), .04, 1.8), 2.6, .5, 50, 2600))
 
 
+def storm():
+    """Rain on stone, to be started every four seconds (it swells and fades over eight), a clap of
+    thunder close by, and one that only rolls."""
+    rng = np.random.default_rng(77)
+    n = 8 * SR
+    t = np.arange(n) / SR
+    x = band(rng.normal(0, 1, n), 500, 6500) * .5 + band(rng.normal(0, 1, n), 120, 500) * .5
+    for _ in range(900):                                    # drops near enough to tell apart
+        d = np.arange(int(.03 * SR)) / SR
+        put(x, rng.uniform(0, 7.9), np.sin(2 * np.pi * rng.uniform(900, 3200) * d) * np.exp(-160 * d) * rng.uniform(.1, .6))
+    save("rain", x * np.sin(np.pi * t / 8) ** 2)
+    for name, dur, near in (("thunder1", 5.5, 1), ("thunder2", 6.5, 0)):
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        x = np.zeros(n)
+        for k in range(16):                                 # it comes from all along the bolt
+            at = 0 if not k else rng.uniform(.05, dur * .55)
+            m = n - int(at * SR)
+            u = np.arange(m) / SR
+            put(x, at, band(rng.normal(0, 1, m), 28, 170) * np.minimum(1, u * (40 if near else 5)) * np.exp(-u * 1.6) * rng.uniform(.4, 1) * (1 - at / dur))
+        if near:
+            for at in (0, .05, .13, .21):
+                m = int(.5 * SR)
+                u = np.arange(m) / SR
+                put(x, at, band(rng.normal(0, 1, m), 200, 5000) * np.exp(-u * 14) * rng.uniform(.5, 1))
+        save(name, np.tanh(x / np.abs(x).max() * 1.8) * np.minimum(1, (dur - t) * 1.5))
+
+
 def main():
     if sys.argv[1:] == ["mine"]:
         os.makedirs(OUT, exist_ok=True)
