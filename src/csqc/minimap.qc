@@ -715,6 +715,9 @@ float Map_BigShown()
 	return big_open && mm_loaded == 1 && !set_open && !inv_open && !sk_open && !shop_open;
 }
 
+// It is up, and at the left, where the help text is (hud.qc)
+float Map_BigLeft() { return Map_BigShown() && autocvar_qdc_big_side < 0.5; }
+
 // Show more or fewer tiles (Alt and the wheel, input.qc)
 void Map_BigZoom(float k)
 {

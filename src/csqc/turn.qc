@@ -19,6 +19,7 @@ float tn_area, tn_since;         // where the hero is, and since when
 float tn_done;                   // the area it has turned for
 float tn_hand;                   // it was turned by hand
 float tn_from, tn_to, tn_at;     // the turn that is going on
+var float tn_long = TURN_TIME;   // and how long it takes
 float tn_fight, tn_hp, tn_hits;
 float tn_keysx, tn_keysy, tn_keysyaw;
 vector tn_spot[TURN_SPOTS];
@@ -45,7 +46,10 @@ void Turn_Init()
 // ---------------------------------------------------------------------------
 #define TOWER_AHEAD 0.65         // seconds
 #define TOWER_PAST 40            // how far past the corner
-#define TOWER_REST 1.6           // from one turn to the next
+#define TOWER_BACK 170           // and how far before it goes back to the side it came from
+#define TOWER_REST 4             // from one turn to the next
+#define TOWER_TIME 2.4           // and it takes its time over it
+float tw_was;                    // the side before this one
 float tw_side;                   // 0 south, 1 east, 2 north, 3 west; -1 = not known yet
 vector tw_go;                    // which way the hero is going, evened out
 
@@ -73,7 +77,7 @@ void Tower_Turn(float put)
 				best = k;
 		if (max(fabs(d_x), fabs(d_y)) < TOWER_HALF)
 			best = 0;                  // on the roof: as it is when they come up to it
-		tw_side = best;
+		tw_side = tw_was = best;
 		tw_go = '0 0 0';
 		Turn_Go(90 + best * 90);
 		tn_at = -10;
@@ -94,13 +98,15 @@ void Tower_Turn(float put)
 	d += tw_go * TOWER_AHEAD;
 	best = tw_side;
 	for (k = 0; k < 4; k++)
-		if (Tower_Out(k, d) > Tower_Out(best, d) + ((best == tw_side) ? TOWER_PAST : 0))
+		if (Tower_Out(k, d) > Tower_Out(best, d) + ((best != tw_side) ? 0 : (k == tw_was) ? TOWER_BACK : TOWER_PAST))
 			best = k;
 	if (best == tw_side)
 		return;
+	tw_was = tw_side;
 	tw_side = best;
 	tn_hand = FALSE;
 	Turn_Go(90 + best * 90);
+	tn_long = TOWER_TIME;
 }
 
 // ---------------------------------------------------------------------------
@@ -273,6 +279,7 @@ void Turn_Go(float yaw)
 	tn_from = anglemod(cam_yaw);
 	tn_to = yaw;
 	tn_at = time;
+	tn_long = TURN_TIME;
 	dprint(sprintf("turn: area %g, %g to %g, hero at %v\n", tn_area, tn_from, yaw, player_org));
 }
 
@@ -369,7 +376,7 @@ void Turn_Update()
 		tn_done = tn_area;
 	if (hp <= 0)
 		tw_side = -1;                  // (they get up again somewhere else)
-	k = bound(0, (time - tn_at) / TURN_TIME, 1);
+	k = bound(0, (time - tn_at) / tn_long, 1);
 	k = k * k * (3 - 2 * k);
 	cam_yaw = (k >= 1) ? tn_to : tn_from + (anglemod(tn_to - tn_from + 180) - 180) * k;
 	Roof_Turn(put);

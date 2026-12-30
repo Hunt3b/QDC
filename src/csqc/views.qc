@@ -1,11 +1,14 @@
 // views.qc
-// Places in the open country where the camera does something: it comes round as you cross a
-// bridge, so that you look along the gorge to the falls, or it sinks and steps back in front
+// Places in the open country where the camera does something: it comes round a little on a
+// bridge, so that you see more of the gorge and the falls, or it sinks and steps back in front
 // of something tall. The map says where (view() in tools/qmap.py writes
 // qdc/data/maps/<map>_views.txt).
 //
-// Out there it goes by where the hero is and not by the clock (below ground: Views_Look). Half way on to the bridge it is half way
-// round, and whoever turns back takes it back with them. So it never moves under a hero who
+// Up to round 56 it went by every step of the hero, a third of the way round, and people lost
+// their way. Now it does what it does below ground (Views_Look): it comes round a few degrees,
+// always the same way, and steps back, once, when the hero is well on the bridge. Then it keeps
+// still until they have left the place altogether. Only at the rope swings does it still go by
+// where the hero is: half way there it is half way round. So it never moves under a hero who
 // stands still, in a fight or out of one. The keys go on meaning north, south, east and west
 // but where it goes round to another side altogether (at the rope swings, which go across the
 // screen). There they go by the screen, but a key that is held goes on the way it went, and so
@@ -19,6 +22,7 @@ vector vw_look[VIEWS];               // degrees round (+ = to the left), degrees
 float vw_n;
 string vw_map;
 vector vw_now;
+var float vw_held = -1;       // the place out there that has the camera
 vector vw_room;              // what the room they are in wants (below ground)
 float vw_across;             // it goes to another side altogether here
 string vw_sent;
@@ -28,6 +32,7 @@ void Views_Load()
 	string s;
 	vw_map = strzone(mapname);
 	vw_n = 0;
+	vw_held = -1;
 	vw_now = vw_room = '0 0 0';
 	float f = fopen(strcat("maps/", mapname, "_views.txt"), FILE_READ);
 	if (f < 0)
@@ -86,6 +91,8 @@ vector Views_Hold(float down, vector to)
 #define ROOM_TURN 9
 #define ROOM_IN 0.36             // how far from the middle is well inside (0.5 = the wall)
 #define ROOM_SPEED 7             // degrees a second at most
+#define PLACE_IN 0.6             // out in the open: 1 = on the spot, 0 = where it begins
+#define PLACE_SINK 10            // degrees flatter at most
 vector Views_Look(float c)
 {
 	switch (kit_name[cell_room[c]])
@@ -130,6 +137,7 @@ void Views_Update()
 	vector want = '0 0 0', p = player_org;
 	if (mapname != vw_map)
 		Views_Load();
+	float best = PLACE_IN, now = -1, left = TRUE;
 	vw_across = FALSE;
 	if (autocvar_qdc_cam_turn)
 		for (i = 0; i < vw_n; i++)
@@ -140,12 +148,30 @@ void Views_Update()
 			if (k <= 0)
 				continue;
 			k = k * k * (3 - 2 * k);
-			all += k;
 			vector look = vw_look[i];
 			if (fabs(look_x) > 45)
+			{
 				vw_across = TRUE;
-			want += vw_look[i] * k;
+				all += k;
+				want += look * k;
+				continue;
+			}
+			if (i == vw_held)
+				left = FALSE;
+			if (k >= best || (jump && now < 0))
+			{
+				best = max(best, k);
+				now = i;
+			}
 		}
+	if (left)
+		vw_held = now;
+	if (vw_held >= 0 && !vw_across)
+	{
+		want = vw_look[vw_held];
+		want_x = want_x ? ROOM_TURN : 0;
+		want_y = max(want_y, -PLACE_SINK);
+	}
 	float rooms = (gd_w && kit_n && autocvar_qdc_cam_turn);
 	if (rooms)
 		want = Views_Rooms(p, jump);
@@ -154,9 +180,12 @@ void Views_Update()
 		vw_now = want;
 	else
 	{
-		vector step = (want - vw_now) * min(1, frametime * (rooms ? 2 : 3.2));
-		if (rooms && fabs(step_x) > ROOM_SPEED * frametime)
-			step = step * (ROOM_SPEED * frametime / fabs(step_x));
+		// (coming back from the ropes it goes as fast as it went there)
+		float slow = !vw_across && fabs(vw_now_x) < ROOM_TURN + 3;
+		vector step = (want - vw_now) * min(1, frametime * (slow ? 2 : 3.2));
+		k = max(fabs(step_x), fabs(step_y));
+		if (slow && k > ROOM_SPEED * frametime)
+			step = step * (ROOM_SPEED * frametime / k);
 		vw_now += step;
 	}
 	if (vlen(want - vw_now) < 0.002)

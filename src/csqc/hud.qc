@@ -573,7 +573,7 @@ void Hud_Draw(float w, float h)
 	float below = Team_Draw(w, h, u, (lv ? 42 + row : 12) * u) + row * u;
 	below += Quests_Draw(u, (lv ? 42 : 12) * u + below);
 	Feed_Draw(h, u);
-	if (autocvar_qdc_help && !inv_open && !set_open && !shop_open)
+	if (autocvar_qdc_help && !inv_open && !set_open && !shop_open && !Map_BigLeft())
 	{
 		vector hp = [12 * u, (lv ? 42 * u : 150 * u) + below, 0];     // clear of the class statues in the village
 		float fs = 6 * u;

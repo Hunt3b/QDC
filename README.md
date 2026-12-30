@@ -2,6 +2,11 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **The camera is calm outdoors too.** At the bridges and the waterfalls it comes round a quarter as far as it did, always the same way, and steps back. It does so once, slowly, and then it keeps still. On the climb up the tower it still goes round the corners with you, but it takes its time, and a few steps back round a corner don't turn it back. The rope swings are as they were.
+- **The help text makes room for the big map** while that is at the left side, and comes back afterwards.
+
 **New in round 56:**
 
 - **This update is about 10 MB** from round 55. Everybody needs it before you play together.
