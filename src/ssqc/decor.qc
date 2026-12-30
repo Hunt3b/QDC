@@ -98,7 +98,7 @@ void Chest_Give()
 	self.ch_gems = Chest_Keep(self.ch_gems, CHEST_RUNE * autocvar_qdc_loot);
 	// The first launcher is always there: some walls won't open without one
 	if (level_num != 1 || run_num)
-		self.ch_item = self.ch_item * Chest_Keep(1, CHEST_LAUNCHER);
+		self.ch_item = self.ch_item ? Chest_Keep(1, CHEST_LAUNCHER) * Gun_Kind() : 0;
 	float n = self.ch_gear + self.ch_gems + (self.ch_item != 0) + (self.ch_set != 0);
 	for (i = 0; i < n; i++)
 	{
@@ -125,7 +125,10 @@ void Chest_Give()
 		else if (self.ch_set && i == n - 1)
 			it = Set_Find(self.ch_set);
 		else
-			it = Item_Create(self.ch_item, min(self.ch_rarity, RARITY_ACCURSED));
+		{
+				it = Item_Create(self.ch_item, min(self.ch_rarity, RARITY_ACCURSED));
+			it.it_shots = TRUE;
+		}
 		it.loot_kind = LOOT_ITEM;
 		loot_by = self.ch_by;
 		Loot_Place(it, o);

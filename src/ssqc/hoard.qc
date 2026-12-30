@@ -8,15 +8,10 @@
 entity Hoard_Piece(entity p, float rarity)
 {
 	entity it, best = world;
-	float i, g, bg = 0, cls;
+	float i, g, bg = 0;
 	for (i = 0; i < HOARD_TRIES; i++)
 	{
-		do
-		{
-			g = Item_RandomBase();
-			cls = Item_ForClass(g);
-		} while (cls && cls != p.qdc_class);
-		it = Item_Create(g, rarity);
+		it = Item_Create(Item_BaseFor(p), rarity);
 		g = Inv_Gain(p, it);
 		if (!best || g > bg)
 		{
@@ -81,7 +76,7 @@ void Hoard_Give()
 	for (i = 0; i < n; i++)
 		Hoard_Lay(Gem_Random(0.15 + k * 0.15));
 	if (random() < Hoard_Launcher(k))
-		Hoard_Lay(Item_Create(ITEM_GRENADES + floor(random() * 2.99), RARITY_ACCURSED));
+		Hoard_Lay(Gun_Find(RARITY_ACCURSED));
 	item_power = was;
 }
 

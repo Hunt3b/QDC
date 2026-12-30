@@ -41,6 +41,21 @@ float Bounty_Set(float rank)    { return By(rank, 0, 0, 0.006, 0.04); }
 #define CHEST_MEDKIT 0.42
 #define CHEST_NAILS 0.6
 
+// Of the gear that falls, how much is a gun, and how much likelier one nobody has is than
+// the others (Gun_Kind, items.qc)
+#define GUN_SHARE 0.06
+#define GUN_NEW 4
+
+// How soon something falls that is picked for the hero who has waited longest: at once this
+// often, and so much oftener for each piece that was of no use to them (Item_Lucky, items.qc)
+#define LUCK_FIRST 0.08
+#define LUCK_STEP 0.05
+#define LUCK_MOST 0.35            // but never oftener than this
+#define LUCK_WORTH 1.06           // it makes them this much stronger, all in all,
+#define LUCK_TRIES 12             // or it is the best of so many,
+#define LUCK_PURPLE 9             // the last of which are purple
+#define LUCK_POWER 1.04           // and forged as if the place were half a level further on
+
 #define GOLD_SHARE 0.5            // of what there was before round 39
 
 #define BOSS_LEGEND_FIRST 0.5     // the first time a boss falls,
