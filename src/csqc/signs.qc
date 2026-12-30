@@ -299,9 +299,9 @@ void Down_Hud(float w, float h, float u)
 		{
 			// Off the screen: at its edge, on the way there
 			vector to = dn_org[i] - player_org, d = [to_x, -to_y, 0];
-			if (cam_first)
+			if (cam_first || cam_yaw != 90)
 			{
-				makevectors(getproperty(VF_ANGLES));
+				makevectors(cam_first ? (vector)getproperty(VF_ANGLES) : [0, cam_yaw, 0]);
 				d = [to * v_right, -(to * v_forward), 0];
 			}
 			d = normalize(d);
@@ -359,14 +359,26 @@ void Hunters_Read()
 	ht_at = time;
 }
 
-// Does something stand between this spot and the camera? The camera looks north, so
-// that is something south of it.
+// Does something stand between this spot and the camera? That is
+// something on the near side of it.
 float Hunter_Covered(vector o)
 {
 	traceline(o, cam_origin, MOVE_NOMONSTERS, world);
 	// In the open the camera hangs above the sky, and in a cave above the roof. Neither is
 	// drawn from up there, so what is hit from below hides nothing.
 	return trace_fraction < 1 && !trace_startsolid && (cam_first || trace_plane_normal_z > -0.3);
+}
+
+// Is one of them this near?
+float Hunters_Near(float far)
+{
+	float i;
+	if (time > ht_at + 1 || ht_at > time + 1)
+		return FALSE;
+	for (i = 0; i < ht_n; i++)
+		if ((float)getentity(ht_ent[i], GE_ACTIVE) && vlen((vector)getentity(ht_ent[i], GE_ORIGIN) - player_org) < far)
+			return TRUE;
+	return FALSE;
 }
 
 // A monster is hidden when neither its middle nor its head can be seen. One that is only

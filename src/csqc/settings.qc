@@ -4,7 +4,7 @@
 // the host can change, and the keys (keys.qc). While it's open you can also drag the
 // minimap anywhere with the mouse. Choices are saved in qdc/data/qdc_settings.txt.
 
-#define SET_COUNT 34
+#define SET_COUNT 35
 #define SET_FILE "qdc_settings.txt"
 
 float Hud_Wrap(vector pos, string s, float sz, float maxw, vector rgb);   // hud.qc
@@ -41,6 +41,7 @@ string Set_Name(float i)
 	case 19: return "Shadows";
 	case 20: return "Relief in stone";
 	case 34: return "Water";
+	case 35: return "Turns by itself in Quake's level";
 	case 21: return "Glow";
 	case 22: return "Dust and embers";
 	case 23: return "Fog";
@@ -94,6 +95,7 @@ string Set_Cvar(float i)
 	case 31: return "qdc_signs";
 	case 32: return "qdc_mouselock";
 	case 34: return "qdc_water";
+	case 35: return "qdc_cam_turn";
 	case 33: return "vid_fullscreen";        // the engine's own: 0 a window, 1 fullscreen, 2 borderless
 	}
 	if (i == SET_COUNT + 4) return "qdc_pass";          // the host's rule (ssqc/rules.qc)
@@ -208,6 +210,7 @@ void Set_Reset()
 	cvar_set("qdc_map_zoom", "30");
 	cvar_set("qdc_cam_pitch", "50");
 	cvar_set("qdc_cam_dist", "800");
+	cvar_set("qdc_cam_turn", "1");
 	cvar_set("qdc_shake", "1");
 	cvar_set("qdc_help", "1");
 	cvar_set("qdc_music", "0.7");
@@ -264,7 +267,7 @@ string Tab_Rows(float t)
 {
 	switch (t)
 	{
-	case TAB_VIEW: return "6 5 7 12 13";
+	case TAB_VIEW: return "6 5 35 7 12 13";
 	case TAB_MAP: return "1 2 3 4 24 25";
 	case TAB_SCREEN: return "29 15 16 17 8 11";
 	case TAB_GRAPHICS: return "33 10 28 19 20 34 21 22 23 26 27";

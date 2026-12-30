@@ -138,6 +138,9 @@ float Input_Key(float k)
 		if (Carcass_Mine(CARVE_REACH))
 			has_dest = pending_swing = lock_ent = 0;
 		return TRUE;
+	case ACT_TURN:
+		Turn_Key();
+		return TRUE;
 	case ACT_FIRST:
 		cvar_set("qdc_fp", autocvar_qdc_fp ? "0" : "1");
 		Set_Save();
@@ -464,7 +467,7 @@ void Input_Frame()
 		face = hover ? (vector)getentity(hover, GE_ORIGIN) : cursor_world;
 		have_face = TRUE;
 		if (key_moving)
-			move = normalize([keys_y, keys_x, 0]);
+			move = Turn_Way(keys_x, keys_y);
 	}
 	else if (stand_attack)
 	{
@@ -480,7 +483,7 @@ void Input_Frame()
 		lock_ent = 0;
 		pending_swing = FALSE;
 		has_dest = FALSE;
-		move = normalize([keys_y, keys_x, 0]);   // moveright -> east (+X), forward -> north (+Y)
+		move = Turn_Way(keys_x, keys_y);   // moveright -> east (+X), forward -> north (+Y), unless the camera has turned
 	}
 	else if (lock_ent)
 	{
