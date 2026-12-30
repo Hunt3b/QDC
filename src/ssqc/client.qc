@@ -2,29 +2,94 @@
 // Connecting, spawning and respawning players.
 
 // Come back at the lit checkpoint, or at the level's start.
+// The team arrives together. Up to round 55 there were four places at every way
+// in, and whoever found them taken (by a friend who had taken a step, by a monster) was sent
+// to where the map begins, which can be the other end of the country. Now they stand beside.
+float start_from;            // which of them: came_from, or -1 = where the map begins
+float Start_Is(entity e)
+{
+	return (start_from < 0) ? e.classname == "info_player_start" : (e.classname == "arrive" && e.qdc_to == start_from);
+}
+
+entity Start_Next(entity e)
+{
+	string c = (start_from < 0) ? "info_player_start" : "arrive";
+	for (e = find(e, classname, c); e; e = find(e, classname, c))
+		if (Start_Is(e))
+			return e;
+	return world;
+}
+
+// Room for one more at o, or a little above it where the ground isn't level. '0 0 0' = no
+vector Start_Room(vector o)
+{
+	float z;
+	for (z = 0; z <= 32; z += 8)
+		if (Skill_CanStand(world, o + [0, 0, z]))
+			return o + [0, 0, z];
+	return '0 0 0';
+}
+
+// The nearest place to o with room for one more. '0 0 0' = there is none
+vector Start_Beside(vector o)
+{
+	float r, a;
+	vector at;
+	for (r = 0; r <= 280; r += 20)
+		for (a = 0; a < (r ? 6.28 : 0.1); a += 0.3927)
+		{
+			at = o + [cos(a) * r, sin(a) * r, 0];
+			traceline(o + '0 0 20', at + '0 0 20', MOVE_NOMONSTERS, world);
+			if (trace_fraction < 1)
+				continue;
+			at = Start_Room(at);
+			if (at != '0 0 0')
+				return at;
+		}
+	return '0 0 0';
+}
+
 vector Pick_PlayerStart()
 {
 	entity spot;
 	float i;
+	vector o;
 	if (checkpoint)
+	{
 		for (i = 0; i < 8; i++)
 		{
 			float a = i * 0.785 + 3.93;
-			vector o = checkpoint.origin + [cos(a) * 60, sin(a) * 60, 4];
+			o = checkpoint.origin + [cos(a) * 60, sin(a) * 60, 4];
 			tracebox(o, VEC_HULL_MIN, VEC_HULL_MAX, o, FALSE, world);
 			if (!trace_startsolid && !Spot_Occupied(o))
 				return o;
 		}
-	spot = Way_Start();
-	if (spot)
-		return spot.origin + '0 0 1';
-	for (spot = find(world, classname, "info_player_start"); spot; spot = find(spot, classname, "info_player_start"))
+		o = Start_Beside(checkpoint.origin + '0 0 4');
+		if (o != '0 0 0')
+			return o;
+	}
+	start_from = came_from;
+	if (came_from < 0 || !Start_Next(world))
+		start_from = -1;
+	if (!Start_Next(world))
+		error("The map has no info_player_start");
+	// Room to spare, then just room, then next to it
+	for (spot = Start_Next(world); spot; spot = Start_Next(spot))
 		if (!Spot_Occupied(spot.origin))
 			return spot.origin + '0 0 1';
-	spot = find(world, classname, "info_player_start");
-	if (!spot)
-		error("The map has no info_player_start");
-	return spot.origin + '0 0 1';
+	for (spot = Start_Next(world); spot; spot = Start_Next(spot))
+	{
+		o = Start_Room(spot.origin + '0 0 1');
+		if (o != '0 0 0')
+			return o;
+	}
+	for (spot = Start_Next(world); spot; spot = Start_Next(spot))
+	{
+		o = Start_Beside(spot.origin + '0 0 1');
+		if (o != '0 0 0')
+			return o;
+	}
+	return Start_Next(world).origin + '0 0 1';
 }
 
 void Player_Respawn()

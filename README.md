@@ -5,6 +5,7 @@ An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 **Next:**
 
 - **Move the big map aside.** With the big map (**M**) up, the **left** and **right arrow** keys put it at that side of the screen, clear of your hero, or back in the middle. The game remembers it, and it is in the settings too (**O**, Map).
+- **The party stays together.** Leaving a dungeon could put some of you at the way out and the rest at the far end of the map. It happened when somebody had taken a step before the others had loaded, and nearly always with three or four of you coming up out of a hole. Now everybody arrives at the same spot, next to whoever is already there.
 
 **New in round 55:**
 

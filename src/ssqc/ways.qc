@@ -9,20 +9,11 @@ float Vendor_Send(entity to, float sendflags);     // vendor.qc
 .float qdc_to;               // PLACE_*
 
 // Map entity, several for each way in: where the team stands when it comes
-// from the place qdc_to.
+// from the place qdc_to (Pick_PlayerStart in client.qc).
 void qdc_arrive()
 {
 	self.classname = "arrive";
 	self.solid = SOLID_NOT;
-}
-
-entity Way_Start()
-{
-	entity e;
-	for (e = find(world, classname, "arrive"); e; e = find(e, classname, "arrive"))
-		if (e.qdc_to == came_from && !Spot_Occupied(e.origin))
-			return e;
-	return world;
 }
 
 .void() way_go;              // what happens once everybody is ready (leave.qc)
