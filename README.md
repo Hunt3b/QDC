@@ -1,12 +1,18 @@
-# QDC: Quake Dungeon Crawler (prototype, round 59)
+# QDC: Quake Dungeon Crawler (prototype, round 60)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:** Crake Tower's ground floor no longer has tall walls between its rooms, with black behind them: you see the whole floor. The picture no longer sways as if under water at the edges of tall places (the tower, the Clints). The orchestral boss music starts over without seeming to stop, and the Masterpiece's lightning beam gives up a little sooner once it has hit somebody.
+**New in round 60:**
 
-**New in round 59:**
+- **This update is about 11 MB** from round 59. Everybody needs it before you play together.
+- **You see the whole ground floor of Crake Tower.** There were tall walls between its rooms, with black behind them.
+- **The picture no longer sways as if under water** at the edges of high places. It happened in the tower, and probably in the Clints too.
+- **The orchestral boss music goes round** without seeming to stop.
+- **The lightning beam of the monster on the tower** gives up a little sooner once it has hit somebody.
 
-- **This update is about 11 MB** from round 58. Everybody needs it before you play together.
+**From round 59:**
+
+- That update was about 11 MB from round 58.
 - **The ground floor of the tower has more to it**: a cold store, a workshop and a row of cells, and a second way round to each side.
 - **The way up the outside is busier.** More of them on every side, more that jump out, and more of what the doctor has been up to, some of it hung out over the edge.
 - **New music for the bosses.** The one on the tower and the ones in the dungeons have an orchestra, a choir and very big drums now instead of guitars.
