@@ -2,7 +2,7 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:** Crake Tower's ground floor no longer has tall walls between its rooms, with black behind them: you see the whole floor. The picture no longer sways as if under water at the edges of tall places (the tower, the Clints). The orchestral boss music starts over without seeming to stop, and the Masterpiece's lightning beam gives up a little sooner once it has hit somebody.
+**Next:** Crake Tower's ground floor no longer has tall walls between its rooms, with black behind them: you see the whole floor. The picture no longer sways as if under water at the edges of tall places (the tower, the Clints). The orchestral boss music starts over without seeming to stop, and the Masterpiece's lightning beam gives up a little sooner once it has hit somebody. Its ground floor is nearly twice as big: kennels, a library, a gallery, a foundry, a store and a nursery. And storm drakes come down at you on the climb outside.
 
 **New in round 59:**
 

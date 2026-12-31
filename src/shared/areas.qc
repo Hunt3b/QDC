@@ -86,6 +86,7 @@ void Areas_Init()
 		// Indoors, the lift, and all of the outside (tools/tower.py). No way from one to another
 		// that can be seen through: the lift takes everybody, and in the dark
 		Area_Box(TOWER_IN, '-1020 -1020 -1020', '1980 1060 -590');
+		Area_Box(TOWER_IN, '1980 -1020 -1020', '2740 283 -590');       // (its east wing, in front of the lift's chamber)
 		Area_Box(TOWER_LIFT, '1980 -1020 -1020', '3068 3068 3068');
 		Area_Box(TOWER_OUT, '-1020 -1020 -590', '1980 3068 3068');
 		return;

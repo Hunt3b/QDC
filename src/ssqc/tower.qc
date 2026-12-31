@@ -8,7 +8,7 @@
 //                      by two numbers that are kept here: how high it has come, and how fast
 //                      it is going. Monsters leap in from the doors they pass
 //   the climb          a ledge once round the outside, and the camera turns with whoever goes
-//                      round it (csqc/turn.qc)
+//                      round it (csqc/turn.qc). Drakes come at them out of the storm
 //   the roof           crake.qc
 //
 // Like the slipgate level it counts as open country (level_num 0): there are no lives to lose,
@@ -560,13 +560,237 @@ void Tower_Kill(entity e)
 	self = oself;
 }
 
+// ---------------------------------------------------------------------------
+// On the climb: drakes, out of the storm. They go round outside, spit fire at whoever is
+// below, and come down along a line that is marked first. After that they are low and slow
+// for a moment, within reach of a sword. Whoever gets as far as the roof is rid of them.
+// ---------------------------------------------------------------------------
+#define DRAKE_ROUND 0
+#define DRAKE_AIM 1
+#define DRAKE_DIVE 2
+#define DRAKE_LOW 3
+#define DRAKE_OFF 4
+#define DRAKE_WAVES 4
+
+float drake_wave;
+.float dk_mode, dk_f, dk_side, dk_turns;
+.vector dk_to;
+
+// Away from the tower, on the side where this is
+vector Drake_Out(vector o)
+{
+	vector d = o - TOWER_MID;
+	if (fabs(d_x) > fabs(d_y))
+		return [(d_x > 0) ? 1 : -1, 0, 0];
+	return [0, (d_y > 0) ? 1 : -1, 0];
+}
+
+float Drake_Prey(entity p)
+{
+	return p.health > 0 && p.qdc_class && Area_At(p.origin) == TOWER_OUT && p.origin_z < TOWER_TOP - 60;
+}
+
+entity Drake_Target()
+{
+	entity p, best = world;
+	float d, near = 99999;
+	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+	{
+		d = vlen(p.origin - self.origin) + random() * 250;
+		if (Drake_Prey(p) && d < near)
+		{
+			near = d;
+			best = p;
+		}
+	}
+	return best;
+}
+
+void Drake_Mode(float m)
+{
+	self.dk_mode = m;
+	self.dk_f = 0;
+}
+
+// Toward a place, turning gently
+void Drake_Fly(vector to, float fast)
+{
+	vector go = to - self.origin;
+	go = normalize(go) * min(fast, vlen(go) * 3);
+	self.velocity += (go - self.velocity) * 0.35;
+}
+
+void Drake_Think()
+{
+	entity t = self.enemy, p;
+	vector out, o;
+	self.nextthink = time + 0.1;
+	Flash_Update(self);
+	if (level_ending || time < self.fx_frozen_until || time < self.stun_until)
+	{
+		self.velocity = '0 0 0';
+		return;
+	}
+	self.hitstop_until = 0;
+	self.dk_f += 1;
+	float f = self.dk_f;
+	self.frame = 56 + (f + self.dk_side * 3) % 12;
+	if (f % 6 == 1)
+		sound(self, CHAN_WEAPON, "qdc/wing.ogg", 0.5, ATTN_NORM);
+	if (self.dk_mode == DRAKE_OFF)
+	{
+		self.velocity = Drake_Out(self.origin) * 500 + '0 0 260';
+		self.angles_y = vectoyaw(self.velocity);
+		if (f > 25)
+			remove(self);
+		return;
+	}
+	if (!t || !Drake_Prey(t) || (!self.dk_mode && f == 1))
+		t = self.enemy = self.goalentity = Drake_Target();
+	if (!t)
+	{
+		// Nobody there: they are dead, and come back, or they are on the roof
+		self.velocity = self.velocity * 0.8;
+		if (self.dk_mode != DRAKE_ROUND)
+			Drake_Mode(DRAKE_ROUND);
+		for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+			if (p.health > 0 && p.origin_z >= TOWER_TOP - 60)
+				Drake_Mode(DRAKE_OFF);
+		return;
+	}
+	out = Drake_Out(t.origin);
+	switch (self.dk_mode)
+	{
+	case DRAKE_ROUND:
+		makevectors(vectoangles(out));
+		o = t.origin + out * 130 + v_right * (self.dk_side * 260 + ((self.dk_side < 0) ? -90 : 90) + 60 * sin(time * 1.3 + self.dk_side)) + [0, 0, 130 + 24 * sin(time * 2 + self.dk_side * 2)];
+		Drake_Fly(o, 420);
+		self.angles_y = vectoyaw(t.origin - self.origin);
+		if (f == 12 && self.dk_turns % 2 && vlen(o - self.origin) < 260)
+		{
+			sound(self, CHAN_VOICE, "qdc/whelp.ogg", 1, ATTN_NORM);
+			p = Mon_Shoot('30 0 0', t.origin + t.velocity * 0.4, 380, "progs/lavaball.mdl", 11, 0);
+			p.scale = 0.6;
+			p.effects = EF_DIMLIGHT;
+		}
+		if (f > 20 + self.dk_side * 6 && vlen(o - self.origin) < 260)
+		{
+			self.dk_turns += 1;
+			Drake_Mode(DRAKE_AIM);
+		}
+		return;
+
+	case DRAKE_AIM:
+		self.velocity = self.velocity * 0.6;
+		if (f == 1)
+		{
+			self.dk_to = t.origin + t.velocity * 0.35;
+			Mark(MARK_FIRE, self.dk_to - '0 0 22', 72, 1.1);
+			sound(self, CHAN_VOICE, "qdc/roarhurt.ogg", 0.8, ATTN_NORM);
+		}
+		self.angles_y = vectoyaw(self.dk_to - self.origin);
+		if (f >= 7)
+			Drake_Mode(DRAKE_DIVE);
+		return;
+
+	case DRAKE_DIVE:
+		self.frame = 68 + f % 12;
+		o = self.dk_to + '0 0 14' - self.origin;
+		self.velocity = normalize(o) * 760;
+		self.angles_y = vectoyaw(o);
+		for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
+			if (p.health > 0 && time > p.bw_next && vlen(p.origin - self.origin) < 70)
+			{
+				p.bw_next = time + 0.8;
+				hit_kind = RES_FIRE;
+				BW_Hit(p, 15, 160);
+				Fx_Apply(p, self, 3 * Threat_Blow(Threat()), 0, 0, FALSE);
+			}
+		if (vlen(o) < 80 || f > 12)
+		{
+			self.velocity = '0 0 0';
+			particle(self.origin - '0 0 20', '0 0 2', 235, 30);
+			Drake_Mode(DRAKE_LOW);
+		}
+		return;
+
+	case DRAKE_LOW:
+		// It has to get its breath and its height back
+		self.velocity = Drake_Out(self.origin) * 40;
+		if (f > 14)
+			Drake_Mode(DRAKE_ROUND);
+		return;
+	}
+}
+
+void Drake_Pain(entity attacker, float damage)
+{
+	if (random() < 0.4)
+		sound(self, CHAN_VOICE, "qdc/roarhurt.ogg", 0.7, ATTN_NORM);
+	if (attacker.classname == "player" && self.dk_mode == DRAKE_ROUND)
+		self.enemy = attacker;
+}
+
+// It never lies about as a body: there is nothing under it
+void Drake_Die(entity attacker, float overkill, float heavy)
+{
+	sound(self, CHAN_AUTO, "qdc/roarhurt.ogg", 1, ATTN_NORM);
+	Mon_Die(attacker, 9999, heavy);
+}
+
+void Drake_Spawn(entity p, float n, float elite)
+{
+	vector out = Drake_Out(p.origin);
+	makevectors(vectoangles(out));
+	entity e = Mon_Create(MON_SCRAG, p.origin + out * 480 + v_right * (n * 260) + '0 0 420', elite, FALSE);
+	setmodel(e, "progs/qdc_dragon.mdl");
+	e.scale = elite ? 0.34 : 0.27;
+	e.abslight = 0.75;               // against a dark wall, in the rain
+	e.qdc_tint = e.colormod = elite ? '1.8 1.3 0.6' : '1.7 0.95 0.75';
+	setsize(e, '-30 -30 -20', '30 30 34');
+	e.netname = "Storm Drake";
+	e.snd_pain = e.snd_die = "qdc/roarhurt.ogg";
+	e.m_head = "";
+	e.health = e.max_health = e.max_health * 1.2;
+	e.solid = SOLID_CORPSE;          // they fly over people, not into them
+	e.movetype = MOVETYPE_NOCLIP;
+	e.th_pain = Drake_Pain;
+	e.th_die = Drake_Die;
+	e.think = Drake_Think;
+	e.dk_side = n;
+	e.dk_turns = floor(random() * 2);
+	e.enemy = e.goalentity = p;
+	e.nextthink = time + 0.1;
+}
+
+// Every so far up, a few of them
+void Drake_Watch(entity p)
+{
+	float i, n = 2 + (party_size > 2);
+	if (drake_wave >= DRAKE_WAVES || !Drake_Prey(p) || p.origin_z < 980 + drake_wave * 185)
+		return;
+	drake_wave += 1;
+	n += (drake_wave == DRAKE_WAVES);
+	for (i = 0; i < n; i++)
+		Drake_Spawn(p, i - (n - 1) / 2, i == 0 && drake_wave == DRAKE_WAVES);
+	sound(p, CHAN_AUTO, "qdc/roar.ogg", 0.6, 0.4);
+	if (drake_wave == 1)
+		Team_Print("Something comes down out of the storm");
+}
+
 // Map entity: the middle of the platform on the ground floor
 void qdc_towerlift()
 {
+	precache_model("progs/qdc_dragon.mdl");
+	precache_model("progs/lavaball.mdl");
+	precache_sound("qdc/wing.ogg");
+	precache_sound("qdc/roar.ogg");
+	precache_sound("qdc/roarhurt.ogg");
+	precache_sound("qdc/whelp.ogg");
 	self.classname = "towerlift";
 	self.solid = SOLID_NOT;
 	tower_lift = self;
-	lift_h = lift_v = lift_door = storm_now = storm_want = scene_since = 0;
+	lift_h = lift_v = lift_door = storm_now = storm_want = scene_since = drake_wave = 0;
 	self.think = TLift_Think;
 	self.nextthink = time + 1.5;
 }
@@ -623,6 +847,8 @@ void Tower_Frame()
 	if (time < tower_next)
 		return;
 	tower_next = time + 0.25;
+	for (e = find(world, classname, "player"); e; e = find(e, classname, "player"))
+		Drake_Watch(e);
 	// Whoever is thrown over the edge stays down there
 	for (e = find(world, classname, "enemy"); e; e = nx)
 	{

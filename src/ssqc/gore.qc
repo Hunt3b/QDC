@@ -81,6 +81,7 @@ void Gib_Fade()
 	self.scale -= 0.12;
 	if (self.scale <= 0.15)
 	{
+		self.classname = "";       // (ThrowGib still has it in its ring)
 		remove(self);
 		return;
 	}

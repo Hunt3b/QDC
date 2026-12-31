@@ -315,24 +315,28 @@ class Tower:
     def ground(self):
         """G: the floor, H: the ceiling. Rooms are carved out of a block; walls that run east-west
         inside are low, or they would hide what is north of them."""
-        rooms = [(784, -960, 1264, -480), (560, -480, 1488, 560), (0, -950, 528, 900), (1520, -950, 1930, 330), (704, 560, 1344, 1008), (528, -940, 784, -800), (1264, -940, 1520, -800)]
-        X0, Y0, X1, Y1 = -32, -992, 1962, 1040
+        rooms = [(784, -960, 1264, -480), (560, -480, 1488, 560), (0, -950, 528, 900), (1520, -950, 1930, 900), (704, 560, 1344, 1008), (528, -940, 784, -800), (1264, -940, 1520, -800),
+                 (-760, -950, -32, 900), (1962, -950, 2690, 240)]
+        X0, Y0, X1, Y1 = -792, -992, 2722, 1040
+        EX, EY = 1962, 272                                  # beyond this, and north of that, is the lift's chamber
         self.unseen = []
-        xs = sorted({X0, X1, *[r[0] for r in rooms], *[r[2] for r in rooms]}); ys = sorted({Y0, Y1, *[r[1] for r in rooms], *[r[3] for r in rooms]})
+        xs = sorted({X0, X1, *[r[0] for r in rooms], *[r[2] for r in rooms]}); ys = sorted({Y0, Y1, EY, *[r[1] for r in rooms], *[r[3] for r in rooms]})
         for y1, y2 in zip(ys, ys[1:]):
             run = None
             for x1, x2 in [*zip(xs, xs[1:]), (X1, X1)]:
-                solid = x1 < X1 and not any(r[0] <= x1 and x2 <= r[2] and r[1] <= y1 and y2 <= r[3] for r in rooms)
+                solid = x1 < X1 and not (x1 >= EX and y1 >= EY) and not any(r[0] <= x1 and x2 <= r[2] and r[1] <= y1 and y2 <= r[3] for r in rooms)
                 # What stands between two rooms is low: the camera looks in from the south and from
                 # above, and would see a wall's end and nothing but black behind it. What has no
                 # room north of it, or is the end of the floor, stands
-                low = x1 >= 0 and x2 <= 1930 and y1 >= -950 and y2 <= 330
+                in_row = [r for r in rooms if r[1] <= y1 and y2 <= r[3]]
+                low = y1 >= -950 and (any(r[0] < x2 and x1 < r[2] and y2 <= r[1] < y2 + 400 for r in rooms) or any(r[2] <= x1 for r in in_row) and any(r[0] >= x2 for r in in_row))
                 if run and (not solid or low != run[2]):
                     self.world += self.holed(run[:2], y1, y2, run[2]); run = None
                 if solid:
                     run = (run[0], x2, low) if run else (x1, x2, low)
         self.models.append((dict(classname="qdc_unseen"), self.unseen))
-        self.world += [box(X0, Y0, G - 32, X1, Y1, G, FLOOR), box(X0, Y0, H, X1, Y1, H + 16, WALL)]
+        for x1, x2, y2 in ((X0, EX, Y1), (EX, X1, EY)):
+            self.world += [box(x1, Y0, G - 32, x2, y2, G, FLOOR), box(x1, Y0, H, x2, y2, H + 16, WALL)]
         lay = lambda x1, y1, x2, y2, t, h=1: self.detail.append(box(x1, y1, G, x2, y2, G + h, t))
         lay(960, -900, 1088, -480, "kep_carpet"); lay(960, -480, 1088, 540, "kep_carpet")
         lay(0, -330, 528, 330, FLOOR2); lay(1520, -330, 1930, 330, FLOOR2)
@@ -360,20 +364,20 @@ class Tower:
             self.world += [box(x, y, G, x + w, y + d, G + 36, WALL2, top=TRIM)]
         P = self.prop
         for x in (620, 1428):
-            P("banner", x, 556, G + 180, 270)
+            P("banner", x, 896, G + 190, 270)
             P("drums", 672 if x < 1024 else 1392, -700, G + 64, 90); P("valve", 672 if x < 1024 else 1392, -590, G + 64, 90)
         for y in (-820, -640):
             P("statue", 806, y, G, 0); P("statue", 1242, y, G, 180)
         for i, x in enumerate((50, 130, 370, 450)):
             P("pod", x, 306, G, 270)
-        for y, w in ((-220, "servers"), (-150, "servers"), (0, "console"), (70, "console"), (140, "console")):
+        for y, w in ((-220, "servers"), (-150, "servers"), (140, "console")):
             P(w, 20, y, G, 0)
         P("reactor", 250, -10, G); P("worklamp", 420, -250, G, 120); P("drums", 120, -290, G, 90); P("valve", 170, -308, G, 90); P("shelf", 420, -308, G, 90)
         for y in (-200, -20, 160):
             for x in (1620, 1790):
                 P("slab", x, y, G, 90)
         P("hung", 1700, 300, G + 200, 270);
-        P("shelf", 1906, -120, G, 180); P("shelf", 1906, 60, G, 180); P("worklamp", 1550, 280, G, 300); P("bones", 1890, -285, G); P("drums", 620, -430, G, 45); P("drums", 1430, -430, G, 135); P("bones", 610, 500, G); P("candles", 1440, 500, G)
+        P("shelf", 1906, -120, G, 180); P("shelf", 1906, 130, G, 180); P("worklamp", 1550, 280, G, 300); P("bones", 1890, -285, G); P("drums", 620, -430, G, 45); P("drums", 1430, -430, G, 135); P("bones", 610, 500, G); P("candles", 1440, 500, G)
         for x, y, z, l, c in ((1024, -720, 200, 380, "1 0.72 0.42"), (1024, -200, 230, 460, "1 0.72 0.42"), (1024, 330, 230, 460, "1 0.72 0.42"), (720, 30, 200, 320, "1 0.72 0.42"), (1330, 30, 200, 320, "1 0.72 0.42"),
                               (120, 180, 190, 330, "0.5 1 0.66"), (400, 180, 190, 330, "0.5 1 0.66"), (250, -10, 160, 300, "0.6 0.85 1"), (120, -200, 190, 260, "1 0.8 0.6"), (430, -200, 190, 300, "1 0.8 0.6"),
                               (1640, -180, 190, 330, "1 0.55 0.4"), (1820, 40, 190, 330, "1 0.55 0.4"), (1640, 220, 190, 330, "1 0.55 0.4"), (1024, 780, 220, 520, "1 0.8 0.5"), (800, 680, 160, 260, "1 0.8 0.5"), (1250, 680, 160, 260, "1 0.8 0.5")):
@@ -418,7 +422,7 @@ class Tower:
         for y in (-820, -460):
             self.world.append(box(1700, y - 28, G, 1760, y + 28, G + 20, PILLAR, top=TRIM))
             self.ents += [("qdc_bigcoil", (1730, y, G + 20), dict(scale=1.2)), ("light", (1730, y, G + 150), dict(light=480, _color="0.5 0.75 1"))]
-        for y in (-800, -700, -600, -500):
+        for y in (-800, -700, -500):
             P("console" if y % 200 else "servers", 1908, y, G, 180)
         P("shelf", 1540, -620, G, 0); P("shelf", 1540, -500, G, 0); P("valve", 1540, -720, G, 0); P("drums", 1880, -910, G, 135); P("drums", 1570, -400, G, 0)
         L += [(1590, -700, 190, 330, "1 0.66 0.36"), (1870, -700, 190, 330, "1 0.66 0.36"), (1600, -440, 190, 300, "1 0.66 0.36"), (1860, -440, 190, 300, "1 0.66 0.36")]
@@ -430,7 +434,7 @@ class Tower:
             self.world.append(box(x1, 688, G, x2, 698, G + 92, "clip"))
         for x in (85, 262, 440):
             P("bones", x + 40, 860, G)
-        P("pod", 60, 470, G, 0); P("pod", 60, 590, G, 0); P("candles", 480, 420, G); P("slab", 262, 540, G, 90); P("hung", 440, 830, G + 200, 270)
+        P("pod", 60, 470, G, 0); P("candles", 480, 420, G); P("slab", 262, 540, G, 90); P("hung", 440, 830, G + 200, 270)
         L += [(262, 520, 190, 340, "0.5 1 0.66"), (85, 800, 150, 250, "1 0.55 0.4"), (262, 800, 150, 250, "1 0.55 0.4"), (440, 800, 150, 250, "1 0.55 0.4")]
         for x, y, z, l, c in L + [(656, -870, 170, 260, "1 0.72 0.42"), (1392, -870, 170, 260, "1 0.72 0.42")]:
             self.ents.append(("light", (x, y, G + z), dict(light=round(l * 1.7), _color=c)))
@@ -440,6 +444,79 @@ class Tower:
             self.ents.append(("qdc_monster", (x, y, G + 26), dict(qdc_mon=kind, angle=270, **(dict(qdc_elite=1) if kind in (HELLKNIGHT, MACER) else {}))))
         self.ents += [("qdc_chest", (262, 868, G), dict(ch_gold=90, ch_rarity=2, ch_potions=1, angle=270)), ("qdc_chest", (1880, -400, G), dict(ch_gold=40, ch_rarity=1, ch_potions=1, angle=180))]
 
+        self.far_wings()
+
+    def far_wings(self):
+        """Beyond the old outer walls: in the west the kennels, the library and the gallery of those
+        who paid for it all, in the east the foundry and the store, and north of the slabs the nursery."""
+        P, W, L = self.prop, self.world, []
+        self.low(-760, -32, -346, (-460, -320)); self.low(-760, -32, 346, (-460, -320))
+        self.low(1520, 1930, 346, (1660, 1800)); self.low(1962, 2690, -346, (2260, 2400))
+        cold, warm, green, fire = "0.55 0.8 1", "1 0.72 0.42", "0.5 1 0.66", "1 0.58 0.32"
+        # the kennels: two pens with their fronts broken open, and a yard between them
+        for x1, x2 in ((-740, -540), (-250, -52)):
+            for y in (-900, -420):
+                W.append(box(x1, y, G, x2, y + 10, G + 40, WALL2, top=TRIM))
+        for x, holes in ((-540, ((-760, -640),)), (-250, ((-880, -770), (-560, -460)))):
+            y = -890
+            for a, b in (*holes, (-420, -420)):
+                if a > y:
+                    self.detail += [box(x, q, G, x + 5, q + 5, G + 84, "qdc_metal") for q in range(y, a, 16)] + [box(x - 1, y, G + 78, x + 6, a, G + 86, "qdc_metal")]
+                    W.append(box(x, y, G, x + 6, a, G + 86, "clip"))
+                y = b
+        P("bones", -680, -800, G); P("bones", -640, -560, G); P("bones", -140, -640, G); P("drums", -720, -380, G, 0); P("hung", -400, -760, G + 200, 270); P("hung", -390, -520, G + 200, 270)
+        L += [(-640, -700, 180, 300, fire), (-150, -780, 180, 280, fire), (-395, -620, 200, 340, warm)]
+        # the library: shelves back to back, a carpet between them
+        self.detail.append(box(-440, -320, G, -340, 320, G + 1, "kep_carpet"))
+        for x in (-640, -530, -250, -150):
+            for y in (-220, 200):
+                W.append(box(x - 14, y - 70, G, x + 14, y + 70, G + 56, WALL2, top=TRIM))
+                P("shelf", x + 30, y - 30, G, 0); P("shelf", x + 30, y + 34, G, 0)
+        for x in (-690, -100):
+            P("candles", x, -10, G)
+        P("console", -738, -60, G, 0); P("console", -738, 60, G, 0); P("worklamp", -590, 0, G, 90)
+        L += [(-590, -160, 190, 320, warm), (-590, 170, 190, 320, warm), (-390, 0, 210, 360, warm), (-190, -170, 190, 320, warm), (-190, 180, 190, 320, warm)]
+        # the gallery: who paid for it, on both sides, and a dais at the end
+        for x in (-560, -220):
+            for y in (460, 600, 740):
+                W.append(box(x - 26, y - 26, G, x + 26, y + 26, G + 20, PILLAR, top=TRIM)); P("statue", x, y, G + 20, 0 if x < -390 else 180)
+        self.detail.append(box(-440, 360, G, -340, 800, G + 1, "kep_carpet"))
+        W.append(box(-520, 800, G, -260, 900, G + 14, PILLAR, top=FLOOR2))
+        for x in (-660, -390, -120):
+            P("banner", x, 896, G + 190, 270)
+        P("candles", -490, 780, G); P("candles", -290, 780, G); P("shelf", -738, 520, G, 0); P("shelf", -738, 700, G, 0)
+        L += [(-390, 480, 200, 330, cold), (-390, 720, 200, 360, warm), (-660, 600, 180, 280, cold), (-120, 740, 180, 280, cold)]
+        # the foundry: two furnaces to go round, and pipes from one to the other
+        for x in (2160, 2480):
+            W.append(box(x - 80, -760, G, x + 80, -600, G + 36, PILLAR, top="qdc_metal")); P("reactor", x, -680, G + 36)
+            L.append((x, -540, 150, 380, fire)); L.append((x, -830, 170, 330, fire))
+        self.detail.append(box(2240, -690, G + 14, 2400, -670, G + 30, "qdc_metal")); W.append(box(2240, -690, G, 2400, -670, G + 30, "clip"))
+        for y in (-840, -700, -480):
+            P("valve", 2668, y, G, 180); P("drums", 1995, {-840: -920, -700: -400, -480: -460}[y], G, 45)
+        # the store: crates and barrels, never in a straight line
+        for x, y, w, d in ((2040, -240, 150, 40), (2280, -140, 40, 170), (2420, -260, 180, 40), (2060, 90, 160, 40), (2400, 60, 40, 150), (2530, -60, 130, 40)):
+            W.append(box(x, y, G, x + w, y + d, G + 40, WALL2, top=TRIM))
+        for x, y in ((2010, -300), (2660, -290), (2310, 212), (2650, 60), (2350, -120), (2010, 200)):
+            P("drums", x, y, G, x % 90)
+        P("servers", 2520, 214, G, 270); P("servers", 2590, 214, G, 270); P("bones", 2160, -60, G); P("worklamp", 2360, -290, G, 60)
+        L += [(2110, -100, 190, 320, warm), (2350, 130, 190, 320, warm), (2560, -180, 190, 320, warm), (2580, 130, 180, 280, cold)]
+        # the nursery: the small ones, still asleep
+        for y in (480, 620, 760):
+            P("pod", 1570, y, G, 0); P("pod", 1880, y, G, 180)
+        P("console", 1725, 870, G, 270); P("servers", 1630, 870, G, 270); P("servers", 1820, 870, G, 270); P("candles", 1560, 400, G)
+        L += [(1725, 460, 190, 320, green), (1725, 700, 190, 360, green)]
+        for x, y, z, l, c in L:
+            self.ents.append(("light", (x, y, G + z), dict(light=round(l * 1.7), _color=c)))
+        for kind, x, y in ((FIEND, -640, -480), (FIEND, -150, -500), (HUSK, -400, -650), (ZOMBIE, -400, -430),
+                           (KNIGHT, -390, -200), (ENFORCER, -390, 200), (ENFORCER, -70, 60), (HELLKNIGHT, -700, 120),
+                           (KNIGHT, -390, 460), (BULWARK, -390, 760), (KNIGHT, -120, 460),
+                           (OGRE, 2330, -780), (OGRE, 2330, -540), (HUSK, 2020, -600), (MACER, 2600, -420),
+                           (ENFORCER, 2100, -150), (ENFORCER, 2560, 120), (ZOMBIE, 2350, -220), (KNIGHT, 2200, 180),
+                           (HUSK, 1725, 480), (HUSK, 1660, 620), (HUSK, 1790, 620)):
+            self.ents.append(("qdc_monster", (x, y, G + 26), dict(qdc_mon=kind, angle=270, **(dict(qdc_elite=1) if kind == BULWARK else {}))))
+        self.ents += [("qdc_chest", (-390, 876, G + 14), dict(ch_gold=110, ch_rarity=2, ch_potions=1, angle=270)), ("qdc_chest", (2650, 180, G), dict(ch_gold=80, ch_rarity=1, ch_potions=1, angle=180)), ("qdc_chest", (-700, -850, G), dict(ch_gold=60, ch_rarity=1, ch_potions=1, angle=0)),
+                      ("qdc_checkpoint", (-390, -290, G + 26), {}), ("qdc_checkpoint", (2100, -300, G + 26), {})]
+
     LOW = 64
 
     def holed(self, run, y1, y2, low):
@@ -448,7 +525,8 @@ class Tower:
         if not low:
             return [box(x1, y1, G, x2, y2, H, WALL)]
         out, y, L = [], y1, self.LOW
-        holes = [h for h in ((-230, -90), (90, 230)) if h[0] >= y1 and h[1] <= y2] if (x1, x2) in ((528, 560), (1488, 1520)) else []
+        doors = {528: ((-230, -90), (90, 230)), 1488: ((-230, -90), (90, 230)), -32: ((-690, -590), (-60, 60), (570, 670)), 1930: ((-660, -545), (-60, 60))}
+        holes = [h for h in doors.get(x1, ()) if h[0] >= y1 and h[1] <= y2] if x2 - x1 == 32 else []
 
         def bit(a, b):
             out.append(box(x1, a, G, x2, b, G + L, WALL, top=FLOOR2 if x2 - x1 > 40 else TRIM))
