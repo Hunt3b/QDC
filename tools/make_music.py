@@ -81,7 +81,7 @@ class Track:
     def noise(self):
         return self.rng.normal(0, 1, (2, self.n))
 
-    def render(self, name, reverb=5.0, dark=2600, level=-17.0, wetgain=1.0, sub=0.0, edge=0.0):
+    def render(self, name, reverb=5.0, dark=2600, level=-17.0, wetgain=1.0, sub=0.0, edge=0.0, early=0.0):
         """Reverb, master, write."""
         m = int(reverb * 2.2 * SR)
         t = np.arange(m) / SR
@@ -104,6 +104,7 @@ class Track:
             return self.breeze(name, band(air, 28, 14000) * 10 ** (level / 20) / rms)
         out *= 10 ** (level / 20) / rms
         out = np.tanh(out * 1.1) / 1.1          # soft limit
+        out = np.roll(out, int(early * SR), axis=1)          # so much of the end comes first
         self.write(os.path.join(OUT, name + ".ogg"), out)
 
     def breeze(self, name, air, secs=30, over=3):
@@ -2144,7 +2145,10 @@ def crash(r, dur=3.5, swell=False):
 
 
 def epic(name, seed, bpm, key, A, under_a, B, under_b, run, stabs, thunder=False, bells=None):
-    """A, B: eight bars of (beat, note, beats). under: the chord of each bar as (bass, minor?). All in
+    """The engine starts a track over from the disk and loses a moment of it, so the file begins
+    with the last bar, the roll of drums, and not with the blow. And the first bars can't be quiet:
+    in a long fight it would sound as if the music had stopped.
+    A, B: eight bars of (beat, note, beats). under: the chord of each bar as (bass, minor?). All in
     steps from the key note. run: what the low strings run on, sixteen steps from the bass of the
     bar, None = a rest. stabs: the beats where all the brass falls in, in the march."""
     beat = 60 / bpm
@@ -2176,16 +2180,16 @@ def epic(name, seed, bpm, key, A, under_a, B, under_b, run, stabs, thunder=False
                     hard = 1 if k % 4 == 0 else .62
                     note = root + (third if st == 3 else st)
                     tr.add(once(section, note - 12, beat * .42, .8, short=True), at(k / 4) + r.normal(0, .004), .20 * hard, -.35, .35)
-                    if full or kind == "tune" and i > 3:
+                    if full or kind == "in" or kind == "tune" and i > 3:
                         tr.add(once(section, note, beat * .36, 1.1, short=True), at(k / 4) + r.normal(0, .004), .11 * hard, .4, .4)
             # what they all stand on
             tr.add(section(root - 24 if root - 24 > 26 else root - 12, 4 * beat * 1.02, r, .6), at(0), .20, 0, .4)
-            if kind not in ("in", "out"):
+            if kind != "out":
                 for up, pan in ((0, -.5), (third, .5), (7, .15)):
                     tr.add(section(root + up, 4 * beat * 1.05, r, .7), at(0), .07, pan, .6)
             # the drums
             if kind == "in":
-                hits = ((0, 1), (2.5, .5), (3, .7)) if i % 2 else ((0, 1),)
+                hits = ((0, 1), (.75, .5), (1.5, .75), (2, .9), (3, .6), (3.5, .7))
             elif kind == "tune":
                 hits = ((0, 1), (1.5, .45), (2, .8), (3.5, .5))
             elif kind == "hush":
@@ -2228,7 +2232,7 @@ def epic(name, seed, bpm, key, A, under_a, B, under_b, run, stabs, thunder=False
             if kind in ("hush", "all", "march"):
                 for up in (-12, 0, 7):
                     tr.add(pipes(root + up, 4 * beat * 1.03, r, .7), at(0), .09, up / 24, .7)
-            if kind in ("march", "out"):
+            if kind in ("march", "out", "in"):
                 for b in stabs:
                     for up, pan in ((-12, 0), (0, -.4), (third, .4), (7, .2)):
                         tr.add(brass(root + up, beat * .42, r, 1.2), at(b), .17, pan, .45)
@@ -2241,7 +2245,7 @@ def epic(name, seed, bpm, key, A, under_a, B, under_b, run, stabs, thunder=False
             n = int(6 * SR); s = np.arange(n) / SR
             v = band(r.normal(0, 1, n), 30, 260) * (np.exp(-s * .8) * (1 + .7 * np.sin(TAU * 1.7 * s + 1) * np.sin(TAU * .6 * s)))
             tr.add(v / np.abs(v).max(), tr.len * x, .32, r.uniform(-.7, .7), .6)
-    tr.render(name, 3.2, 4600, -15.5, .75, sub=1, edge=4)
+    tr.render(name, 3.2, 4600, -15.5, .75, sub=1, edge=4, early=4 * beat)
 
 
 def boss13():

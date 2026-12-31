@@ -194,6 +194,10 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	// Friends you walk through shouldn't stop you on your own screen either
 	if (cvar("cl_solid_players") == Rule_Pass())
 		cvar_set("cl_solid_players", Rule_Pass() ? "0" : "1");
+	// The engine takes the sky for water: with the camera backed out into it, at the edge of
+	// anywhere high up (the tower, the Clints), the whole picture would sway as if under water
+	if (cvar("r_waterwarp"))
+		cvar_set("r_waterwarp", "0");
 	if (zoom_saved && time > zoom_saved)
 	{
 		zoom_saved = 0;
