@@ -2,6 +2,11 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **The ground floor of Crake Tower is a good deal larger**: six more rooms, and more of them in there.
+- **Storm drakes on the climb.** They circle out in the storm, a few on each side of the tower, and come down at you. They leave when you reach the roof.
+
 **New in round 60:**
 
 - **This update is about 11 MB** from round 59. Everybody needs it before you play together.
