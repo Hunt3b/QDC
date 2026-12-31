@@ -715,7 +715,8 @@ void Made_Think()
 			particle(o, '0 0 2', 225, 10);
 			if (f % 5 == 3)
 				sound(self, CHAN_WEAPON, "shambler/sboom.wav", 1, 0.4);
-			Beam_Hurt(low, o, 34, 11, RES_STORM);
+			if (Beam_Hurt(low, o, 34, 11, RES_STORM) && f < 20)
+				self.m_f = 20;       // once it has got somebody it hasn't long to go
 			return;
 		}
 		Made_Next(1);

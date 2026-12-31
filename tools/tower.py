@@ -317,15 +317,21 @@ class Tower:
         inside are low, or they would hide what is north of them."""
         rooms = [(784, -960, 1264, -480), (560, -480, 1488, 560), (0, -950, 528, 900), (1520, -950, 1930, 330), (704, 560, 1344, 1008), (528, -940, 784, -800), (1264, -940, 1520, -800)]
         X0, Y0, X1, Y1 = -32, -992, 1962, 1040
+        self.unseen = []
         xs = sorted({X0, X1, *[r[0] for r in rooms], *[r[2] for r in rooms]}); ys = sorted({Y0, Y1, *[r[1] for r in rooms], *[r[3] for r in rooms]})
         for y1, y2 in zip(ys, ys[1:]):
             run = None
-            for x1, x2 in zip(xs, xs[1:]):
-                solid = not any(r[0] <= x1 and x2 <= r[2] and r[1] <= y1 and y2 <= r[3] for r in rooms)
+            for x1, x2 in [*zip(xs, xs[1:]), (X1, X1)]:
+                solid = x1 < X1 and not any(r[0] <= x1 and x2 <= r[2] and r[1] <= y1 and y2 <= r[3] for r in rooms)
+                # What stands between two rooms is low: the camera looks in from the south and from
+                # above, and would see a wall's end and nothing but black behind it. What has no
+                # room north of it, or is the end of the floor, stands
+                low = x1 >= 0 and x2 <= 1930 and y1 >= -950 and y2 <= 330
+                if run and (not solid or low != run[2]):
+                    self.world += self.holed(run[:2], y1, y2, run[2]); run = None
                 if solid:
-                    run = (run[0], x2) if run else (x1, x2)
-                if (not solid or x2 == X1) and run:
-                    self.world += self.holed(run, y1, y2); run = None
+                    run = (run[0], x2, low) if run else (x1, x2, low)
+        self.models.append((dict(classname="qdc_unseen"), self.unseen))
         self.world += [box(X0, Y0, G - 32, X1, Y1, G, FLOOR), box(X0, Y0, H, X1, Y1, H + 16, WALL)]
         lay = lambda x1, y1, x2, y2, t, h=1: self.detail.append(box(x1, y1, G, x2, y2, G + h, t))
         lay(960, -900, 1088, -480, "kep_carpet"); lay(960, -480, 1088, 540, "kep_carpet")
@@ -349,12 +355,13 @@ class Tower:
         for q in (-1, 1):                                      # chimney breasts, along the side walls
             for y in (-460, 0, 460):
                 x = 1024 + q * 464
-                self.detail.append(box(min(x, x - q * 18), y - 22, G, max(x, x - q * 18), y + 22, H, PILLAR))
+                self.detail.append(box(min(x, x - q * 18), y - 22, G, max(x, x - q * 18), y + 22, H if y > 330 else G + 110, PILLAR, top=TRIM))
         for x, y, w, d in ((850, -380, 90, 24), (1108, -380, 90, 24), (620, 120, 24, 100), (1404, 120, 24, 100), (860, 250, 100, 24), (1088, 250, 100, 24)):
             self.world += [box(x, y, G, x + w, y + d, G + 36, WALL2, top=TRIM)]
         P = self.prop
         for x in (620, 1428):
-            P("banner", 562 if x < 1024 else 1486, -230, G + 180, 0 if x < 1024 else 180); P("banner", 562 if x < 1024 else 1486, 250, G + 180, 0 if x < 1024 else 180)
+            P("banner", x, 556, G + 180, 270)
+            P("drums", 672 if x < 1024 else 1392, -700, G + 64, 90); P("valve", 672 if x < 1024 else 1392, -590, G + 64, 90)
         for y in (-820, -640):
             P("statue", 806, y, G, 0); P("statue", 1242, y, G, 180)
         for i, x in enumerate((50, 130, 370, 450)):
@@ -394,7 +401,7 @@ class Tower:
         P, L = self.prop, []
         self.low(0, 528, -346, (210, 330)); self.low(1520, 1930, -346, (1660, 1800)); self.low(0, 528, 346, (190, 330))
         for x1, x2 in ((528, 560), (752, 784), (1264, 1296), (1488, 1520)):              # the two passages
-            self.detail += [box(x1, -800 - 12, G, x2, -800, G + 250, PILLAR)]
+            self.detail += [box(x1, -800 - 12, G, x2, -800, G + 110, PILLAR, top=TRIM)]
         # the cold store: two rows of slabs between half walls, and what hangs over them
         for y in (-820, -640, -480):
             for x in (90, 440):
@@ -433,19 +440,26 @@ class Tower:
             self.ents.append(("qdc_monster", (x, y, G + 26), dict(qdc_mon=kind, angle=270, **(dict(qdc_elite=1) if kind in (HELLKNIGHT, MACER) else {}))))
         self.ents += [("qdc_chest", (262, 868, G), dict(ch_gold=90, ch_rarity=2, ch_potions=1, angle=270)), ("qdc_chest", (1880, -400, G), dict(ch_gold=40, ch_rarity=1, ch_potions=1, angle=180))]
 
-    def holed(self, run, y1, y2):
+    LOW = 64
+
+    def holed(self, run, y1, y2, low):
         """A bit of wall; the ones between the hall and the wings have two ways through."""
-        out = []
-        cuts = [(528, 560), (1520 - 32, 1520)]
         x1, x2 = run
-        if (x1, x2) in cuts:
-            y, holes = y1, [h for h in ((-230, -90), (90, 230)) if h[0] >= y1 and h[1] <= y2]
-            for a, b in holes:
-                out += [box(x1, y, G, x2, a, H, WALL), box(x1, a, G + 190, x2, b, H, WALL)]
-                self.detail += [box(x1 - 6, q, G, x2 + 6, q + 12, G + 190, PILLAR) for q in (a, b - 12)] + [box(x1 - 6, a, G + 190, x2 + 6, b, G + 204, TRIM)]
-                y = b
-            return out + [box(x1, y, G, x2, y2, H, WALL)]
-        return [box(x1, y1, G, x2, y2, H, WALL)]
+        if not low:
+            return [box(x1, y1, G, x2, y2, H, WALL)]
+        out, y, L = [], y1, self.LOW
+        holes = [h for h in ((-230, -90), (90, 230)) if h[0] >= y1 and h[1] <= y2] if (x1, x2) in ((528, 560), (1488, 1520)) else []
+
+        def bit(a, b):
+            out.append(box(x1, a, G, x2, b, G + L, WALL, top=FLOOR2 if x2 - x1 > 40 else TRIM))
+            out.append(box(x1, a, G + L, x2, b, H, "clip"))
+            self.unseen.append(box(x1, a, G + L + 1, x2, b, H, "skip"))       # nobody sees or shoots over it
+        for a, b in holes:
+            bit(y, a)
+            self.detail += [box(x1 - 6, q, G, x2 + 6, q + 12, G + 110, PILLAR, top=TRIM) for q in (a, b - 12)]
+            y = b
+        bit(y, y2)
+        return out
 
     def platform(self, cx, z):
         """What rides. Drawn twice, down there and in the shaft, and the same to an inch."""

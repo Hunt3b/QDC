@@ -525,9 +525,10 @@ void Bolt_Later(entity by, vector o, float dmg, float r, float delay)
 void HLair_Think();
 
 // The nearest point of a beam, for everybody: hurt whoever is in it
-void Beam_Hurt(vector from, vector to, float wide, float dmg, float kind)
+float Beam_Hurt(vector from, vector to, float wide, float dmg, float kind)        // TRUE: it got somebody
 {
 	entity p;
+	float got = FALSE;
 	vector dir = normalize(to - from);
 	for (p = find(world, classname, "player"); p; p = find(p, classname, "player"))
 	{
@@ -539,8 +540,10 @@ void Beam_Hurt(vector from, vector to, float wide, float dmg, float kind)
 			p.bw_next = time + 0.35;
 			hit_kind = kind;
 			BW_Hit(p, dmg, 40);
+			got = TRUE;
 		}
 	}
+	return got;
 }
 
 string HF_Say(float form)

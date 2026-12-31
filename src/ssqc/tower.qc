@@ -65,6 +65,16 @@ void qdc_spot()
 	self.solid = SOLID_NOT;
 }
 
+// Map entity: over the low walls on the ground floor, up to the ceiling. It isn't drawn, but
+// nobody looks or shoots through it: the wall is a whole one to them
+void qdc_unseen()
+{
+	self.solid = SOLID_BSP;
+	self.movetype = MOVETYPE_PUSH;
+	setmodel(self, self.model);
+	setorigin(self, self.origin);
+}
+
 // Map entity: a piece of the shaft. Only the client draws those
 void qdc_ring() { remove(self); }
 
