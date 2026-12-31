@@ -1,15 +1,16 @@
-# QDC: Quake Dungeon Crawler (prototype, round 60)
+# QDC: Quake Dungeon Crawler (prototype, round 61)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:**
+**New in round 61:**
 
+- **This update is about 9 MB** from round 60. Everybody needs it before you play together.
 - **The ground floor of Crake Tower is a good deal larger**: six more rooms, and more of them in there.
 - **Storm drakes on the climb.** They circle out in the storm, a few on each side of the tower, and come down at you. They leave when you reach the roof.
 
-**New in round 60:**
+**From round 60:**
 
-- **This update is about 11 MB** from round 59. Everybody needs it before you play together.
+- That update was about 11 MB from round 59.
 - **You see the whole ground floor of Crake Tower.** There were tall walls between its rooms, with black behind them.
 - **The picture no longer sways as if under water** at the edges of high places. It happened in the tower, and probably in the Clints too.
 - **The orchestral boss music goes round** without seeming to stop.
