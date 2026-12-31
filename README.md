@@ -1,16 +1,17 @@
-# QDC: Quake Dungeon Crawler (prototype, round 57)
+# QDC: Quake Dungeon Crawler (prototype, round 58)
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
-**Next:**
+**New in round 58:**
 
+- **This update is about 5 MB** from round 57. Everybody needs it before you play together.
 - **The lift in the tower is a real fight now.** More of them come out of the doors, more again for every hero in the team, somebody leads each lot, and the next lot doesn't wait until you have finished the last.
 - **What waits on the roof hits harder** and rests less, and now and then it doesn't stop at one blow.
 - **The dragon's castle shuts its doors behind you.** Each time you come back to the Scorched March, from another place, from the dragon or from a saved game, the great door is barred again: go in below, up through the cellars, and through the hall. Coming out of the cellars or the hall for a breath leaves it open.
 
-**New in round 57:**
+**From round 57:**
 
-- **This update is about 5 MB** from round 56. Everybody needs it before you play together.
+- That update was about 5 MB from round 56.
 - **The camera is calm outdoors too.** At the bridges and the waterfalls it comes round a quarter as far as it did, always the same way, and steps back. It does so once, slowly, and then it keeps still. On the climb up the tower it still goes round the corners with you, but it takes its time, and a few steps back round a corner don't turn it back. The rope swings are as they were.
 - **The help text makes room for the big map** while that is at the left side, and comes back afterwards.
 
