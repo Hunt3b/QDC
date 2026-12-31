@@ -17,7 +17,8 @@ past the end wraps round to the beginning.
   qdc_e2        dungeon ambience: water, chains, something under the floor
   qdc_e3        a heartbeat, and people begging: men, women and sometimes a child
   qdc_e4        ambient doom: slow walls of distortion, feedback, screaming in the distance
-  qdc_boss      rocking industrial: a drop-tuned riff, a backbeat, a chorus
+  qdc_boss      a boss in the dungeons: strings, horns, drums and a choir, quick
+  qdc_boss13    the Masterpiece: the same orchestra, slower, with an organ and the storm in it
   qdc_woods     the Tithewood: hurdy-gurdy, a wooden flute, monks a long way off, a bell
   qdc_caves     under the wood: the same tune in pieces, and the monks nearer
   qdc_far       somewhere else
@@ -903,7 +904,7 @@ def boss4():
     tr.render("qdc_boss4", .9, 4600, -13.0, .6, sub=-2, edge=1)
 
 
-def boss():
+def boss_metal():
     """Something that size gets a band. A swaggering drop-tuned riff, a backbeat, a chorus, and machines filling the gaps."""
     b = Beat(116, 56, 55)
     tr, r = b.tr, b.tr.rng
@@ -2088,11 +2089,186 @@ def clints():
     tr.render("qdc_clints", 5.5, 3800, -18, .9, edge=2)
 
 
+# ---------------------------------------------------------------------------
+# An orchestra, for the fights that are the end of something: strings that never stop running,
+# horns that carry the tune, drums as wide as a door, an organ, and a great many people singing.
+# ---------------------------------------------------------------------------
+def section(midi, dur, r, bright=1.0, short=False, players=6):
+    """Strings. short: the bow bounces."""
+    n = int(dur * SR); s = np.arange(n) / SR
+    v = np.zeros(n)
+    for _ in range(players):
+        wob = 0 * s if short else .10 * np.sin(TAU * r.uniform(4.8, 6) * s + r.uniform(0, 6)) * np.minimum(1, s / .5)
+        v += saw(440 * 2 ** ((midi - 69 + r.normal(0, .07) + wob) / 12))
+    f = 440 * 2 ** ((midi - 69) / 12)
+    v = band(v, f * .8, min(9000, (1500 + f * 3) * bright)) + band(v, 250, 700) * .4
+    v /= np.abs(v).max() + 1e-9
+    if short:
+        return (v + band(r.normal(0, 1, n), 1500, 6000) * np.exp(-s * 90) * .15) * np.minimum(1, s / .008) * np.exp(-s * 11 / max(dur, .2) * .32)
+    return v * env(n, min(.16, dur * .3), min(.5, dur * .35))
+
+
+def brass(midi, dur, r, force=1.0, players=4):
+    """Horns and trombones. The harder they are blown the brighter they are, and it takes them a moment."""
+    n = int(dur * SR); s = np.arange(n) / SR
+    v = np.zeros(n)
+    for _ in range(players):
+        v += saw(440 * 2 ** ((midi - 69 + r.normal(0, .05) - .5 * np.exp(-s * 28) + .05 * np.sin(TAU * 5.2 * s + r.uniform(0, 6)) * np.minimum(1, s)) / 12))
+    f = 440 * 2 ** ((midi - 69) / 12)
+    soft, loud = band(v, f * .7, 500 + f * 1.6), band(v, f * .7, min(8000, 1400 + f * 5))
+    blow = np.minimum(1, s / .09) * (.55 + .45 * np.exp(-s * 2.2)) * force
+    v = np.tanh((soft * (1 - blow * .6) + loud * blow) / players * 1.5)
+    return v / np.abs(v).max() * env(n, .035, min(.35, dur * .3))
+
+
+def crowd(midi, dur, r, vowel="a"):
+    """Everybody. Men below, women an octave over them."""
+    low = monk(midi, dur, r, vowel)
+    n = len(low); s = np.arange(n) / SR
+    v = sum(saw(440 * 2 ** ((midi + 12 - 69 + r.normal(0, .06) + .16 * np.sin(TAU * r.uniform(5, 6) * s + r.uniform(0, 6))) / 12)) for _ in range(5))
+    v = peaks(v, ((820, 120, 1), (1250, 150, .7), (2900, 260, .3)) if vowel == "a" else ((480, 90, 1), (950, 120, .5), (2800, 260, .15)))
+    return low * .7 + v / np.abs(v).max() * env(n, min(.3, dur * .3), min(.8, dur * .4)) * .6
+
+
+def war(r, f=48, dur=1.6):
+    """A drum it takes two to carry."""
+    v = thud(r, f, dur); s = np.arange(len(v)) / SR
+    return np.tanh(v * 1.6) + band(r.normal(0, 1, len(v)), 150, 900) * np.exp(-s * 22) * .5 + band(r.normal(0, 1, len(v)), 2000, 6000) * np.exp(-s * 60) * .2
+
+
+def crash(r, dur=3.5, swell=False):
+    n = int(dur * SR); s = np.arange(n) / SR
+    v = band(r.normal(0, 1, n), 2500, 12000) + band(r.normal(0, 1, n), 400, 2500) * .3
+    v /= np.abs(v).max()
+    return v * ((s / dur) ** 3 * np.minimum(1, (dur - s) / .03) if swell else np.exp(-s * 1.7))
+
+
+def epic(name, seed, bpm, key, A, under_a, B, under_b, run, stabs, thunder=False, bells=None):
+    """A, B: eight bars of (beat, note, beats). under: the chord of each bar as (bass, minor?). All in
+    steps from the key note. run: what the low strings run on, sixteen steps from the bass of the
+    bar, None = a rest. stabs: the beats where all the brass falls in, in the march."""
+    beat = 60 / bpm
+    form = [(4, "in"), (8, "tune"), (8, "tune2"), (4, "hush"), (8, "soar"), (8, "march"), (8, "all"), (4, "out")]
+    bars = sum(n for n, _ in form)
+    tr = Track(bars * 4 * beat, seed); r = tr.rng
+    keep = {}
+
+    def once(f, *a, **k):                       # (three takes of every short note, and then again)
+        q = (f.__name__, a, tuple(sorted(k.items())), int(r.integers(3)))
+        if q not in keep:
+            keep[q] = f(*a[:2], r, *a[2:], **k)
+        return keep[q]
+    tr.bed(drone(tr, 440 * 2 ** ((key - 24 - 69) / 12), (1, 1.498, 2.0), cycles=5, bright=260, drive=1.5), .16, .4)
+    bar = 0
+    for count, kind in form:
+        for i in range(count):
+            t0 = bar * 4 * beat; bar += 1
+            at = lambda b: t0 + b * beat
+            tune, under = (B, under_b) if kind in ("soar", "hush") else (A, under_a)
+            (bass, minor), full = under[i % 8], kind in ("tune2", "soar", "march", "all")
+            root = key + bass; third = 3 if minor else 4
+            last = i == count - 1
+            # the strings that run
+            if kind != "hush":
+                for k, st in enumerate(run):
+                    if st is None:
+                        continue
+                    hard = 1 if k % 4 == 0 else .62
+                    note = root + (third if st == 3 else st)
+                    tr.add(once(section, note - 12, beat * .42, .8, short=True), at(k / 4) + r.normal(0, .004), .20 * hard, -.35, .35)
+                    if full or kind == "tune" and i > 3:
+                        tr.add(once(section, note, beat * .36, 1.1, short=True), at(k / 4) + r.normal(0, .004), .11 * hard, .4, .4)
+            # what they all stand on
+            tr.add(section(root - 24 if root - 24 > 26 else root - 12, 4 * beat * 1.02, r, .6), at(0), .20, 0, .4)
+            if kind not in ("in", "out"):
+                for up, pan in ((0, -.5), (third, .5), (7, .15)):
+                    tr.add(section(root + up, 4 * beat * 1.05, r, .7), at(0), .07, pan, .6)
+            # the drums
+            if kind == "in":
+                hits = ((0, 1), (2.5, .5), (3, .7)) if i % 2 else ((0, 1),)
+            elif kind == "tune":
+                hits = ((0, 1), (1.5, .45), (2, .8), (3.5, .5))
+            elif kind == "hush":
+                hits = ((0, .5),)
+            elif kind == "out":
+                hits = ((0, 1), (.75, .6), (1.5, .8), (2.5, .6), (3, .7))
+            else:
+                hits = ((0, 1), (.75, .5), (1, .4), (1.5, .75), (2, .9), (2.75, .5), (3, .6), (3.5, .7))
+            for b, g in hits:
+                tr.add(war(r, 46 if b in (0, 2) else 60), at(b), .62 * g, r.uniform(-.3, .3), .4)
+            if full:                                                    # smaller ones, all the time
+                for k in range(16):
+                    if k % 4 or kind == "march":
+                        tr.add(skin(r, 118 + 14 * (k % 3), .22), at(k / 4), .10 + .05 * (k % 4 == 2), .55 - 1.1 * (k % 2), .4)
+            if last:                                                    # into the next part
+                for k in range(8):
+                    tr.add(war(r, 58 - k * 1.5, .9), at(2 + k / 4), .22 + .05 * k, (-.6, .6)[k % 2], .4)
+                tr.add(crash(r, 4 * beat, True), at(0), .16, 0, .5)
+            if i == 0 and kind != "hush":
+                tr.add(crash(r), at(0), .26, .2, .6); tr.add(war(r, 38, 2.6), at(0), .8, 0, .6)
+            # who has the tune
+            for b, m, d in (() if kind in ("in", "out") else tune[i % 8]):
+                m += key; long = d * beat * 1.04
+                if kind in ("tune", "tune2", "all"):
+                    tr.add(brass(m, long, r, .8 if kind == "tune" else 1), at(b), .25, -.15, .5)
+                    tr.add(brass(m - 12, long, r, .7), at(b), .15, .25, .5)
+                if kind in ("tune2", "all"):
+                    tr.add(section(m + 12, long, r, 1.2), at(b), .13, .45, .6)
+                if kind in ("soar", "hush"):
+                    tr.add(section(m + 12, long, r, 1.2 if kind == "soar" else .6), at(b), .20 if kind == "soar" else .15, -.3, .65)
+                    tr.add(section(m, long, r, 1.0), at(b), .14, .3, .6)
+                if kind == "soar":
+                    tr.add(brass(m, long, r, .8), at(b), .16, 0, .6)
+                if kind == "all":
+                    tr.add(crowd(m, long, r, "a"), at(b), .19, 0, .75)
+                    tr.add(brass(m + 12, long, r, 1), at(b), .11, .5, .5)
+            if kind in ("tune2", "soar", "hush", "all"):                  # the choir, on the chord
+                for up, g, pan in ((0, .16, -.5), (third, .11, .5), (7, .13, 0)):
+                    tr.add(crowd(root + up, 4 * beat * 1.08, r, "o" if kind == "hush" else "a"), at(0), g * (1.1 if kind == "hush" else .75), pan, .85)
+            if kind in ("hush", "all", "march"):
+                for up in (-12, 0, 7):
+                    tr.add(pipes(root + up, 4 * beat * 1.03, r, .7), at(0), .09, up / 24, .7)
+            if kind in ("march", "out"):
+                for b in stabs:
+                    for up, pan in ((-12, 0), (0, -.4), (third, .4), (7, .2)):
+                        tr.add(brass(root + up, beat * .42, r, 1.2), at(b), .17, pan, .45)
+                    if kind == "march":
+                        tr.add(crowd(root + 7, beat * .5, r, "a"), at(b), .16, 0, .7)
+            if bells and (kind in ("hush", "all") or i == 0) and i % 2 == 0:
+                tr.add(toll(r, 440 * 2 ** ((key + bells - 69) / 12), 7), at(0), .16, .3, .8)
+    if thunder:
+        for x in (.0, .23, .44, .62, .9):
+            n = int(6 * SR); s = np.arange(n) / SR
+            v = band(r.normal(0, 1, n), 30, 260) * (np.exp(-s * .8) * (1 + .7 * np.sin(TAU * 1.7 * s + 1) * np.sin(TAU * .6 * s)))
+            tr.add(v / np.abs(v).max(), tr.len * x, .32, r.uniform(-.7, .7), .6)
+    tr.render(name, 3.2, 4600, -15.5, .75, sub=1, edge=4)
+
+
+def boss13():
+    """What Doctor Crake made: in D, with the storm in it. The tune climbs, and never gets there."""
+    A = [((0, 0, 1.5), (1.5, 2, .5), (2, 3, 2)), ((0, 7, 3), (3, 5, 1)), ((0, 8, 1.5), (1.5, 7, .5), (2, 3, 2)), ((0, 2, 4),),
+         ((0, 0, 1.5), (1.5, 3, .5), (2, 7, 2)), ((0, 10, 2), (2, 8, 1), (3, 7, 1)), ((0, 8, 1.5), (1.5, 10, .5), (2, 12, 2)), ((0, 11, 4),)]
+    B = [((0, 12, 3), (3, 10, 1)), ((0, 8, 2), (2, 7, 2)), ((0, 5, 1), (1, 7, 1), (2, 8, 2)), ((0, 7, 4),),
+         ((0, 12, 2), (2, 14, 2)), ((0, 15, 3), (3, 14, 1)), ((0, 12, 1), (1, 10, 1), (2, 8, 2)), ((0, 11, 2), (2, 14, 2))]
+    epic("qdc_boss13", 701, 104, 50, A, ((0, 1), (0, 1), (-4, 0), (-5, 0), (0, 1), (3, 0), (-4, 0), (-5, 0)), B, ((0, 1), (-4, 0), (5, 1), (3, 0), (0, 1), (3, 0), (-4, 0), (-5, 0)),
+         (0, 0, 12, 0, 0, 7, 0, 3, 0, 0, 12, 0, 7, 0, 3, 7), (0, .75, 1.5, 2.5, 3), thunder=True, bells=12)
+
+
+def boss():
+    """Whoever is at the bottom of the stairs: in E, quicker, and mostly drums."""
+    A = [((0, 7, 2), (2, 8, 1), (3, 7, 1)), ((0, 3, 4),), ((0, 5, 2), (2, 7, 1), (3, 5, 1)), ((0, 2, 4),),
+         ((0, 7, 2), (2, 8, 1), (3, 10, 1)), ((0, 12, 3), (3, 10, 1)), ((0, 8, 2), (2, 5, 2)), ((0, 7, 4),)]
+    B = [((0, 3, 2), (2, 7, 2)), ((0, 10, 4),), ((0, 8, 2), (2, 7, 1), (3, 5, 1)), ((0, 7, 4),),
+         ((0, 12, 2), (2, 10, 2)), ((0, 8, 2), (2, 12, 2)), ((0, 10, 1), (1, 8, 1), (2, 7, 1), (3, 5, 1)), ((0, 7, 4),)]
+    epic("qdc_boss", 709, 118, 52, A, ((0, 1), (-4, 0), (-7, 1), (-2, 0), (0, 1), (-4, 0), (-7, 1), (-5, 0)), B, ((-4, 0), (3, 0), (-7, 1), (0, 1), (-4, 0), (-7, 1), (-2, 0), (-5, 0)),
+         (0, None, 0, 0, 12, None, 0, 0, 0, None, 7, 0, 3, 0, 7, 12), (0, 1, 1.5, 2.5, 3.5))
+
+
 if __name__ == "__main__":
     tracks = dict(qdc_title=title, qdc_village=village, qdc_tavern=tavern, qdc_brawl=brawl, qdc_wilds=wilds, qdc_e1=e1, qdc_e2=e2, qdc_e3=e3, qdc_e4=e4, qdc_boss=boss, qdc_boss4=boss4,
                   qdc_woods=woods, qdc_caves=caves, qdc_marrow=marrow, qdc_boss5=boss5, qdc_far=far, qdc_boss6=boss6, qdc_fell=fell, qdc_boss7=boss7,
                   qdc_rime=rime, qdc_vambrace=vambrace, qdc_ash=ash, qdc_boss8=boss8, qdc_boss9=boss9, qdc_boss10=boss10,
-                  qdc_mine=mine, qdc_pans=pans, qdc_boss11=boss11, qdc_boss12=boss12, qdc_clints=clints)
+                  qdc_mine=mine, qdc_pans=pans, qdc_boss11=boss11, qdc_boss12=boss12, qdc_clints=clints, qdc_boss13=boss13)
     only = [a for a in sys.argv[1:] if a != "--air"] or (["qdc_" + k for k in "wilds woods marrow fell rime ash pans clints".split()] if AIR else [])
     for k, f in tracks.items():
         if not only or k in only:

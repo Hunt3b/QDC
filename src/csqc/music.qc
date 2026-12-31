@@ -22,6 +22,7 @@ string Music_Boss(float lv)
 	if (lv == PLACE_ASK) return "qdc_boss10";
 	if (lv == PLACE_MINE) return "qdc_boss11";
 	if (lv == PLACE_PANS) return "qdc_boss12";
+	if (lv == PLACE_TOWER) return "qdc_boss13";
 	return "qdc_boss";
 }
 

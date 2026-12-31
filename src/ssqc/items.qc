@@ -2775,6 +2775,13 @@ void SV_ParseClientCommand(string cmd)
 	}
 	if (c == "qdc_bite" && cvar("sv_cheats") && Made_Bite(self))
 		return;           // (testing: a fifth of what the doctor made)
+	if (c == "qdc_at" && cvar("sv_cheats"))
+	{
+		self.max_health = self.health = 9999;
+		setorigin(self, [stof(argv(1)), stof(argv(2)), stof(argv(3))]);
+		self.safe_org = self.origin;
+		return;
+	}
 	if (c == "qdc_storey" && cvar("sv_cheats") && place_num == PLACE_TOWER)
 	{
 		Tower_Skip(stof(argv(1)));       // (testing: 1 the lift, 2 the climb, 3 the roof)
