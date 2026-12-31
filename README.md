@@ -2,6 +2,12 @@
 
 An overhead, Diablo-style co-op dungeon crawler built on the FTEQW Quake engine.
 
+**Next:**
+
+- **The ground floor of the tower has more to it**: a cold store, a workshop and a row of cells, and a second way round to each side.
+- **The way up the outside is busier.** More of them on every side, more that jump out, and more of what the doctor has been up to, some of it hung out over the edge.
+- **New music for the bosses.** The one on the tower and the ones in the dungeons have an orchestra, a choir and very big drums now instead of guitars.
+
 **New in round 58:**
 
 - **This update is about 5 MB** from round 57. Everybody needs it before you play together.
