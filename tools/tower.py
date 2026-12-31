@@ -52,10 +52,14 @@ def window(a, b):
 # For every side: the openings in its wall, where the parapet is gone, who stands about, and who
 # comes out of the wall when somebody gets to the first flight. (kind, u, v)
 PLAN = [
-    dict(open=[window(-240, -112), window(112, 240)], gaps=[(-64, 64)], stand=[(ENFORCER, -176, -90), (ENFORCER, 176, -90), (ZOMBIE, 60, 200), (KNIGHT, 230, 150)], ambush=[]),
-    dict(open=[room(-264, 264, posts=True)], gaps=[(-270, -170)], stand=[(SCRAG, 40, 330), (SCRAG, 240, 330), (OGRE, 200, 150)], ambush=[(ZOMBIE, -190, -80), (HUSK, -30, -80), (HUSK, 60, -80), (ZOMBIE, 200, -80)]),
-    dict(open=[room(-128, 128, fire=True)], gaps=[(180, 270)], stand=[(MACER, 540, 120), (KNIGHT, 580, 260), (KNIGHT, 180, 90)], ambush=[]),
-    dict(open=[window(-256, -144), window(144, 256)], gaps=[(-60, 60)], stand=[(ENFORCER, -200, -90), (ENFORCER, 200, -90), (BULWARK, 0, 190), (HELLKNIGHT, 230, 240), (SCRAG, -40, 330)], ambush=[]),
+    dict(open=[window(-240, -112), window(112, 240)], gaps=[(-64, 64)], stand=[(ENFORCER, -176, -90), (ENFORCER, 176, -90), (ZOMBIE, 60, 200), (KNIGHT, 230, 150), (KNIGHT, 130, 290), (HUSK, 560, 200)], ambush=[(ZOMBIE, -150, 90), (HUSK, 90, 250)],
+         more=[("coil", -20, 330, .9), ("drums", 262, 340, 0), ("bones", -200, 330, 0), ("cage", 330, 420, 0), ("banner", 0, 6, 150)]),
+    dict(open=[room(-264, 264, posts=True)], gaps=[(-270, -170)], stand=[(SCRAG, 40, 330), (SCRAG, 240, 330), (OGRE, 200, 150), (SCRAG, -120, 340), (KNIGHT, 520, 110), (KNIGHT, 570, 250)], ambush=[(ZOMBIE, -190, -80), (HUSK, -30, -80), (HUSK, 60, -80), (ZOMBIE, 200, -80), (FIEND, 0, -80)],
+         more=[("pod", -200, -120, 0), ("pod", -60, -120, 0), ("pod", 60, -120, 0), ("pod", 200, -120, 0), ("coil", 250, 330, .9), ("worklamp", -250, 40, 0), ("cage", -380, 420, 0)]),
+    dict(open=[room(-128, 128, fire=True)], gaps=[(180, 270)], stand=[(MACER, 540, 120), (KNIGHT, 580, 260), (KNIGHT, 180, 90), (ENFORCER, 590, 60), (ZOMBIE, -200, 220)], ambush=[(FIEND, 60, 200), (HUSK, -120, 120), (HUSK, 160, 260), (ZOMBIE, 220, 160)],
+         more=[("slab", -210, 80, 0), ("bones", 200, 330, 0), ("valve", 250, 14, 0), ("banner", -200, 6, 150), ("banner", 200, 6, 150), ("cage", 60, 420, 0)]),
+    dict(open=[window(-256, -144), window(144, 256)], gaps=[(-60, 60)], stand=[(ENFORCER, -200, -90), (ENFORCER, 200, -90), (BULWARK, 0, 190), (HELLKNIGHT, 230, 240), (SCRAG, -40, 330), (SCRAG, 120, 340), (KNIGHT, 540, 200)], ambush=[(FIEND, -120, 110), (ZOMBIE, 40, 90), (ZOMBIE, 120, 120), (HUSK, -40, 280)],
+         more=[("coil", -230, 330, .9), ("coil", 250, 330, .9), ("console", 0, 20, 0), ("servers", -90, 20, 0), ("servers", 90, 20, 0), ("cage", -330, 420, 0)]),
 ]
 assert len(PLAN) == SIDES
 TOP = Z0 + SIDES * RISE + RISE // 2             # the open floor of the last flight, and the roof with it
@@ -153,10 +157,39 @@ class Tower:
         for kind, u, v in plan["stand"]:
             sill = next((o["sill"] for o in plan["open"] if v < 0 and o["a"] < u < o["b"]), 0)
             self.monster(i, kind, u, v, self.floor_at(i, u) + sill)
+        self.dress(i, plan["more"], T)
         if plan["ambush"]:
             self.ent("qdc_trigger", i, -400, WIDE / 2, z0 + 60, target=f"wake{i}", height=200)
             for kind, u, v in plan["ambush"]:
                 self.monster(i, kind, u, v, T, targetname=f"wake{i}")
+
+    def dress(self, i, what, T):
+        """What there is to look at on the way up: pipes and cable up the wall, stone ribs, and what
+        the doctor has left lying about. Low, or flat against the wall: it must hide nobody."""
+        d, z0 = self.detail, Z0 + i * RISE
+        for u in (-608, 604):                                     # ribs, at both ends of the side
+            if not (i == 0 and u < 0):
+                self.box(i, u - 18, u + 18, 0, 16, z0, TOP - 40, WALL2, to=d)
+                self.box(i, u - 24, u + 24, 0, 22, TOP - 40, TOP - 24, TRIM, to=d)
+        for u in (-468, -452, 330, 346, 362):                       # cable, from the lift's engine to the roof
+            self.box(i, u - 4, u + 4, 0, 8, z0 + 4, TOP, "qdc_metal", to=d)
+        for z in range(z0 + 130, TOP - 30, 150):
+            self.box(i, -478, -442, 0, 11, z, z + 10, TRIM, to=d); self.box(i, 320, 372, 0, 11, z, z + 10, TRIM, to=d)
+        for name, u, v, k in what:
+            if name == "coil":
+                self.box(i, u - 24, u + 24, v - 24, v + 24, T, T + 14, PILLAR, top=TRIM)
+                self.ent("qdc_bigcoil", i, u, v, T + 14, scale=k)
+                self.lamp(i, u, v, T + 110, 260, "0.5 0.75 1")
+            elif name == "cage":                                   # hung out over the drop, on an arm
+                z = self.floor_at(i, u)
+                self.box(i, u - 5, u + 5, WIDE - 12, v + 6, z + 44, z + 52, "qdc_metal", to=d)
+                self.box(i, u - 2, u + 2, v - 2, v + 2, z - 30, z + 44, "qdc_metal", to=d)
+                self.box(i, u - 26, u + 26, v - 24, v + 24, z - 38, z - 30, "qdc_metal", to=d); self.box(i, u - 26, u + 26, v - 24, v + 24, z - 130, z - 124, "qdc_metal", to=d)
+                for a in (-26, -9, 6, 23):
+                    self.box(i, u + a, u + a + 3, v + 21, v + 24, z - 124, z - 38, "qdc_metal", to=d); self.box(i, u + a, u + a + 3, v - 24, v - 21, z - 124, z - 38, "qdc_metal", to=d)
+                self.ent("qdc_prop", i, u, v, z - 124, netname="bones", angle=self.yaw(i, 0) or 360)
+            else:
+                self.ent("qdc_prop", i, u, v, T + (k if name == "banner" else 0), netname=name, angle=self.yaw(i, 0) or 360)
 
     def corner(self, i, z, under=None):
         """The landing past the end of side i."""
@@ -282,7 +315,7 @@ class Tower:
     def ground(self):
         """G: the floor, H: the ceiling. Rooms are carved out of a block; walls that run east-west
         inside are low, or they would hide what is north of them."""
-        rooms = [(784, -960, 1264, -480), (560, -480, 1488, 560), (0, -330, 528, 330), (1520, -330, 1930, 330), (704, 560, 1344, 1008)]
+        rooms = [(784, -960, 1264, -480), (560, -480, 1488, 560), (0, -950, 528, 900), (1520, -950, 1930, 330), (704, 560, 1344, 1008), (528, -940, 784, -800), (1264, -940, 1520, -800)]
         X0, Y0, X1, Y1 = -32, -992, 1962, 1040
         xs = sorted({X0, X1, *[r[0] for r in rooms], *[r[2] for r in rooms]}); ys = sorted({Y0, Y1, *[r[1] for r in rooms], *[r[3] for r in rooms]})
         for y1, y2 in zip(ys, ys[1:]):
@@ -297,6 +330,8 @@ class Tower:
         lay = lambda x1, y1, x2, y2, t, h=1: self.detail.append(box(x1, y1, G, x2, y2, G + h, t))
         lay(960, -900, 1088, -480, "kep_carpet"); lay(960, -480, 1088, 540, "kep_carpet")
         lay(0, -330, 528, 330, FLOOR2); lay(1520, -330, 1930, 330, FLOOR2)
+        lay(528, -900, 960, -840, "kep_carpet"); lay(1088, -900, 1520, -840, "kep_carpet")
+        self.more_rooms()
         # the lift: the same platform, and the same shaft, as the one in the east
         self.platform(1024, G)
         for a, b in ((704, 896), (1152, 1344)):
@@ -322,11 +357,11 @@ class Tower:
             P("banner", 562 if x < 1024 else 1486, -230, G + 180, 0 if x < 1024 else 180); P("banner", 562 if x < 1024 else 1486, 250, G + 180, 0 if x < 1024 else 180)
         for y in (-820, -640):
             P("statue", 806, y, G, 0); P("statue", 1242, y, G, 180)
-        for i, x in enumerate((50, 130, 210, 290, 370, 450)):
+        for i, x in enumerate((50, 130, 370, 450)):
             P("pod", x, 306, G, 270)
         for y, w in ((-220, "servers"), (-150, "servers"), (0, "console"), (70, "console"), (140, "console")):
             P(w, 20, y, G, 0)
-        P("reactor", 250, -10, G); P("worklamp", 420, -250, G, 120); P("drums", 120, -290, G, 90); P("valve", 200, -308, G, 90); P("shelf", 330, -308, G, 90)
+        P("reactor", 250, -10, G); P("worklamp", 420, -250, G, 120); P("drums", 120, -290, G, 90); P("valve", 170, -308, G, 90); P("shelf", 420, -308, G, 90)
         for y in (-200, -20, 160):
             for x in (1620, 1790):
                 P("slab", x, y, G, 90)
@@ -344,6 +379,59 @@ class Tower:
                               (ZOMBIE, 1705, -110, 0), (ZOMBIE, 1705, 70, 0), (ZOMBIE, 1880, 200, 0), (FIEND, 1840, -240, 0)):
             self.ents.append(("qdc_monster", (x, y, G + 26), dict(qdc_mon=kind, angle=270)))
         self.ents += [("qdc_chest", (60, -290, G), dict(ch_gold=60, ch_rarity=1, ch_potions=1, angle=90)), ("qdc_chest", (1890, 280, G), dict(ch_gold=60, ch_rarity=1, ch_potions=1, angle=270))]
+
+    def low(self, x1, x2, y, gap):
+        """A wall that runs east-west with a way through: low, so that it hides nobody, and shut above."""
+        for a, b in ((x1, gap[0]), (gap[1], x2)):
+            self.world += [box(a, y - 9, G, b, y + 9, G + 44, WALL2), box(a, y - 9, G + 52, b, y + 9, H, "clip")]
+            self.detail.append(box(a, y - 13, G + 44, b, y + 13, G + 52, TRIM))
+        for x in (gap[0] - 26, gap[1]):
+            self.world.append(box(x, y - 14, G, x + 26, y + 14, G + 100, PILLAR, top=TRIM))
+
+    def more_rooms(self):
+        """South of the wings a cold store and a workshop, both also to be reached from the front
+        door, and north of the pods the cells of whoever is next."""
+        P, L = self.prop, []
+        self.low(0, 528, -346, (210, 330)); self.low(1520, 1930, -346, (1660, 1800)); self.low(0, 528, 346, (190, 330))
+        for x1, x2 in ((528, 560), (752, 784), (1264, 1296), (1488, 1520)):              # the two passages
+            self.detail += [box(x1, -800 - 12, G, x2, -800, G + 250, PILLAR)]
+        # the cold store: two rows of slabs between half walls, and what hangs over them
+        for y in (-820, -640, -480):
+            for x in (90, 440):
+                P("slab", x, y, G, 90)
+        for x in (180, 330):
+            self.world.append(box(x, -760, G, x + 18, -520, G + 40, WALL2, top=TRIM))
+        for x, y in ((90, -730), (265, -640), (440, -560), (265, -450)):
+            P("hung", x, y, G + 200, 270)
+        P("shelf", 20, -560, G, 0); P("shelf", 20, -720, G, 0); P("bones", 500, -400, G); P("worklamp", 490, -760, G, 200); P("drums", 40, -900, G, 45)
+        L += [(110, -800, 190, 330, "0.55 0.8 1"), (420, -640, 190, 330, "0.55 0.8 1"), (120, -480, 190, 330, "0.55 0.8 1"), (420, -440, 170, 240, "1 0.72 0.42")]
+        # the workshop: an island of machines to go round, and a coil at each end of it
+        self.world += [box(1650, -720, G, 1810, -560, G + 28, PILLAR, top=TRIM)]
+        P("reactor", 1730, -640, G + 28)
+        for y in (-820, -460):
+            self.world.append(box(1700, y - 28, G, 1760, y + 28, G + 20, PILLAR, top=TRIM))
+            self.ents += [("qdc_bigcoil", (1730, y, G + 20), dict(scale=1.2)), ("light", (1730, y, G + 150), dict(light=480, _color="0.5 0.75 1"))]
+        for y in (-800, -700, -600, -500):
+            P("console" if y % 200 else "servers", 1908, y, G, 180)
+        P("shelf", 1540, -620, G, 0); P("shelf", 1540, -500, G, 0); P("valve", 1540, -720, G, 0); P("drums", 1880, -910, G, 135); P("drums", 1570, -400, G, 0)
+        L += [(1590, -700, 190, 330, "1 0.66 0.36"), (1870, -700, 190, 330, "1 0.66 0.36"), (1600, -440, 190, 300, "1 0.66 0.36"), (1860, -440, 190, 300, "1 0.66 0.36")]
+        # the cells: three along the north wall, open at the front now
+        for x in (170, 350):
+            self.world.append(box(x - 6, 690, G, x + 6, 900, G + 90, WALL2, top=TRIM))
+        for x1, x2 in ((0, 40), (130, 164), (176, 212), (312, 344), (356, 394), (488, 528)):
+            self.detail += [box(x, 690, G, x + 5, 696, G + 90, "qdc_metal") for x in range(x1, x2, 14)] + [box(x1, 689, G + 84, x2, 697, G + 92, "qdc_metal")]
+            self.world.append(box(x1, 688, G, x2, 698, G + 92, "clip"))
+        for x in (85, 262, 440):
+            P("bones", x + 40, 860, G)
+        P("pod", 60, 470, G, 0); P("pod", 60, 590, G, 0); P("candles", 480, 420, G); P("slab", 262, 540, G, 90); P("hung", 440, 830, G + 200, 270)
+        L += [(262, 520, 190, 340, "0.5 1 0.66"), (85, 800, 150, 250, "1 0.55 0.4"), (262, 800, 150, 250, "1 0.55 0.4"), (440, 800, 150, 250, "1 0.55 0.4")]
+        for x, y, z, l, c in L + [(656, -870, 170, 260, "1 0.72 0.42"), (1392, -870, 170, 260, "1 0.72 0.42")]:
+            self.ents.append(("light", (x, y, G + z), dict(light=round(l * 1.7), _color=c)))
+        for kind, x, y in ((ZOMBIE, 265, -820), (ZOMBIE, 265, -560), (HUSK, 100, -400), (HUSK, 440, -720), (FIEND, 262, -700),
+                           (ENFORCER, 1600, -560), (ENFORCER, 1860, -640), (KNIGHT, 1600, -840), (MACER, 1730, -380),
+                           (ZOMBIE, 85, 800), (HELLKNIGHT, 262, 790), (ZOMBIE, 440, 790), (HUSK, 380, 560)):
+            self.ents.append(("qdc_monster", (x, y, G + 26), dict(qdc_mon=kind, angle=270, **(dict(qdc_elite=1) if kind in (HELLKNIGHT, MACER) else {}))))
+        self.ents += [("qdc_chest", (262, 868, G), dict(ch_gold=90, ch_rarity=2, ch_potions=1, angle=270)), ("qdc_chest", (1880, -400, G), dict(ch_gold=40, ch_rarity=1, ch_potions=1, angle=180))]
 
     def holed(self, run, y1, y2):
         """A bit of wall; the ones between the hall and the wings have two ways through."""
